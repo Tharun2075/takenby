@@ -44,6 +44,11 @@ services:
       # The part of both that comparisons and website searches must leave for plain names.
       - key: PLAIN_CREDITS
         value: "20"
+      # Paid calls on their way at once, and the credits that failed and unfinished ones may hold (25 for each).
+      - key: PAID_AT_ONCE
+        value: "5"
+      - key: HELD_BALANCE
+        value: "200"
       # Most paid calls when the store is empty or does not answer. Never more than 3, whatever is set.
       - key: START_CREDITS
         value: "3"

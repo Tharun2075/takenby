@@ -133,13 +133,13 @@ returned, and that one answered. [runs/saved-run.json](runs/saved-run.json) hold
 them. A failure that **we caused ourselves** is in a second run, labelled so; see below. The rules behind both:
 
 - **Sign-in.** The key stays on the server and is sent only to the router ([src/mcp.ts:89](src/mcp.ts#L89)).
-  401, 402 and 403 mean "refused access" and are never tried again ([src/reliability.ts:94](src/reliability.ts#L94)).
-  GitHub's 403 "rate limit exceeded" is named as a rate limit ([src/router.ts:121](src/router.ts#L121)).
-- **Two layers.** The router can fail ([src/router.ts:53](src/router.ts#L53)), and so can the service behind
-  it, inside a good router answer ([src/router.ts:119](src/router.ts#L119)). Both are read.
+  401, 402 and 403 mean "refused access" and are never tried again ([src/reliability.ts:96](src/reliability.ts#L96)).
+  GitHub's 403 "rate limit exceeded" is named as a rate limit ([src/router.ts:130](src/router.ts#L130)).
+- **Two layers.** The router can fail ([src/router.ts:55](src/router.ts#L55)), and so can the service behind
+  it, inside a good router answer ([src/router.ts:128](src/router.ts#L128)). Both are read.
 - **One retry**, only for 429, 5xx, a timeout or a broken connection
-  ([src/reliability.ts:64](src/reliability.ts#L64), [src/reliability.ts:115](src/reliability.ts#L115)). Retry-After is
-  respected; if it asks for more than 3 seconds we stop ([src/reliability.ts:171](src/reliability.ts#L171)).
+  ([src/reliability.ts:66](src/reliability.ts#L66), [src/reliability.ts:123](src/reliability.ts#L123)). Retry-After is
+  respected; if it asks for more than 3 seconds we stop ([src/reliability.ts:185](src/reliability.ts#L185)).
 - **Next service.** When a service still fails, the next one the search returned is used
   ([src/checker.ts:509](src/checker.ts#L509)). Web, code and website searches have two or three, the
   encyclopedia has three, its list of meanings and the second reading of a page have two, and the other needs have one.
@@ -149,13 +149,13 @@ them. A failure that **we caused ourselves** is in a second run, labelled so; se
   closes it: the check still counts as missing, and the advice names it.
 - **A time limit for the whole check:** 18.5 seconds. What has no answer by then is named as not checked.
 - **A pause when we are asked for one.** After a 429 a service is left alone for as long as it says, or for one
-  minute, and the names that follow go to the next service at once ([src/checker.ts:563](src/checker.ts#L563)). The page
+  minute, and the names that follow go to the next service at once ([src/checker.ts:564](src/checker.ts#L564)). The page
   says so. Calls to the encyclopedia start a quarter of a second apart, and no question is sent twice in one check.
-- **Paid calls.** Each try is counted before it is sent, a second try too ([src/router.ts:88](src/router.ts#L88)).
+- **Paid calls.** Each try is counted before it is sent, a second try too ([src/router.ts:89](src/router.ts#L89)).
   Routes labelled `instant`, and all of a service we know to cost money, count as paid. We found nothing from
   Produck on what a `ready` route costs, so we count `public` and `ready` routes as unpaid by assumption.
 - **No credits left at the router.** An answer with `out_of_credits` is not tried again, and every paid service rests
-  ([src/reliability.ts:79](src/reliability.ts#L79)). We never met one, so its test answers are written by hand.
+  ([src/reliability.ts:81](src/reliability.ts#L81)). We never met one, so its test answers are written by hand.
 - **Nothing hidden.** A failed check is named with its reason and never reads as "nothing found".
 
 ### One saved real run
@@ -225,11 +225,21 @@ Open http://localhost:3000. All settings are explained in `.env.example`.
   the websites for a new kind 3, and each website 1, or 2 when its page is opened. At the limit the free checks
   still run. The address is never kept, only a keyed hash that is forgotten at midnight.
 - **Per day and for the event:** 60 and 300 paid calls (`DAILY_CREDITS`, `EVENT_CREDITS`), each counted before
-  it is made ([src/router.ts:88](src/router.ts#L88)). At the stop the free checks still run, and the page says
+  it is made ([src/router.ts:89](src/router.ts#L89)). At the stop the free checks still run, and the page says
   which ones rest and why.
 - **A part is kept for plain names:** comparisons and website searches stop 20 calls before the end of the day and 10
   before the end of a visitor's share (`PLAIN_CREDITS`, `VISITOR_PLAIN_CREDITS`). A plain name may use all of it.
 - **A comparison that does not fit** runs its free checks for every name alike, and says what is missing.
+- **At the same moment:** 5 paid calls for the whole app (`PAID_AT_ONCE`). More wait their turn within the time of
+  their check. One that gets no turn is named as not checked, and does not count.
+- **After failures:** paid calls rest when 25 credits for each one that failed in the last 24 hours, is on its way or
+  comes next would be more than 200 (`HELD_BALANCE`). We were told on 30 December 2026, about another team's account,
+  that a paid call holds 25 credits until it is settled and a failed one for a day. We have not seen this ourselves,
+  so this is only a precaution ([src/gate.ts:87](src/gate.ts#L87)).
+- **What did not run is said first:** the result names those checks and the reason above everything else, and no
+  name reads as free or without a match because of them.
+- **Cost:** the limits count calls, not credits. We measured 0.5 credit per paid call on 30 December 2026. That is no
+  published price.
 - **New names:** the free services are shared by all, so one visitor may have 100 new names checked a day
   (`VISITOR_CHECKS`). After that the answer is a 429 with Retry-After; saved names still open.
 - **At any of these stops** the page links the saved comparison and the saved full run, each with its date and "not

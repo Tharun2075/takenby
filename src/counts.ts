@@ -16,6 +16,10 @@ export interface CountStore {
   read(key: string): Promise<number | undefined>;
   /** Keeps the value when there is none yet, and gives the one that is kept. */
   first(key: string, value: number): Promise<number>;
+  /** Takes a mark that only one can have, in one step. True when it was free. It ends by itself at `until`. */
+  claim(key: string, until: number | null): Promise<boolean>;
+  /** Gives the mark back. */
+  release(key: string): Promise<void>;
 }
 
 /** The count exists but cannot be used, so nothing may be spent until a person has looked at it. */
@@ -67,6 +71,16 @@ export class MemoryCounts implements CountStore {
     const kept = this.#fresh();
     if (!kept[key]) this.save({ ...kept, [key]: { n: value, until: null } });
     return kept[key]?.n ?? value;
+  }
+  async claim(key: string, until: number | null): Promise<boolean> {
+    const kept = this.#fresh();
+    if (kept[key]) return false;
+    this.save({ ...kept, [key]: { n: 1, until } });
+    return true;
+  }
+  async release(key: string): Promise<void> {
+    const { [key]: held, ...rest } = this.#fresh();
+    if (held) this.save(rest);
   }
 
   #fresh(): Kept {
@@ -133,7 +147,7 @@ export class FileCounts extends MemoryCounts {
 /** A store that does not answer in this time is treated as down. */
 const ANSWER_MS = 1500;
 
-/** Any Redis compatible store, by its address. Uses only SET NX, INCRBY and GET. */
+/** Any Redis compatible store, by its address. Uses only SET NX, INCRBY, GET and DEL. */
 export class RedisCounts implements CountStore {
   readonly #client;
   readonly #now: () => number;
@@ -172,6 +186,12 @@ export class RedisCounts implements CountStore {
       await this.#client.set(key, String(value), { condition: "NX" });
       return Number(await this.#client.get(key));
     });
+  }
+  claim(key: string, until: number | null): Promise<boolean> {
+    return this.#inTime(async () => (await this.#client.set(key, "1", { condition: "NX", ...(until !== null && { expiration: { type: "PXAT" as const, value: until } }) })) !== null);
+  }
+  release(key: string): Promise<void> {
+    return this.#inTime(async () => void (await this.#client.del(key)));
   }
   close(): void {
     this.#client.destroy();

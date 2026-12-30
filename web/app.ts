@@ -291,7 +291,7 @@ const FOLLOW_UPS: Partial<Record<Part, string>> = {
   readback: "Follow-up, because the page has exactly this name: is the link alive?",
 };
 
-const plain = (outcome: string) => (outcome === "budget" ? "stopped by our own limit" : outcome.replaceAll("_", " "));
+const plain = (outcome: string) => (outcome === "budget" ? "stopped by our own limit" : outcome === "busy" ? "no turn in time" : outcome.replaceAll("_", " "));
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZoneName: "short" });
 /** A saved record keeps the reason as it was written. We put this one more exactly since, and the page shows that. */
 const todays = (why: string) => (why === "needs an account we have not connected" ? "this route of theirs needs an account; others of the same service may not" : why);
@@ -334,7 +334,7 @@ function callLines(row: CallRow): Node[] {
     : (row.part !== "encyclopedia" && row.part !== "meanings") || row.routeId.includes("{title}") ? ""
     : row.routeId.endsWith("/search") ? " to search the encyclopedia's website for the name" : " to load the encyclopedia's ordinary page";
   if (row.outcome === "out_of_credits") return [item(`The router refused the call to ${row.service}, because ${row.note}`)];
-  if (row.paid === 0 && row.outcome === "budget") return [item(`Nothing was called, because ${row.note}`)];
+  if (row.paid === 0 && (row.outcome === "budget" || row.outcome === "busy")) return [item(`Nothing was called, because ${row.note}`)];
   const [only, ...more] = row.attempts;
   const smooth = only?.outcome === "ok" && more.length === 0;
   const last = row.note && row.attempts.at(-1)?.outcome === "ok" ? [item(row.note)] : [];
@@ -445,6 +445,8 @@ function showAnswer(answer: FullAnswer): void {
   if (answer.checks.domains.state === "answered") tile("domains").querySelector(".domain-list")!.replaceChildren(...domainNodes(answer.checks.domains.facts.domains, verdict.taken));
   const { text, source } = verdict.cells.code;
   if (source && /, found by the web check/.test(text)) tile("code").querySelector(".body")!.append(el("p", {}, "Found by the web check, not by the code search: ", link(source.replace("https://", ""), source)));
+  get("not-run").hidden = !verdict.notRun;
+  get("not-run").textContent = verdict.notRun;
   showCaution("caution", verdict);
   showReasons(verdict.reasons);
   const missing = get("missing");
@@ -560,6 +562,7 @@ function reset({ places, kind }: Wish): void {
   clear();
   early = false;
   get("outcome").hidden = false;
+  get("not-run").hidden = true;
   get("verdict").textContent = "Checking, 0 of 6 done";
   get("verdict").className = "verdict";
   get("verdict-rest").textContent = "";
@@ -609,6 +612,10 @@ function showShortlist(shortlist: Omit<FullShortlist, "cost" | "about">, wish: W
   }
   const whole = (name: string) => el("a", { href: `/?${query(name, wish)}` }, name);
   get("why").textContent = why;
+  // Names that miss the same checks share one sentence.
+  const idle = Map.groupBy(names.filter((n) => n.notRun), (n) => n.notRun!);
+  get("list-not-run").hidden = idle.size === 0;
+  get("list-not-run").replaceChildren(...[...idle].map(([text, of]) => el("p", {}, of.length === names.length ? `For all names: ${text}` : `For ${of.map((n) => n.name).join(", ")}: ${text}`)));
   showCaution("list-caution", shortlist);
   // Numbers would put one name before another.
   get("order").classList.toggle("unranked", !shortlist.equal);
@@ -691,6 +698,7 @@ async function compare(names: string[], wish: Wish, notice = ""): Promise<void> 
   clear();
   get("notice").textContent = notice;
   get("shortlist").hidden = false;
+  get("list-not-run").hidden = true;
   get("why").textContent = `Checking ${names.length} names, 0 done`;
   bringUp("shortlist");
   startClock("why");

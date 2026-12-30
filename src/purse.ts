@@ -3,52 +3,64 @@
  * visitor and for the day. The six checks of a single name may use all that is left. Larger work,
  * which is a comparison, or finding and searching websites, must leave a part for plain names.
  */
-import type { Credits } from "./credits.ts";
+import type { Credits, PaidCall } from "./credits.ts";
 import { CallError } from "./reliability.ts";
 import type { VisitorLimit } from "./visitors.ts";
 
 export interface Spender {
-  /** Counts one call, or throws when no more may be made. */
-  spend(): Promise<void>;
-  /** The router refused a call that was already counted. */
-  giveBack(): Promise<void>;
+  /** Waits for a turn, for `waitMs` at most, and counts one call. Throws when none may be made. */
+  begin(waitMs: number): Promise<PaidCall>;
+  /** The call went through, but its answer was of no use. */
+  broke(): Promise<void>;
+  mayTryAgain(): Promise<boolean>;
 }
 /** `checks` pays for the six checks and their follow-ups, `sites` for all that has to do with websites. */
 export interface Purse { checks: Spender; sites: Spender }
 
-type SomeCredits = Partial<Pick<Credits, "spend" | "giveBack">>;
+type SomeCredits = Partial<Pick<Credits, "begin" | "broke" | "mayTryAgain">>;
 
-function spender(visitor: string, limit: VisitorLimit, credits: SomeCredits | undefined, larger: boolean): Spender {
+/** Counts only in the server's own limit. */
+export const spenderOf = (credits: SomeCredits | undefined, larger = false): Spender => ({
+  begin: async (waitMs) => (await credits?.begin?.(larger, waitMs)) ?? { end: async () => {} },
+  broke: async () => credits?.broke?.(),
+  mayTryAgain: async () => (await credits?.mayTryAgain?.()) ?? true,
+});
+
+function forVisitor(visitor: string, limit: VisitorLimit, credits: SomeCredits | undefined, larger: boolean): Spender {
+  const all = spenderOf(credits, larger);
   return {
-    async spend() {
+    ...all,
+    async begin(waitMs) {
       const wait = await limit.take(visitor, 1, larger);
       if (wait > 0) throw Object.assign(new CallError("budget", limit.why(larger)), { startsAgain: limit.startsAgain() });
+      let call: PaidCall;
       try {
-        await credits?.spend?.(larger);
+        call = await all.begin(waitMs);
       } catch (error) {
         await limit.add(visitor, -1);
         throw error;
       }
-    },
-    async giveBack() {
-      await limit.add(visitor, -1);
-      await credits?.giveBack?.();
+      return { end: async (how) => {
+        if (how === "not_run" || how === "empty") await limit.add(visitor, -1);
+        await call.end(how);
+      } };
     },
   };
 }
 
 export function purseOf(visitor: string, limit: VisitorLimit, credits: SomeCredits | undefined, comparing: boolean): Purse {
-  const larger = spender(visitor, limit, credits, true);
-  return { checks: comparing ? larger : spender(visitor, limit, credits, false), sites: larger };
+  const larger = forVisitor(visitor, limit, credits, true);
+  return { checks: comparing ? larger : forVisitor(visitor, limit, credits, false), sites: larger };
 }
 
 /** Pays for nothing. So all names of a comparison miss the same checks, and none of them more than another. */
 export function closedPurse(why: string, startsAgain: string | null): Purse {
   const closed: Spender = {
-    async spend() {
+    async begin() {
       throw Object.assign(new CallError("budget", why), { startsAgain });
     },
-    async giveBack() {},
+    async broke() {},
+    mayTryAgain: async () => false,
   };
   return { checks: closed, sites: closed };
 }

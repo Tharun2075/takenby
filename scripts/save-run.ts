@@ -13,6 +13,7 @@ import { AnswerCache } from "../src/cache.ts";
 import { Checker } from "../src/checker.ts";
 import { FileCounts } from "../src/counts.ts";
 import { Credits } from "../src/credits.ts";
+import { GATE } from "../src/gate.ts";
 import { parseFaults } from "../src/faults.ts";
 import { parseKind } from "../src/kind.ts";
 import { McpTools } from "../src/mcp.ts";
@@ -32,7 +33,7 @@ const name = parseName(typed);
 const places = parsePlaces(sites);
 const tools = new McpTools("https://agentic.tryproduck.com/mcp", key);
 // The same count as the server's, so these calls are part of the day's limit.
-const credits = new Credits(new FileCounts(new URL("../.cache/credits.json", import.meta.url).pathname), { daily: Number(process.env.DAILY_CREDITS ?? 60), event: Number(process.env.EVENT_CREDITS ?? 300), atStart: 3 });
+const credits = new Credits(new FileCounts(new URL("../.cache/credits.json", import.meta.url).pathname), { daily: Number(process.env.DAILY_CREDITS ?? 60), event: Number(process.env.EVENT_CREDITS ?? 300), atStart: 3 }, undefined, GATE);
 const router = new RouterClient({ tools, credits, faults: parseFaults(failureSwitch, "script") });
 const checker = new Checker({ router, planner: new Planner(router), cache: new AnswerCache() });
 

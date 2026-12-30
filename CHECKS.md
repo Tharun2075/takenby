@@ -248,6 +248,17 @@ Each has an id used in the test names. A step is done when its checks pass.
 - F7 A first connection that hangs is given up in time, and the next call opens a new one.
 - F8 An expired router session (404) is opened again, once. That is no second try of the service.
 
+## Held credits (`tests/gate.test.ts`)
+- C1 Ten visitors at once have at most five paid calls on their way. A call without a turn is not checked, says why and
+  is not counted. A slot is given back however a call ends, and when the process dies.
+- C2 Each paid call that was sent and ended badly counts for 24 hours. `out_of_credits` does not.
+- C3 Failures up to the limit stop paid calls, and the free checks still answer. A day later it opens again. Calls on
+  their way count too, and a restart does not lose the count.
+- C4 With fewer than 3 more failures left there is no second try.
+- C5 After `out_of_credits` paid calls rest, and then a single one finds out.
+- C6 What did not run is said first, by name. No name reads as free or without a match because of it.
+- Q8 Two processes share the slots and the failures.
+
 ## A missing answer (`tests/missing.test.ts`)
 - J30 A check that ends without an answer sends the router's search a new goal, for the missing fact. It names no service.
 - J31 What it finds narrows the gap and never closes it. The advice stays careful and names the gap.

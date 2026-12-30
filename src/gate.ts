@@ -1,0 +1,136 @@
+/**
+ * How many paid calls may be on their way at once, and when they must rest because too many failed.
+ *
+ * Why: on 30 December 2026 we were told, about another team's account, that each paid call puts a hold on the
+ * balance until it is settled, and that a failed one keeps its hold for a day. We have not seen it on ours. So this
+ * only makes sure that we would stay inside a set balance if it were so.
+ *
+ * All of it is kept in the store that every process shares. A call on its way holds a slot that ends by itself, so a
+ * process that dies takes none with it.
+ */
+import type { CountStore } from "./counts.ts";
+import { CallError } from "./reliability.ts";
+
+export interface GateLimits {
+  /** Paid calls on their way at the same moment, for the whole app. */
+  atOnce: number;
+  /** The balance that holds may use up. */
+  balance: number;
+}
+export const GATE: GateLimits = { atOnce: 5, balance: 200 };
+/** What one paid call would hold, in credits. We were told this and have not measured it. */
+export const HOLD = 25;
+const HOUR = 3_600_000;
+const KEPT_HOURS = 24;
+/** Longer than any call may take, its time in the router included. */
+const SLOT_MS = 30_000;
+/** How long paid calls rest after the router said that no credits are left. */
+export const EMPTY_MS = 10 * 60_000;
+/** No second try when fewer failures than this are left. */
+const FEW_LEFT = 3;
+
+/** `not_run`: it was never sent, or the router refused it. `empty`: refused, because no credits are left. */
+export type Ended = "ok" | "failed" | "not_run" | "empty";
+export interface Resting { why: string; until: number | null }
+
+export const NO_TURN = "too many checks were running at once, and its turn did not come in time";
+const EMPTY = "our credits at the router are used up";
+
+const slotKey = (i: number) => `takenby:slot:${i}`;
+const failedKey = (hour: number) => `takenby:failed:${hour}`;
+const OUT = "takenby:out";
+/** Stands from the first refusal for lack of credits until a call has gone through again. */
+const DOUBT = "takenby:doubt";
+
+export class Gate {
+  readonly #store: CountStore;
+  readonly #limits: GateLimits;
+  readonly #now: () => number;
+  readonly #sleep: (ms: number) => Promise<void>;
+
+  constructor(store: CountStore, limits: GateLimits, now: () => number = Date.now, sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))) {
+    this.#store = store;
+    this.#limits = limits;
+    this.#now = now;
+    this.#sleep = sleep;
+  }
+
+  /** Calls whose holds fit into the balance. */
+  get #most(): number {
+    return Math.floor(this.#limits.balance / HOLD);
+  }
+
+  /** How many failed in the last 24 hours, by the hour. An hour is forgotten as a whole, so never too early. */
+  async #failures(): Promise<{ hour: number; n: number }[]> {
+    const now = Math.floor(this.#now() / HOUR);
+    const hours = Array.from({ length: KEPT_HOURS + 1 }, (_, i) => now - KEPT_HOURS + i);
+    return Promise.all(hours.map(async (hour) => ({ hour, n: (await this.#store.read(failedKey(hour))) ?? 0 })));
+  }
+  /** More failures that fit before paid calls rest. */
+  async #failuresLeft(): Promise<number> {
+    return this.#most - (await this.#failures()).reduce((sum, { n }) => sum + n, 0);
+  }
+
+  /** Why no paid call may be made now, whoever asks. Null when they may. */
+  async resting(): Promise<Resting | null> {
+    if ((await this.#store.read(OUT)) !== undefined) return { why: EMPTY, until: null };
+    const failures = await this.#failures();
+    const all = failures.reduce((sum, { n }) => sum + n, 0);
+    if (all + 1 <= this.#most) return null;
+    // It opens again when enough of the oldest are forgotten.
+    let left = all;
+    const last = failures.find(({ n }) => (left -= n) + 1 <= this.#most);
+    return { why: `${all} limited lookups failed in the last 24 hours, so we send no more until some of them are a day old`, until: last && all > 0 ? (last.hour + KEPT_HOURS + 1) * HOUR : null };
+  }
+
+  /** Waits for a free slot, for `waitMs` at most. Gives the slot, or throws when paid calls rest or no turn came. */
+  async enter(waitMs: number): Promise<number> {
+    const end = performance.now() + waitMs;
+    for (;;) {
+      const rest = await this.resting();
+      if (rest) throw Object.assign(new CallError("budget", rest.why), { startsAgain: rest.until === null ? null : new Date(rest.until).toISOString() });
+      // After a refusal for lack of credits a single call finds out whether there are some again.
+      const doubt = (await this.#store.read(DOUBT)) !== undefined;
+      const room = doubt ? 1 : Math.min(this.#limits.atOnce, await this.#failuresLeft());
+      const slot = await this.#take(room);
+      if (slot !== null) return slot;
+      if (performance.now() >= end) throw new CallError("busy", NO_TURN);
+      await this.#sleep(Math.min(100 + Math.random() * 100, Math.max(1, end - performance.now())));
+    }
+  }
+
+  async #take(room: number): Promise<number | null> {
+    for (let i = 0; i < room; i++) {
+      if (!(await this.#store.claim(slotKey(i), this.#now() + SLOT_MS))) continue;
+      // A slot above may still be taken from a time when there was more room.
+      const taken = await Promise.all(Array.from({ length: this.#limits.atOnce }, (_, k) => this.#store.read(slotKey(k))));
+      if (taken.filter((t) => t !== undefined).length <= room) return i;
+      await this.#store.release(slotKey(i));
+      return null;
+    }
+    return null;
+  }
+
+  /** Gives the slot back, and remembers a failure. */
+  async leave(slot: number, how: Ended): Promise<void> {
+    if (how === "failed") await this.failed();
+    if (how === "empty") {
+      // All paid calls rest, and then one is tried.
+      await this.#store.claim(DOUBT, null);
+      await this.#store.claim(OUT, this.#now() + EMPTY_MS);
+    }
+    // Whatever came back, the router ran it, so there are credits.
+    if (how === "ok" || how === "failed") await this.#store.release(DOUBT);
+    await this.#store.release(slotKey(slot));
+  }
+
+  async failed(): Promise<void> {
+    const hour = Math.floor(this.#now() / HOUR);
+    await this.#store.add(failedKey(hour), 1, (hour + KEPT_HOURS + 1) * HOUR);
+  }
+
+  /** A second try may fail too, so near the limit there is none. */
+  async mayTryAgain(): Promise<boolean> {
+    return (await this.#failuresLeft()) >= FEW_LEFT;
+  }
+}

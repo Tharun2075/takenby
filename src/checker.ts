@@ -538,6 +538,7 @@ export class Checker {
         } catch (thrown) {
           // Whatever a strange answer does to a reader, it is this answer that failed and no more.
           const error = thrown instanceof CallError ? thrown : new CallError("unreadable", "the service's answer could not be read", { layer: "inner" });
+          await answer.broke();
           throw Object.assign(error, { attempts: answer.attempts, paid: answer.paid });
         }
         done({ outcome: "ok", status: 200, attempts: answer.attempts, paid: answer.paid, note: answer.warnings ? `${answer.warnings} warnings from the router` : "" });
@@ -594,7 +595,7 @@ const readBackKey = (name: Name, url: string, kind?: string) => `${name.key} at 
 const sitesKey = (kind: string) => `sites:${kind.toLowerCase()}`;
 
 function failed(error: unknown): Failed {
-  return { state: "failed", why: reason(error), ...(error instanceof CallError && error.noMorePaid && { resting: true, startsAgain: error.startsAgain }) };
+  return { state: "failed", why: reason(error), ...(error instanceof CallError && (error.noMorePaid || error.kind === "busy") && { notRun: true }), ...(error instanceof CallError && error.noMorePaid && { resting: true, startsAgain: error.startsAgain }) };
 }
 
 /** Only our own fixed sentences reach the visitor. */

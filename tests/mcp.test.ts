@@ -80,7 +80,7 @@ test("F7 a first connection that hangs is given up in time, and the next call op
 test("F8 an expired session (404 on the router's address) is opened again, once, and is no second try of the service", async () => {
   let paid = 0;
   const once = await stub((n) => (n === 2 ? { status: 404 } : undefined));
-  const router = new RouterClient({ tools: once.tools, credits: { spend: () => { paid++; } } as never });
+  const router = new RouterClient({ tools: once.tools, credits: { begin: async () => { paid++; return { end: async () => {} }; } } });
   await router.call({ ...call, paid: true });
   const second = await router.call({ ...call, paid: true });
   assert.deepEqual([second.body, second.attempts.length, second.paid, paid], [{ fine: true }, 1, 1, 2]);

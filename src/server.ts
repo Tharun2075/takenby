@@ -172,7 +172,7 @@ export interface AppOptions {
   visitorSecret?: string | undefined;
   /** The header in which the host gives the visitor's address. Left out when there is no proxy. */
   addressHeader?: string | undefined;
-  credits?: Pick<Credits, "left"> & Partial<Pick<Credits, "startsAgain" | "spend" | "giveBack">>;
+  credits?: Pick<Credits, "left"> & Partial<Pick<Credits, "startsAgain" | "begin" | "broke" | "mayTryAgain">>;
 }
 
 export function createApp(options: AppOptions): Server {

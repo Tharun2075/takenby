@@ -1,0 +1,214 @@
+/** How many paid calls may be on their way at once, and when they rest because too many failed. All answers are invented or recorded. */
+import assert from "node:assert/strict";
+import { mkdtempSync } from "node:fs";
+import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, test } from "node:test";
+import { type CountStore, FileCounts, MemoryCounts } from "../src/counts.ts";
+import { Credits } from "../src/credits.ts";
+import { EMPTY_MS, Gate, NO_TURN } from "../src/gate.ts";
+import { parseName } from "../src/names.ts";
+import type { CallError } from "../src/reliability.ts";
+import { RouterClient } from "../src/router.ts";
+import { createApp } from "../src/server.ts";
+import { judge } from "../src/verdict.ts";
+import { recordedSearch, reply, type Sent, setup } from "./helpers.ts";
+import { AnswerCache } from "../src/cache.ts";
+import { Checker } from "../src/checker.ts";
+import { Planner } from "../src/planner.ts";
+
+const PAID = /^(exa|tavily|firecrawl|companyenrich):/;
+const HOUR = 3_600_000;
+const NOON = Date.parse("2026-12-30T12:00:00Z");
+const LIMITS = { daily: 1000, event: 1000, atStart: 3 };
+const GATE = { atOnce: 5, balance: 200 };
+const { answerTo } = setup();
+
+/** Credits whose count is known, over a store that others may share. */
+async function gated(store: CountStore = new MemoryCounts(), gate = GATE, now: () => number = Date.now): Promise<Credits> {
+  await store.first("takenby:since", 0);
+  return new Credits(store, LIMITS, now, gate);
+}
+/** The pipeline with services that take some time, and a count of the paid calls that are on their way together. */
+function timed(credits: Credits, ms: number, answer: (sent: Sent) => unknown = answerTo) {
+  const seen = { now: 0, most: 0, paid: 0 };
+  const router = new RouterClient({ credits, policy: { sleep: async () => {} }, tools: { run: async (tool, code) => {
+    if (tool === "search") return recordedSearch(code);
+    const call = JSON.parse(code.slice(code.indexOf("(", 12) + 1, -1)) as Sent;
+    if (!PAID.test(call.route_id)) return answer(call);
+    seen.paid++;
+    seen.most = Math.max(seen.most, ++seen.now);
+    await new Promise((resolve) => setTimeout(resolve, ms));
+    seen.now--;
+    return answer(call);
+  } } });
+  return { seen, router, checker: new Checker({ router, planner: new Planner(router), cache: new AnswerCache(), spacingMs: 0 }) };
+}
+const CALL = { service: "exa", routeId: "exa:post:/search", timeoutMs: 1000, paid: true };
+const isKind = (kind: string) => (e: CallError) => e.kind === kind;
+
+const open: { close(): void }[] = [];
+after(() => open.forEach((s) => s.close()));
+async function start(checker: Checker, credits: Credits) {
+  const server = createApp({ checker, credits, visitorCredits: 1000, addressHeader: "cf-connecting-ip" });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  open.push(server);
+  return async (path: string, from = "203.0.113.1") =>
+    (await (await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}${path}`, { headers: { "cf-connecting-ip": from } })).json()) as any;
+}
+
+test("C1 ten visitors at once have at most five paid calls on their way, and all of them get their answers", async () => {
+  const credits = await gated();
+  const { checker, seen } = timed(credits, 40);
+  const get = await start(checker, credits);
+  const all = await Promise.all(Array.from({ length: 10 }, (_, i) => get(`/api/check?name=Zuvaqen${"abcdefghij"[i]}`, `203.0.113.${i}`)));
+  assert.equal(seen.most, 5);
+  assert.equal(seen.paid, 20);
+  for (const { checks } of all) assert.deepEqual([checks.companies.state, checks.web.state], ["answered", "answered"]);
+});
+
+test("C1 a call that gets no turn in time is not checked, says why, and is not counted", async () => {
+  const credits = await gated(undefined, { atOnce: 1, balance: 200 });
+  const { router, seen } = timed(credits, 300);
+  const before = (await credits.left()).left;
+  const until = () => performance.now() + 3600; // a paid call needs 3.5 s, so it may wait for 0.1 s
+  const [first, second] = await Promise.allSettled([router.call({ ...CALL, until: until() + 5000 }), new Promise((r) => setTimeout(r, 20)).then(() => router.call({ ...CALL, until: until() }))]);
+  assert.equal(first.status, "fulfilled");
+  assert.ok(second.status === "rejected" && second.reason.kind === "busy" && second.reason.message === NO_TURN && second.reason.paid === 0);
+  assert.equal(seen.paid, 1);
+  assert.equal((await credits.left()).left, before - 1);
+});
+
+test("C1 a slot is given back however a call ends, and also when the process dies", async () => {
+  const endings: [string, () => unknown][] = [
+    ["ok", () => reply(200, { results: [] })], ["error status", () => reply(500, null)], ["refused", () => reply(401, null)],
+    ["broken answer", () => ({ nonsense: true })], ["thrown", () => { throw new Error("gone"); }], ["never", () => new Promise(() => {})],
+    ["no credits", () => reply(402, { error: "out_of_credits" })],
+  ];
+  for (const [what, answer] of endings) {
+    const store = new MemoryCounts();
+    const { router } = timed(await gated(store, { atOnce: 1, balance: 1000 }), 1, answer);
+    await router.call({ ...CALL, timeoutMs: 30 }).catch(() => {});
+    assert.equal(await store.read("takenby:slot:0"), undefined, what);
+  }
+  // A process that took all slots and died: nobody gives them back, and they end by themselves.
+  let now = NOON;
+  const store = new MemoryCounts(() => now);
+  const dead = new Gate(store, GATE, () => now);
+  for (let i = 0; i < 5; i++) await dead.enter(0);
+  const other = new Gate(store, GATE, () => now);
+  await assert.rejects(other.enter(0), isKind("busy"));
+  now += 31_000;
+  assert.equal(await other.enter(0), 0);
+});
+
+test("C2 each paid call that ended badly counts for 24 hours; one that was refused for lack of credits does not", async () => {
+  const left = async (answer: () => unknown, read = (v: any) => v) => {
+    const store = new MemoryCounts();
+    const credits = await gated(store);
+    const { router } = timed(credits, 1, answer);
+    await router.call({ ...CALL, timeoutMs: 30 }).then(read).catch(() => {});
+    return (await store.read(`takenby:failed:${Math.floor(Date.now() / HOUR)}`)) ?? 0;
+  };
+  assert.equal(await left(() => reply(200, { results: [] })), 0);
+  assert.equal(await left(() => reply(401, null)), 1);
+  assert.equal(await left(() => reply(500, null)), 2, "and its second try");
+  assert.equal(await left(() => new Promise(() => {})), 2, "ended by us");
+  assert.equal(await left(() => ({ nonsense: true })), 1);
+  assert.equal(await left(() => reply(402, { error: "out_of_credits" })), 0);
+  assert.equal(await left(() => reply(200, "no list"), async (v) => { await v.broke(); await v.broke(); }), 1, "an answer that could not be used, once");
+});
+
+test("C3 failures up to the limit stop paid calls and leave the free checks working; a day later it opens again", async () => {
+  let now = NOON;
+  const store = new MemoryCounts(() => now);
+  const credits = await gated(store, GATE, () => now);
+  const { checker, seen } = timed(credits, 1, (s) => (PAID.test(s.route_id) ? reply(401, null) : answerTo(s)));
+  for (const name of ["Zuvaqena", "Zuvaqenb", "Zuvaqenc", "Zuvaqend"]) await checker.check(parseName(name));
+  assert.equal(seen.paid, 8, "8 failures of 25 are 200, and one more call would be over it");
+  const get = await start(checker, credits);
+  const body = await get("/api/check?name=Zuvaqen");
+  assert.equal(seen.paid, 8);
+  for (const id of ["domains", "legal", "encyclopedia", "code"]) assert.equal(body.checks[id].state, "answered", id);
+  assert.match(body.checks.web.why, /^8 limited lookups failed in the last 24 hours, so we send no more until some of them are a day old$/);
+  assert.equal(body.checks.web.startsAgain, "2026-12-31T13:00:00.000Z");
+  assert.equal((await credits.left()).left, 0, "so a comparison is told beforehand");
+
+  now = NOON + 23 * HOUR;
+  await assert.rejects(credits.begin(), isKind("budget"));
+  now = NOON + 25 * HOUR;
+  await (await credits.begin()).end("ok");
+});
+
+test("C3 calls on their way count too, so near the limit fewer are sent at once", async () => {
+  const store = new MemoryCounts();
+  const credits = await gated(store);
+  for (let i = 0; i < 6; i++) await credits.broke();
+  const first = await credits.begin();
+  const second = await credits.begin();
+  await assert.rejects(credits.begin(), isKind("busy"), "6 failed, 2 on their way, and 1 more would be 225");
+  await first.end("ok");
+  await (await credits.begin()).end("ok");
+  await second.end("ok");
+});
+
+test("C3 a restart does not lose the count", async () => {
+  const file = join(mkdtempSync(join(tmpdir(), "takenby-")), "credits.json");
+  const before = await gated(new FileCounts(file));
+  for (let i = 0; i < 8; i++) await (await before.begin()).end("failed");
+  await assert.rejects((await gated(new FileCounts(file))).begin(), isKind("budget"));
+});
+
+test("C4 with fewer than 3 more failures left a paid call gets no second try", async () => {
+  for (const [failed, tries] of [[4, 2], [5, 1]] as const) {
+    const credits = await gated();
+    for (let i = 0; i < failed; i++) await credits.broke();
+    const { router, seen } = timed(credits, 1, () => reply(500, null));
+    await assert.rejects(router.call(CALL), isKind("server_error"));
+    assert.equal(seen.paid, tries, `${failed} failed before`);
+  }
+});
+
+test("C5 after a refusal for lack of credits all paid calls rest, and then a single one finds out", async () => {
+  let now = NOON;
+  let empty = true;
+  const store = new MemoryCounts(() => now);
+  const credits = await gated(store, GATE, () => now);
+  const { router, seen } = timed(credits, 30, () => (empty ? reply(402, { error: "out_of_credits" }) : reply(200, { results: [] })));
+  await assert.rejects(router.call(CALL), isKind("out_of_credits"));
+  await assert.rejects(router.call(CALL), (e: CallError) => e.kind === "budget" && e.startsAgain === null && /credits at the router are used up/.test(e.message));
+  assert.equal(seen.paid, 1);
+
+  const three = () => Promise.allSettled([1, 2, 3].map(() => router.call({ ...CALL, until: performance.now() + 5000 })));
+  now += EMPTY_MS + 1;
+  await three();
+  assert.equal(seen.paid, 2, "still none: one asked, and the others rest again");
+  now += EMPTY_MS + 1;
+  empty = false;
+  seen.most = 0;
+  assert.ok((await three()).every((r) => r.status === "fulfilled"));
+  assert.equal(seen.paid, 5);
+  assert.ok(seen.most <= 2, "one went first, and the others followed when it was through");
+});
+
+test("C6 what did not run is said first, by name, and no name reads as free or without a match because of it", async () => {
+  const credits = await gated();
+  for (let i = 0; i < 8; i++) await credits.broke();
+  const { checker } = timed(credits, 1);
+  const verdict = judge(await checker.check(parseName("Zuvaqen"), undefined, ["etsy.com"]));
+  assert.match(verdict.notRun!, /^Not checked: companies, .+ and the search on etsy\.com\. The reason: 8 limited lookups failed .*\. What they would have found is not known\.$/);
+  assert.equal(verdict.label, null);
+  assert.equal(verdict.advice, "Look closer");
+  assert.match(verdict.reason, /the checks that ran found nobody/i);
+  assert.doesNotMatch(verdict.line, /is free|No exact match/);
+
+  // The six checks are all there, and only the website was not searched.
+  const cache = new AnswerCache();
+  const whole = setup({ cache });
+  await whole.checker.check(parseName("Zuvaqen"));
+  const onlyPlace = judge(await setup({ cache, credits }).checker.check(parseName("Zuvaqen"), undefined, ["etsy.com"]));
+  assert.deepEqual([onlyPlace.label, onlyPlace.advice, onlyPlace.missing.length], [null, "Look closer", 0]);
+  assert.match(onlyPlace.notRun!, /^Not checked: the search on etsy\.com\./);
+  assert.equal(judge(await setup({ cache }).checker.check(parseName("Zuvaqen"))).notRun, null);
+});

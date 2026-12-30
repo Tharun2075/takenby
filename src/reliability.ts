@@ -14,6 +14,8 @@ export type FailKind =
   | "unreadable"
   /** Our own limit. */
   | "budget"
+  /** It was never sent: no turn came in time, or the check had no time left for it. */
+  | "busy"
   /** The router's credits are used up. */
   | "out_of_credits";
 
@@ -108,6 +110,12 @@ export interface Policy {
   until?: number | undefined;
   /** No try is started with less time than this before `until`. */
   leastMs: number;
+  /** Before each try, outside its time limit. When it throws, nothing is tried. */
+  before?: (() => Promise<void>) | undefined;
+  /** After each try, however it ended. */
+  after?: ((error: CallError | null) => Promise<void>) | undefined;
+  /** Asked before a second try. */
+  mayRetry?: (() => Promise<boolean>) | undefined;
 }
 
 export const defaultPolicy: Policy = {
@@ -138,7 +146,7 @@ async function withTimeout<T>(run: (signal: AbortSignal) => Promise<T>, ms: numb
 }
 
 /** The check has a time limit as a whole, and this call would not have fitted in what was left of it. */
-export const noTime = () => new CallError("timeout", "there was no time left for it in this check");
+export const noTime = () => new CallError("busy","there was no time left for it in this check");
 
 /** Half the step is fixed and half is random, so many callers do not retry together. */
 function backoff(policy: Policy, attempt: number): number {
@@ -156,19 +164,25 @@ export async function reliably<T>(
   const left = (after = 0) => (policy.until === undefined ? Infinity : policy.until - performance.now() - after);
   if (left() < policy.leastMs) throw noTime();
   for (let n = 1; ; n++) {
-    const started = performance.now();
+    let started = performance.now();
     const took = () => Math.round(performance.now() - started);
+    let begun = false;
     try {
+      await policy.before?.();
+      begun = true;
+      started = performance.now();
       const value = await withTimeout((signal) => run(signal, n), Math.min(policy.timeoutMs, left()));
       attempts.push({ outcome: "ok", ms: took(), waitedMs });
+      await policy.after?.(null);
       return { value, attempts };
     } catch (thrown) {
       // The text of an unknown exception may hold request details, so it is dropped.
       const error = thrown instanceof CallError ? thrown : new CallError("network", "the connection failed");
+      if (begun) await policy.after?.(error);
       attempts.push({ outcome: error.kind, ms: took(), waitedMs, ...(error.status && { status: error.status }) });
       error.attempts = attempts;
       const wait = error.retryAfterMs ?? backoff(policy, n);
-      if (!error.retryable || n > policy.retries || wait > policy.maxWaitMs || left(wait) < policy.leastMs) throw error;
+      if (!error.retryable || n > policy.retries || wait > policy.maxWaitMs || left(wait) < policy.leastMs || (policy.mayRetry && !(await policy.mayRetry()))) throw error;
       await policy.sleep(wait);
       waitedMs = wait;
     }

@@ -11,6 +11,7 @@ export interface Ranked {
   /** The one reason for it. */
   reason: string;
   line: string;
+  notRun: string | null;
   rest: string;
   missing: Verdict["missing"];
   cells: Record<CheckId, Cell>;
@@ -69,7 +70,7 @@ export function rank(all: Judged[]): Shortlist {
   return {
     equal: unequal.length === 0,
     names: sorted.map(({ name, verdict, places, kind }) => ({
-      name, label: verdict.label, advice: verdict.advice, reason: verdict.reason, line: verdict.line, rest: verdict.rest, missing: verdict.missing, cells: verdict.cells, ...(places && { places }),
+      name, label: verdict.label, advice: verdict.advice, reason: verdict.reason, line: verdict.line, notRun: verdict.notRun, rest: verdict.rest, missing: verdict.missing, cells: verdict.cells, ...(places && { places }),
       full: `/api/check?name=${encodeURIComponent(name)}${kind ? `&kind=${encodeURIComponent(kind)}` : places ? `&places=${places.map((p) => p.place).join(",")}` : ""}`,
     })),
     why: unequal.length === 0 ? why(sorted)

@@ -1,4 +1,5 @@
 import { type Counter, type CountStore, DamagedCount, takeFrom } from "./counts.ts";
+import { type Ended, Gate, type GateLimits } from "./gate.ts";
 import { CallError } from "./reliability.ts";
 
 const DAY = 86_400_000;
@@ -17,6 +18,9 @@ export interface CreditLimits {
   firstDay?: string | undefined;
 }
 
+/** A paid call that is counted and may be sent. `end` is told how it ended, and never throws. */
+export interface PaidCall { end(how: Ended): Promise<void> }
+
 /** What may still be spent, and why it is little. */
 export interface Allowance { left: number; why: string | null }
 type Limit = Counter & { why: string };
@@ -25,8 +29,8 @@ const timeOf = (until: number | null) => (until === null ? null : new Date(until
 /**
  * Our own ceiling on paid calls. The router tells nobody the real balance, so we count each call
  * before it is made, in a store that outlives this process. A store that is empty has lost its
- * count, or is new; we cannot tell, so that day gets only the small allowance. One credit per call
- * is an assumption: the price of a route is not published.
+ * count, or is new; we cannot tell, so that day gets only the small allowance. It counts calls, not
+ * credits: the price of a route is not published. The gate (gate.ts) says how many may be on their way at once.
  */
 export class Credits {
   readonly #store: CountStore;
@@ -35,7 +39,10 @@ export class Credits {
   /** Spent by this process while the store did not answer. It never starts again. */
   #unseen = 0;
 
-  constructor(store: CountStore, limits: CreditLimits, now: () => number = Date.now) {
+  readonly #gate: Gate | null;
+
+  constructor(store: CountStore, limits: CreditLimits, now: () => number = Date.now, gate: GateLimits | null = null) {
+    this.#gate = gate && new Gate(store, gate, now);
     this.#store = store;
     this.#limits = { ...limits, atStart: Math.min(limits.atStart, MOST_AT_START) };
     this.#now = now;
@@ -44,6 +51,8 @@ export class Credits {
   /** `larger` asks for a comparison or a website search, which must leave a part for plain names. */
   async left(larger = false): Promise<Allowance> {
     try {
+      const rest = await this.#gate?.resting();
+      if (rest) return { left: 0, why: rest.why };
       const { left, why } = await this.#least(larger);
       return { left, why: left === 0 || why === this.#lost(larger) ? why : null };
     } catch (error) {
@@ -54,7 +63,44 @@ export class Credits {
 
   /** When the limit that is nearest gives room again, as an ISO time. Null when nobody knows. */
   async startsAgain(larger = false): Promise<string | null> {
+    const rest = await this.#gate?.resting().catch(() => null);
+    if (rest) return timeOf(rest.until);
     return this.#least(larger).then(({ until }) => timeOf(until), () => null);
+  }
+
+  /** Waits for a turn, for `waitMs` at most, and counts one call. Throws when none may be made, and then nothing is counted. */
+  async begin(larger = false, waitMs = 0): Promise<PaidCall> {
+    let slot: number | null = null;
+    try {
+      slot = (await this.#gate?.enter(waitMs)) ?? null;
+    } catch (error) {
+      if (error instanceof CallError) throw error;
+      if (error instanceof DamagedCount) throw stop(DAMAGED);
+      // The store does not answer. Then only the few calls of that case may be made, and no slot is needed for them.
+    }
+    const leave = async (how: Ended) => {
+      // When the store is away, the slot ends by itself.
+      if (slot !== null) await this.#gate!.leave(slot, how).catch(() => {});
+    };
+    try {
+      await this.spend(larger);
+    } catch (error) {
+      await leave("not_run");
+      throw error;
+    }
+    return { end: async (how) => {
+      if (how === "not_run" || how === "empty") await this.giveBack();
+      await leave(how);
+    } };
+  }
+
+  /** The call ended well, but its answer turned out to be of no use. */
+  async broke(): Promise<void> {
+    await this.#gate?.failed().catch(() => {});
+  }
+
+  async mayTryAgain(): Promise<boolean> {
+    return (await this.#gate?.mayTryAgain().catch(() => false)) ?? true;
   }
 
   /** The limit with the least room. */

@@ -59,6 +59,7 @@ async function standIn(silent = false) {
         const found = kept.get(key);
         return found ? `$${found.value.length}\r\n${found.value}\r\n` : "$-1\r\n";
       }
+      case "DEL": return kept.delete(key) ? ":1\r\n" : ":0\r\n";
       default: return "+OK\r\n";
     }
   };
@@ -138,6 +139,22 @@ test("Q3 two calls at the same moment cannot both take the last credit, not even
   const outside = await standIn();
   await known(await outside.connect());
   assert.equal(await both(new Credits(await outside.connect(), limits), new Credits(await outside.connect(), limits)), 1);
+});
+
+test("Q8 two processes share the slots for paid calls and the failures of a day in the store outside", async () => {
+  const outside = await standIn();
+  await known(await outside.connect());
+  const gate = { atOnce: 2, balance: 100 };
+  const [one, two] = [new Credits(await outside.connect(), LIMITS, undefined, gate), new Credits(await outside.connect(), LIMITS, undefined, gate)];
+  const [a, b] = [await one.begin(), await two.begin()];
+  await assert.rejects(one.begin(), (e: CallError) => e.kind === "busy");
+  await assert.rejects(two.begin(), (e: CallError) => e.kind === "busy");
+  await a.end("ok");
+  await (await two.begin()).end("failed");
+  await b.end("failed");
+  for (let i = 0; i < 2; i++) await (await one.begin()).end("failed");
+  await assert.rejects(two.begin(), isStop, "4 failures of 25 use up 100");
+  assert.ok([...outside.kept].filter(([key]) => /slot|failed/.test(key)).every(([, { until }]) => until < Infinity), "each of them ends by itself");
 });
 
 test("Q4 a store that is away or silent allows 3 calls and no more, and the reason is said", async () => {

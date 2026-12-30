@@ -1,5 +1,5 @@
 /** Plain written rules. The same rules are in PLAN.md, in words. */
-import { type Answer, CHECK_IDS, type CheckId, type DomainFact, type FactsOf, type Link } from "./facts.ts";
+import { type Answer, CHECK_IDS, type CheckId, type CheckResult, type DomainFact, type FactsOf, type Failed, type Link, type PlaceResult, type SitesResult } from "./facts.ts";
 import { madeFor } from "./code-project.ts";
 import { hasNoPage, oneKind } from "./kind.ts";
 import { isGame, TECH_WORDS } from "./meanings.ts";
@@ -49,6 +49,8 @@ export interface Verdict {
   reason: string;
   /** Both of them: "Avoid. The reason." */
   line: string;
+  /** Which checks asked nobody at all, and why. Null when all ran. */
+  notRun: string | null;
   /** How much was answered, what is missing, and the sites without a page. */
   rest: string;
   /** Domains on which a website is known to answer, so they are surely taken. */
@@ -437,7 +439,7 @@ export function judge(answer: Answer): Verdict {
 
   // Many weak holders make a name crowded. Only a strong one makes it one to avoid.
   // A failed check may hide a holder, so the best verdict needs every one of them.
-  const label = strong > 0 ? "Avoid" : onlyDomains ? FEW_USES : clashes.length > 0 ? "Crowded" : missing.length > 0 ? null : uses.length > 0 ? FEW_USES : NO_MATCH;
+  const graded = strong > 0 ? "Avoid" : onlyDomains ? FEW_USES : clashes.length > 0 ? "Crowded" : missing.length > 0 ? null : uses.length > 0 ? FEW_USES : NO_MATCH;
   const open = missing.length > 0 ? `${unconfirmed(missing)} could not be checked in full` : "";
   const answered = missing.length === 0 ? `All ${CHECK_IDS.length} checks answered.` : `${restsOn} of ${CHECK_IDS.length} checks answered in full.`;
   // The visitor's places are no part of the six, so what failed there is said beside them.
@@ -447,7 +449,15 @@ export function judge(answer: Answer): Verdict {
   const without = places.filter((p) => p.kind !== undefined && hasNoPage(p)).map((p) => p.place);
   const unsought = answer.sites?.state === "failed" ? answer.sites.kind : "";
   const gaps = [...unread, ...unproven.map((place) => `the page found on ${place}`), ...(unsought ? [`sites for “${unsought}”`] : [])];
-  // With a gap anywhere nobody can say "take it".
+  // Checks that asked nobody at all. This stands before everything else.
+  const idle: [string, Failed][] = [
+    ...CHECK_IDS.map((id): [string, CheckResult] => [SPOKEN[id], checks[id]]),
+    ...places.map((p): [string, PlaceResult] => [`the search on ${p.place}`, p]),
+    ...(answer.sites ? [[`the search for websites about “${answer.sites.kind}”`, answer.sites] as [string, SitesResult]] : []),
+  ].flatMap(([what, r]) => (r.state === "failed" && r.notRun ? [[what, r] as [string, Failed]] : []));
+  const notRun = idle.length > 0 ? `Not checked: ${spoken(idle.map(([what]) => what))}. The reason: ${idle[0]![1].why}. What ${idle.length === 1 ? "it" : "they"} would have found is not known.` : null;
+  // What did not run cannot say that there is no match, and with a gap anywhere nobody can say "take it".
+  const label = graded === NO_MATCH && notRun ? null : graded;
   const advice: Advice = strong > 0 ? "Avoid" : label === NO_MATCH && gaps.length === 0 ? "Take it" : "Look closer";
   const used = found.filter((r) => uses.some((u) => u.url === r.source));
   // That the name is a word already says more than any single page.
@@ -456,10 +466,10 @@ export function judge(answer: Answer): Verdict {
   const useFound = word ?? (uses.length === 1 ? `only one small use was found: ${example}` : `${uses.length} small uses were found, for example ${example}`);
   const freeCom = domains?.find((d) => d.domain.endsWith(".com") && d.state === "free")?.domain;
   // A page on the visitor's own site that does not count is still not denied.
-  const nobody = places.some((p) => p.state === "answered" && p.page) ? "the six checks found nobody using exactly this name" : "nobody was found using exactly this name";
+  const nobody = notRun ? "the checks that ran found nobody using exactly this name" : places.some((p) => p.state === "answered" && p.page) ? "the six checks found nobody using exactly this name" : "nobody was found using exactly this name";
   const reason = capital(
     label === "Avoid" ? reasons[0]!.text
-    : label === null ? `${open}${uses.length > 0 ? `. ${capital(useFound)}` : `, so this may change. ${capital(nobody)} so far`}`
+    : label === null && open ? `${open}${uses.length > 0 ? `. ${capital(useFound)}` : `, so this may change. ${capital(nobody)} so far`}`
     : onlyDomains ? `${clashes[0]!.text}, ${uses.length === 0 ? `but ${nobody}` : `and ${useFound}`}`
     : label === FEW_USES ? useFound
     : label === "Crowded" ? clashes[0]!.text
@@ -475,7 +485,7 @@ export function judge(answer: Answer): Verdict {
   const cells = Object.fromEntries(CHECK_IDS.map((id) => [id, { ...cellOf(id, answer, sorted.map(plain), missing, taken), ...answeredBy(id, answer) }])) as Verdict["cells"];
   const doubtful = domains?.some((d) => d.state === "held" && !taken.includes(d.domain));
   return {
-    label, advice, reason: `${reason}.`, line: `${advice}. ${reason}.`, rest, taken, uses, caution: CAUTION, trademarks: TRADEMARK_SEARCHES, restsOn, of: CHECK_IDS.length, reasons, missing, cells,
+    label, advice, notRun, reason: `${reason}.`, line: `${advice}. ${reason}.`, rest, taken, uses, caution: CAUTION, trademarks: TRADEMARK_SEARCHES, restsOn, of: CHECK_IDS.length, reasons, missing, cells,
     notChecked: doubtful ? [...NOT_CHECKED, NOT_CONFIRMED] : NOT_CHECKED,
   };
 }

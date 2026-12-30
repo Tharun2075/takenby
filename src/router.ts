@@ -1,6 +1,6 @@
-import type { Credits } from "./credits.ts";
+import type { Credits, PaidCall } from "./credits.ts";
 import type { Faults } from "./faults.ts";
-import type { Spender } from "./purse.ts";
+import { type Spender, spenderOf } from "./purse.ts";
 import { type Attempt, CallError, errorFromStatus, outOfCredits, type Policy, reliably, saysOutOfCredits } from "./reliability.ts";
 
 /** Runs one of the router's two tools and gives back its parsed payload. */
@@ -31,12 +31,14 @@ export interface RouteAnswer {
   attempts: Attempt[];
   /** How many tries were paid calls. */
   paid: number;
+  /** To be told when a paid answer cannot be used, because that counts as a failure too. Counts once. */
+  broke(): Promise<void>;
 }
 
 export interface RouterOptions {
   tools: Tools;
   faults?: Faults;
-  credits?: Pick<Credits, "spend"> & Partial<Pick<Credits, "giveBack">>;
+  credits?: Pick<Credits, "begin"> & Partial<Pick<Credits, "broke" | "mayTryAgain">>;
   policy?: Partial<Policy>;
 }
 
@@ -79,34 +81,41 @@ export class RouterClient {
     // JSON is valid JavaScript, so visitor text can only ever be a string here.
     const code = `async () => produck.call(${JSON.stringify({ route_id: call.routeId, ...call.args })})`;
     let paid = 0;
-    const spender = call.spender ?? this.#options.credits;
+    const spender = call.spender ?? spenderOf(this.#options.credits);
+    let turn: PaidCall | null = null;
+    // A paid call waits for its turn, is counted before it is made, and tells how it ended, whatever happens to it.
+    const paying: Partial<Policy> = call.paid && !this.isFaulted(call.service) ? {
+      before: async () => {
+        turn = await spender.begin(Math.max(0, (call.until ?? performance.now() + call.timeoutMs) - performance.now() - LEAST_PAID_MS));
+        paid++;
+      },
+      after: async (error) => {
+        // The router refused it, so nothing was paid.
+        if (error?.kind === "out_of_credits") paid--;
+        await turn?.end(!error ? "ok" : error.kind === "out_of_credits" ? "empty" : "failed");
+      },
+      mayRetry: () => spender.mayTryAgain(),
+    } : {};
     try {
       const { value, attempts } = await reliably(async (signal) => {
         const faked = await this.#fault(call.service);
         if (faked) return this.#readAnswer(faked, call.service);
-        if (call.paid) {
-          await spender?.spend(); // counted before it is made
-          paid++;
-        }
-        try {
-          return this.#readAnswer(unwrap(await this.#options.tools.run("execute", code, signal)), call.service);
-        } catch (error) {
-          // The router refused it, so nothing was paid.
-          if (call.paid && error instanceof CallError && error.kind === "out_of_credits") {
-            await spender?.giveBack?.();
-            paid--;
-          }
-          throw error;
-        }
-      }, { ...this.#options.policy, timeoutMs: call.timeoutMs, until: call.until, ...(call.paid && { leastMs: LEAST_PAID_MS }) });
-      return { ...value, attempts, paid };
+        return this.#readAnswer(unwrap(await this.#options.tools.run("execute", code, signal)), call.service);
+      }, { ...this.#options.policy, timeoutMs: call.timeoutMs, until: call.until, ...(call.paid && { leastMs: LEAST_PAID_MS }), ...paying });
+      let told = paid === 0;
+      const broke = async () => {
+        if (told) return;
+        told = true;
+        await spender.broke();
+      };
+      return { ...value, attempts, paid, broke };
     } catch (error) {
       if (error instanceof CallError) error.paid = paid;
       throw error;
     }
   }
 
-  #readAnswer(result: unknown, service?: string): Omit<RouteAnswer, "attempts" | "paid"> {
+  #readAnswer(result: unknown, service?: string): Pick<RouteAnswer, "body" | "truncated" | "warnings"> {
     // The router also reports its own refusals here, for example "route_not_found".
     if (isObject(result) && ((!("status" in result) && saysOutOfCredits(result.error)) || (result.status === 402 && saysOutOfCredits(result.body)))) throw outOfCredits();
     if (isObject(result) && !("status" in result) && typeof result.error === "string") {

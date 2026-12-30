@@ -315,6 +315,14 @@ saved and costs nothing. Rules in `src/shortlist.ts`:
 - **Per day and for the event** (`src/credits.ts`): each call is counted before it is made. The file is
   written to a temporary file and renamed. A file that exists but cannot be read, or cannot be
   written, stops paid calls.
+- **The gate** (`src/gate.ts`), in the same store: a paid call takes one of `PAID_AT_ONCE` slots, or waits for one within
+  the time of its check. A slot ends by itself after 30 s, so a process that dies keeps none. Each paid call that was
+  sent and did not end in a usable answer counts for 24 hours, kept by the hour, so for up to 25. Paid calls rest when
+  25 x (failed + on their way + 1) is more than `HELD_BALANCE`. With fewer than 3 more failures left there is no second
+  try. After `out_of_credits` they rest for 10 minutes, and then a single call finds out. The 25 credits are what we
+  were told on 30 December 2026 about another team's account; we have not seen it on ours.
+- **What did not run** (`notRun` in the verdict) stands above the result, with the reason. Such a gap never gives
+  "No exact match found" or "Take it".
 - **A lost count**: a store remembers since which day it counts. If that is today, it is new or was
   emptied, so only `START_CREDITS` (3 at most) may be spent today, and a restart gives no more.
   `FIRST_DAY` names the one day on which an empty store is known to be new. If the store does not
@@ -351,8 +359,8 @@ fills in the form. Other people's code accounts are left out of the saved files.
 - `node:http`, no web framework. Direct packages: the MCP SDK, zod and parse5 (all MIT).
 - One retry, only for 429, 5xx, a timeout and network faults. A second try of a paid call
   counts as one more credit, as the first one may have gone through.
-- The credit price of a route is not published. We count 1 per try of an
-  `instant` route, 0 for `public`. This is an assumption.
+- The credit price of a route is not published. The limits count each try of an `instant` route as one call and
+  `public` as none. For costs we reckon with 0.5 credit per paid call, measured on 30 December 2026.
 
 ## Steps
 

@@ -55,7 +55,7 @@ export type CheckResult<Id extends CheckId = CheckId> = CheckBase &
  * `resting` means that no paid call can be made now: our own limit is reached, or the router's credits are used
  * up. `startsAgain` is then the time at which it goes on, or null when nobody knows.
  */
-export interface Failed { state: "failed"; why: string; resting?: true; startsAgain?: string | null }
+export interface Failed { state: "failed"; why: string; /** No service was asked at all. */ notRun?: true; resting?: true; startsAgain?: string | null }
 
 export interface RepoFacts {
   path: string;

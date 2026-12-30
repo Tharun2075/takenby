@@ -56,7 +56,8 @@ test("N1 a comparison that does not fit runs its free checks, says what is missi
 test("N1 no time is promised when the limit of the event is reached or the count cannot be used", async () => {
   const event = new Credits(new MemoryCounts(), { daily: 60, event: 0, atStart: 3, firstDay: new Date().toISOString().slice(0, 10) });
   assert.equal(await event.startsAgain(), null);
-  const away = new Credits({ add: async () => { throw new Error(); }, read: async () => { throw new Error(); }, first: async () => { throw new Error(); } }, { daily: 60, event: 300, atStart: 0 });
+  const no = async () => { throw new Error(); };
+  const away = new Credits({ add: no, read: no, first: no, claim: no, release: no },{ daily: 60, event: 300, atStart: 0 });
   assert.equal(await away.startsAgain(), null);
   const { body } = await json(`${await start(setup({ credits: event }), event)}/api/check?name=Zuvaqen`);
   assert.deepEqual([body.checks.web.resting, body.checks.web.startsAgain], [true, null]);
