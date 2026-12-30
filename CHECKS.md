@@ -136,6 +136,9 @@ Each has an id used in the test names. A step is done when its checks pass.
 - Z4 In a comparison "a few exact uses" stands between "no exact match" and Crowded.
 
 ## Words a stranger reads (`tests/labels.test.ts`)
+- J20 Each search and each call is told when it starts and when it is over, so the page always shows what it waits for.
+- J21 A whole check ends within 18.5 s. What has no answer by then is named as not checked.
+- J22 A paid call is not started when it would probably be cut off. J23 Nor is a second try without time for it.
 - J1 A code project made for the name, by its own description, is "Not a holder", makes no verdict stronger and
   points at the holder. Without such words it is "a code project with this name".
 - J2 The company on the name's .com is never below a code project. The leading holder comes first, then the

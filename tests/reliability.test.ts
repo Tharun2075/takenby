@@ -8,7 +8,7 @@ function fastPolicy(extra: Partial<Policy> = {}): { policy: Policy; waits: numbe
   return {
     waits,
     policy: {
-      timeoutMs: 50, retries: 2, baseMs: 100, maxWaitMs: 1000,
+      timeoutMs: 50, retries: 2, baseMs: 100, maxWaitMs: 1000, leastMs: 1000,
       random: () => 0.5, sleep: async (ms) => { waits.push(ms); }, ...extra,
     },
   };

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { createServer, type Server, type ServerResponse } from "node:http";
 import { stripTypeScriptTypes } from "node:module";
 import type { Checker } from "./checker.ts";
-import { type Answer, CHECK_IDS, type CheckEvent, type RanRow, type SitesResult } from "./facts.ts";
+import { type Answer, type Asking, CHECK_IDS, type CheckEvent, type RanRow, type SitesResult } from "./facts.ts";
 import { KindError, parseKind } from "./kind.ts";
 import { type Name, NameError, parseName, parseNames } from "./names.ts";
 import { isOnPlace, parsePlaces, PlacesError } from "./places.ts";
@@ -43,6 +43,8 @@ export interface FullShortlist extends Shortlist { cost: Cost; about: string; /*
 /** What a visitor asks for beside the names. `kind` is empty when nothing was said or sites were chosen by hand. */
 interface Wish { places: string[]; kind: string }
 export type ShortlistLine =
+  | ({ type: "asking"; name?: string } & Asking)
+  | { type: "over"; id: number }
   | { type: "name"; name: string; line: string; done: number; of: number }
   | { type: "done"; shortlist: FullShortlist }
   | { type: "error"; error: string };
@@ -215,13 +217,17 @@ export function createApp(options: AppOptions): Server {
   /** Checks the names, a few at a time, and puts them in order. */
   async function compare(checker: Checker, names: Name[], { places, kind }: Wish, price: Cost, purse: Purse, line: (value: ShortlistLine) => void = () => {}): Promise<FullShortlist> {
     // The sites are looked for once, and every name is searched on the same ones.
-    const sites = kind ? checker.sites(kind, { most: MOST_COMPARED, not: names, purse }) : undefined;
+    const steps = (name?: string) => (event: CheckEvent) => {
+      if (event.type === "asking") line({ ...event, ...(name && { name }) });
+      else if (event.type === "over") line(event);
+    };
+    const sites = kind ? checker.sites(kind, { most: MOST_COMPARED, not: names, purse }, steps()) : undefined;
     const judged: Judged[] = [];
     const waiting = names.entries();
     let done = 0;
     const worker = async () => {
       for (const [i, name] of waiting) {
-        const answer = await checker.check(name, undefined, places, sites && { kind, sites }, purse);
+        const answer = await checker.check(name, steps(name.display), places, sites && { kind, sites }, purse);
         const verdict = judge(answer);
         judged[i] = { name: answer.name, verdict, ...(answer.places && { places: answer.places }), ...(kind && { kind }) };
         line({ type: "name", name: answer.name, line: verdict.line, done: ++done, of: names.length });

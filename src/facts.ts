@@ -170,7 +170,11 @@ export interface Answer {
   ran: RanRow[];
 }
 
+/** What is being waited for right now. No service means the router's own search. */
+export interface Asking { id: number; part: Part; place?: string | undefined; about?: string | undefined; service: string | null }
 export type CheckEvent =
+  | ({ type: "asking" } & Asking)
+  | { type: "over"; id: number }
   | { type: "check"; result: CheckResult }
   | { type: "meanings"; result: MeaningsFollowUp }
   | { type: "repo"; result: RepoFollowUp }

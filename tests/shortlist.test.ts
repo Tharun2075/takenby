@@ -208,7 +208,7 @@ test("L7 the API gives the names in order, each with its cells and the address o
 
 test("the stream tells of each name as it is done, then the whole shortlist", async () => {
   const { get } = await start();
-  const lines = (await get("/api/shortlist?names=Linear,Zuvaqen", { accept: "application/x-ndjson" })).text.trim().split("\n").map((l) => JSON.parse(l));
+  const lines = (await get("/api/shortlist?names=Linear,Zuvaqen", { accept: "application/x-ndjson" })).text.trim().split("\n").map((l) => JSON.parse(l)).filter((l) => !["asking", "over"].includes(l.type));
   assert.deepEqual(lines.map((l) => l.type), ["name", "name", "done"]);
   assert.deepEqual(lines.slice(0, 2).map((l) => [l.done, l.of]), [[1, 2], [2, 2]]);
   assert.equal(lines[2].shortlist.names.length, 2);

@@ -1,5 +1,5 @@
 import type {
-  CallRow, CheckId, CheckResult, DomainFact, FactsOf, Link, MeaningsFollowUp, Part, PlaceResult, RanRow, RepoFollowUp, SearchRow, SitesResult, VariantsFollowUp,
+  Asking, CallRow, CheckId, CheckResult, DomainFact, FactsOf, Link, MeaningsFollowUp, Part, PlaceResult, RanRow, RepoFollowUp, SearchRow, SitesResult, VariantsFollowUp,
 } from "../src/facts.ts";
 import { KindError, parseKind, sitesSaid } from "../src/kind.ts";
 import { NameError, parseNames, projectName } from "../src/names.ts";
@@ -462,8 +462,49 @@ function showAnswer(answer: FullAnswer): void {
   get("checked").textContent = oldest ? `Saved answers from ${moment(oldest)}, your time.` : "";
 }
 
+/** What is being waited for at this moment, by its number, and since when. */
+const waits = new Map<number, { text: string; since: number }>();
+let ticking: ReturnType<typeof setInterval> | undefined;
+const STEPS: Partial<Record<Part, string>> = { variants: "similar .com names", meanings: "other meanings of the name", repo: "details of the code project", sites: "finding websites" };
+function stepText({ part, place, about, service, name }: Asking & { name?: string }): string {
+  const of = name ? ` for ${name}` : "";
+  const what = part === "places" ? `searching ${place}${of}` : part === "readback" ? `opening the page found on ${place}${of}` : `${STEPS[part] ?? TITLES[TILE_OF[part as keyof typeof TILE_OF]].toLowerCase()}${of}`;
+  return service === null ? `Asking Produck's search for a service: ${what}` : `Asking ${service}: ${about ? `“${about}”` : what}`;
+}
+/** Starts the clock under the first line of the result. */
+function startClock(under: string): void {
+  const started = performance.now();
+  const secs = (since: number) => `${Math.floor((performance.now() - since) / 1000)} s`;
+  waits.clear();
+  clearInterval(ticking);
+  get(under).after(get("now"));
+  get("now").hidden = false;
+  const draw = () => {
+    get("now-time").textContent = `${secs(started)} so far. Now:`;
+    // The longest waits first; more than four lines would push the result away.
+    const all = [...waits.values()];
+    get("now-steps").replaceChildren(...all.slice(0, 4).map((w) => item(`${w.text}, ${secs(w.since)}`)), ...(all.length > 4 ? [item(`and ${all.length - 4} more`)] : []));
+  };
+  draw();
+  ticking = setInterval(draw, 250);
+}
+function stopClock(): void {
+  clearInterval(ticking);
+  waits.clear();
+  get("now").hidden = true;
+}
+/** True when the line was only about what is being waited for. */
+function showStep(line: { type: string } | ({ type: "asking"; name?: string } & Asking) | { type: "over"; id: number }): boolean {
+  if (line.type === "asking") waits.set((line as Asking).id, { text: stepText(line as Asking), since: performance.now() });
+  else if (line.type === "over") waits.delete((line as { id: number }).id);
+  else return false;
+  return true;
+}
+
 function showLine(line: StreamLine, name: string, others?: KindSeen[]): void {
   switch (line.type) {
+    case "asking":
+    case "over": return void showStep(line);
     case "sites": {
       const { result } = line;
       const now = result.state === "answered" ? { kind: result.kind, sites: result.sites.map((s) => s.site) } : null;
@@ -636,8 +677,10 @@ async function compare(names: string[], wish: Wish, notice = ""): Promise<void> 
   get("shortlist").hidden = false;
   get("why").textContent = `Checking ${names.length} names, 0 done`;
   bringUp("shortlist");
+  startClock("why");
   try {
     await readStream<ShortlistLine>(`/api/shortlist?${listQuery(names, wish)}`, (line) => {
+      if (line.type === "asking" || line.type === "over") return void showStep(line);
       if (line.type === "error") throw new Error(line.error);
       if (line.type === "done") {
         const { names: done, sites } = line.shortlist;
@@ -652,6 +695,7 @@ async function compare(names: string[], wish: Wish, notice = ""): Promise<void> 
     button.disabled = false;
     await refuse(error);
   } finally {
+    stopClock();
     button.disabled = false;
   }
 }
@@ -686,6 +730,7 @@ async function check(name: string, wish: Wish): Promise<void> {
   reset(wish);
   bringUp("outcome");
   let arrived = false;
+  startClock("verdict-rest");
   try {
     await readStream<StreamLine>(`/api/check?${query(name, wish)}`, (line) => { arrived = true; showLine(line, name); });
   } catch (error) {
@@ -697,6 +742,7 @@ async function check(name: string, wish: Wish): Promise<void> {
     for (const node of document.querySelectorAll('.tile[data-state="waiting"]')) node.remove();
     if (placeTiles.childElementCount === 0) get("chosen").hidden = true;
   } finally {
+    stopClock();
     button.disabled = false;
   }
 }

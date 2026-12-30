@@ -104,6 +104,10 @@ export interface Policy {
   maxWaitMs: number;
   random: () => number;
   sleep: (ms: number) => Promise<void>;
+  /** When the whole check must be done, as a time of performance.now(). */
+  until?: number | undefined;
+  /** No try is started with less time than this before `until`. */
+  leastMs: number;
 }
 
 export const defaultPolicy: Policy = {
@@ -111,6 +115,7 @@ export const defaultPolicy: Policy = {
   retries: 1,
   baseMs: 300,
   maxWaitMs: 3000,
+  leastMs: 1000,
   random: Math.random,
   sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 };
@@ -121,7 +126,7 @@ async function withTimeout<T>(run: (signal: AbortSignal) => Promise<T>, ms: numb
   let timer: NodeJS.Timeout | undefined;
   const limit = new Promise<never>((_resolve, reject) => {
     timer = setTimeout(() => {
-      reject(new CallError("timeout", `no answer within ${ms / 1000} s`));
+      reject(new CallError("timeout", `no answer within ${Math.round(ms / 100) / 10} s`));
       controller.abort();
     }, ms);
   });
@@ -131,6 +136,9 @@ async function withTimeout<T>(run: (signal: AbortSignal) => Promise<T>, ms: numb
     clearTimeout(timer);
   }
 }
+
+/** The check has a time limit as a whole, and this call would not have fitted in what was left of it. */
+export const noTime = () => new CallError("timeout", "there was no time left for it in this check");
 
 /** Half the step is fixed and half is random, so many callers do not retry together. */
 function backoff(policy: Policy, attempt: number): number {
@@ -145,11 +153,13 @@ export async function reliably<T>(
   const policy = { ...defaultPolicy, ...options };
   const attempts: Attempt[] = [];
   let waitedMs = 0;
+  const left = (after = 0) => (policy.until === undefined ? Infinity : policy.until - performance.now() - after);
+  if (left() < policy.leastMs) throw noTime();
   for (let n = 1; ; n++) {
     const started = performance.now();
     const took = () => Math.round(performance.now() - started);
     try {
-      const value = await withTimeout((signal) => run(signal, n), policy.timeoutMs);
+      const value = await withTimeout((signal) => run(signal, n), Math.min(policy.timeoutMs, left()));
       attempts.push({ outcome: "ok", ms: took(), waitedMs });
       return { value, attempts };
     } catch (thrown) {
@@ -158,7 +168,7 @@ export async function reliably<T>(
       attempts.push({ outcome: error.kind, ms: took(), waitedMs, ...(error.status && { status: error.status }) });
       error.attempts = attempts;
       const wait = error.retryAfterMs ?? backoff(policy, n);
-      if (!error.retryable || n > policy.retries || wait > policy.maxWaitMs) throw error;
+      if (!error.retryable || n > policy.retries || wait > policy.maxWaitMs || left(wait) < policy.leastMs) throw error;
       await policy.sleep(wait);
       waitedMs = wait;
     }

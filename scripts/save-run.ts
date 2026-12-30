@@ -41,7 +41,7 @@ if (kind) await checker.warm();
 const lines: StreamLine[] = [];
 const recordedAt = new Date().toISOString();
 const started = performance.now();
-const answer = await runCheck(checker, name, places, (line) => lines.push(line), kind);
+const answer = await runCheck(checker, name, places, (line) => { if (line.type !== "asking" && line.type !== "over") lines.push(line); }, kind);
 const seconds = Math.round((performance.now() - started) / 100) / 10;
 lines.push({ type: "done", answer });
 const paidCalls = answer.ran.reduce((sum, row) => sum + (row.step === "call" ? row.paid : 0), 0);

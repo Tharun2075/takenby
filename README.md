@@ -69,7 +69,7 @@ call, with no change in the code.
 For a website, a service that belongs to it by its address comes first. Otherwise the router's ranking decides
 ([src/planner.ts:194](src/planner.ts#L194)). Routes written in the code are tried last, when the found ones fail, and are
 shown as such ([src/planner.ts:255](src/planner.ts#L255)). The searches run when the server starts
-([src/checker.ts:278](src/checker.ts#L278)) and are kept for 10 minutes.
+([src/checker.ts:284](src/checker.ts#L284)) and are kept for 10 minutes.
 
 **What the router allows today** (recorded in `tests/fixtures/plans.json`): for github.com and wikipedia.org the
 search returns the site's own service, and it answers us. For replicate.com it does too, but that service
@@ -88,7 +88,7 @@ details have one usable service each: there the search confirms the route and fi
 There is no list of kinds or websites in the code; a test (`tests/naming.test.ts`, I3) looks for one. That does not
 mean that it works for everything one can name: it finds websites when a web search shows the same ones again and
 again, and it may find none, or miss the one you would have chosen. When you say
-what you are naming, this happens ([src/checker.ts:188](src/checker.ts#L188)):
+what you are naming, this happens ([src/checker.ts:194](src/checker.ts#L194)):
 
 1. The router's search finds a web search for the goal "find websites that list things of one kind".
 2. That service is asked three times, side by side: "board game called feather", "… willow", "… harbour". The words
@@ -111,17 +111,17 @@ hardly has any directories live; tests with invented answers cover it, and the p
 
 ### Execute: which answer starts which next call
 
-Six checks and the websites start at the same time ([src/checker.ts:140](src/checker.ts#L140)):
+Six checks and the websites start at the same time ([src/checker.ts:146](src/checker.ts#L146)):
 domains, company register, encyclopedia, companies, code projects, web mentions. Then:
 
 | This answer | starts this call |
 | --- | --- |
-| a website comes up for two of the three example words | the router's search for a service of that website, then your name there ([src/checker.ts:233](src/checker.ts#L233)) |
-| .com cannot be registered | prices for four variants, such as get- and -hq ([src/checker.ts:144](src/checker.ts#L144)) |
-| the encyclopedia has an entry | the page that lists all meanings of the word ([src/checker.ts:156](src/checker.ts#L156)) |
-| the encyclopedia's entry of that name is about something else, and there is no such list | entries titled with the name and its kind, "Name (software)", "(company)", "(app)", until one is found ([src/checker.ts:376](src/checker.ts#L376)) |
-| a code project has exactly the name | its stars, last change and archived state ([src/checker.ts:172](src/checker.ts#L172)) |
-| a page for exactly the name on a chosen website | that page is read again, to see that the link works ([src/checker.ts:320](src/checker.ts#L320)) |
+| a website comes up for two of the three example words | the router's search for a service of that website, then your name there ([src/checker.ts:239](src/checker.ts#L239)) |
+| .com cannot be registered | prices for four variants, such as get- and -hq ([src/checker.ts:150](src/checker.ts#L150)) |
+| the encyclopedia has an entry | the page that lists all meanings of the word ([src/checker.ts:162](src/checker.ts#L162)) |
+| the encyclopedia's entry of that name is about something else, and there is no such list | entries titled with the name and its kind, "Name (software)", "(company)", "(app)", until one is found ([src/checker.ts:382](src/checker.ts#L382)) |
+| a code project has exactly the name | its stars, last change and archived state ([src/checker.ts:178](src/checker.ts#L178)) |
+| a page for exactly the name on a chosen website | that page is read again, to see that the link works ([src/checker.ts:326](src/checker.ts#L326)) |
 
 Only a page that passes the last step may move the verdict ([src/place-rule.ts:16](src/place-rule.ts#L16)).
 
@@ -134,19 +134,19 @@ them. A failure that **we caused ourselves** is in a second run, labelled so; se
 
 - **Sign-in.** The key stays on the server and is sent only to the router ([src/mcp.ts:89](src/mcp.ts#L89)).
   401, 402 and 403 mean "refused access" and are never tried again ([src/reliability.ts:94](src/reliability.ts#L94)).
-  GitHub's 403 "rate limit exceeded" is named as a rate limit ([src/router.ts:117](src/router.ts#L117)).
-- **Two layers.** The router can fail ([src/router.ts:49](src/router.ts#L49)), and so can the service behind
-  it, inside a good router answer ([src/router.ts:115](src/router.ts#L115)). Both are read.
+  GitHub's 403 "rate limit exceeded" is named as a rate limit ([src/router.ts:121](src/router.ts#L121)).
+- **Two layers.** The router can fail ([src/router.ts:53](src/router.ts#L53)), and so can the service behind
+  it, inside a good router answer ([src/router.ts:119](src/router.ts#L119)). Both are read.
 - **One retry**, only for 429, 5xx, a timeout or a broken connection
-  ([src/reliability.ts:64](src/reliability.ts#L64), [src/reliability.ts:111](src/reliability.ts#L111)). Retry-After is
-  respected; if it asks for more than 3 seconds we stop ([src/reliability.ts:161](src/reliability.ts#L161)).
+  ([src/reliability.ts:64](src/reliability.ts#L64), [src/reliability.ts:115](src/reliability.ts#L115)). Retry-After is
+  respected; if it asks for more than 3 seconds we stop ([src/reliability.ts:171](src/reliability.ts#L171)).
 - **Next service.** When a service still fails, the next one the search returned is used
-  ([src/checker.ts:472](src/checker.ts#L472)). Web, code and website searches have two or three, the
+  ([src/checker.ts:485](src/checker.ts#L485)). Web, code and website searches have two or three, the
   encyclopedia has three, its list of meanings and the second reading of a page have two, and the other needs have one.
 - **A pause when we are asked for one.** After a 429 a service is left alone for as long as it says, or for one
-  minute, and the names that follow go to the next service at once ([src/checker.ts:526](src/checker.ts#L526)). The page
+  minute, and the names that follow go to the next service at once ([src/checker.ts:539](src/checker.ts#L539)). The page
   says so. Calls to the encyclopedia start a quarter of a second apart, and no question is sent twice in one check.
-- **Paid calls.** Each try is counted before it is sent, a second try too ([src/router.ts:84](src/router.ts#L84)).
+- **Paid calls.** Each try is counted before it is sent, a second try too ([src/router.ts:88](src/router.ts#L88)).
   Routes labelled `instant`, and all of a service we know to cost money, count as paid. We found nothing from
   Produck on what a `ready` route costs, so we count `public` and `ready` routes as unpaid by assumption.
 - **No credits left at the router.** An answer with `out_of_credits` is not tried again, and every paid service rests
@@ -220,7 +220,7 @@ Open http://localhost:3000. All settings are explained in `.env.example`.
   the websites for a new kind 3, and each website 1, or 2 when its page is opened. At the limit the free checks
   still run. The address is never kept, only a keyed hash that is forgotten at midnight.
 - **Per day and for the event:** 60 and 300 paid calls (`DAILY_CREDITS`, `EVENT_CREDITS`), each counted before
-  it is made ([src/router.ts:84](src/router.ts#L84)). At the stop the free checks still run, and the page says
+  it is made ([src/router.ts:88](src/router.ts#L88)). At the stop the free checks still run, and the page says
   which ones rest and why.
 - **A part is kept for plain names:** comparisons and website searches stop 20 calls before the end of the day and 10
   before the end of a visitor's share (`PLAIN_CREDITS`, `VISITOR_PLAIN_CREDITS`). A plain name may use all of it.

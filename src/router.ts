@@ -18,7 +18,11 @@ export interface RouteCall {
   paid?: boolean;
   /** Whose share it is counted in. Without one it only counts in the server's own limit. */
   spender?: Spender | undefined;
+  /** When the check it belongs to must be done, as a time of performance.now(). */
+  until?: number | undefined;
 }
+/** A paid call is not started when it would probably be cut off. */
+const LEAST_PAID_MS = 3500;
 
 export interface RouteAnswer {
   body: unknown;
@@ -94,7 +98,7 @@ export class RouterClient {
           }
           throw error;
         }
-      }, { ...this.#options.policy, timeoutMs: call.timeoutMs });
+      }, { ...this.#options.policy, timeoutMs: call.timeoutMs, until: call.until, ...(call.paid && { leastMs: LEAST_PAID_MS }) });
       return { ...value, attempts, paid };
     } catch (error) {
       if (error instanceof CallError) error.paid = paid;

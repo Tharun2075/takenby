@@ -60,6 +60,10 @@ section > h2 + * { margin-top: 8px; }
 .verdict { font-size: 1.75rem; font-weight: 700; }
 .verdict .word { font-weight: 800; }
 .after { margin-top: 8px; }
+/* What is being waited for. The seconds count, so the screen is never still. */
+.now { margin-top: 12px; font-size: 0.875rem; color: var(--muted); min-height: 7.5em; }
+.now p { font-weight: 600; font-variant-numeric: tabular-nums; }
+.now ul { margin-top: 4px; padding-left: 20px; }
 
 /* The first screen: a finished result, and the form beside it. Without the result the form stands alone. */
 .first { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 32px; align-items: center; margin-top: 24px; }

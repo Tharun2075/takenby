@@ -14,7 +14,7 @@ import {
   codeProjects, companiesByName, domainPrices, encyclopediaPage, ENDINGS, ENTRY_KINDS, exampleHosts, type KindInput, kindPage, legalRegister, loadedPage, type MeaningsInput, meaningsPage,
   type PlaceInput, placePages, type ReadBackInput, type Reader, repoDetails, webMentions,
 } from "./readers.ts";
-import { CallError } from "./reliability.ts";
+import { CallError, noTime } from "./reliability.ts";
 import { madeFor } from "./code-project.ts";
 import { projectAt } from "./place-rule.ts";
 import { howFound } from "./place-said.ts";
@@ -42,7 +42,9 @@ interface Outcome<Facts> { facts: Facts; service: string; routeId: string; cache
 /** Where a check tells its steps. */
 type Listen = (event: CheckEvent) => void;
 /** The same inside a check, with the calls it has made. */
-type Report = Listen & { asked: Asked; purse?: Purse | undefined };
+type Report = Listen & { asked: Asked; purse?: Purse | undefined; /** When it must be done, as a time of performance.now(). */ until: number };
+/** The time a whole check may take. What has no answer by then is named as not checked. */
+export const CHECK_MS = 18_500;
 /** What has to do with websites is larger work. All else belongs to the six checks. */
 const ON_WEBSITES: Part[] = ["sites", "places", "readback"];
 
@@ -79,9 +81,13 @@ export class Checker {
   /** When the next call to a service may start. */
   readonly #turns = new Map<string, number>();
   readonly #spacingMs: number;
+  readonly #checkMs: number;
+  /** Numbers what is waited for, so that a page can show it and take it away again. */
+  #waits = 0;
 
   /** `placesCount: false` turns off the rule in place-rule.ts. */
-  constructor(parts: { router: RouterClient; planner: Planner; cache: AnswerCache; now?: () => number; placesCount?: boolean; spacingMs?: number }) {
+  constructor(parts: { router: RouterClient; planner: Planner; cache: AnswerCache; now?: () => number; placesCount?: boolean; spacingMs?: number; checkMs?: number }) {
+    this.#checkMs = parts.checkMs ?? CHECK_MS;
     this.#spacingMs = parts.spacingMs ?? SPACING_MS;
     this.#placesCount = parts.placesCount ?? true;
     this.#router = parts.router;
@@ -97,7 +103,7 @@ export class Checker {
     const report: Report = Object.assign((event: CheckEvent) => {
       if (event.type === "ran") ran.push(event.row);
       listen(event);
-    }, { asked: new Map() as Asked, purse });
+    }, { asked: new Map() as Asked, purse, until: performance.now() + this.#checkMs });
     const jobs = this.#jobs(name);
     const noLabel = (what: string) => (name.slug ? undefined : `a domain cannot hold "${lostInDomain(name.display)}", so no ${what} was checked`);
 
@@ -187,7 +193,7 @@ export class Checker {
    */
   async sites(kind: string, { most, not, purse, pick = anyWords }: SitesOptions, listen: Listen = () => {}): Promise<SitesResult> {
     const started = performance.now();
-    const report: Report = Object.assign((event: CheckEvent) => listen(event), { asked: new Map() as Asked, purse });
+    const report: Report = Object.assign((event: CheckEvent) => listen(event), { asked: new Map() as Asked, purse, until: started + this.#checkMs });
     const done = (words: string[], service: string, cached: boolean, rest: { all: FoundSite[]; of: number } | Failed): SitesResult => {
       const savedAt = cached ? this.#cache.savedAt(sitesKey(kind)) : undefined;
       const result: SitesResult = { kind, words, service, ms: Math.round(performance.now() - started), cached, ...(savedAt && { savedAt }),
@@ -312,7 +318,7 @@ export class Checker {
     const told: Report = Object.assign((event: CheckEvent) => {
       if (event.type === "ran") rows.push(event.row);
       report(event);
-    }, { asked: report.asked, purse: report.purse });
+    }, { asked: report.asked, purse: report.purse, until: report.until });
     try {
       const { facts, service, cached, savedAt } = await this.#run(job, told);
       const { page, titled } = facts;
@@ -454,7 +460,13 @@ export class Checker {
     }
 
     const { reader } = job;
-    const planned = await this.#planner.plan(job.need, job.need === "code" ? CODE_PLACE : place);
+    /** Tells what is waited for, until it is over. */
+    const wait = <T>(service: string | null, work: Promise<T>): Promise<T> => {
+      const id = ++this.#waits;
+      report({ type: "asking", id, part, ...(place && { place }), ...(job.about && { about: job.about }), service });
+      return work.finally(() => report({ type: "over", id }));
+    };
+    const planned = await wait(null, inTime(this.#planner.plan(job.need, job.need === "code" ? CODE_PLACE : place), report.until));
     const { plan } = planned;
     const reused = planned.reused && !(job.need === "places" && this.#early.delete(place!));
     if (!job.sameSearch) report({ type: "ran", row: {
@@ -469,6 +481,7 @@ export class Checker {
     let switchedFrom: string | undefined;
     const left = [...plan.routes];
     while (left.length > 0) {
+      if (last && performance.now() >= report.until) break; // the first reason says more than "no time left"
       const route = this.#next(left);
       // While this call waited for its turn, the service may have told another one to stop.
       if (need.spaced && !route.paid) await this.#turn(route.service);
@@ -491,9 +504,9 @@ export class Checker {
       const done = (rest: Pick<CallRow, "outcome" | "status" | "attempts" | "paid" | "note">) =>
         report({ type: "ran", row: { ...row, ms: Math.round(performance.now() - started), ...rest, ...(first && { attempts: [], paid: 0 }) } });
       try {
-        const call = first ?? this.#router.call({ service, routeId, paid: route.paid, timeoutMs: route.way.timeoutMs ?? need.timeoutMs, args, spender: report.purse?.[ON_WEBSITES.includes(part) ? "sites" : "checks"] });
+        const call = first ?? this.#router.call({ service, routeId, paid: route.paid, timeoutMs: route.way.timeoutMs ?? need.timeoutMs, args, until: report.until, spender: report.purse?.[ON_WEBSITES.includes(part) ? "sites" : "checks"] });
         asked.set(sameCall, call);
-        const answer = await call;
+        const answer = await wait(service, call);
         let facts: Facts;
         try {
           if (answer.truncated) throw new CallError("unreadable", "the service's answer was cut short", { layer: "inner" });
@@ -537,6 +550,17 @@ export class Checker {
     const at = Math.max(now, this.#turns.get(service) ?? 0);
     this.#turns.set(service, at + this.#spacingMs);
     if (at > now) await new Promise((resolve) => setTimeout(resolve, at - now));
+  }
+}
+
+/** Waits no longer than the check has time. The work goes on, and its result is kept for the next check. */
+async function inTime<T>(work: Promise<T>, until: number): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(noTime()), Math.max(0, until - performance.now())); });
+  try {
+    return await Promise.race([work, late]);
+  } finally {
+    clearTimeout(timer);
   }
 }
 
