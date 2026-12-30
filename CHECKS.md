@@ -224,8 +224,16 @@ Each has an id used in the test names. A step is done when its checks pass.
 ## Shortlist
 - L1 Two to five names. Six, or a bad name, are refused by page and API before any call.
   A name typed twice counts once.
-- L2 Order: No exact match found, a few exact uses, Crowded, no verdict, Avoid; then the least against it. A failed check
-  counts as a possible clash, so a name never wins because a check failed.
+- L2 Order: No exact match found, a few exact uses, Crowded, Avoid; then the least against it. While a check is missing
+  there is no order, so a name never wins because a check failed.
+- M1 One name is taken and one looks clear, and the same checks are missing for both: no winner, the missing checks are
+  named, and the taken one is still "Avoid in any case".
+- M2 Both taken, or both looking clear: no winner either.
+- M3 A check that was asked and gave no answer in full is called unfinished, not left out. A chosen website counts too.
+- M4 With every check answered there is a winner as before. A check missing for one name only is told as before.
+- M5 The same holds in `/api/shortlist` (`ranked` is false), and for websites that could not be looked for.
+- M6 Twelve invented names, with every combination of services away: whatever is called "Avoid in any case" is
+  "Avoid" too when all services answer.
 - L8 Names that were not checked equally, by a check or on a website, get no winner and no order. What was not checked
   is named for each name.
 - L3 The headline says whether any name is without an exact match, or that none is clear and which is the

@@ -329,7 +329,7 @@ test("I8 a comparison looks for the sites once and searches two of them for ever
     const { body } = await get("/api/shortlist?names=Zuvaqen,Tavoriq&kind=zindle");
     assert.equal(w.examplesAsked().length, 3);
     assert.deepEqual(body.names.map((n: any) => [n.name, n.label === "Avoid", n.places.map((p: any) => p.place)]),
-      [["Tavoriq", false, ["a-list.example", "b-list.example"]], ["Zuvaqen", true, ["a-list.example", "b-list.example"]]]);
+      [["Zuvaqen", true, ["a-list.example", "b-list.example"]], ["Tavoriq", false, ["a-list.example", "b-list.example"]]], "as typed, since the free checks have no answer in this world");
     assert.equal(body.sites.sites.length, 2);
     assert.match(body.names[0].full, /&kind=zindle$/);
   });

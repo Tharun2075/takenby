@@ -66,7 +66,9 @@ export interface Verdict {
   reasons: Reason[];
   /** `resting` and `startsAgain` as in Failed. */
   /** `then`: the new question that was asked for the missing fact, and what came back. */
-  missing: { check: CheckId; why: string; then?: string; resting?: true; startsAgain?: string | null }[];
+  missing: { check: CheckId; why: string; then?: string; /** No service was asked at all. */ notRun?: true; resting?: true; startsAgain?: string | null }[];
+  /** "Avoid", and no check that is still missing could take that back. */
+  settled: boolean;
   cells: Record<CheckId, Cell>;
   notChecked: string[];
 }
@@ -134,7 +136,7 @@ function samePage(a: string, b: string | undefined): boolean {
 
 export function judge(answer: Answer): Verdict {
   const { checks, followUps } = answer;
-  const found: (Reason & { place: number; lead: number; tileOnly: boolean })[] = [];
+  const found: (Reason & { place: number; lead: number; tileOnly: boolean; raised?: boolean })[] = [];
   /**
    * `holder` is false for remarks that name nobody. `lead` is -2 for an entry that says the name is what the visitor is naming, -1 for a page on a site found for the visitor, 0 for the main entry, 1 for the company on the name's .com.
    * `tileOnly`: it helps nobody to decide, so it stands in the tile of its check and not among the reasons.
@@ -418,23 +420,29 @@ export function judge(answer: Answer): Verdict {
   // The company on the name's own .com is never put below another holder. The verdict is "Avoid" already.
   if (found.some((r) => r.level === "strong")) {
     for (const r of found) {
-      if (r.lead === 1) Object.assign(r, { level: "strong", word: WORDS.strong });
+      if (r.lead === 1) Object.assign(r, { level: "strong", word: WORDS.strong, raised: r.level !== "strong" });
       // Beside a strong holder neither a remark nor somebody's small project helps to decide.
       else if (r.level === "note" || (r.level === "clash" && r.check === "code")) r.tileOnly = true;
     }
   }
   // The strongest first; among equals who holds the name, then domains, then remarks. The visitor's own places lead their level.
   const sorted = [...found].sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level) || (a.level === "strong" ? a.lead - b.lead : 0) || a.place - b.place);
-  const plain = ({ place: _place, lead: _lead, tileOnly: _tileOnly, ...reason }: (typeof found)[number]): Reason => reason;
+  const plain = ({ place: _place, lead: _lead, tileOnly: _tileOnly, raised: _raised, ...reason }: (typeof found)[number]): Reason => reason;
   const reasons = sorted.filter((r) => !r.tileOnly).map(plain);
   const missing = CHECK_IDS.flatMap((id) => {
     const result = checks[id];
     const again = followUps.again?.[id];
     const then = again && `So we asked a new question, ${again.question}: ${again.state === "failed" ? again.why : again.page ? `${again.service} found "${again.page.title}", which does not replace this check` : `${again.service} found no such page, which does not prove that there is none`}`;
     const why = result.state === "failed" ? result.why : partly[id];
-    return why ? [{ check: id, why, ...(then && { then }),...(result.state === "failed" && result.resting && { resting: true as const, startsAgain: result.startsAgain ?? null }) }] : [];
+    return why ? [{ check: id, why, ...(then && { then }), ...(result.state === "failed" && result.notRun && { notRun: true as const }), ...(result.state === "failed" && result.resting && { resting: true as const, startsAgain: result.startsAgain ?? null }) }] : [];
   });
   const restsOn = CHECK_IDS.length - missing.length;
+  const isMissing = (id: CheckId) => missing.some((m) => m.check === id);
+  // More answers add holders and take none away, but for two: the list of meanings may call an entry from the web search
+  // a former one, and the code search may name another project than the web search did.
+  const settled = found.some((r) => r.level === "strong" && !(r.check === "web" && isMissing("encyclopedia")) && !(r.check === "code" && isMissing("code"))
+    // The company on the .com was raised above only because of another strong one.
+    && !(r.lead === 1 && r.raised));
   const strong = reasons.filter((r) => r.level === "strong").length;
   const clashes = reasons.filter((r) => r.level === "clash");
   // A domain that is gone, and nobody known who uses the name, is no crowd. An entry in the encyclopedia and a website
@@ -482,7 +490,7 @@ export function judge(answer: Answer): Verdict {
     : `${nobody}${freeCom ? `, and ${freeCom} is free` : ""}`);
   const rest = [
     answered,
-    ...(open && label !== null ? [`${capital(open)}, so this may change.`] : []),
+    ...(open && label !== null ? [`${capital(open)}, ${settled ? "which can only add to this" : "so this may change"}.`] : []),
     ...(without.length > 0 ? [`No page with exactly this name was found on ${spoken(without)}.`] : []),
     ...(unread.length > 0 ? [`${spoken(unread)} could not be checked.`] : []),
     ...(unproven.length > 0 ? [`The ${unproven.length === 1 ? "page" : "pages"} found on ${spoken(unproven)} could not be read again.`] : []),
@@ -490,7 +498,7 @@ export function judge(answer: Answer): Verdict {
   const cells = Object.fromEntries(CHECK_IDS.map((id) => [id, { ...cellOf(id, answer, sorted.map(plain), missing, taken), ...answeredBy(id, answer) }])) as Verdict["cells"];
   const doubtful = domains?.some((d) => d.state === "held" && !taken.includes(d.domain));
   return {
-    label, advice, notRun, reason: `${reason}.`, line: `${advice}. ${reason}.`, rest, taken, uses, caution: CAUTION, trademarks: TRADEMARK_SEARCHES, restsOn, of: CHECK_IDS.length, reasons, missing, cells,
+    label, advice, notRun, reason: `${reason}.`, line: `${advice}. ${reason}.`, rest, taken, uses, caution: CAUTION, trademarks: TRADEMARK_SEARCHES, restsOn, of: CHECK_IDS.length, reasons, missing, settled, cells,
     notChecked: doubtful ? [...NOT_CHECKED, NOT_CONFIRMED] : NOT_CHECKED,
   };
 }

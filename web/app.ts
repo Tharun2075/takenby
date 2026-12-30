@@ -618,7 +618,7 @@ function showShortlist(shortlist: Omit<FullShortlist, "cost" | "about">, wish: W
   get("list-not-run").replaceChildren(...[...idle].map(([text, of]) => el("p", {}, of.length === names.length ? `For all names: ${text}` : `For ${of.map((n) => n.name).join(", ")}: ${text}`)));
   showCaution("list-caution", shortlist);
   // Numbers would put one name before another.
-  get("order").classList.toggle("unranked", !shortlist.equal);
+  get("order").classList.toggle("unranked", !shortlist.ranked);
   get("order").replaceChildren(...names.map((n) => item(
     whole(n.name), ": ", word(`${n.advice}.`, n.label ? VERDICTS[n.label]! : "unknown"), ` ${n.reason}`,
     el("p", { class: "quiet" }, n.rest),

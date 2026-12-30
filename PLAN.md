@@ -285,14 +285,20 @@ side: one row per check, one column per name. On a phone the names stand under e
 check, and each cell says its name. Each name leads to its full answer, which is then
 saved and costs nothing. Rules in `src/shortlist.ts`:
 
-- Order: No exact match found, a few exact uses, Crowded, no verdict, Avoid. Then fewer strong holders, then fewer
-  clashes, then a free .com. A failed check counts as a possible clash, so a name never
-  comes first because something broke. Equal names keep the order they were typed in.
+- Order: No exact match found, a few exact uses, Crowded, Avoid. Then fewer strong holders, then fewer
+  clashes, then a free .com. Equal names keep the order they were typed in. There is an order only when every check
+  answered in full for every name.
+- **A check is missing for every name alike:** it could still change who comes first, so there is no winner and no
+  order: "No name is put first yet: companies and web pages were not checked." Every name stays with what did run.
+- **"Avoid X in any case"** is said beside it when nothing that is missing could take the "Avoid" back (`settled` in
+  `src/verdict.ts`). More answers only add holders, with two exceptions, which are not called settled: an entry that only
+  the web search found, while the encyclopedia is missing (its list may call the entry a former one), and a project,
+  while the code search is missing (it may name another project). `tests/no-winner.test.ts` tries twelve invented
+  names with every combination of services away.
 - The headline says first which names to take, if any. If none: "Look closer: none of these is clear" or
   "Avoid all of these", then the least taken and its one reason.
 - **Not checked equally:** when a check or a website answered for one name and not for another, there is no winner. The
-  names stay in the order typed, without numbers, and the headline says what was not checked for which name. A gap
-  that all of them share is no difference between them.
+  names stay in the order typed, without numbers, and the headline says what was not checked for which name.
 - A failed check is named under its name and in its cell, with the reason.
 - Before the start the page says how many paid calls it may use: up to 2 per name and 2
   per name and place, less what is saved and what a site's own free search answers. A failed call that is tried again costs more, and
