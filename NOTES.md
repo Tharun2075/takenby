@@ -124,6 +124,21 @@ ceiling (`DAILY_CREDITS`, 60 by default). The recording is in
 - One need takes 2 to 5 seconds to plan when all seven run at once, so the plan
   is made when the server starts and kept for 10 minutes.
 
+### What the search can decide, 30 December 2026
+
+Recorded in `tests/fixtures/plans.json`: ten needs, and one place of each of eleven kinds.
+
+- github.com: GitHub's own repository search answers on our key. wikipedia.org: so does Wikipedia.
+- replicate.com: Replicate's own search is labelled `public`, but answers 401 "You did not pass an
+  authentication token". We did not cause that. The next service, a web search, answers instead.
+- coingecko.com: its coin list needs a currency and gives no page link, so it does not fit.
+  openalex.org: its search asks for a key we do not have.
+- Hugging Face, GitLab, Spotify and YouTube services exist, but every route that finds a name there
+  needs an account. For shops, package registries, app stores and launch sites the search returns no
+  service of the site at all.
+- Two or more usable services: code, web and every place. One: domains, legal, encyclopedia,
+  companies, meanings, repo, readback.
+
 ## Recorded answers
 
 `tests/fixtures/answers.json` holds real answers, cut down to the fields we read.

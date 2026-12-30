@@ -4,7 +4,8 @@ import { test } from "node:test";
 import type { Answer, CallRow, PlaceResult, SearchRow } from "../src/facts.ts";
 import { parseName } from "../src/names.ts";
 import { isOnPlace, MOST_PLACES, parsePlaces, PlacesError, READY_SETS } from "../src/places.ts";
-import { exaPlace, firecrawl } from "../src/readers.ts";
+import { LIMITED, needOf } from "../src/needs.ts";
+import { loadedPage, placePages } from "../src/readers.ts";
 import { createApp } from "../src/server.ts";
 import { judge, NO_MATCH } from "../src/verdict.ts";
 import { places as recorded, readBacks, reply, setup } from "./helpers.ts";
@@ -12,8 +13,9 @@ import { places as recorded, readBacks, reply, setup } from "./helpers.ts";
 const RAYCAST = parseName("Raycast");
 const MADE_UP = parseName("Zuvaqen");
 const page = (result: PlaceResult | undefined) => (result?.state === "answered" ? result.page : undefined);
+/** One harmless page of the place is always there: an answer with none at all is about something else. */
 const read = (name: string, place: string, results: { title: string; url: string }[]) =>
-  exaPlace.read({ results }, { name: parseName(name), place }).page;
+  placePages.read({ results: [{ title: "Welcome", url: `https://${place}/welcome` }, ...results] }, { name: parseName(name), place }, LIMITED).page;
 
 test("P1 recorded: Raycast is found on producthunt.com, with its link", async () => {
   const answer = await setup().checker.check(RAYCAST, undefined, ["producthunt.com"]);
@@ -97,7 +99,7 @@ test("P9 the recorded read-backs: a real product page works, a real dead link do
   assert.deepEqual(place.state === "answered" && place.readBack, { state: "answered", works: true });
   const row = answer.ran.find((r) => r.step === "call" && r.part === "readback")!;
   assert.deepEqual([row.place, row.step === "call" && row.service], ["producthunt.com", "firecrawl"]);
-  const dead = firecrawl.read(readBacks.dead.result.body, { name: MADE_UP, place: "npmjs.com", url: "https://www.npmjs.com/package/zuvaqen" });
+  const dead = loadedPage.read(readBacks.dead.result.body, { name: MADE_UP, place: "npmjs.com", url: "https://www.npmjs.com/package/zuvaqen", named: false }, needOf("readback").ways[0]!);
   assert.deepEqual(dead, { works: false, why: "the link answers 404" });
 });
 
@@ -193,7 +195,7 @@ test("P6 when the chosen search fails, the next one the router returned answers,
   const rows = answer.ran.filter((r) => r.part === "places");
   const [search, first, second] = rows as [SearchRow, CallRow, CallRow];
   assert.deepEqual(search.picked.map((p) => p.service), ["tavily", "exa"]);
-  assert.ok(search.asked.every((goal) => /website/.test(goal)));
+  assert.deepEqual(search.asked, ["search launched products by name on a product launch site", "web search limited to chosen websites"]);
   assert.deepEqual([first.service, first.outcome, first.attempts.length], ["tavily", "server_error", 2]);
   assert.deepEqual([second.service, second.outcome, second.switchedFrom], ["exa", "ok", "tavily"]);
 });
@@ -214,7 +216,7 @@ test("P7 without places no extra call is made and the answer is the same", async
 test("P9 many pages that only mention the name do not add up to a clash", async () => {
   const answer = await setup().checker.check(MADE_UP);
   const places = Array.from({ length: 5 }, (_, i) => ({
-    place: `p${i}.example`, service: "exa", ms: 1, cached: false, state: "answered" as const, exact: false, readBack: null, page: { title: "About Zuvaqen", url: `https://p${i}.example/` },
+    place: `p${i}.example`, service: "exa", ms: 1, cached: false, state: "answered" as const, exact: false, own: false, readBack: null, page: { title: "About Zuvaqen", url: `https://p${i}.example/` },
   }));
   assert.equal(judge({ ...answer, places }).label, NO_MATCH);
 });

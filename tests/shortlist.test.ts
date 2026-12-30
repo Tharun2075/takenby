@@ -93,7 +93,9 @@ test("L4 a failed check is in its cell with the reason, and never reads as free 
     assert.deepEqual(verdict.cells[id], { state: "unknown", text: "the service had an error (500)", source: null }, id);
   }
   const both = await judged("x", { fail: "exa:500,tavily:500" });
-  assert.deepEqual([both.verdict.cells.code.state, both.verdict.cells.web.state], ["unknown", "unknown"]);
+  assert.equal(both.verdict.cells.web.state, "unknown");
+  const code = await judged("x", { fail: "github:500,exa:500,tavily:500" });
+  assert.equal(code.verdict.cells.code.state, "unknown");
   const unread = await judged("x", { override: (s) => s.route_id.includes("/page/html/") ? reply(429, "") : s.route_id.includes("/page/summary/")
     ? reply(200, { type: "disambiguation", title: "Zuvaqen", extract: "", content_urls: { desktop: { page: "https://en.wikipedia.org/wiki/Zuvaqen" } } }) : undefined });
   assert.equal(unread.verdict.cells.encyclopedia.state, "unknown");
@@ -111,13 +113,15 @@ test("L5 the cost is said before the start, and saved answers cost nothing", asy
   const { get, sent } = await start({ left: 48 });
   const cost = async (query: string) => JSON.parse((await get(`/api/shortlist/cost?${query}`)).text);
   const before = await cost("names=Linear,Zuvaqen");
-  assert.deepEqual([before.paid, before.left, before.enough], [6, 48, true]);
-  assert.match(before.text, /^Comparing 2 names may use 6 paid calls, and more only if a service fails.* 48 are left for today\.$/);
+  assert.deepEqual([before.paid, before.left, before.enough], [4, 48, true]);
+  assert.match(before.text, /^Comparing 2 names may use 4 paid calls, and more only if a service fails.* 48 are left for today\.$/);
   // Each place: one search, and one more call if the page found is read again.
-  assert.equal((await cost("names=Linear,Zuvaqen&places=producthunt.com,etsy.com")).paid, 14);
+  assert.equal((await cost("names=Linear,Zuvaqen&places=producthunt.com,etsy.com")).paid, 12);
+  // The site's own search is free, but the page it finds may be read again, which is not.
+  assert.equal((await cost("names=Linear,Zuvaqen&places=github.com")).paid, 6);
   assert.equal(sent.length, 0, "asking the cost calls nothing");
   await get("/api/check?name=Linear");
-  assert.equal((await cost("names=Linear,Zuvaqen")).paid, 3);
+  assert.equal((await cost("names=Linear,Zuvaqen")).paid, 2);
   await get("/api/check?name=Zuvaqen");
   assert.match((await cost("names=Linear,Zuvaqen")).text, /uses no paid calls/);
 });
@@ -130,11 +134,11 @@ test("L5 the cost said is the cost of a run where nothing fails", async () => {
 });
 
 test("L6 too few credits: refused politely before any call, with what would fit", async () => {
-  const { get, sent } = await start({ left: 7 });
+  const { get, sent } = await start({ left: 5 });
   const { status, headers, text } = await get("/api/shortlist?names=Linear,Zuvaqen,Third");
   assert.equal(status, 429);
   assert.ok(Number(headers.get("retry-after")) > 0);
-  assert.equal(JSON.parse(text).error, "Sorry, comparing 3 names may use 9 paid calls, and only 7 are left for today. The first 2 names would fit. The count starts again at midnight UTC.");
+  assert.equal(JSON.parse(text).error, "Sorry, comparing 3 names may use 6 paid calls, and only 5 are left for today. The first 2 names would fit. The count starts again at midnight UTC.");
   assert.equal(sent.length, 0);
   assert.match(costOf([3, 3], 5).text, /The first name on its own would fit/);
   assert.match(costOf([3, 3], 2).text, /No new name fits today/);
@@ -162,7 +166,7 @@ test("the stream tells of each name as it is done, then the whole shortlist", as
 });
 
 test("H2 a shortlist counts by the paid calls of all its names", async () => {
-  const { get } = await start({ visitor: 6 });
+  const { get } = await start({ visitor: 4 });
   assert.equal((await get("/api/shortlist?names=Linear,Zuvaqen")).status, 200);
   assert.equal((await get("/api/shortlist?names=Linear,Other")).status, 429);
   assert.equal((await get("/api/shortlist?names=Linear,Zuvaqen")).status, 200, "saved names still pass");

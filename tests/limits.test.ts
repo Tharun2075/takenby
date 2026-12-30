@@ -35,22 +35,22 @@ const isPaid = (s: { route_id: string }) => /^(exa|tavily|companyenrich|firecraw
 const from = (address: string) => ({ "cf-connecting-ip": address });
 
 test("H1 the eleventh check from one visitor is refused, and another visitor is served", async () => {
-  const { get, sent } = await start({ visitor: 30 });
+  const { get, sent } = await start({ visitor: 20 }); // companies and web are paid, the rest is free
   for (let i = 1; i <= 10; i++) assert.equal((await get(`/api/check?name=Made${i}`, from("203.0.113.7"))).status, 200, `check ${i}`);
   const before = sent.length;
   const eleventh = await get("/api/check?name=Made11", from("203.0.113.7"));
   assert.equal(eleventh.status, 429);
   assert.ok(Number(eleventh.headers.get("retry-after")) > 0);
-  assert.match(eleventh.body.error, /30 paid calls/);
+  assert.match(eleventh.body.error, /20 paid calls/);
   assert.equal(sent.length, before, "nothing is asked for a refused check");
   assert.equal((await get("/api/check?name=Made11", from("203.0.113.8"))).status, 200);
 });
 
-test("H2 a check counts by its paid calls: up to 13 with five places, and what was not used is given back", async () => {
-  const one = await start({ visitor: 20 });
+test("H2 a check counts by its paid calls: up to 12 with five places, and what was not used is given back", async () => {
+  const one = await start({ visitor: 14 });
   assert.equal((await one.get("/api/check?name=Made&places=a.com,b.com,c.com,d.com,e.com")).status, 200);
-  assert.equal(one.sent.filter(isPaid).length, 8, "nothing was found, so no page was read again");
-  assert.equal((await one.get("/api/check?name=Four&places=a.com")).status, 200, "8 of 20 are used, not 13");
+  assert.equal(one.sent.filter(isPaid).length, 7, "nothing was found, so no page was read again");
+  assert.equal((await one.get("/api/check?name=Four&places=a.com")).status, 200, "7 of 14 are used, not 12");
 
   const { get, sent } = await start({ visitor: 30 });
   const places = "&places=a.com,b.com,c.com,d.com,e.com";
@@ -60,10 +60,10 @@ test("H2 a check counts by its paid calls: up to 13 with five places, and what w
 });
 
 test("H2 a paid call that is tried again, or moves to a second service, counts too", async () => {
-  const { get, sent } = await start({ visitor: 12, override: (s) => (s.route_id.startsWith("tavily") ? { result: null, error: { status: 500 } } : undefined) });
-  // companies 1, code and web 2 tries each and 1 at the second service: 7, while 3 were expected.
+  const { get, sent } = await start({ visitor: 9, override: (s) => (s.route_id.startsWith("tavily") ? { result: null, error: { status: 500 } } : undefined) });
+  // companies 1, web 2 tries and 1 at the second service: 4, while 2 were expected.
   assert.equal((await get("/api/check?name=One")).status, 200);
-  assert.equal(sent.filter(isPaid).length, 7);
+  assert.equal(sent.filter(isPaid).length, 4);
   assert.equal((await get("/api/check?name=Two")).status, 200);
   assert.equal((await get("/api/check?name=Three")).status, 429);
 });
@@ -159,9 +159,9 @@ test("H8 at the daily stop the free checks still run, and the answer says which 
   const { status, body } = await get("/api/check?name=Zuvaqen&places=producthunt.com");
   assert.equal(status, 200);
   assert.equal(sent.filter(isPaid).length, 1);
-  for (const id of ["domains", "legal", "encyclopedia"]) assert.equal(body.checks[id].state, "answered", id);
+  for (const id of ["domains", "legal", "encyclopedia", "code"]) assert.equal(body.checks[id].state, "answered", id);
   const resting = [...Object.values(body.checks), ...body.places].filter((c: any) => c.resting) as any[];
-  assert.equal(resting.length, 3);
+  assert.equal(resting.length, 2, "of companies, web and the place, one took the last call");
   for (const c of resting) assert.match(c.why, /rest until midnight UTC/);
   assert.equal(body.verdict.label, null, "resting checks never read as nothing found");
 });

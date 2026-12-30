@@ -22,6 +22,14 @@ Each has an id used in the test names. A step is done when its checks pass.
 - S5 If search fails, the written-down route is used and marked `pinned`.
 - S6 Simultaneous checks share one search.
 - S7 Every need is asked as a goal and names no service. The router's ranking decides the order.
+- S8 Another search answer gives another call, with no change in our code. A service that the code
+  has never named is called and its answer read. Two places of different kinds use two services.
+- S9 A service belongs to a place by the address its route calls. If it refuses us, the next is asked.
+- S10 A route with the same input but another meaning does not win.
+- S11 Only reading routes are called.
+- S12 The written-down route is tried after the found ones fail, and says what it is.
+- S13 A call is paid when the router's label or our own list says so.
+- S14 A list is read by its shape.
 
 ## 4 Checks and follow-ups
 - K1 Every reader turns its recorded answer into holders with an evidence link.

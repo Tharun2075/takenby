@@ -1,22 +1,53 @@
 /**
- * What we need, in words, and which services we can read. The planner looks for
- * routes at run time; `pinned` is only used when that fails.
+ * What we need, in words, and what we can say and read. The planner looks for routes at run
+ * time. A route is chosen by the inputs it takes and the answer it describes, never by the
+ * name of its service. The `known` routes are only the last resort.
  */
+import { LIST_FIELDS } from "./items.ts";
+import { isOnPlace } from "./places.ts";
 
 export const NEED_IDS = ["domains", "legal", "encyclopedia", "companies", "code", "web", "meanings", "repo", "places", "readback"] as const;
 export type NeedId = (typeof NEED_IDS)[number];
 
-export interface ServiceReader {
-  /** Provider id at the router. */
-  service: string;
-  pinned: string;
-  /** Whether the pinned route costs credits. */
-  paid: boolean;
-  /** The parameters our reader fills. A route must accept all of them. */
-  fills: { path?: string[]; query?: string[]; body?: string[] };
-  /** The content type our reader understands, where a service has routes that differ only in that. */
-  gives?: string;
+/** The things we can tell a service, and the words in which services ask for them. */
+const SPELLINGS = {
+  text: ["query:q", "query:query", "query:search", "query:keyword", "query:term", "body:query", "body:q"],
+  sites: ["body:include_domains", "body:includeDomains"],
+  count: ["query:per_page", "query:limit", "query:page_size", "query:count", "body:max_results", "body:numResults", "body:limit"],
+  title: ["path:title"],
+  domains: ["body:domains"],
+  legalName: ["query:filter[entity.legalName]"],
+  legalCount: ["query:page[size]"],
+  owner: ["path:owner"],
+  repo: ["path:repo"],
+  url: ["body:url"],
+  formats: ["body:formats"],
+  tags: ["body:includeTags"],
+} satisfies Record<string, string[]>;
+export type Role = keyof typeof SPELLINGS;
+/** What we say, by role. */
+export type Said = Partial<Record<Role, unknown>>;
+/** Where a route takes each thing, for example text: "query:q". */
+export type Inputs = Partial<Record<Role, string>>;
+
+/** One way to put a question. */
+export interface Way {
+  /** For the small print. */
+  name: string;
+  needs: Role[];
+  /** Said too when the route takes it. */
+  uses?: Role[];
+  /** The content type of the answer. */
+  gives: string;
+  /** Of each group, one field must be in the answer that the route describes. */
+  fields: string[][];
+  /** The route must belong to the website that is asked about. */
+  own?: true;
+  /** One page is asked for by its title, so 404 means that there is none. */
+  byTitle?: true;
 }
+
+export interface KnownRoute { service: string; routeId: string; paid: boolean; way: Way; inputs: Inputs }
 
 export interface Need {
   id: NeedId;
@@ -25,96 +56,167 @@ export interface Need {
    * decides. Its ranking varies with the wording, so each need is asked in two ways.
    */
   words: [string, string];
-  /** Sent to the router to find routes within a service it returned. */
-  routeWords: string;
+  /** Sent to the router to find routes within each service it returned. */
+  routeWords: string[];
   timeoutMs: number;
-  /** Services we have a reader for. The router's ranking decides which is tried first; this order counts only for pinned routes. */
-  readers: ServiceReader[];
+  /** In the order we prefer them, for one route. */
+  ways: Way[];
+  /** Tried last, when the search or the routes it found fail. */
+  known: KnownRoute[];
 }
 
-const exa: ServiceReader = { service: "exa", pinned: "exa:post:/search", paid: true, fills: { body: ["query", "numResults"] } };
-const tavily: ServiceReader = { service: "tavily", pinned: "tavily:post:/search", paid: true, fills: { body: ["query", "max_results"] } };
-/** The same two searches, limited to one website. */
-const onOneSite: ServiceReader[] = [
-  { ...exa, fills: { body: ["query", "numResults", "includeDomains"] } },
-  { ...tavily, fills: { body: ["query", "max_results", "include_domains"] } },
+const JSON_TYPE = "application/json";
+const LIST = { gives: JSON_TYPE, fields: LIST_FIELDS };
+const WEB_SEARCH: Way = { name: "web search", needs: ["text"], uses: ["count"], ...LIST };
+/** Another site's search that can be limited to one website. */
+export const LIMITED: Way = { name: "web search of one website", needs: ["text", "sites"], uses: ["count"], ...LIST };
+const OWN_SEARCH: Way = { name: "the site's own search", needs: ["text"], uses: ["count"], own: true, ...LIST };
+const OWN_PAGE: Way = { name: "the site's own page by title", needs: ["title"], own: true, byTitle: true, gives: JSON_TYPE, fields: [LIST_FIELDS[0]!] };
+const SITE_WAYS = [LIMITED, OWN_SEARCH, OWN_PAGE];
+
+const DOMAINS: Way = { name: "domain prices", needs: ["domains"], gives: JSON_TYPE, fields: [["available"], ["price"]] };
+const LEGAL: Way = { name: "register by name", needs: ["legalName"], uses: ["legalCount"], gives: "application/", fields: [] };
+const PAGE: Way = { name: "page by title", needs: ["title"], gives: JSON_TYPE, fields: [["extract"]], byTitle: true };
+const PAGE_HTML: Way = { name: "whole page by title", needs: ["title"], gives: "text/html", fields: [], byTitle: true };
+const COMPANIES: Way = { name: "companies by name", needs: ["text"], gives: JSON_TYPE, fields: [["name"], ["domain"]] };
+const REPO: Way = { name: "one repository", needs: ["owner", "repo"], gives: JSON_TYPE, fields: [["stargazers_count"], ["pushed_at"]], byTitle: true };
+const LOAD: Way = { name: "load a page", needs: ["url"], uses: ["formats", "tags"], gives: JSON_TYPE, fields: [["statusCode"]] };
+
+const LIMITED_ROUTES: KnownRoute[] = [
+  { service: "exa", routeId: "exa:post:/search", paid: true, way: LIMITED, inputs: { text: "body:query", sites: "body:includeDomains", count: "body:numResults" } },
+  { service: "tavily", routeId: "tavily:post:/search", paid: true, way: LIMITED, inputs: { text: "body:query", sites: "body:include_domains", count: "body:max_results" } },
 ];
 
-export const NEEDS: Record<NeedId, Need> = {
+/** The kinds of place we have a goal for. A place of no known kind is only searched through the web. */
+const KINDS: { kind: string; goal: string; route: string; hosts: string[] }[] = [
+  { kind: "code", goal: "find a public code repository by name", route: "search repositories by keyword", hosts: ["github.com", "gitlab.com", "bitbucket.org", "codeberg.org", "sourceforge.net"] },
+  { kind: "models", goal: "find a machine learning model by name on a model hub", route: "search public models by text", hosts: ["huggingface.co", "replicate.com", "kaggle.com", "civitai.com", "ollama.com"] },
+  { kind: "encyclopedia", goal: "encyclopedia page by title", route: "page summary by title", hosts: ["wikipedia.org", "britannica.com", "fandom.com"] },
+  { kind: "coins", goal: "cryptocurrency coin by name with price", route: "find a coin by name", hosts: ["coingecko.com", "coinmarketcap.com", "defillama.com"] },
+  { kind: "packages", goal: "search a package registry for a package by name", route: "search packages by name", hosts: ["npmjs.com", "pypi.org", "crates.io", "rubygems.org", "packagist.org", "nuget.org"] },
+  { kind: "shops", goal: "search products in an online shop by name", route: "search products by name", hosts: ["etsy.com", "amazon.com", "ebay.com", "shopify.com"] },
+  { kind: "apps", goal: "find an app in an app store by name", route: "search apps by name", hosts: ["apps.apple.com", "play.google.com", "apps.microsoft.com", "steampowered.com"] },
+  { kind: "launches", goal: "search launched products by name on a product launch site", route: "search launches by name", hosts: ["producthunt.com", "betalist.com"] },
+  { kind: "papers", goal: "search research papers by title", route: "search works by title", hosts: ["openalex.org", "arxiv.org", "semanticscholar.org"] },
+  { kind: "videos", goal: "find a video channel by name", route: "search channels by name", hosts: ["youtube.com", "vimeo.com", "twitch.tv"] },
+  { kind: "music", goal: "search music artists or tracks by name", route: "search artists by name", hosts: ["spotify.com", "soundcloud.com", "bandcamp.com"] },
+];
+const LIMITED_WORDS = "web search limited to chosen websites";
+const LIMITED_ROUTE = "web search with include domains";
+
+export const kindOf = (place: string): string => KINDS.find((k) => k.hosts.some((host) => isOnPlace(place, host)))?.kind ?? "any";
+/** One place of each kind, and one of none, for recording and tests. */
+export const PLACE_EXAMPLES = [...KINDS.map((k) => k.hosts[0]!), "example.com"];
+
+/** Looking a name up at one website: first with a service of that place, then with a web search limited to it. */
+function atPlace(id: "places" | "code", place: string): Need {
+  const kind = KINDS.find((k) => k.kind === kindOf(place));
+  return {
+    id, words: [kind?.goal ?? "search one chosen website for a name", LIMITED_WORDS],
+    routeWords: [...(kind ? [kind.route] : []), LIMITED_ROUTE],
+    timeoutMs: 8000, ways: SITE_WAYS, known: LIMITED_ROUTES,
+  };
+}
+
+export const CODE_PLACE = "github.com";
+
+const NEEDS: Record<Exclude<NeedId, "places">, Need> = {
   domains: {
     id: "domains",
     words: ["check if a domain name is available to register and its price", "buy a domain name"],
-    routeWords: "search domain names for availability and price",
+    routeWords: ["search domain names for availability and price"],
     timeoutMs: 10_000, // unknown names took 5 s at the registrar
-    readers: [{ service: "vercel", pinned: "vercel:post:/v1/registrar/domains/search", paid: false, fills: { body: ["domains"] } }],
+    ways: [DOMAINS],
+    known: [{ service: "vercel", routeId: "vercel:post:/v1/registrar/domains/search", paid: false, way: DOMAINS, inputs: { domains: "body:domains" } }],
   },
   legal: {
     id: "legal",
     words: ["search the register of legal entities by name", "find a registered company by its legal name"],
-    routeWords: "search legal entity records by legal name",
+    routeWords: ["search legal entity records by legal name"],
     timeoutMs: 6000,
-    readers: [{
-      service: "gleif", pinned: "gleif:get:/lei-records", paid: false,
-      fills: { query: ["filter[entity.legalName]", "page[size]"] },
-    }],
+    ways: [LEGAL],
+    known: [{ service: "gleif", routeId: "gleif:get:/lei-records", paid: false, way: LEGAL, inputs: { legalName: "query:filter[entity.legalName]", legalCount: "query:page[size]" } }],
   },
   encyclopedia: {
     id: "encyclopedia",
     words: ["encyclopedia page summary by title", "short introduction of an encyclopedia article"],
-    routeWords: "page summary by title",
+    routeWords: ["page summary by title"],
     timeoutMs: 5000,
-    readers: [{ service: "wikipedia", pinned: "wikipedia:get:/page/summary/{title}", paid: false, fills: { path: ["title"] }, gives: "application/json" }],
+    ways: [PAGE],
+    known: [{ service: "wikipedia", routeId: "wikipedia:get:/page/summary/{title}", paid: false, way: PAGE, inputs: { title: "path:title" } }],
   },
   companies: {
     id: "companies",
     words: ["autocomplete companies by name", "suggest companies while typing a name"],
-    routeWords: "autocomplete companies by name",
+    routeWords: ["autocomplete companies by name"],
     timeoutMs: 6000, // about 1.4 s there, plus up to 2 s in the router
-    readers: [{
-      service: "companyenrich", pinned: "companyenrich:get:/v2/companies/autocomplete", paid: true, fills: { query: ["query"] },
-    }],
+    ways: [COMPANIES],
+    known: [{ service: "companyenrich", routeId: "companyenrich:get:/v2/companies/autocomplete", paid: true, way: COMPANIES, inputs: { text: "query:query" } }],
   },
-  code: {
-    id: "code",
-    words: ["web search limited to one website", "search public code projects on one website by name"],
-    routeWords: "web search with include domains",
-    timeoutMs: 8000,
-    readers: onOneSite,
-  },
+  code: atPlace("code", CODE_PLACE),
   web: {
     id: "web",
     words: ["search the web for mentions of a name", "web search results for a query"],
-    routeWords: "web search",
+    routeWords: ["web search"],
     timeoutMs: 8000,
-    readers: [exa, tavily],
+    ways: [WEB_SEARCH],
+    known: LIMITED_ROUTES.map((r) => ({ ...r, way: WEB_SEARCH })),
   },
   meanings: {
     id: "meanings",
     words: ["full page of an encyclopedia article as HTML by title", "encyclopedia page content by title"],
-    routeWords: "page as HTML by title",
+    routeWords: ["page as HTML by title"],
     timeoutMs: 6000,
-    readers: [{ service: "wikipedia", pinned: "wikipedia:get:/page/html/{title}", paid: false, fills: { path: ["title"] }, gives: "text/html" }],
+    ways: [PAGE_HTML],
+    known: [{ service: "wikipedia", routeId: "wikipedia:get:/page/html/{title}", paid: false, way: PAGE_HTML, inputs: { title: "path:title" } }],
   },
   repo: {
     id: "repo",
     words: ["details of one public code repository by owner and name", "stars, last push and archived state of a code repository"],
     // No plain phrase finds this route among a service's hundreds, but its shape does (NOTES.md).
-    routeWords: "GET /repos/{owner}/{repo} stargazers count pushed_at archived",
+    routeWords: ["GET /repos/{owner}/{repo} stargazers count pushed_at archived"],
     timeoutMs: 4000,
-    readers: [{ service: "github", pinned: "github:get:/repos/{owner}/{repo}", paid: false, fills: { path: ["owner", "repo"] } }],
-  },
-  places: {
-    id: "places",
-    words: ["search one chosen website for a name", "web search limited to chosen websites"],
-    routeWords: "web search with include domains",
-    timeoutMs: 8000,
-    readers: onOneSite,
+    ways: [REPO],
+    known: [{ service: "github", routeId: "github:get:/repos/{owner}/{repo}", paid: false, way: REPO, inputs: { owner: "path:owner", repo: "path:repo" } }],
   },
   readback: {
     id: "readback",
     words: ["scrape a web page and return its title and text", "load a url and extract the page"],
-    routeWords: "load one page by url",
+    routeWords: ["load one page by url"],
     timeoutMs: 12_000, // a page nobody asked for lately took 6 s
-    readers: [{ service: "firecrawl", pinned: "firecrawl:post:/scrape", paid: true, fills: { body: ["url", "formats", "includeTags"] } }],
+    ways: [LOAD],
+    known: [{ service: "firecrawl", routeId: "firecrawl:post:/scrape", paid: true, way: LOAD, inputs: { url: "body:url", formats: "body:formats", tags: "body:includeTags" } }],
   },
 };
+
+export const needOf = (id: NeedId, place = "example.com"): Need => (id === "places" ? atPlace("places", place) : NEEDS[id]);
+/** Needs with one key share one search. */
+export const searchKey = (id: NeedId, place = "example.com"): string => (id === "places" ? `places ${kindOf(place)}` : id);
+
+/** Services that cost money, whatever the router's label says. */
+const PAID = new Set(NEED_IDS.flatMap((id) => needOf(id).known).filter((r) => r.paid).map((r) => r.service));
+export const costsMoney = (service: string): boolean => PAID.has(service);
+
+/** Where a route takes what this way must say, or the first thing that does not fit. */
+export function matchInputs(way: Way, schema: { accepts: string[]; requires: string[] }): { inputs: Inputs } | { misfit: string } {
+  const inputs: Inputs = {};
+  for (const role of [...way.needs, ...(way.uses ?? [])]) {
+    const spelling = SPELLINGS[role].find((s) => schema.accepts.includes(s));
+    if (spelling) inputs[role] = spelling;
+    else if (way.needs.includes(role)) return { misfit: `does not take ${role === "text" ? "a search text" : role}` };
+  }
+  const filled = Object.values(inputs);
+  const unmet = schema.requires.filter((r) => !filled.includes(r));
+  return unmet.length > 0 ? { misfit: `also requires ${unmet.join(", ")}` } : { inputs };
+}
+
+/** Puts what we say where the route takes it. */
+export function argsFor(inputs: Inputs, said: Said): { path_params?: Record<string, unknown>; query?: Record<string, unknown>; body?: Record<string, unknown> } {
+  const args: Record<string, Record<string, unknown>> = {};
+  for (const [role, at] of Object.entries(inputs) as [Role, string][]) {
+    if (said[role] === undefined) continue;
+    const place = at.slice(0, at.indexOf(":"));
+    (args[place === "path" ? "path_params" : place] ??= {})[at.slice(at.indexOf(":") + 1)] = said[role];
+  }
+  return args;
+}

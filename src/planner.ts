@@ -1,12 +1,13 @@
 import { z } from "zod";
-import { NEEDS, type Need, type NeedId, type ServiceReader } from "./needs.ts";
+import { costsMoney, type Inputs, matchInputs, type Need, type NeedId, needOf, searchKey, type Way } from "./needs.ts";
+import { isOnPlace } from "./places.ts";
 import { type Attempt, CallError } from "./reliability.ts";
 import type { RouterClient } from "./router.ts";
 
 const PLAN_MS = 10 * 60_000;
-/** A written-down plan is kept briefly, so search is tried again soon. */
-const PINNED_MS = 30_000;
-const SEARCH_TIMEOUT_MS = 8000;
+/** A failed search is forgotten soon, so it is tried again. */
+const FAILED_MS = 30_000;
+const SEARCH_TIMEOUT_MS = 10_000;
 const CALLABLE = ["public", "instant", "ready"];
 
 const schemaFacts = z.object({
@@ -15,24 +16,33 @@ const schemaFacts = z.object({
   requires: z.array(z.string()),
   /** Content types of a good answer. */
   gives: z.array(z.string()).default([]),
+  /** Those fields we look for that are in the described answer. Null when it is not described. */
+  fields: z.array(z.string()).nullable(),
 });
 const searchFacts = z.object({
   services: z.array(z.string()),
+  /** Those of them that have no route we may call. */
+  closed: z.array(z.string()).default([]),
   routes: z.array(z.object({
     routeId: z.string(),
     service: z.string(),
     auth: z.string(),
-    /** Read with getRoute; absent when it was not worth reading or failed. */
+    /** These four are read with getRoute, only for routes we may call. */
+    method: z.string().nullish(),
+    path: z.string().nullish(),
+    host: z.string().nullish(),
     schema: schemaFacts.nullish(),
   })),
 });
-type SearchFacts = z.infer<typeof searchFacts>;
+export type SearchFacts = z.infer<typeof searchFacts>;
 
 export interface PlannedRoute {
   service: string;
   routeId: string;
   paid: boolean;
   origin: "search" | "pinned";
+  way: Way;
+  inputs: Inputs;
   /** Why this service, in plain words. */
   why: string;
   /** How its route was picked, for the small print. */
@@ -44,10 +54,10 @@ export interface Plan {
   words: string[];
   /** In the router's own order, the best match first. */
   services: string[];
-  /** In the order they should be tried: the router's. */
+  /** In the order they are tried. */
   routes: PlannedRoute[];
   skipped: { routeId: string; why: string }[];
-  /** Why the written-down route was used, if it was. */
+  /** Why only written-down routes are used, if it is so. */
   pinnedBecause?: string;
   searchedAt: string;
   attempts: Attempt[];
@@ -55,11 +65,13 @@ export interface Plan {
 }
 
 /**
- * Runs inside the router's search tool: services for the need, the routes of those
- * we can read, and the parameters of each route we may call. It is sent as
- * text, so it may use nothing from this file.
+ * Runs inside the router's search tool: services for the need, their routes, and the
+ * parameters and described answer of each route we may call. It is sent as text, so it
+ * may use nothing from this file. `all` is the router's own list of services: it tells which
+ * have no route that is open to everyone, and asking about those would only cost time. We
+ * have connected no account, so no other route could be open to us.
  */
-async function gather(produck: any, words: string[], routeWords: string, readable: string[], callable: string[]) {
+async function gather(produck: any, all: any[], words: string[], routeWords: string[], callable: string[], wanted: string[]) {
   const found = await Promise.all(words.map((w) => produck.search(w, { limit: 5 })));
   // Two rankings become one: a service stands where it stood best.
   const best = new Map<string, number>();
@@ -67,125 +79,171 @@ async function gather(produck: any, words: string[], routeWords: string, readabl
   const services = [...best].sort((a, b) => a[1] - b[1]).map(([id]) => id);
   const names = (prefix: string, list: string[]) => list.map((name) => prefix + ":" + name);
   const read = async (routeId: string) => {
-    const { schema } = await produck.getRoute(routeId);
+    const { schema, method, path, urlTemplate } = await produck.getRoute(routeId);
     const parameters = schema.parameters ?? [];
     const follow = (s: any): any => (s && s.$ref ? follow((schema.references ?? {})[s.$ref]) : s);
     const content = Object.values(follow(schema.requestBody)?.content ?? {}) as any[];
     const body = follow(content[0]?.schema) ?? {};
     const parts = [body, ...(body.allOf ?? []).map(follow)];
+    const answer = follow((schema.responses ?? {})["200"])?.content ?? {};
+    const fields = new Set<string>();
+    let looked = 0;
+    const walk = (given: any, depth: number): void => {
+      const s = follow(given);
+      if (!s || typeof s !== "object" || depth > 6 || ++looked > 3000) return;
+      for (const [name, value] of Object.entries(s.properties ?? {})) {
+        fields.add(name);
+        walk(value, depth + 1);
+      }
+      [s.items, ...(s.allOf ?? []), ...(s.anyOf ?? []), ...(s.oneOf ?? [])].forEach((part) => walk(part, depth + 1));
+    };
+    Object.values(answer).forEach((c: any) => walk(c?.schema, 0));
     return {
-      accepts: [
-        ...parameters.map((p: any) => p.in + ":" + p.name),
-        ...names("body", parts.flatMap((p: any) => Object.keys(p.properties ?? {}))),
-      ],
-      requires: [
-        ...parameters.filter((p: any) => p.required).map((p: any) => p.in + ":" + p.name),
-        ...names("body", parts.flatMap((p: any) => p.required ?? [])),
-      ],
-      gives: Object.keys(follow((schema.responses ?? {})["200"])?.content ?? {}),
+      method, path, host: /^https?:\/\/([^/:]+)/.exec(urlTemplate ?? "")?.[1] ?? "",
+      schema: {
+        accepts: [
+          ...parameters.map((p: any) => p.in + ":" + p.name),
+          ...names("body", parts.flatMap((p: any) => Object.keys(p.properties ?? {}))),
+        ],
+        requires: [
+          ...parameters.filter((p: any) => p.required).map((p: any) => p.in + ":" + p.name),
+          ...names("body", parts.flatMap((p: any) => p.required ?? [])),
+        ],
+        gives: Object.keys(answer),
+        fields: fields.size > 0 ? wanted.filter((f) => fields.has(f)) : null,
+      },
     };
   };
-  const perService = await Promise.all(services.filter((s) => readable.includes(s)).map(async (service) => {
-    const { candidates } = await produck.search(routeWords, { provider: service, limit: 5 });
-    return Promise.all(candidates.map(async (c: any) => {
-      const schema = callable.includes(c.auth_status) ? await read(c.routeId).catch(() => null) : null;
-      return { routeId: c.routeId, service, auth: c.auth_status, schema };
+  const closed = services.filter((id) => {
+    const count = all.find((s) => s.id === id)?.route_auth_counts;
+    return count && count.public + count.instant === 0;
+  });
+  const perService = await Promise.all(services.filter((s) => !closed.includes(s)).map(async (service) => {
+    const lists = await Promise.all(routeWords.map((w) => produck.search(w, { provider: service, limit: 5 })));
+    const candidates = new Map<string, any>(lists.flatMap((l) => l.candidates).map((c: any) => [c.routeId, c]));
+    return Promise.all([...candidates.values()].map(async (c) => {
+      const more = callable.includes(c.auth_status) ? await read(c.routeId).catch(() => ({})) : {};
+      return { routeId: c.routeId, service, auth: c.auth_status, ...more };
     }));
   }));
-  return { services, routes: perService.flat() };
+  return { services, closed, routes: perService.flat() };
 }
 
 /** Our `any`-typed script, as the JavaScript text the search tool runs. */
 export function searchScript(need: Need): string {
-  const args = [need.words, need.routeWords, need.readers.map((r) => r.service), CALLABLE];
-  return `async () => (${gather.toString()})(produck, ${args.map((a) => JSON.stringify(a)).join(", ")})`;
+  const wanted = [...new Set(need.ways.flatMap((w) => w.fields.flat()))];
+  const args = [need.words, need.routeWords, CALLABLE, wanted];
+  return `async () => (${gather.toString()})(produck, services, ${args.map((a) => JSON.stringify(a)).join(", ")})`;
 }
 
-function filled(reader: ServiceReader): string[] {
-  const { path = [], query = [], body = [] } = reader.fills;
-  return [...path.map((n) => `path:${n}`), ...query.map((n) => `query:${n}`), ...body.map((n) => `body:${n}`)];
-}
+/** We only read. A POST is used only where its address says that it is a question. */
+const isReading = (method: string, path: string) => method === "GET" || (method === "POST" && /\/(?:search|scrape|query|lookup|autocomplete)$/.test(path));
 
-/** Keeps the best fitting route of each service we can read, and says why others were dropped. */
-export function choose(need: Need, facts: SearchFacts): Pick<Plan, "routes" | "skipped"> {
-  const chosen = new Map<string, PlannedRoute>();
-  const skipped: Plan["skipped"] = facts.services
-    .filter((s) => !need.readers.some((r) => r.service === s))
-    .map((s) => ({ routeId: s, why: "we have no reader for this service" }));
-  for (const { routeId, service, auth, schema } of facts.routes) {
-    const reader = need.readers.find((r) => r.service === service);
-    if (!reader) continue;
-    const skip = (why: string) => skipped.push({ routeId, why });
-    if (!CALLABLE.includes(auth)) skip("needs an account we have not connected");
-    else if (chosen.has(service)) skip("a better match from this service was chosen");
-    else if (!schema) skip("its description could not be read");
-    else {
-      const ours = filled(reader);
-      const missing = ours.filter((p) => !schema.accepts.includes(p));
-      const unmet = schema.requires.filter((p) => !ours.includes(p));
-      const { gives } = reader;
-      if (gives && !schema.gives.some((type) => type.startsWith(gives))) skip(`does not answer with ${gives}`);
-      else if (missing.length) skip(`does not accept ${missing.join(", ")}`);
-      else if (unmet.length) skip(`also requires ${unmet.join(", ")}`);
-      else {
-        const own = facts.routes.filter((r) => r.service === service);
-        const inputs = ours.map((p) => p.slice(p.indexOf(":") + 1)).join(", ");
-        const detail = `route ${own.findIndex((r) => r.routeId === routeId) + 1} of ${own.length} from ${service}; access is ${auth}; takes ${inputs}`;
-        chosen.set(service, { service, routeId, paid: auth === "instant", origin: "search", why: "", detail });
-      }
-    }
+type Route = SearchFacts["routes"][number];
+/** How a found route can answer the need, or why it cannot. */
+function fit(need: Need, route: Route, place: string | undefined): { way: Way; inputs: Inputs } | string {
+  const { auth, schema, method, path, host } = route;
+  if (!CALLABLE.includes(auth)) return "needs an account we have not connected";
+  if (!schema || !method || !path) return "its description could not be read";
+  if (!isReading(method, path)) return "it may change something, and we only read";
+  let misfit = "";
+  const belongs = place !== undefined && !!host && isOnPlace(host, place);
+  for (const way of need.ways) {
+    // Of several reasons the one about a service of the place itself says most.
+    const no = (why: string) => { misfit = way.own && belongs ? why : misfit || why; };
+    if (way.own && !belongs) { no(`does not belong to ${place ?? "the website"}`); continue; }
+    const match = matchInputs(way, schema);
+    if ("misfit" in match) { no(match.misfit); continue; }
+    if (!schema.gives.some((type) => type.startsWith(way.gives))) { no(`does not answer with ${way.gives}`); continue; }
+    const described = schema.fields;
+    const absent = described && way.fields.find((group) => !group.some((f) => described.includes(f)));
+    if (absent) { no(`its answer has no ${absent[0]}`); continue; }
+    return { way, inputs: match.inputs };
   }
-  // The router's ranking decides the order, not ours.
-  const routes = facts.services.flatMap((s) => chosen.get(s) ?? []);
+  return misfit;
+}
+
+/** Keeps the best fitting route of each service, in the router's order, and says why others were dropped. */
+export function choose(need: Need, facts: SearchFacts, place?: string): Pick<Plan, "routes" | "skipped"> {
+  const chosen = new Map<string, PlannedRoute>();
+  const skipped: Plan["skipped"] = facts.closed.map((s) => ({ routeId: s, why: "none of its routes answers without an account" }));
+  // A route that describes its answer says more about what it is for than one that does not.
+  const described = (r: Route) => (r.schema?.fields ? 0 : 1);
+  for (const route of [...facts.routes].sort((a, b) => described(a) - described(b))) {
+    const { routeId, service, auth } = route;
+    if (chosen.has(service) && CALLABLE.includes(auth)) { skipped.push({ routeId, why: "a better match from this service was chosen" }); continue; }
+    const fits = fit(need, route, place);
+    if (typeof fits === "string") { skipped.push({ routeId, why: fits }); continue; }
+    const own = facts.routes.filter((r) => r.service === service);
+    const inputs = Object.values(fits.inputs).map((p) => p.slice(p.indexOf(":") + 1)).join(", ");
+    chosen.set(service, {
+      service, routeId, ...fits, paid: auth === "instant" || costsMoney(service), origin: "search", why: "",
+      detail: `route ${own.indexOf(route) + 1} of ${own.length} from ${service}; ${fits.way.name}; access is ${auth}; takes ${inputs}`,
+    });
+  }
+  // A service of the place itself comes first. Otherwise the router's ranking decides, not ours.
+  const ranked = facts.services.flatMap((s) => chosen.get(s) ?? []);
+  const routes = [...ranked.filter((r) => r.way.own), ...ranked.filter((r) => !r.way.own)];
   routes.forEach((route, i) => {
     const rank = `the router ranked it ${facts.services.indexOf(route.service) + 1} of ${facts.services.length} for this goal`;
-    route.why = `${rank}, and it is the ${i === 0 ? "first" : "next"} one that we may call and can read`;
+    route.why = route.way.own
+      ? `it belongs to ${place} itself, and ${rank}`
+      : `${rank}, and it is the ${i === 0 ? "first" : "next"} one that we may call and that takes our question`;
   });
   return { routes, skipped };
 }
 
+interface Searched { facts: SearchFacts | null; problem: string; attempts: Attempt[]; ms: number; searchedAt: string }
+
 export class Planner {
   readonly #router: RouterClient;
   readonly #now: () => number;
-  readonly #plans = new Map<NeedId, { plan: Promise<Plan>; until: number }>();
+  readonly #searches = new Map<string, { result: Promise<Searched>; until: number }>();
 
   constructor(router: RouterClient, now: () => number = Date.now) {
     this.#router = router;
     this.#now = now;
   }
 
-  /** Never fails: the last resort is the written-down route. */
-  async plan(id: NeedId): Promise<{ plan: Plan; reused: boolean }> {
-    const kept = this.#plans.get(id);
-    if (kept && kept.until > this.#now()) return { plan: await kept.plan, reused: true };
-    const entry = { plan: this.#make(NEEDS[id]), until: this.#now() + PLAN_MS };
-    this.#plans.set(id, entry);
-    const plan = await entry.plan;
-    if (plan.pinnedBecause) entry.until = this.#now() + PINNED_MS;
-    return { plan, reused: false };
+  /** Never fails: the last resort is the written-down route. `place` is the website that is asked about. */
+  async plan(id: NeedId, place?: string): Promise<{ plan: Plan; reused: boolean }> {
+    const need = needOf(id, place);
+    const key = searchKey(id, place);
+    let kept = this.#searches.get(key);
+    const reused = kept !== undefined && kept.until > this.#now();
+    if (!kept || !reused) {
+      kept = { result: this.#search(need), until: this.#now() + PLAN_MS };
+      this.#searches.set(key, kept);
+    }
+    const searched = await kept.result;
+    const plan = this.#planFrom(need, searched, place);
+    if (plan.pinnedBecause && !reused) kept.until = this.#now() + FAILED_MS;
+    return { plan, reused };
   }
 
-  async #make(need: Need): Promise<Plan> {
-    const started = performance.now();
-    const base = {
-      need: need.id, words: need.words, services: [] as string[], skipped: [] as Plan["skipped"], searchedAt: new Date(this.#now()).toISOString(),
+  #planFrom(need: Need, { facts, problem, ...rest }: Searched, place: string | undefined): Plan {
+    const { routes, skipped } = facts ? choose(need, facts, place) : { routes: [], skipped: [] };
+    const known = need.known.filter((k) => !routes.some((r) => r.routeId === k.routeId)).map((k): PlannedRoute =>
+      ({ ...k, origin: "pinned", why: "it is written down in our code as the last resort", detail: k.way.name }));
+    const pinnedBecause = problem || (routes.length === 0 ? "search found no route that fits" : "");
+    return {
+      need: need.id, words: need.words, services: facts?.services ?? [], routes: [...routes, ...known], skipped, ...rest, ...(pinnedBecause && { pinnedBecause }),
     };
-    const took = () => Math.round(performance.now() - started);
-    const pinned = need.readers.map((r): PlannedRoute =>
-      ({ service: r.service, routeId: r.pinned, paid: r.paid, origin: "pinned", why: "it is written down in our code as the last resort", detail: "" }));
+  }
+
+  /** Never rejects. */
+  async #search(need: Need): Promise<Searched> {
+    const started = performance.now();
+    const searchedAt = new Date(this.#now()).toISOString();
+    const done = (facts: SearchFacts | null, problem: string, attempts: Attempt[]): Searched =>
+      ({ facts, problem, attempts, ms: Math.round(performance.now() - started), searchedAt });
     try {
       const { value, attempts } = await this.#router.search(searchScript(need), SEARCH_TIMEOUT_MS);
       const facts = searchFacts.safeParse(value);
-      if (!facts.success) {
-        return { ...base, routes: pinned, attempts, ms: took(), pinnedBecause: "the search answer could not be read" };
-      }
-      const { routes, skipped } = choose(need, facts.data);
-      const plan = { ...base, services: facts.data.services, skipped, attempts, ms: took() };
-      return routes.length > 0 ? { ...plan, routes } : { ...plan, routes: pinned, pinnedBecause: "search found no route that fits" };
+      return facts.success ? done(facts.data, "", attempts) : done(null, "the search answer could not be read", attempts);
     } catch (error) {
-      const why = error instanceof CallError ? error.message : "unexpected fault";
-      const attempts = error instanceof CallError ? error.attempts : [];
-      return { ...base, routes: pinned, attempts, ms: took(), pinnedBecause: `search failed: ${why}` };
+      const known = error instanceof CallError ? error : null;
+      return done(null, `search failed: ${known?.message ?? "unexpected fault"}`, known?.attempts ?? []);
     }
   }
 }

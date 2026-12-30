@@ -4,7 +4,7 @@
  */
 import { writeFileSync } from "node:fs";
 import { McpTools } from "../src/mcp.ts";
-import { NEEDS } from "../src/needs.ts";
+import { needOf } from "../src/needs.ts";
 import { RouterClient } from "../src/router.ts";
 
 const key = process.env.PRODUCK_API_KEY;
@@ -13,7 +13,7 @@ const tools = new McpTools("https://agentic.tryproduck.com/mcp", key);
 const router = new RouterClient({ tools, policy: { maxWaitMs: 30_000 } });
 const recorded: Record<string, unknown> = {};
 for (const title of ["Hudson", "Micropolis", "Kik", "Linear_(disambiguation)"]) {
-  const { body } = await router.call({ service: "wikipedia", routeId: NEEDS.meanings.readers[0]!.pinned, timeoutMs: 20_000, args: { path_params: { title } } });
+  const { body } = await router.call({ service: "wikipedia", routeId: needOf("meanings").known[0]!.routeId, timeoutMs: 20_000, args: { path_params: { title } } });
   recorded[title] = body;
   console.log(title, String(body).length, "characters");
   await new Promise((resolve) => setTimeout(resolve, 2000));

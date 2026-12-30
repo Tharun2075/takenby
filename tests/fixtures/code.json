@@ -1,0 +1,253 @@
+{
+ "linear": {
+  "result": {
+   "route_id": "github:get:/search/repositories",
+   "status": 200,
+   "headers": {},
+   "body": {
+    "total_count": 301633,
+    "items": [
+     {
+      "name": "linear",
+      "full_name": "linear/linear",
+      "html_url": "https://github.com/linear/linear",
+      "url": "https://api.github.com/repos/linear/linear",
+      "stargazers_count": 1728,
+      "pushed_at": "2026-12-30T03:15:19Z",
+      "archived": false
+     },
+     {
+      "name": "numerical-linear-algebra",
+      "full_name": "fastai/numerical-linear-algebra",
+      "html_url": "https://github.com/fastai/numerical-linear-algebra",
+      "url": "https://api.github.com/repos/fastai/numerical-linear-algebra",
+      "stargazers_count": 11028,
+      "pushed_at": "2024-04-16T14:44:18Z",
+      "archived": false
+     },
+     {
+      "name": "The-Art-of-Linear-Algebra",
+      "full_name": "someone-1/The-Art-of-Linear-Algebra",
+      "html_url": "https://github.com/someone-1/The-Art-of-Linear-Algebra",
+      "url": "https://api.github.com/repos/someone-1/The-Art-of-Linear-Algebra",
+      "stargazers_count": 21954,
+      "pushed_at": "2026-12-17T00:22:28Z",
+      "archived": false
+     },
+     {
+      "name": "notes-linear-algebra",
+      "full_name": "someone-2/notes-linear-algebra",
+      "html_url": "https://github.com/someone-2/notes-linear-algebra",
+      "url": "https://api.github.com/repos/someone-2/notes-linear-algebra",
+      "stargazers_count": 4336,
+      "pushed_at": "2023-09-17T01:57:01Z",
+      "archived": false
+     },
+     {
+      "name": "flash-linear-attention",
+      "full_name": "fla-org/flash-linear-attention",
+      "html_url": "https://github.com/fla-org/flash-linear-attention",
+      "url": "https://api.github.com/repos/fla-org/flash-linear-attention",
+      "stargazers_count": 6192,
+      "pushed_at": "2026-12-30T13:07:12Z",
+      "archived": false
+     },
+     {
+      "name": "linear",
+      "full_name": "someone-3/linear",
+      "html_url": "https://github.com/someone-3/linear",
+      "url": "https://api.github.com/repos/someone-3/linear",
+      "stargazers_count": 223,
+      "pushed_at": "2026-04-21T13:37:34Z",
+      "archived": false
+     },
+     {
+      "name": "prophet",
+      "full_name": "meta/prophet",
+      "html_url": "https://github.com/meta/prophet",
+      "url": "https://api.github.com/repos/meta/prophet",
+      "stargazers_count": 20577,
+      "pushed_at": "2026-12-07T14:31:26Z",
+      "archived": false
+     },
+     {
+      "name": "MyLinearLayout",
+      "full_name": "someone-4/MyLinearLayout",
+      "html_url": "https://github.com/someone-4/MyLinearLayout",
+      "url": "https://api.github.com/repos/someone-4/MyLinearLayout",
+      "stargazers_count": 4392,
+      "pushed_at": "2026-03-15T16:37:14Z",
+      "archived": false
+     },
+     {
+      "name": "circle",
+      "full_name": "someone-5/circle",
+      "html_url": "https://github.com/someone-5/circle",
+      "url": "https://api.github.com/repos/someone-5/circle",
+      "stargazers_count": 4810,
+      "pushed_at": "2026-12-20T07:48:40Z",
+      "archived": false
+     },
+     {
+      "name": "linearmouse",
+      "full_name": "linearmouse/linearmouse",
+      "html_url": "https://github.com/linearmouse/linearmouse",
+      "url": "https://api.github.com/repos/linearmouse/linearmouse",
+      "stargazers_count": 7416,
+      "pushed_at": "2026-12-29T05:21:10Z",
+      "archived": false
+     }
+    ]
+   },
+   "body_truncated": false,
+   "validation_warnings": [],
+   "latency_ms": 498
+  },
+  "error": null,
+  "logs": [],
+  "latency_ms": 547
+ },
+ "zuvaqen": {
+  "result": {
+   "route_id": "github:get:/search/repositories",
+   "status": 200,
+   "headers": {},
+   "body": {
+    "total_count": 0,
+    "items": []
+   },
+   "body_truncated": false,
+   "validation_warnings": [],
+   "latency_ms": 273
+  },
+  "error": null,
+  "logs": [],
+  "latency_ms": 317
+ },
+ "raycast": {
+  "result": {
+   "route_id": "github:get:/search/repositories",
+   "status": 200,
+   "headers": {},
+   "body": {
+    "total_count": 20231,
+    "items": [
+     {
+      "name": "extensions",
+      "full_name": "raycast/extensions",
+      "html_url": "https://github.com/raycast/extensions",
+      "url": "https://api.github.com/repos/raycast/extensions",
+      "stargazers_count": 7918,
+      "pushed_at": "2026-12-30T11:38:55Z",
+      "archived": false
+     },
+     {
+      "name": "awk-raycaster",
+      "full_name": "someone-1/awk-raycaster",
+      "html_url": "https://github.com/someone-1/awk-raycaster",
+      "url": "https://api.github.com/repos/someone-1/awk-raycaster",
+      "stargazers_count": 2477,
+      "pushed_at": "2023-01-20T20:26:06Z",
+      "archived": false
+     },
+     {
+      "name": "oma-cast",
+      "full_name": "typecraft-dev/oma-cast",
+      "html_url": "https://github.com/typecraft-dev/oma-cast",
+      "url": "https://api.github.com/repos/typecraft-dev/oma-cast",
+      "stargazers_count": 635,
+      "pushed_at": "2026-12-01T01:38:56Z",
+      "archived": false
+     },
+     {
+      "name": "DOOM-style-Game",
+      "full_name": "someone-2/DOOM-style-Game",
+      "html_url": "https://github.com/someone-2/DOOM-style-Game",
+      "url": "https://api.github.com/repos/someone-2/DOOM-style-Game",
+      "stargazers_count": 746,
+      "pushed_at": "2024-01-29T14:41:58Z",
+      "archived": false
+     },
+     {
+      "name": "chatgpt-raycast",
+      "full_name": "someone-3/chatgpt-raycast",
+      "html_url": "https://github.com/someone-3/chatgpt-raycast",
+      "url": "https://api.github.com/repos/someone-3/chatgpt-raycast",
+      "stargazers_count": 611,
+      "pushed_at": "2024-05-02T12:06:50Z",
+      "archived": false
+     },
+     {
+      "name": "dub.link",
+      "full_name": "dubinc/dub.link",
+      "html_url": "https://github.com/dubinc/dub.link",
+      "url": "https://api.github.com/repos/dubinc/dub.link",
+      "stargazers_count": 25369,
+      "pushed_at": "2026-12-26T06:46:31Z",
+      "archived": false
+     },
+     {
+      "name": "Raycasting-3d-game-tutorial",
+      "full_name": "someone-4/Raycasting-3d-game-tutorial",
+      "html_url": "https://github.com/someone-4/Raycasting-3d-game-tutorial",
+      "url": "https://api.github.com/repos/someone-4/Raycasting-3d-game-tutorial",
+      "stargazers_count": 93,
+      "pushed_at": "2020-10-26T16:15:11Z",
+      "archived": false
+     },
+     {
+      "name": "bevy_mod_raycast",
+      "full_name": "someone-5/bevy_mod_raycast",
+      "html_url": "https://github.com/someone-5/bevy_mod_raycast",
+      "url": "https://api.github.com/repos/someone-5/bevy_mod_raycast",
+      "stargazers_count": 339,
+      "pushed_at": "2025-03-13T08:33:59Z",
+      "archived": true
+     },
+     {
+      "name": "raycast-g4f",
+      "full_name": "someone-6/raycast-g4f",
+      "html_url": "https://github.com/someone-6/raycast-g4f",
+      "url": "https://api.github.com/repos/someone-6/raycast-g4f",
+      "stargazers_count": 1092,
+      "pushed_at": "2026-12-10T09:28:07Z",
+      "archived": false
+     },
+     {
+      "name": "flare",
+      "full_name": "someone-7/flare",
+      "html_url": "https://github.com/someone-7/flare",
+      "url": "https://api.github.com/repos/someone-7/flare",
+      "stargazers_count": 1507,
+      "pushed_at": "2026-01-17T21:39:36Z",
+      "archived": true
+     }
+    ]
+   },
+   "body_truncated": false,
+   "validation_warnings": [],
+   "latency_ms": 427
+  },
+  "error": null,
+  "logs": [],
+  "latency_ms": 463
+ },
+ "refused": {
+  "result": {
+   "route_id": "replicate:get:/search",
+   "status": 401,
+   "headers": {},
+   "body": {
+    "title": "Unauthenticated",
+    "detail": "You did not pass an authentication token",
+    "status": 401
+   },
+   "body_truncated": false,
+   "validation_warnings": [],
+   "latency_ms": 58
+  },
+  "error": null,
+  "logs": [],
+  "latency_ms": 172
+ }
+}

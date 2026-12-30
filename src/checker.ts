@@ -4,11 +4,11 @@ import {
   type Failed, type MeaningsFacts, type MeaningsFollowUp, type Part, type PlaceFact, type PlaceResult, type RanRow, type ReadBack, type ReadBackFacts, type RepoFacts, type RepoFollowUp, type VariantsFollowUp,
 } from "./facts.ts";
 import type { Name } from "./names.ts";
-import { NEED_IDS, NEEDS, type NeedId } from "./needs.ts";
+import { argsFor, CODE_PLACE, NEED_IDS, needOf, type NeedId } from "./needs.ts";
 import type { Planner } from "./planner.ts";
 import {
-  ENDINGS, companyenrich, exaCode, exaPlace, exaWeb, firecrawl, github, gleif, type PlaceInput, type ReadBackInput, type Reader,
-  tavilyCode, tavilyPlace, tavilyWeb, vercel, wikipedia, type MeaningsInput, wikipediaMeanings,
+  codeProjects, companiesByName, domainPrices, encyclopediaPage, ENDINGS, legalRegister, loadedPage, type MeaningsInput, meaningsPage,
+  type PlaceInput, placePages, type ReadBackInput, type Reader, repoDetails, webMentions,
 } from "./readers.ts";
 import { CallError } from "./reliability.ts";
 import type { RouterClient } from "./router.ts";
@@ -22,12 +22,15 @@ interface Job<Input, Facts> {
   cacheKey: string;
   cacheHours: number;
   input: Input;
-  readers: Record<string, Reader<Input, Facts>>;
-  /** What an inner 404 means. Left out where a 404 cannot mean "nothing found". */
+  reader: Reader<Input, Facts>;
+  /** What a 404 means when one page is asked for by its title. A list that answers 404 has failed. */
   nothing?: Facts;
 }
 interface Outcome<Facts> { facts: Facts; service: string; routeId: string; cached: boolean }
 type Report = (event: CheckEvent) => void;
+
+/** More at once make the router's search so slow that it gives up. */
+const SEARCHES_AT_ONCE = 5;
 
 export class Checker {
   readonly #router: RouterClient;
@@ -61,7 +64,7 @@ export class Checker {
     const run = async <Id extends CheckId>(id: Id, skip?: string): Promise<CheckResult<Id>> => {
       const started = performance.now();
       const took = () => Math.round(performance.now() - started);
-      const service = NEEDS[id].readers[0]!.service;
+      const service = needOf(id).known[0]!.service;
       let result: CheckResult<Id>;
       try {
         if (skip) throw new CallError("bad_request", skip);
@@ -109,22 +112,31 @@ export class Checker {
     return { name: name.display, ...(places.length > 0 && { places }), checks, followUps, ran };
   }
 
-  /** The most paid calls a check needs when every service answers at the first try, and whether all its answers are saved. */
-  cost(name: Name, chosen: string[] = []): { paid: number; saved: boolean } {
+  /**
+   * The most paid calls a check needs when every service answers at the first try, and whether all
+   * its answers are saved. What is asked first depends on the router's search, so the plan is read.
+   */
+  async cost(name: Name, chosen: string[] = []): Promise<{ paid: number; saved: boolean }> {
     const isSaved = (need: NeedId, key: string) => this.#cache.get(`${need}:${key}`) !== undefined;
-    const toAsk: NeedId[] = CHECK_IDS.filter((id) => !((id === "companies" || id === "domains") && !name.slug) && !isSaved(id, name.key));
+    const toAsk: [NeedId, string?][] = CHECK_IDS.filter((id) => !((id === "companies" || id === "domains") && !name.slug) && !isSaved(id, name.key))
+      .map((id) => (id === "code" ? [id, CODE_PLACE] : [id]));
     for (const place of chosen) {
       const found = this.#cache.get<{ facts: PlaceFact }>(`places:${placeKey(name, place)}`)?.facts;
-      if (!found) toAsk.push("places");
+      if (!found) toAsk.push(["places", place]);
       // A page that is found may be read again, which is one more call.
-      if (this.#placesCount && (!found || (found.exact && found.page && !isSaved("readback", readBackKey(name, found.page.url))))) toAsk.push("readback");
+      if (this.#placesCount && (!found || (found.exact && found.page && !isSaved("readback", readBackKey(name, found.page.url))))) toAsk.push(["readback"]);
     }
-    return { paid: toAsk.filter((need) => NEEDS[need].readers[0]!.paid).length, saved: toAsk.length === 0 };
+    const paid = await Promise.all(toAsk.map(async ([need, place]) => (await this.#planner.plan(need, place)).plan.routes[0]!.paid));
+    return { paid: paid.filter(Boolean).length, saved: toAsk.length === 0 };
   }
 
-  /** Finds the routes before the first visitor comes. Reaches no service. */
+  /** Finds the routes before the first visitor comes, a few at a time. Reaches no service. */
   async warm(): Promise<void> {
-    await Promise.all(NEED_IDS.map((id) => this.#planner.plan(id)));
+    const waiting = NEED_IDS.values();
+    const worker = async () => {
+      for (const id of waiting) await this.#planner.plan(id, id === "code" ? CODE_PLACE : undefined);
+    };
+    await Promise.all(Array.from({ length: SEARCHES_AT_ONCE }, worker));
   }
 
   #jobs(name: Name): { [Id in CheckId]: Job<any, FactsOf[Id]> } {
@@ -133,13 +145,13 @@ export class Checker {
       domains: {
         ...base("domains", 24),
         input: ENDINGS.map((ending) => `${name.slug}.${ending}`),
-        readers: { vercel: { ask: vercel.ask, read: (body, input) => ({ domains: vercel.read(body, input) }) } },
+        reader: { say: domainPrices.say, read: (body, input, way) => ({ domains: domainPrices.read(body, input, way) }) },
       },
-      legal: { ...base("legal", 24), readers: { gleif }, nothing: { entities: [], total: 0, read: 0 } },
-      encyclopedia: { ...base("encyclopedia", 24), readers: { wikipedia }, nothing: { entry: null } },
-      companies: { ...base("companies", 24), readers: { companyenrich }, nothing: { companies: [], nearNames: 0 } },
-      code: { ...base("code", 24), readers: { exa: exaCode, tavily: tavilyCode } },
-      web: { ...base("web", 24), readers: { exa: exaWeb, tavily: tavilyWeb } },
+      legal: { ...base("legal", 24), reader: legalRegister },
+      encyclopedia: { ...base("encyclopedia", 24), reader: encyclopediaPage, nothing: { entry: null } },
+      companies: { ...base("companies", 24), reader: companiesByName },
+      code: { ...base("code", 24), reader: codeProjects },
+      web: { ...base("web", 24), reader: webMentions },
     };
   }
 
@@ -147,15 +159,16 @@ export class Checker {
     const started = performance.now();
     const took = () => Math.round(performance.now() - started);
     const job: Job<PlaceInput, PlaceFact> = {
-      need: "places", place, cacheKey: placeKey(name, place), cacheHours: 24, input: { name, place }, readers: { exa: exaPlace, tavily: tavilyPlace },
+      need: "places", place, cacheKey: placeKey(name, place), cacheHours: 24, input: { name, place }, reader: placePages,
+      nothing: { page: null, exact: false, own: true }, // only a service of the place itself is asked by title
     };
     let result: PlaceResult;
     try {
       const { facts, service, cached } = await this.#run(job, report);
-      const readBack = this.#placesCount && facts.exact && facts.page ? await this.#readBack({ name, place, url: facts.page.url }, report) : null;
+      const readBack = this.#placesCount && facts.exact && facts.page ? await this.#readBack({ name, place, url: facts.page.url, named: facts.own }, report) : null;
       result = { place, service, ms: took(), cached, state: "answered", ...facts, readBack };
     } catch (error) {
-      result = { place, service: NEEDS.places.readers.at(-1)!.service, ms: took(), cached: false, ...failed(error) };
+      result = { place, service: "", ms: took(), cached: false, ...failed(error) };
     }
     report({ type: "place", result });
     return result;
@@ -164,7 +177,7 @@ export class Checker {
   /** Has the found page read again, because only a page that works may move the verdict. */
   async #readBack(input: ReadBackInput, report: Report): Promise<ReadBack> {
     const job: Job<ReadBackInput, ReadBackFacts> = {
-      need: "readback", place: input.place, cacheKey: readBackKey(input.name, input.url), cacheHours: 24, input, readers: { firecrawl },
+      need: "readback", place: input.place, cacheKey: readBackKey(input.name, input.url), cacheHours: 24, input, reader: loadedPage,
     };
     try {
       return { state: "answered", ...(await this.#run(job, report)).facts };
@@ -176,7 +189,7 @@ export class Checker {
   /** The page that lists what the name means: the plain page itself, or a second one that may not exist. */
   async #meanings(input: MeaningsInput, report: Report): Promise<MeaningsFollowUp> {
     const job: Job<MeaningsInput, MeaningsFacts> = {
-      need: "meanings", cacheKey: input.name.key, cacheHours: 24, input, readers: { wikipedia: wikipediaMeanings },
+      need: "meanings", cacheKey: input.name.key, cacheHours: 24, input, reader: meaningsPage,
       ...(!input.listed && { nothing: { page: null, shown: [], more: 0 } }),
     };
     try {
@@ -188,7 +201,7 @@ export class Checker {
 
   async #repo(path: string, report: Report): Promise<RepoFollowUp> {
     const job: Job<{ path: string; now: number }, RepoFacts> = {
-      need: "repo", cacheKey: path.toLowerCase(), cacheHours: 24, input: { path, now: this.#now() }, readers: { github },
+      need: "repo", cacheKey: path.toLowerCase(), cacheHours: 24, input: { path, now: this.#now() }, reader: repoDetails,
     };
     try {
       return { state: "answered", ...(await this.#run(job, report)).facts };
@@ -201,7 +214,7 @@ export class Checker {
   async #variants(name: Name, report: Report): Promise<VariantsFollowUp> {
     const tried = [`get${name.slug}`, `try${name.slug}`, `${name.slug}hq`, `${name.slug}app`].map((label) => `${label}.com`);
     const job: Job<string[], DomainFact[]> = {
-      need: "domains", part: "variants", cacheKey: `variants of ${name.key}`, cacheHours: 24, input: tried, readers: { vercel },
+      need: "domains", part: "variants", cacheKey: `variants of ${name.key}`, cacheHours: 24, input: tried, reader: domainPrices,
     };
     try {
       const { facts } = await this.#run(job, report);
@@ -251,7 +264,8 @@ export class Checker {
       return { facts, service, routeId, cached: true };
     }
 
-    const { plan, reused } = await this.#planner.plan(job.need);
+    const { reader } = job;
+    const { plan, reused } = await this.#planner.plan(job.need, job.need === "code" ? CODE_PLACE : place);
     report({ type: "ran", row: {
       step: "search", part, place, source: reused ? "kept" : "live", searchedAt: plan.searchedAt, asked: plan.words, servicesFound: plan.services,
       picked: plan.routes.map(({ service, routeId, why, detail }) => ({ service, routeId, why, detail })), passedOver: plan.skipped,
@@ -261,8 +275,6 @@ export class Checker {
     let last: unknown;
     let switchedFrom: string | undefined;
     for (const route of plan.routes) {
-      const reader = job.readers[route.service];
-      if (!reader) continue;
       // Our own limit stops every paid service alike.
       if (route.paid && last instanceof CallError && last.kind === "budget") continue;
       const started = performance.now();
@@ -274,22 +286,23 @@ export class Checker {
         report({ type: "ran", row: { ...row, ms: Math.round(performance.now() - started), ...rest } });
       try {
         const answer = await this.#router.call({
-          service, routeId, paid: route.paid, timeoutMs: NEEDS[job.need].timeoutMs, args: reader.ask(job.input),
+          service, routeId, paid: route.paid, timeoutMs: needOf(job.need).timeoutMs, args: argsFor(route.inputs, reader.say(job.input, route.way)),
         });
         let facts: Facts;
         try {
           if (answer.truncated) throw new CallError("unreadable", "the service's answer was cut short", { layer: "inner" });
-          facts = reader.read(answer.body, job.input);
-        } catch (error) {
-          if (error instanceof CallError) Object.assign(error, { attempts: answer.attempts, paid: answer.paid });
-          throw error;
+          facts = reader.read(answer.body, job.input, route.way);
+        } catch (thrown) {
+          // Whatever a strange answer does to a reader, it is this answer that failed and no more.
+          const error = thrown instanceof CallError ? thrown : new CallError("unreadable", "the service's answer could not be read", { layer: "inner" });
+          throw Object.assign(error, { attempts: answer.attempts, paid: answer.paid });
         }
         done({ outcome: "ok", status: 200, attempts: answer.attempts, paid: answer.paid, note: answer.warnings ? `${answer.warnings} warnings from the router` : "" });
         this.#cache.set(key, { facts, service, routeId }, job.cacheHours);
         return { facts, service, routeId, cached: false };
       } catch (error) {
         if (!(error instanceof CallError)) throw error;
-        const nothing = error.kind === "not_found" && error.layer === "inner" ? job.nothing : undefined;
+        const nothing = error.kind === "not_found" && error.layer === "inner" && route.way.byTitle ? job.nothing : undefined;
         done({ outcome: nothing ? "ok" : error.kind, status: error.status ?? null, attempts: error.attempts, paid: error.paid, note: nothing ? "a real nothing found" : error.message });
         if (nothing) {
           this.#cache.set(key, { facts: nothing, service, routeId }, job.cacheHours);

@@ -13,8 +13,8 @@ name -> planner (search) -> 6 checks at once (execute) -> follow-ups (execute) -
 1. **Planner.** Each need is written in words. The server asks the router's
    `search` tool for services, then for each service's routes, keeps routes we
    may call (`public`, `instant`, `ready`), reads the full schema with `getRoute`
-   and keeps those whose parameters fit. The plan is cached for 10 minutes. Only
-   if this fails is a written-down route used, and it is shown as `pinned`.
+   and keeps those that fit. The plan is cached for 10 minutes. A written-down
+   route is tried only after every found one has failed, and is shown as such.
 2. **Checks.** Six run side by side through `execute`. Each can fail alone.
 3. **Follow-ups.** They need an earlier answer: the top matching repository gives
    stars, last push and archived; a taken .com gives prices for variants.
@@ -23,21 +23,38 @@ name -> planner (search) -> 6 checks at once (execute) -> follow-ups (execute) -
 Every need is a goal in words and never names a service. The router's ranking, merged from two
 wordings, decides which service is tried first. The next one it returned is used on a failure.
 
-| Need | Expected route | Time limit |
+A route fits when (`src/needs.ts`, `src/planner.ts`):
+
+- we may call it, and it only reads: a GET, or a POST whose address ends in search, scrape, query,
+  lookup or autocomplete;
+- it takes what we can say (a search text, a website to stay on, a title …) and requires nothing else;
+- the answer it describes has the content type and the fields we look for.
+
+The name of its service plays no part. Lists are read by their shape, a name or title and a link
+(`src/items.ts`), and our own rules then judge the exact name and the link. An answer in which nothing
+is on the website asked about, or an encyclopedia page that never mentions the name, is a failure
+("answered about something else"), and the next service is asked.
+
+A website the visitor chose is asked for by its kind (code host, model hub, encyclopedia, coins, package
+registry, shop, app store, launch site, papers, videos, music). A service whose address is on that
+website comes first. Without one, a web search limited to the website is used. github.com in the
+code check is looked up in the same way.
+
+| Need | Route found on 30 December 2026 | Time limit |
 | --- | --- | --- |
 | domains | vercel `POST /v1/registrar/domains/search` | 10 s |
 | legal | gleif `GET /lei-records` | 6 s |
 | encyclopedia | wikipedia `GET /page/summary/{title}` | 5 s |
 | companies | companyenrich `GET /v2/companies/autocomplete` | 6 s |
-| code | tavily or exa `POST /search`, github.com only | 8 s |
+| code | github `GET /search/repositories`, then tavily or exa `POST /search` on github.com only | 8 s |
 | web | tavily or exa `POST /search` | 8 s |
-| places (optional) | tavily or exa `POST /search`, one per website | 8 s |
+| places (optional) | the site's own (github, wikipedia, replicate), else tavily or exa `POST /search`, one per website | 8 s |
 | readback (follow-up) | firecrawl `POST /scrape` | 12 s |
 | meanings (follow-up) | wikipedia `GET /page/html/{title}` | 6 s |
 | repo (follow-up) | github `GET /repos/{owner}/{repo}` | 4 s |
 
-A discovered route is used only if we have a *reader* for it: code that fills its
-parameters and understands its answer. Others are listed as skipped, with why.
+Domains, legal, companies, encyclopedia, meanings, repo and readback have one usable service each on our
+key. There the search confirms the route and cannot choose. Routes that do not fit are listed with why.
 
 Each tile shows how its answer was found: the services the search returned, the
 route picked and why, and every try with its wait. It is drawn only from the
@@ -89,8 +106,8 @@ If the plain page is a list of meanings, that list is read. If it is about one s
 A visitor can choose up to 5 websites to look at. A user asked another name checker
 for this on Hacker News (item 37315942).
 
-- The search service is found with a live router search, like every other need, and is
-  asked for the name on that one website. If it fails, the second one is asked.
+- The service is found with a live router search, like every other need, and is asked for
+  the name on that one website. If it fails, the next one is asked.
 - One search per place. We first tried one search for all places: in a recorded test
   two of five places were pushed out by busier ones (see NOTES.md).
 - A page counts only if the name is a whole word in its title or address, and its
@@ -158,8 +175,8 @@ saved and costs nothing. Rules in `src/shortlist.ts`:
   comes first because something broke. Equal names keep the order they were typed in.
 - One sentence says why the first is first. If all are Avoid it says that none is good.
 - A failed check is named under its name and in its cell, with the reason.
-- Before the start the page says how many paid calls it may use: up to 3 per name and 2
-  per name and place, less what is saved. A failed call that is tried again costs more, and
+- Before the start the page says how many paid calls it may use: up to 2 per name and 2
+  per name and place, less what is saved and what a site's own free search answers. A failed call that is tried again costs more, and
   a web search that fails moves to a second paid service; the page says so.
 - If today's credits do not cover it, it is refused before any call, and the page says how
   many names would fit. The API answers 429 with Retry-After until midnight UTC.
@@ -175,7 +192,7 @@ saved and costs nothing. Rules in `src/shortlist.ts`:
   file that exists but cannot be read, or a count that cannot be written, stops paid calls.
 - **After a restart without a disk** only `START_CREDITS` may be spent until midnight UTC. Every
   start gives that allowance again, so this limits a start and not the whole day.
-- **At the stop** the three free checks still run, and the page says which ones rest.
+- **At the stop** the four free checks still run, and the page says which ones rest.
 - Fully saved answers always pass. A limit of 0 means none at all.
 - Requests that another website makes are refused (Sec-Fetch-Site, or a foreign Origin).
 - `render.yaml` holds the settings for a free Node service. We have not deployed it.

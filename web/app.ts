@@ -132,7 +132,10 @@ function showPlace(result: PlaceResult): void {
     body.replaceChildren(el("p", {}, `Reason: ${result.why}.`), ...(result.resting ? [] : [again]));
   } else {
     state.replaceChildren(word(...placeState(result)));
-    body.replaceChildren(...(result.page ? [el("p", {}, link(result.page.title, result.page.url)), el("p", {}, placeWeight(result))] : []));
+    body.replaceChildren(
+      ...(result.page ? [el("p", {}, link(result.page.title, result.page.url)), el("p", {}, placeWeight(result))] : []),
+      quiet(result.own ? "From the site's own search." : "From a web search limited to this site."),
+    );
   }
 }
 
@@ -389,7 +392,7 @@ function showShortlist(shortlist: FullShortlist, places: string[]): void {
   get("side").hidden = false;
   get("not-checked").hidden = false;
   get("not-checked-list").replaceChildren(...notChecked.map((text) => item(text)),
-    ...(places.length ? [item("Places come from a web search index, not from each site's own list. \"No page found\" does not mean that nobody uses the name there.")] : []));
+    ...(places.length ? [item("Most places are looked up in a web search index, not in the site's own list. \"No page found\" does not mean that nobody uses the name there.")] : []));
 }
 
 async function compare(names: string[], places: string[]): Promise<void> {

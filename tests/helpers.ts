@@ -3,7 +3,7 @@ import { AnswerCache } from "../src/cache.ts";
 import { Checker } from "../src/checker.ts";
 import type { DailyCredits } from "../src/credits.ts";
 import { type Faults, parseFaults } from "../src/faults.ts";
-import { NEED_IDS, NEEDS } from "../src/needs.ts";
+import { CODE_PLACE, NEED_IDS, needOf, PLACE_EXAMPLES, searchKey } from "../src/needs.ts";
 import { Planner, searchScript } from "../src/planner.ts";
 import { RouterClient } from "../src/router.ts";
 
@@ -11,6 +11,19 @@ const load = (file: string) => JSON.parse(readFileSync(new URL(`fixtures/${file}
 export const plans = load("plans.json");
 export const answers = load("answers.json");
 export const places = load("places.json");
+/** The code host's own search, and a real refusal by a model site (401). */
+export const code = load("code.json");
+
+/** Every recorded search, by the script that asked for it. */
+const searches = new Map([
+  ...NEED_IDS.filter((id) => id !== "places").map((id) => [searchScript(needOf(id)), plans[searchKey(id)]] as const),
+  ...PLACE_EXAMPLES.map((place) => [searchScript(needOf("places", place)), plans[searchKey("places", place)]] as const),
+]);
+export function recordedSearch(script: string): unknown {
+  const found = searches.get(script);
+  if (!found) throw new Error("no recording for this search; run scripts/record-plans.ts");
+  return found;
+}
 /** A real product page read back, and a real dead link. */
 export const readBacks = load("readback.json");
 /** Encyclopedia pages by title, as HTML. */
@@ -32,7 +45,8 @@ function recordedFor(sent: Sent): unknown {
   const from = answers[name];
   const sites: string[] | undefined = sent.body?.includeDomains ?? sent.body?.include_domains;
   // Both search services answer {results: [{title, url}]}, so one recording serves both here.
-  if (sites && sites[0] !== "github.com") return places[JSON.stringify(sent).toLowerCase().includes("raycast") ? "raycast" : "zuvaqen"];
+  if (sites && sites[0] !== CODE_PLACE && sites[0] !== "producthunt.com") return reply(200, { results: [] });
+  if (sites && sites[0] !== CODE_PLACE) return places[JSON.stringify(sent).toLowerCase().includes("raycast") ? "raycast" : "zuvaqen"];
   if (sites) return from.code;
   if (sent.route_id.startsWith("firecrawl")) return sent.body.url.includes("raycast") ? readBacks.works : readBacks.dead;
   if (sent.route_id.startsWith("vercel")) return sent.body.domains[0].startsWith("get") ? from.variants : from.domains;
@@ -43,6 +57,8 @@ function recordedFor(sent: Sent): unknown {
   }
   if (sent.route_id.startsWith("wikipedia")) return from.encyclopedia;
   if (sent.route_id.startsWith("companyenrich")) return from.companies;
+  if (sent.route_id === "github:get:/search/repositories") return code[String(sent.query.q).toLowerCase()] ?? code.zuvaqen;
+  if (sent.route_id.startsWith("replicate")) return code.refused;
   if (sent.route_id.startsWith("github")) return from.repo;
   return from.web;
 }
@@ -57,7 +73,7 @@ export function setup(options: { override?: (sent: Sent) => unknown; fail?: stri
     policy: { sleep: async () => {} },
     tools: {
       run: async (tool, code) => {
-        if (tool === "search") return plans[NEED_IDS.find((id) => code === searchScript(NEEDS[id]))!];
+        if (tool === "search") return recordedSearch(code);
         const call = JSON.parse(code.slice(code.indexOf("(", 12) + 1, -1)) as Sent;
         sent.push(call);
         return options.override?.(call) ?? recordedFor(call);

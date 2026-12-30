@@ -67,6 +67,8 @@ export interface PlaceFact {
   page: Link | null;
   /** The page is about something with exactly this name, going by the search result. */
   exact: boolean;
+  /** A service of the website itself was asked, not a web search limited to it. */
+  own: boolean;
 }
 /** What came back when the found page was read again. */
 export type ReadBackFacts = { works: true } | { works: false; why: string };

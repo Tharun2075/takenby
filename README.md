@@ -7,8 +7,8 @@ the open web and on the websites that matter to you.
 [one saved real run](runs/saved-run.json) in this repository
 
 "Give your agents the best services for any task": for each question TakenBy asks the Produck
-router which service is best, tries the best ranked one that it can read, and moves to the next
-when it fails.
+router which services fit, tries the best ranked one that is open to us, and moves to the next, if
+there is one, when it fails. A search answer is kept for 10 minutes.
 
 ![A check of the name Marrow, with two chosen websites, the verdict and the reasons](docs/screenshot.png)
 
@@ -41,29 +41,43 @@ both tools, `search` and `execute`. Everything below is in the code at the line 
 ### Search: which service, which route
 
 There are ten needs, each written as a goal in words and never with the name of a service
-([src/needs.ts:43](src/needs.ts#L43)). For each need one `search` call does three things:
+([src/needs.ts:123](src/needs.ts#L123)). A website that you choose gets the goal of its kind: "find a public code
+repository by name" for a code host, "encyclopedia page by title" for an encyclopedia. For each goal one
+`search` call does three things:
 
-1. It asks `produck.search` for services, with the goal in two wordings ([src/planner.ts:63](src/planner.ts#L63)).
-2. It asks for the routes of each returned service that we can read ([src/planner.ts:89](src/planner.ts#L89)).
-3. It reads the full description of each route we may call with `produck.getRoute` ([src/planner.ts:70](src/planner.ts#L70)).
+1. It asks `produck.search` for services, with the goal in two wordings ([src/planner.ts:75](src/planner.ts#L75)).
+2. It asks for the routes of each returned service that is open to us ([src/planner.ts:122](src/planner.ts#L122)).
+3. It reads the full description of each route we may call with `produck.getRoute` ([src/planner.ts:82](src/planner.ts#L82)).
 
-A route is kept if its parameters fit. The router's ranking decides the order
-([src/planner.ts:139](src/planner.ts#L139)). We can read eight services, so a better ranked one that
-we cannot read is passed over, and the page says so. The searches run when the server starts
-([src/checker.ts:127](src/checker.ts#L127)) and are kept for 10 minutes. If a search fails, a route
-written in the code is used and shown as "pinned" ([src/planner.ts:188](src/planner.ts#L188)).
+A route is chosen by its description, never by the name of its service ([src/planner.ts:144](src/planner.ts#L144)): we may
+call it, it only reads, it takes what we can say ([src/needs.ts:34](src/needs.ts#L34)), and its answer has the fields
+we look for. Lists are read by their shape, a name and a link ([src/items.ts:42](src/items.ts#L42)), so a service that
+is nowhere in our code can be used. `tests/discovery.test.ts` shows it: another search answer gives another
+call, with no change in the code.
+
+For a website, a service that belongs to it by its address comes first. Otherwise the router's ranking decides
+([src/planner.ts:185](src/planner.ts#L185)). Routes written in the code are tried last, when the found ones fail, and are
+shown as such ([src/planner.ts:227](src/planner.ts#L227)). The searches run when the server starts
+([src/checker.ts:137](src/checker.ts#L137)) and are kept for 10 minutes.
+
+**What the router allows today** (recorded in `tests/fixtures/plans.json`): for github.com and wikipedia.org the
+search returns the site's own service, and it answers us. For replicate.com it does too, but that service
+refuses us with a 401. For shops, package registries, app stores, launch sites, music and video nothing of the
+site itself is open to us, so these places get a web search limited to the site. Domains, registered firms,
+companies, the encyclopedia, repository details and reading a page again have one usable service each: there the
+search confirms the route and finds no other.
 
 ### Execute: which answer starts which next call
 
-Six checks and the chosen websites start at the same time ([src/checker.ts:78](src/checker.ts#L78)):
+Six checks and the chosen websites start at the same time ([src/checker.ts:81](src/checker.ts#L81)):
 domains, registered firms, encyclopedia, companies, code projects, web mentions. Then:
 
 | This answer | starts this call |
 | --- | --- |
-| .com cannot be registered | prices for four variants, such as get- and -hq ([src/checker.ts:82](src/checker.ts#L82)) |
-| the encyclopedia has an entry | the page that lists all meanings of the word ([src/checker.ts:91](src/checker.ts#L91)) |
-| a code project has exactly the name | its stars, last change and archived state ([src/checker.ts:100](src/checker.ts#L100)) |
-| a page for exactly the name on a chosen website | that page is read again, to see that the link works ([src/checker.ts:155](src/checker.ts#L155)) |
+| .com cannot be registered | prices for four variants, such as get- and -hq ([src/checker.ts:85](src/checker.ts#L85)) |
+| the encyclopedia has an entry | the page that lists all meanings of the word ([src/checker.ts:94](src/checker.ts#L94)) |
+| a code project has exactly the name | its stars, last change and archived state ([src/checker.ts:103](src/checker.ts#L103)) |
+| a page for exactly the name on a chosen website | that page is read again, to see that the link works ([src/checker.ts:168](src/checker.ts#L168)) |
 
 Only a page that passes the last step may move the verdict ([src/place-rule.ts:14](src/place-rule.ts#L14)).
 
@@ -71,15 +85,15 @@ Only a page that passes the last step may move the verdict ([src/place-rule.ts:1
 
 - **Sign-in.** The key stays on the server and is sent only to the router ([src/mcp.ts:63](src/mcp.ts#L63)).
   401, 402 and 403 mean "refused access" and are never tried again ([src/reliability.ts:74](src/reliability.ts#L74)).
-  GitHub's 403 "rate limit exceeded" is named as a rate limit ([src/router.ts:104](src/router.ts#L104)).
+  GitHub's 403 "rate limit exceeded" is named as a rate limit ([src/router.ts:103](src/router.ts#L103)).
 - **Two layers.** The router can fail ([src/router.ts:45](src/router.ts#L45)), and so can the service behind
   it, inside a good router answer ([src/router.ts:100](src/router.ts#L100)). Both are read.
 - **One retry**, only for 429, 5xx, a timeout or a broken connection
   ([src/reliability.ts:51](src/reliability.ts#L51), [src/reliability.ts:91](src/reliability.ts#L91)). Retry-After is
   respected; if it asks for more than 3 seconds we stop ([src/reliability.ts:141](src/reliability.ts#L141)).
 - **Next service.** When a service still fails, the next one the search returned is used
-  ([src/checker.ts:263](src/checker.ts#L263)). Web, code and website searches have two that we can read; the
-  other needs have one.
+  ([src/checker.ts:277](src/checker.ts#L277)). Web, code and website searches have two or three; the other needs
+  have one.
 - **Paid calls.** Each try is counted before it is sent, a second try too ([src/router.ts:79](src/router.ts#L79)).
 - **Nothing hidden.** A failed check is named with its reason and never reads as "nothing found".
 
@@ -117,8 +131,8 @@ PRODUCK_API_KEY=... npm start
 Open http://localhost:3000. All settings are explained in `.env.example`.
 
 - **Places that matter to you:** up to 5 websites, on the page or as `&places=etsy.com,pypi.org`.
-  This looks in a web search index, not in the site's own list, so "no page found" does not mean
-  that nobody uses the name there. `PLACES_COUNT=off` keeps them out of the verdict.
+  Most of them are looked up in a web search index, not in the site's own list, so "no page found" does
+  not mean that nobody uses the name there. `PLACES_COUNT=off` keeps them out of the verdict.
 - **Shortlist:** 2 to 5 names separated by commas, compared side by side. The page says how many
   paid calls that may use before it starts. For agents: `/api/shortlist?names=Linear,Zuvaqen`, and
   `/api/shortlist/cost?names=…` for the cost alone.
@@ -126,7 +140,7 @@ Open http://localhost:3000. All settings are explained in `.env.example`.
 
 ## Limits
 
-- **Per visitor:** 30 paid calls in 24 hours (`VISITOR_CREDITS`), second tries included. A check makes 3, and
+- **Per visitor:** 30 paid calls in 24 hours (`VISITOR_CREDITS`), second tries included. A check makes 2, and
   up to 2 more for each website. At the limit the answer is a 429 with Retry-After.
 - **Per day:** 60 paid calls (`DAILY_CREDITS`). At the stop the free checks still run and the page
   says which ones rest.

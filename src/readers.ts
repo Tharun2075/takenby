@@ -1,26 +1,36 @@
 /**
- * One reader per service: how to ask, and how to turn the answer into facts.
- * Answers are checked before use; a shape we do not know is a failure, never
- * "nothing found".
+ * One reader per question: what to say, and how to turn an answer into facts. A reader
+ * knows the shape of an answer, not the service that gives it. Answers are checked before
+ * use; a shape we do not know is a failure, never "nothing found".
  */
 import { z } from "zod";
 import type { DomainFact, FactsOf, Link, MeaningsFacts, PlaceFact, ReadBackFacts, RepoFacts } from "./facts.ts";
+import { type Item, itemsOf } from "./items.ts";
 import { kindOf, movedTo, readMeanings } from "./meanings.ts";
 import { domainLabel, mentions, type Name, sameLegalName, sameName, webLink } from "./names.ts";
+import { CODE_PLACE, type Said, type Way } from "./needs.ts";
 import { isExactPage, judgeReadBack, readableAddress } from "./place-rule.ts";
 import { isOnPlace } from "./places.ts";
 import { CallError } from "./reliability.ts";
-import type { RouteCall } from "./router.ts";
 
 export interface Reader<Input, Facts> {
-  ask(input: Input): NonNullable<RouteCall["args"]>;
-  read(body: unknown, input: Input): Facts;
+  say(input: Input, way: Way): Said;
+  read(body: unknown, input: Input, way: Way): Facts;
 }
+
+const unreadable = (why: string) => new CallError("unreadable", why, { layer: "inner" });
+const oddShape = () => unreadable("the service's answer had an unexpected shape");
+const somethingElse = () => unreadable("the service answered about something else");
 
 function parse<T>(schema: z.ZodType<T>, body: unknown): T {
   const parsed = schema.safeParse(body);
-  if (!parsed.success) throw new CallError("unreadable", "the service's answer had an unexpected shape", { layer: "inner" });
+  if (!parsed.success) throw oddShape();
   return parsed.data;
+}
+function listOf(body: unknown): Item[] {
+  const items = itemsOf(body);
+  if (!items) throw oddShape();
+  return items;
 }
 
 // ---- Domains -------------------------------------------------------------
@@ -29,17 +39,17 @@ export const ENDINGS = ["com", "dev", "io", "app", "ai", "in"];
 /** Invented .in names also come back as not available, so that answer says nothing. */
 const CANNOT_TELL = new Set(["in"]);
 
-const vercelBody = z.object({
+const domainsBody = z.object({
   results: z.array(z.union([
     z.object({ domain: z.string(), available: z.literal(true), price: z.number(), renewalPrice: z.number(), years: z.number(), premium: z.boolean() }),
     z.object({ domain: z.string(), available: z.literal(false) }),
   ])),
 });
 
-export const vercel: Reader<string[], DomainFact[]> = {
-  ask: (domains) => ({ body: { domains } }),
+export const domainPrices: Reader<string[], DomainFact[]> = {
+  say: (domains) => ({ domains }),
   read: (body, domains) => {
-    const { results } = parse(vercelBody, body);
+    const { results } = parse(domainsBody, body);
     return domains.map((domain): DomainFact => {
       const url = `https://www.whois.com/whois/${domain}`;
       const found = results.find((r) => r.domain === domain);
@@ -52,7 +62,7 @@ export const vercel: Reader<string[], DomainFact[]> = {
 
 // ---- Legal register ------------------------------------------------------
 
-const gleifBody = z.object({
+const legalBody = z.object({
   meta: z.object({ pagination: z.object({ total: z.number() }) }),
   data: z.array(z.object({
     id: z.string().regex(/^[A-Z0-9]{20}$/),
@@ -66,10 +76,10 @@ const gleifBody = z.object({
   })),
 });
 
-export const gleif: Reader<Name, FactsOf["legal"]> = {
-  ask: (name) => ({ query: { "filter[entity.legalName]": name.display, "page[size]": 50 } }),
+export const legalRegister: Reader<Name, FactsOf["legal"]> = {
+  say: (name) => ({ legalName: name.display, legalCount: 50 }),
   read: (body, name) => {
-    const { meta, data } = parse(gleifBody, body);
+    const { meta, data } = parse(legalBody, body);
     return {
       entities: data.filter((d) => sameLegalName(d.attributes.entity.legalName.name, name.display)).map(({ id, attributes: { entity } }) => ({
         name: entity.legalName.name,
@@ -89,7 +99,7 @@ export const gleif: Reader<Name, FactsOf["legal"]> = {
 const ORGANISATION =
   /\b(company|corporation|conglomerate|manufacturer|retailer|bank|airline|start-?up|business|brand|software|app|application|platform|website|search engine|web service|online service|social network|operating system|programming language|web framework|database|video game|organi[sz]ation|non-?profit)\b/i;
 
-const wikipediaBody = z.object({
+const pageBody = z.object({
   type: z.string(),
   title: z.string(),
   description: z.string().nullish(),
@@ -97,11 +107,14 @@ const wikipediaBody = z.object({
   content_urls: z.object({ desktop: z.object({ page: z.string() }) }),
 });
 
-export const wikipedia: Reader<Name, FactsOf["encyclopedia"]> = {
-  ask: (name) => ({ path_params: { title: name.display.replaceAll(" ", "_") } }),
+export const encyclopediaPage: Reader<Name, FactsOf["encyclopedia"]> = {
+  say: (name) => ({ title: name.display.replaceAll(" ", "_") }),
   read: (body, name) => {
-    const page = parse(wikipediaBody, body);
+    const page = parse(pageBody, body);
     const description = page.description ?? "";
+    const exact = sameName(page.title.replace(/ \(.*\)$/, ""), name.display);
+    // A name may lead to an entry with another title, but then the entry says why.
+    if (!exact && !mentions(`${page.title} ${description} ${page.extract}`, name.display)) throw somethingElse();
     // The short description is the best sign; the first sentence is used when there is none.
     const about = description || (page.extract.split(". ")[0] ?? "");
     const noun = kindOf(about);
@@ -113,7 +126,7 @@ export const wikipedia: Reader<Name, FactsOf["encyclopedia"]> = {
         url: webLink(page.content_urls.desktop.page)?.href ?? `https://en.wikipedia.org/wiki/${encodeURIComponent(page.title)}`,
         kind,
         description,
-        exact: sameName(page.title.replace(/ \(.*\)$/, ""), name.display),
+        exact,
       },
     };
   },
@@ -125,21 +138,21 @@ const MOST_MEANINGS = 5;
 /** `plain` is the title of the page already read; `listed` says that page is itself the list. */
 export interface MeaningsInput { name: Name; plain: string; listed: boolean }
 
-export const wikipediaMeanings: Reader<MeaningsInput, MeaningsFacts> = {
-  ask: ({ name, plain, listed }) => ({ path_params: { title: (listed ? plain : `${name.display}_(disambiguation)`).replaceAll(" ", "_") } }),
+export const meaningsPage: Reader<MeaningsInput, MeaningsFacts> = {
+  say: ({ name, plain, listed }) => ({ title: (listed ? plain : `${name.display}_(disambiguation)`).replaceAll(" ", "_") }),
   read: (body, { name, plain, listed }) => {
-    if (typeof body !== "string" || !body) throw new CallError("unreadable", "the service's answer had an unexpected shape", { layer: "inner" });
+    if (typeof body !== "string" || !body) throw oddShape();
     const none = { page: null, shown: [], more: 0 };
     const moved = movedTo(body);
     if (moved !== null) {
       // It leads back to the page we have read, so there is no separate list.
       if (sameName(decodeURIComponent(moved), plain)) return none;
-      throw new CallError("unreadable", "the list is under another title", { layer: "inner" });
+      throw unreadable("the list is under another title");
     }
     const meanings = readMeanings(body, name.display);
     if (!meanings) {
       if (!listed) return none;
-      throw new CallError("unreadable", "the page is not a list of meanings", { layer: "inner" });
+      throw unreadable("the page is not a list of meanings");
     }
     const title = listed ? plain : `${name.display} (disambiguation)`;
     return {
@@ -153,14 +166,14 @@ export const wikipediaMeanings: Reader<MeaningsInput, MeaningsFacts> = {
 // ---- Companies -----------------------------------------------------------
 
 const company = z.object({ name: z.string().nullish(), domain: z.string().regex(/^[\p{L}\p{N}.-]+$/u) });
-/** The published schema says `items`; the live answer says `companies`. */
+/** A published schema says `items`; the live answer says `companies`. */
 const companyBody = z.union([
   z.object({ companies: z.array(company) }).transform((b) => b.companies),
   z.object({ items: z.array(company) }).transform((b) => b.items),
 ]);
 
-export const companyenrich: Reader<Name, FactsOf["companies"]> = {
-  ask: (name) => ({ query: { query: name.slug } }),
+export const companiesByName: Reader<Name, FactsOf["companies"]> = {
+  say: (name) => ({ text: name.slug }),
   read: (body, name) => {
     const all = parse(companyBody, body);
     // The service matches the start of the domain, so most results are other names.
@@ -174,121 +187,107 @@ export const companyenrich: Reader<Name, FactsOf["companies"]> = {
 
 // ---- Code and web --------------------------------------------------------
 
-const resultsBody = z.object({ results: z.array(z.object({ title: z.string().nullish(), url: z.string() })) });
-
 /** First parts of github.com addresses that are not accounts. */
 const NOT_ACCOUNTS = new Set(["about", "apps", "collections", "contact", "customer-stories", "enterprise", "events", "explore", "features", "issues", "login", "marketplace", "orgs", "pricing", "pulls", "readme", "search", "security", "settings", "signup", "site", "solutions", "sponsors", "topics", "trending", "users"]);
 
 function accountAndRepo(url: URL): { owner: string; repo: string | undefined } | null {
   let parts = url.pathname.split("/").filter(Boolean);
-  if (url.hostname === "api.github.com" && parts[0] === "repos") parts = parts.slice(1);
-  else if (url.hostname !== "github.com" && url.hostname !== "www.github.com") return null;
-  else if (parts[0] === "orgs") parts = parts.slice(1, 2);
+  if (url.hostname !== CODE_PLACE && url.hostname !== `www.${CODE_PLACE}`) return null;
+  if (parts[0] === "orgs") parts = parts.slice(1, 2);
   const [owner, repo] = parts;
   const plain = /^[\w.-]+$/;
   if (!owner || !plain.test(owner) || NOT_ACCOUNTS.has(owner.toLowerCase())) return null;
   return { owner, repo: repo && plain.test(repo) ? repo.replace(/\.git$/, "") : undefined };
 }
 
-function readCode(body: unknown, name: Name): FactsOf["code"] {
-  const { results } = parse(resultsBody, body);
-  const repos = new Map<string, FactsOf["code"]["repos"][number]>();
-  let account: Link | null = null;
-  let nearNames = 0;
-  for (const result of results) {
-    const url = webLink(result.url);
-    const at = url && accountAndRepo(url);
-    if (!at) continue;
-    const sameOwner = sameName(at.owner, name.display);
-    const sameRepoName = at.repo !== undefined && sameName(at.repo, name.display);
-    if (!sameOwner && !sameRepoName) {
-      nearNames++;
-      continue;
-    }
-    if (sameOwner) account = { title: at.owner, url: `https://github.com/${at.owner}` };
-    if (at.repo) {
-      const path = `${at.owner}/${at.repo}`;
-      repos.set(path.toLowerCase(), { path, url: `https://github.com/${path}`, sameRepoName });
-    }
-  }
-  // A repository with the name itself comes before other work of the same account.
-  return { repos: [...repos.values()].sort((a, b) => Number(b.sameRepoName) - Number(a.sameRepoName)), account, nearNames };
+/** When none of the things found is on the website asked about, another question was answered. */
+function onlyOn(place: string, items: Item[]): { title: string; url: URL }[] {
+  const here = items.map(({ title, url }) => ({ title, url: new URL(url) })).filter(({ url }) => isOnPlace(url.hostname, place));
+  if (items.length > 0 && here.length === 0) throw somethingElse();
+  return here;
 }
 
-const codeQuery = (name: Name) => `${name.display} github repository`;
-
-export const exaCode: Reader<Name, FactsOf["code"]> = {
-  ask: (name) => ({ body: { query: codeQuery(name), numResults: 10, includeDomains: ["github.com"] } }),
-  read: readCode,
+export const codeProjects: Reader<Name, FactsOf["code"]> = {
+  // A project search wants the name alone; a web search needs to be told what kind of thing it is.
+  say: (name, way) => ({ text: way.own ? name.display : `${name.display} code repository`, sites: [CODE_PLACE], count: 10 }),
+  read: (body, name) => {
+    const repos = new Map<string, FactsOf["code"]["repos"][number]>();
+    let account: Link | null = null;
+    let nearNames = 0;
+    for (const { url } of onlyOn(CODE_PLACE, listOf(body))) {
+      const at = accountAndRepo(url);
+      if (!at) continue;
+      const sameOwner = sameName(at.owner, name.display);
+      const sameRepoName = at.repo !== undefined && sameName(at.repo, name.display);
+      if (!sameOwner && !sameRepoName) {
+        nearNames++;
+        continue;
+      }
+      if (sameOwner) account = { title: at.owner, url: `https://${CODE_PLACE}/${at.owner}` };
+      if (at.repo) {
+        const path = `${at.owner}/${at.repo}`;
+        repos.set(path.toLowerCase(), { path, url: `https://${CODE_PLACE}/${path}`, sameRepoName });
+      }
+    }
+    // A repository with the name itself comes before other work of the same account.
+    return { repos: [...repos.values()].sort((a, b) => Number(b.sameRepoName) - Number(a.sameRepoName)), account, nearNames };
+  },
 };
-export const tavilyCode: Reader<Name, FactsOf["code"]> = {
-  ask: (name) => ({ body: { query: codeQuery(name), max_results: 10, include_domains: ["github.com"] } }),
-  read: readCode,
-};
 
-function readWeb(body: unknown, name: Name): FactsOf["web"] {
-  const { results } = parse(resultsBody, body);
-  const facts: FactsOf["web"] = { site: null, entry: null, mentions: [], nearNames: 0 };
-  for (const result of results) {
-    const url = webLink(result.url);
-    if (!url) continue;
-    const title = result.title || url.hostname;
-    const link = { title, url: url.href };
-    const isSite = name.slug !== "" && domainLabel(url.hostname) === name.slug;
-    const page = /(^|\.)wikipedia\.org$/.test(url.hostname) ? url.pathname.match(/^\/wiki\/(.+)_\((.+)\)$/) : null;
-    if (isSite) facts.site ??= { title: url.hostname.replace(/^www\./, ""), url: `${url.origin}/` };
-    if (page && sameName(page[1]!, name.display) && ORGANISATION.test(page[2]!.replaceAll("_", " "))) facts.entry ??= link;
-    if (isSite || mentions(title, name.display)) facts.mentions.push(link);
-    else facts.nearNames++;
-  }
-  return facts;
-}
+/** So many results from a single website mean that it was not the web that was searched. */
+const ENOUGH_RESULTS = 5;
 
-const webQuery = (name: Name) => `"${name.display.replaceAll('"', "")}" company, product or app`;
-
-export const exaWeb: Reader<Name, FactsOf["web"]> = {
-  ask: (name) => ({ body: { query: webQuery(name), numResults: 10 } }),
-  read: readWeb,
-};
-export const tavilyWeb: Reader<Name, FactsOf["web"]> = {
-  ask: (name) => ({ body: { query: webQuery(name), max_results: 10 } }),
-  read: readWeb,
+export const webMentions: Reader<Name, FactsOf["web"]> = {
+  say: (name) => ({ text: `"${name.display.replaceAll('"', "")}" company, product or app`, count: 10 }),
+  read: (body, name) => {
+    const items = listOf(body);
+    if (items.length >= ENOUGH_RESULTS && new Set(items.map((i) => new URL(i.url).hostname)).size === 1) throw somethingElse();
+    const facts: FactsOf["web"] = { site: null, entry: null, mentions: [], nearNames: 0 };
+    for (const item of items) {
+      const url = new URL(item.url);
+      const title = item.title || url.hostname;
+      const link = { title, url: url.href };
+      const isSite = name.slug !== "" && domainLabel(url.hostname) === name.slug;
+      const page = /(^|\.)wikipedia\.org$/.test(url.hostname) ? url.pathname.match(/^\/wiki\/(.+)_\((.+)\)$/) : null;
+      if (isSite) facts.site ??= { title: url.hostname.replace(/^www\./, ""), url: `${url.origin}/` };
+      if (page && sameName(page[1]!, name.display) && ORGANISATION.test(page[2]!.replaceAll("_", " "))) facts.entry ??= link;
+      if (isSite || mentions(title, name.display)) facts.mentions.push(link);
+      else facts.nearNames++;
+    }
+    return facts;
+  },
 };
 
 // ---- Places the visitor chose --------------------------------------------
 
 export interface PlaceInput { name: Name; place: string }
 
-/** Keeps a page only when it is on the place and names the name as a whole word. An exact page comes before one that only mentions it. */
-function readPlace(body: unknown, { name, place }: PlaceInput): PlaceFact {
-  let mentioned: Link | null = null;
-  for (const result of parse(resultsBody, body).results) {
-    const url = webLink(result.url);
-    if (!url || !isOnPlace(url.hostname, place)) continue;
-    const title = result.title ?? "";
-    const page = { title: title || url.hostname, url: url.href };
-    if (isExactPage(title, url, name, place)) return { page, exact: true };
-    // The place's own name is left out of the address, or npmjs would be found on npmjs.com.
-    if (mentions(title, name.display) || mentions(readableAddress(url, place), name.display)) mentioned ??= page;
-  }
-  return { page: mentioned, exact: false };
-}
-
-// One search per place: in a shared search, busy sites push the others out (see NOTES.md).
-export const exaPlace: Reader<PlaceInput, PlaceFact> = {
-  ask: ({ name, place }) => ({ body: { query: name.display, numResults: 5, includeDomains: [place] } }),
-  read: readPlace,
-};
-export const tavilyPlace: Reader<PlaceInput, PlaceFact> = {
-  ask: ({ name, place }) => ({ body: { query: name.display, max_results: 5, include_domains: [place] } }),
-  read: readPlace,
+/**
+ * Keeps a page only when it is on the place and names the name as a whole word. An exact page
+ * comes before one that only mentions it. One question per place: in a shared search, busy
+ * sites push the others out (see NOTES.md).
+ */
+export const placePages: Reader<PlaceInput, PlaceFact> = {
+  say: ({ name, place }) => ({ text: name.display, title: name.display.replaceAll(" ", "_"), sites: [place], count: 10 }),
+  read: (body, { name, place }, way) => {
+    const own = way.own === true;
+    let mentioned: Link | null = null;
+    for (const { title, url } of onlyOn(place, listOf(body))) {
+      const page = { title: title || url.hostname, url: url.href };
+      if (isExactPage(title, url, name, place)) return { page, exact: true, own };
+      // The place's own name is left out of the address, or npmjs would be found on npmjs.com.
+      if (mentions(title, name.display) || mentions(readableAddress(url, place), name.display)) mentioned ??= page;
+    }
+    return { page: mentioned, exact: false, own };
+  },
 };
 
 // ---- Reading a found page again --------------------------------------------
 
-export interface ReadBackInput extends PlaceInput { url: string }
+/** `named`: the site's own service gave the thing exactly this name. */
+export interface ReadBackInput extends PlaceInput { url: string; named: boolean }
 
-const scrapeBody = z.object({
+const loadedBody = z.object({
   success: z.literal(true),
   data: z.object({
     markdown: z.string().nullish(),
@@ -297,37 +296,37 @@ const scrapeBody = z.object({
 });
 
 /** The service opens the page, not we. Only its headings, title, status and final address are asked for or used. */
-export const firecrawl: Reader<ReadBackInput, ReadBackFacts> = {
-  ask: ({ url }) => ({ body: { url, formats: ["markdown"], includeTags: ["h1"] } }),
-  read: (body, { name, place, url }) => {
-    const { markdown, metadata } = parse(scrapeBody, body).data;
+export const loadedPage: Reader<ReadBackInput, ReadBackFacts> = {
+  say: ({ url }) => ({ url, formats: ["markdown"], tags: ["h1"] }),
+  read: (body, { name, place, url, named }) => {
+    const { markdown, metadata } = parse(loadedBody, body).data;
     return judgeReadBack({
       status: metadata.statusCode,
       url: metadata.url ?? metadata.sourceURL ?? url,
       title: [metadata.title ?? ""].flat()[0] ?? "",
       heading: (markdown ?? "").split("\n").find((line) => line.trim())?.replace(/^#+\s*/, "").trim() ?? "",
-    }, name, place);
+    }, name, place, named);
   },
 };
 
 // ---- Repository details --------------------------------------------------
 
-const githubBody = z.object({
+const repoBody = z.object({
   full_name: z.string(), html_url: z.string(), stargazers_count: z.number(), pushed_at: z.string(), archived: z.boolean(),
 });
 const DAY = 86_400_000;
 
-export const github: Reader<{ path: string; now: number }, RepoFacts> = {
-  ask: ({ path }) => {
+export const repoDetails: Reader<{ path: string; now: number }, RepoFacts> = {
+  say: ({ path }) => {
     const [owner, repo] = path.split("/");
-    return { path_params: { owner, repo } };
+    return { owner, repo };
   },
   read: (body, { now }) => {
-    const repo = parse(githubBody, body);
+    const repo = parse(repoBody, body);
     const quietDays = (now - Date.parse(repo.pushed_at)) / DAY;
     return {
       path: repo.full_name,
-      url: `https://github.com/${repo.full_name}`,
+      url: `https://${CODE_PLACE}/${repo.full_name}`,
       stars: repo.stargazers_count,
       pushedAt: repo.pushed_at,
       archived: repo.archived,

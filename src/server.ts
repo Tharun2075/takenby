@@ -101,16 +101,15 @@ export function createApp(options: AppOptions): Server {
     response.end();
   }
 
-  const cost = (names: Name[], places: string[]) => costOf(names.map((name) => options.checker.cost(name, places).paid), creditsLeft());
+  const costs = (names: Name[], places: string[]) => Promise.all(names.map((name) => options.checker.cost(name, places)));
+  const cost = async (names: Name[], places: string[]) => costOf((await costs(names, places)).map((c) => c.paid), creditsLeft());
 
   /**
    * What the check of these names counts for a visitor: the paid calls it may make, at least 1
    * when anything must be asked, because the free services are shared too. Saved answers count 0.
    */
-  const weigh = (names: Name[], places: string[]) => names.reduce((sum, name) => {
-    const { paid, saved } = options.checker.cost(name, places);
-    return sum + (saved ? 0 : Math.max(1, Math.min(paid, creditsLeft())));
-  }, 0);
+  const weigh = async (names: Name[], places: string[]) =>
+    (await costs(names, places)).reduce((sum, { paid, saved }) => sum + (saved ? 0 : Math.max(1, Math.min(paid, creditsLeft()))), 0);
 
   /** Checks the names, a few at a time, and puts them in order. */
   async function compare(names: Name[], places: string[], price: Cost, settle: (answers: Answer[]) => void, line: (value: ShortlistLine) => void = () => {}): Promise<FullShortlist> {
@@ -155,8 +154,8 @@ export function createApp(options: AppOptions): Server {
       const streamed = request.headers.accept?.includes("application/x-ndjson");
       const visitor = visitorOf(request, options.addressHeader);
       let taken = 0;
-      const refused = (names: Name[]) => {
-        const weight = weigh(names, places);
+      const refused = async (names: Name[]) => {
+        const weight = await weigh(names, places);
         const wait = limit.take(visitor, weight);
         if (wait === 0) {
           taken = weight;
@@ -173,7 +172,7 @@ export function createApp(options: AppOptions): Server {
 
       if (path === "/api/check") {
         const name = parseName(asked.get("name") ?? "");
-        if (refused([name])) return;
+        if (await refused([name])) return;
         const run = async (listen?: (event: CheckEvent) => void) => {
           const answer = await options.checker.check(name, listen, places);
           settle([answer]);
@@ -185,10 +184,10 @@ export function createApp(options: AppOptions): Server {
 
       const names = parseNames(asked.getAll("names").join(","));
       if (names.length < 2) throw new NameError("Type at least two names to compare.");
-      const price = cost(names, places);
+      const price = await cost(names, places);
       if (path === "/api/shortlist/cost") return sendJson(response, 200, price);
       if (!price.enough) return sendJson(response, 429, { error: price.text, cost: price }, { "retry-after": String(untilMidnight()) });
-      if (refused(names)) return;
+      if (await refused(names)) return;
       if (streamed) return await stream<ShortlistLine>(response, async (line) => ({ type: "done", shortlist: await compare(names, places, price, settle, line) }));
       sendJson(response, 200, await compare(names, places, price, settle));
     } catch (error) {

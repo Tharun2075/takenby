@@ -40,10 +40,14 @@ export function isExactPage(title: string, url: URL, name: Name, place: string):
     && !url.pathname.split("/").some((part) => NOT_A_HOLDER.test(part)) && !/[?&](?:q|query|search|k)=/i.test(url.search);
 }
 
-/** Judges the page as it was read again. */
-export function judgeReadBack(page: { status: number; url: string; title: string; heading: string }, name: Name, place: string): ReadBackFacts {
+/**
+ * Judges the page as it was read again. `named` means that the site's own service gave the thing
+ * exactly this name, so its page only has to show it: a page title there may read "Site - owner/name".
+ */
+export function judgeReadBack(page: { status: number; url: string; title: string; heading: string }, name: Name, place: string, named: boolean): ReadBackFacts {
   if (page.status < 200 || page.status > 299) return { works: false, why: `the link answers ${page.status}` };
   if (!isOnPlace(URL.parse(page.url)?.hostname ?? "", place)) return { works: false, why: "the link now leads to another site" };
-  if (!titleIs(page.title, name.display) && !titleIs(page.heading, name.display)) return { works: false, why: "the page itself does not carry exactly this name" };
+  const carries = (text: string) => titleIs(text, name.display) || (named && mentions(text, name.display));
+  if (!carries(page.title) && !carries(page.heading)) return { works: false, why: "the page itself does not carry exactly this name" };
   return { works: true };
 }

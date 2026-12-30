@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { document, packages } from "../scripts/list-licences.ts";
 import type { CallRow } from "../src/facts.ts";
-import { NEED_IDS, NEEDS } from "../src/needs.ts";
+import { NEED_IDS } from "../src/needs.ts";
 import type { SavedRun, StreamLine } from "../src/server.ts";
 
 const read = (file: string) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
@@ -12,38 +12,12 @@ const run = JSON.parse(read("runs/saved-run.json")) as SavedRun;
 const { answer } = run.lines.at(-1) as Extract<StreamLine, { type: "done" }>;
 const calls = answer.ran.filter((r) => r.step === "call") as CallRow[];
 
-/** What must stand at each line that README.md names. */
-const LINES: Record<string, string> = {
-  "src/needs.ts:43": "export const NEEDS",
-  "src/planner.ts:63": "produck.search(w,",
-  "src/planner.ts:70": "produck.getRoute(routeId)",
-  "src/planner.ts:89": "provider: service",
-  "src/planner.ts:139": "facts.services.flatMap",
-  "src/planner.ts:188": "routes: pinned",
-  "src/checker.ts:78": "await Promise.all([",
-  "src/checker.ts:82": "this.#variants(",
-  "src/checker.ts:91": "this.#meanings(",
-  "src/checker.ts:100": "this.#repo(",
-  "src/checker.ts:127": "this.#planner.plan(id)",
-  "src/checker.ts:155": "this.#readBack(",
-  "src/checker.ts:263": "for (const route of plan.routes)",
-  "src/place-rule.ts:14": "export function countsForVerdict",
-  "src/mcp.ts:63": "Authorization",
-  "src/router.ts:45": "errorFromStatus(status, \"outer\")",
-  "src/router.ts:79": "spend()",
-  "src/router.ts:100": "status >= 400",
-  "src/router.ts:104": "rate limit",
-  "src/reliability.ts:51": "get retryable()",
-  "src/reliability.ts:74": "status === 401",
-  "src/reliability.ts:91": "retries: 1",
-  "src/reliability.ts:141": "wait > policy.maxWaitMs",
-};
+/** What must stand at each line that README.md names. scripts/update-readme-lines.ts moves the numbers. */
+const LINES = JSON.parse(read("docs/readme-lines.json")) as Record<string, string>;
 
 test("W1 every line of code that the README names holds what it says", () => {
-  const services = new Set(Object.values(NEEDS).flatMap((need) => need.readers.map((r) => r.service)));
-  assert.equal(services.size, 8);
   assert.equal(NEED_IDS.length, 10);
-  assert.match(readme, /There are ten needs[^]*We can read eight services/);
+  assert.match(readme, /There are ten needs/);
   const named = [...readme.matchAll(/\[(src\/[a-z-]+\.ts):(\d+)\]\((src\/[a-z-]+\.ts)#L(\d+)\)/g)];
   for (const [, file, line, linked, anchor] of named) assert.equal(`${linked}:${anchor}`, `${file}:${line}`);
   assert.deepEqual([...new Set(named.map(([, file, line]) => `${file}:${line}`))].sort(), Object.keys(LINES).sort());

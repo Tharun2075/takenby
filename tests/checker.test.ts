@@ -3,7 +3,8 @@ import { test } from "node:test";
 import { AnswerCache } from "../src/cache.ts";
 import type { Answer, CallRow, CheckId, FactsOf, Part, SearchRow } from "../src/facts.ts";
 import { parseName } from "../src/names.ts";
-import { wikipedia } from "../src/readers.ts";
+import { needOf } from "../src/needs.ts";
+import { encyclopediaPage } from "../src/readers.ts";
 import { answers, reply, repoBody, setup } from "./helpers.ts";
 
 const LINEAR = parseName("Linear");
@@ -29,15 +30,15 @@ test("K1 recorded answers for a well-known name give holders with evidence links
   const companies = facts(answer, "companies").companies;
   assert.deepEqual(companies.map((c) => c.domain), ["linear.app", "lineardesign.com", "linearstatus.com", "linear.finance", "linear.health"]);
   const code = facts(answer, "code");
-  assert.deepEqual(code.repos.map((r) => r.path), ["linear/linear", "linear/linear-release", "linear/linear-node-sdk"]);
+  assert.deepEqual(code.repos.map((r) => r.path), ["linear/linear", "someone-3/linear"]);
   const web = facts(answer, "web");
   assert.equal(web.site?.url, "https://linear.app/");
   assert.equal(web.entry?.title, "Linear (company)");
 });
 
 test("K1 the encyclopedia's own description says whether its main entry is a holder of the name", () => {
-  const kind = (description: string) => wikipedia.read(
-    { type: "standard", title: "Acme", description, extract: "", content_urls: { desktop: { page: "https://en.wikipedia.org/wiki/Acme" } } }, parseName("Acme")).entry!.kind;
+  const kind = (description: string) => encyclopediaPage.read(
+    { type: "standard", title: "Acme", description, extract: "", content_urls: { desktop: { page: "https://en.wikipedia.org/wiki/Acme" } } }, parseName("Acme"), needOf("encyclopedia").ways[0]!).entry!.kind;
   for (const text of ["Swedish audio streaming service", "American messaging app", "German car manufacturer", "Online marketplace", "Chain of coffee shops owned by a company"]) {
     assert.equal(kind(text), "organisation", text);
   }
@@ -49,7 +50,7 @@ test("K2 K3 a made-up name: real nothing-found answers, and near names are never
   assert.equal(facts(answer, "encyclopedia").entry, null);
   assert.deepEqual(facts(answer, "legal").entities, []);
   assert.deepEqual(facts(answer, "companies").companies, []);
-  assert.deepEqual(facts(answer, "code"), { repos: [], account: null, nearNames: 10 });
+  assert.deepEqual(facts(answer, "code"), { repos: [], account: null, nearNames: 0 }, "the code host's own search has no near names here");
   assert.deepEqual(facts(answer, "web"), { site: null, entry: null, mentions: [], nearNames: 10 });
   const com = facts(answer, "domains").domains[0]!;
   assert.deepEqual([com.state, com.price, com.years], ["free", 11.9, 1]);
@@ -78,15 +79,14 @@ test("K4 one failing service leaves the others intact and says why", async () =>
   }
 });
 
-test("K5 a web search moves to the next service the router returned when the first fails, and says so", async () => {
-  const answer = await setup({ fail: "tavily:500" }).checker.check(LINEAR);
-  for (const id of ["web", "code"] as const) {
+test("K5 a check moves to the next service the router returned when the first fails, and says so", async () => {
+  for (const [id, first, second] of [["web", "tavily", "exa"], ["code", "github", "tavily"]] as const) {
+    const answer = await setup({ fail: `${first}:500` }).checker.check(LINEAR);
     assert.equal(answer.checks[id].state, "answered");
-    assert.equal(answer.checks[id].service, "exa");
+    assert.equal(answer.checks[id].service, second);
     assert.deepEqual(calls(answer, id).map((r) => [r.service, r.outcome, r.attempts.length, r.switchedFrom, r.caused]),
-      [["tavily", "server_error", 2, undefined, true], ["exa", "ok", 1, "tavily", undefined]]);
+      [[first, "server_error", 2, undefined, true], [second, "ok", 1, first, undefined]]);
   }
-  assert.ok(facts(answer, "web").mentions.length > 0);
 });
 
 const calls = (answer: Answer, part: Part) => answer.ran.filter((r) => r.step === "call" && r.part === part) as CallRow[];
@@ -99,15 +99,18 @@ test("D1 the record says which services a live search found, what was picked and
     assert.equal(search!.source, "live", part);
     assert.equal(search!.attempts.length, 1);
     assert.equal(search!.pinnedBecause, null);
-    for (const pick of search!.picked) {
+    const known = search!.picked.filter((p) => p.why === "it is written down in our code as the last resort");
+    const found = search!.picked.filter((p) => !known.includes(p));
+    assert.ok(found.length > 0, part);
+    for (const pick of found) {
       assert.ok(search!.servicesFound.includes(pick.service));
-      assert.match(pick.why, /^the router ranked it \d of \d for this goal, and it is the (first|next) one that we may call and can read$/);
-      assert.match(pick.detail, /^route \d of \d from \w+; access is (public|instant); takes ./);
+      assert.match(pick.why, /^(it belongs to github\.com itself, and )?the router ranked it \d of \d for this goal(, and it is the (first|next) one that we may call and that takes our question)?$/);
+      assert.match(pick.detail, /^route \d+ of \d+ from \w+; [\w' ]+; access is (public|instant); takes ./);
     }
   }
   const web = searches(answer, "web")[0]!;
   assert.deepEqual(web.picked.map((p) => p.service), web.servicesFound.filter((s) => ["exa", "tavily"].includes(s)), "the router's order, not ours");
-  assert.ok(web.passedOver.some((p) => p.why === "we have no reader for this service"));
+  assert.ok(web.passedOver.some((p) => p.why === "none of its routes answers without an account"));
 });
 
 test("D2 a plan or answer that was not made in this run is never shown as live", async () => {
@@ -153,7 +156,7 @@ test("the top repository's details say whether it is alive", async () => {
     [{ pushed_at: "2025-06-01T00:00:00Z" }, "quiet"], [{ pushed_at: "2023-01-01T00:00:00Z" }, "abandoned"],
   ] as const;
   for (const [over, life] of cases) {
-    const { checker } = setup({ override: (s) => (s.route_id.startsWith("github") ? reply(200, repoBody(over)) : undefined) });
+    const { checker } = setup({ override: (s) => (s.route_id.startsWith("github:get:/repos/") ? reply(200, repoBody(over)) : undefined) });
     const repo = (await checker.check(LINEAR)).followUps.repo;
     assert.ok(repo?.state === "answered");
     assert.deepEqual([repo.stars, repo.life], [1500, life]);
