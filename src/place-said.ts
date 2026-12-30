@@ -3,8 +3,22 @@ import type { CallRow, RanRow } from "./facts.ts";
 
 export const inWords = (all: string[], last = "and"): string => all.join(", ").replace(/, ([^,]*)$/, ` ${last} $1`);
 
+const andSo = (more: CallRow[]) => more.map((f) => `, and so did ${f.service} (${f.note})`).join("");
+
+/** Only a failure to read the page again is said here; the page's weight says the rest. */
+function howReadAgain(place: string, ran: RanRow[]): string {
+  const calls = ran.filter((r): r is CallRow => r.step === "call" && r.part === "readback" && r.place === place);
+  const answered = calls.find((c) => c.outcome === "ok");
+  const [one, ...more] = calls.filter((c) => c.outcome !== "ok");
+  if (!one) return "";
+  const asked = one.service ? `${one.service} was asked to read the page again. It failed` : "the page was to be read again. That failed";
+  return ` To see whether the link works, ${asked} (${one.note})${andSo(more)}${answered ? `, so ${answered.service} read it.` : ". So we do not know whether the link works."}`;
+}
+
 /** Read from the record of this run, so it says only what happened in it. */
-export function howFound(place: string, ran: RanRow[]): string {
+export const howFound = (place: string, ran: RanRow[]): string => `${howSearched(place, ran)}${howReadAgain(place, ran)}`;
+
+function howSearched(place: string, ran: RanRow[]): string {
   const rows = ran.filter((r) => r.part === "places" && r.place === place);
   const search = rows.find((r) => r.step === "search");
   const calls = rows.filter((r): r is CallRow => r.step === "call");
@@ -28,7 +42,7 @@ export function howFound(place: string, ran: RanRow[]): string {
   const [one, ...more] = failed;
   if (one) {
     const next = answered && (answered.service === own ? `${own}, the site's own, was asked` : `${answered.service} searched the web for this site only`);
-    said.push(`It failed (${one.note})${more.map((f) => `, and so did ${f.service} (${f.note})`).join("")}${next ? `, so ${next}` : ""}.`);
+    said.push(`It failed (${one.note})${andSo(more)}${next ? `, so ${next}` : ""}.`);
   }
   return said.join(" ");
 }

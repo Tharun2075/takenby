@@ -150,6 +150,8 @@ test("J5 a finding on a visitor's own website has one label", async () => {
 
 test("J5 saved runs are shown in today's words", () => {
   for (const file of ["saved-run.json", "caused-failure.json", "saved-comparison.json"]) assert.doesNotMatch(read(`runs/${file}`), /no reader for this service/, file);
+  assert.match(script, /why === "needs an account we have not connected" \? "this route of theirs needs an account; others of the same service may not"/);
+  assert.equal(script.match(/\$\{todays\((p\.)?why\)\}/g)?.length, 2, "wherever a reason is shown");
 });
 
 const how = async (place: string, options: Parameters<typeof setup>[0] = {}) => (await setup(options).checker.check(parseName("Raycast"), undefined, [place])).places![0]!.how;

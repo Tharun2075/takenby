@@ -7,7 +7,7 @@ import { z } from "zod";
 import type { DomainFact, FactsOf, Link, MeaningsFacts, PlaceFact, ReadBackFacts, RepoFacts } from "./facts.ts";
 import { type Item, itemsOf } from "./items.ts";
 import { PAGE_START, readEntries, type Searched, WIKI } from "./entry-search.ts";
-import { ENTRY_TAGS, isEncyclopediaPage, kindOfPage, type Meaning, movedTo, namesHolder, type OrdinaryPage, phraseOf, readMeanings, readOrdinaryPage } from "./meanings.ts";
+import { ENTRY_TAGS, isEncyclopediaPage, kindOfPage, type Meaning, movedTo, namesHolder, type OrdinaryPage, phraseOf, readItem, readMeanings, readOrdinaryPage } from "./meanings.ts";
 import { domainLabel, mentions, type Name, sameLegalName, sameName, webLink, withoutHidden, wordsOf } from "./names.ts";
 import { CODE_PLACE, type Said, type Way } from "./needs.ts";
 import { isAccount, isExactPage, isSearchPage, judgeReadBack, projectAt, readableAddress } from "./place-rule.ts";
@@ -203,6 +203,43 @@ export const meaningsPage: Reader<MeaningsInput, MeaningsFacts> = {
   },
 };
 
+/**
+ * The kinds by which the encyclopedia tells two entries with one name apart, as in "Name (software)".
+ * In the order they are asked for, and few, because the encyclopedia limits all users of the router together.
+ */
+export const ENTRY_KINDS = ["software", "company", "app"];
+export interface KindInput { name: Name; kind: string }
+const kindTitle = ({ name, kind }: KindInput) => `${name.display} (${kind})`;
+
+/** One entry titled with the name and its kind. Such a title says that the thing is called exactly this. */
+export const kindPage: Reader<KindInput, MeaningsFacts> = {
+  say: (input) => ({ title: kindTitle(input).replaceAll(" ", "_"), url: wikiUrl(kindTitle(input)), formats: ["html"], tags: ENTRY_TAGS, ...entrySearch(input.name) }),
+  read: (body, input, way) => {
+    // One search tells all the kinds at once.
+    if (bySearch(way)) return meaningsPage.read(body, { name: input.name, plain: "", listed: false }, way);
+    const none = { page: null, shown: [], more: 0 };
+    let page: { title: string; description: string; extract: string; isList: boolean; url: string };
+    if (byAddress(way)) {
+      const loaded = loadedWiki(body, kindTitle(input));
+      if (!loaded) return none;
+      page = { ...loaded.page, url: wikiUrl(loaded.page.title) };
+    } else {
+      const given = parse(pageBody, body);
+      page = { ...given, description: given.description ?? "", isList: given.type === "disambiguation", url: webLink(given.content_urls.desktop.page)?.href ?? wikiUrl(given.title) };
+    }
+    if (page.isList) return none;
+    const own = sameName(bare(page.title), input.name.display);
+    const about = page.description || phraseOf(page.extract);
+    const what = kindOfPage(bare(page.title), page.description, page.extract);
+    // Under another title the page itself must say that it is about a holder.
+    if (what === "word" || (!own && what === "unknown")) return none;
+    const meaning = readItem(`${kindTitle(input)}, ${about}`, "", input.name.display);
+    if (!meaning) return none;
+    const past = meaning.past || /^[^.]{0,200}?\bwas (?:an?|the) /.test(page.extract);
+    return { ...none, shown: [{ ...meaning, past, description: own ? about : `which leads to the entry ${page.title}, ${about}`, url: page.url }] };
+  },
+};
+
 // ---- Companies -----------------------------------------------------------
 
 const company = z.object({ name: z.string().nullish(), domain: z.string().regex(/^[\p{L}\p{N}.-]+$/u) });
@@ -325,9 +362,11 @@ export const webMentions: Reader<Name, FactsOf["web"]> = {
       const link = { title, url: url.href };
       // Not a part of it, such as a customer's page or the help pages.
       const isSite = name.slug !== "" && domainLabel(url.hostname) === name.slug && url.hostname.replace(/^www\./, "").startsWith(`${name.slug}.`);
-      const page = /(^|\.)wikipedia\.org$/.test(url.hostname) ? url.pathname.match(/^\/wiki\/(.+)_\((.+)\)$/) : null;
+      // A copy of the encyclopedia at another host has the same addresses and titles.
+      const page = readable(url.pathname).match(/^\/wiki\/(.+) \(([^()]+)\)$/);
+      const isEntry = page !== null && (/(^|\.)wikipedia\.org$/.test(url.hostname) || title.startsWith(`${page[1]} (${page[2]})`));
       if (isSite) facts.site ??= { title: url.hostname.replace(/^www\./, ""), url: `${url.origin}/` };
-      if (page && sameName(readable(page[1]!), name.display) && namesHolder(readable(page[2]!))) facts.entry ??= link;
+      if (isEntry && sameName(page[1]!, name.display) && namesHolder(page[2]!)) facts.entry ??= link;
       if (isSite || mentions(title, name.display) || projectAt(url, name.display)) facts.mentions.push(link);
       else facts.nearNames++;
     }
@@ -373,10 +412,28 @@ const loadedBody = z.object({
   }),
 });
 
+/** "example.com/page", by which a search can be limited. */
+function withoutScheme(address: string): string {
+  const { hostname, pathname } = new URL(address);
+  return `${hostname.replace(/^www\./, "")}${pathname.replace(/\/$/, "")}`;
+}
+/** Of the query part only an "id" names the page. */
+const sameAddress = (a: string, b: string): boolean =>
+  withoutScheme(a).toLowerCase() === withoutScheme(b).toLowerCase() && new URL(a).searchParams.get("id") === new URL(b).searchParams.get("id");
+
 /** The service opens the page, not we. Only its headings, title, status and final address are asked for or used. */
 export const loadedPage: Reader<ReadBackInput, ReadBackFacts> = {
-  say: ({ url }) => ({ url, formats: ["markdown"], tags: ["h1"] }),
-  read: (body, { name, place, named }) => {
+  say: ({ url, name }) => ({
+    url, formats: ["markdown"], tags: ["h1"],
+    text: name.display, sites: [withoutScheme(url)], count: 5, contents: { text: { maxCharacters: 500 }, maxAgeHours: 0 },
+  }),
+  read: (body, { name, place, named, url }, way) => {
+    if (bySearch(way)) {
+      const page = listOf(body).find((item) => sameAddress(item.url, url));
+      if (!page) throw unreadable("a search of the address gave no such page, which does not prove that the link is dead");
+      const heading = typeof page.from.text === "string" ? page.from.text.split("\n").find((line) => line.trim())?.replace(/^#+\s*/, "").trim() : "";
+      return judgeReadBack({ status: 200, url: page.url, title: page.title, heading: heading ?? "" }, name, place, named);
+    }
     const { markdown, metadata } = parse(loadedBody, body).data;
     return judgeReadBack({
       status: metadata.statusCode,

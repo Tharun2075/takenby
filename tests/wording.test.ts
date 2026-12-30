@@ -130,7 +130,14 @@ test("T9 the comparison says which service answered each check, and which one to
   assert.deepEqual(typed, [], "no service is typed in by hand");
 });
 
-test("T10 a project whose account is left out reads as a sentence", async () => {
+test("T13 the parts of a route's name stay whole, and are cut only after a slash or a colon", () => {
+  const cut = /const route = .*split\((\/.+\/)\)\.map/.exec(script)?.[1];
+  assert.equal(cut, "/(?<=[/:])(?=[^/:])/");
+  assert.deepEqual("vercel:post:/v1/registrar/domains/search".split(/(?<=[/:])(?=[^/:])/), ["vercel:", "post:/", "v1/", "registrar/", "domains/", "search"]);
+  assert.match(readFileSync(new URL("../web/app.css", import.meta.url), "utf8"), /\.route span \{ display: inline-block; max-width: 100%; \}/);
+});
+
+test("T10a project whose account is left out reads as a sentence", async () => {
   const saved = JSON.parse(read("runs/saved-comparison.json"));
   const texts = saved.answers.flatMap((a: any) => judge(a).reasons.map((r) => r.text));
   assert.ok(texts.some((t: string) => /^A code project named \w+ is alive, with [\d,]+ stars, last changed/.test(t)));

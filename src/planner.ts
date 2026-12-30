@@ -9,7 +9,6 @@ const PLAN_MS = 10 * 60_000;
 const FAILED_MS = 30_000;
 const SEARCH_TIMEOUT_MS = 10_000;
 const CALLABLE = ["public", "instant", "ready"];
-
 const schemaFacts = z.object({
   /** "path:title", "query:page[size]", "body:query" */
   accepts: z.array(z.string()),
@@ -148,7 +147,7 @@ type Route = SearchFacts["routes"][number];
 /** How a found route can answer the need, or why it cannot. */
 function fit(need: Need, route: Route, place: string | undefined): { way: Way; inputs: Inputs } | string {
   const { auth, schema, method, path, host } = route;
-  if (!CALLABLE.includes(auth)) return "needs an account we have not connected";
+  if (!CALLABLE.includes(auth)) return "this route of theirs needs an account; others of the same service may not";
   if (!schema || !method || !path) return "its description could not be read";
   if (!isReading(method, path)) return "it may change something, and we only read";
   if (need.about && !need.about.words.test(path)) return `its address is not about ${need.about.what}`;

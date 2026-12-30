@@ -8,7 +8,10 @@ h2 { font-size: 1.25rem; font-weight: 700; }
 h3 { font-size: 1.125rem; font-weight: 700; }
 h4 { font-size: 0.875rem; font-weight: 600; }
 a { color: var(--accent); text-underline-offset: 2px; }
-a, p, li, td, code { overflow-wrap: anywhere; }
+a, p, li, td { overflow-wrap: anywhere; }
+code { overflow-wrap: break-word; }
+/* Each part stays whole, so a line ends only between two of them. */
+.route span { display: inline-block; max-width: 100%; }
 ul, ol { margin: 0; padding: 0; list-style: none; }
 code { font: 0.8125rem/1.5 var(--mono); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -80,7 +83,11 @@ summary { cursor: pointer; font-weight: 600; }
 .ran { margin-top: 12px; overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
 th, td { padding: 8px 12px 8px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
-.ran td:first-child { white-space: nowrap; }
+.ran td:first-child { overflow-wrap: break-word; }
+.ran th:first-child { width: 8rem; }
+.ran th:nth-child(2) { width: 6rem; }
+/* Room for the longest route of the saved run in one line. */
+@media (min-width: 1100px) { .ran th:nth-child(3) { min-width: 23.5rem; } }
 
 #cost button { margin-top: 12px; }
 #shortlist .verdict { font-size: 1.375rem; }

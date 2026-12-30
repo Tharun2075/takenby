@@ -50,7 +50,8 @@ export interface Verdict {
   restsOn: number;
   of: number;
   reasons: Reason[];
-  missing: { check: CheckId; why: string }[];
+  /** `resting` and `startsAgain` as in Failed. */
+  missing: { check: CheckId; why: string; resting?: true; startsAgain?: string | null }[];
   cells: Record<CheckId, Cell>;
   notChecked: string[];
 }
@@ -73,6 +74,12 @@ export const NOT_CHECKED = [
 ];
 
 const STRONG_STARS = 1000;
+/** With fewer a project is somebody's own try, and tells nothing about who holds the name. */
+const STARS_FOR_CLASH = 5;
+/** So many separate websites must have a page for the name among their products or companies. */
+const DIRECTORIES_FOR_STRONG = 3;
+const PRODUCT_LIST = /^(?:products?|software|apps?|tools?)$/i;
+const COMPANY_LIST = /^(?:compan(?:y|ies)|orgs?|organi[sz]ations?|startups?|vendors?|vendor[-_]listing)$/i;
 const ENDINGS_FOR_CLASH = 3;
 const PAGES_FOR_CLASH = 5;
 const LEVELS = ["strong", "clash", "note"];
@@ -92,6 +99,14 @@ function pageTitle(url: string | null): string {
   } catch {
     return "";
   }
+}
+/** Whether an address such as "…/products/name" is a website's page for the name in its list of products or companies. */
+function listedAs(url: URL, name: string): "product" | "company" | null {
+  const parts = url.pathname.split("/").filter(Boolean);
+  // Some add their own number or the name's ending: "name-17", "name-com".
+  const last = (parts.pop() ?? "").replace(/-(?:com|\d+)$/, "");
+  if (!sameName(last, name)) return null;
+  return parts.some((p) => PRODUCT_LIST.test(p)) ? "product" : parts.some((p) => COMPANY_LIST.test(p)) ? "company" : null;
 }
 /** Capitals count: two titles that differ only in them are two pages. */
 function samePage(a: string, b: string | undefined): boolean {
@@ -220,9 +235,11 @@ export function judge(answer: Answer): Verdict {
       if (m.url && samePage(m.url, entry?.url)) continue;
       const trade = m.description || (/\(.+\)$/.test(m.title) ? "" : "trade not stated");
       const text = `${m.title}${trade && `${trade.startsWith("(") ? " " : ", "}${trade}`}`;
-      webEntryListed ||= m.url !== null && samePage(m.url, webEntry);
-      // Software known well enough for the encyclopedia, with exactly this name.
-      if (m.tech && exact && !m.past && !GAME.test(m.title) && !GAME.test(m.description)) add("strong", "encyclopedia", text, url);
+      webEntryListed ||= (m.url !== null && samePage(m.url, webEntry)) || m.title === pageTitle(webEntry ?? null);
+      // Software known well enough for the encyclopedia, with exactly this name. Where the bare name is another subject
+      // and there is no list, the one entry titled "Name (company)" is the holder in any trade.
+      const only = !meanings.page && !meanings.partly;
+      if ((m.tech || only) && exact && !m.past && !GAME.test(m.title) && !GAME.test(m.description)) add("strong", "encyclopedia", text, url);
       else if (m.past && exact) addUse("encyclopedia", `Listed as former or dated: ${text}`, url, m.title);
       else if (m.past) add("note", "encyclopedia", `Listed as former or dated: ${text}`, url);
       else add("clash", "encyclopedia", text, url, exact ? {} : { word: LONGER_NAME });
@@ -241,7 +258,7 @@ export function judge(answer: Answer): Verdict {
     const shown = named.length > 0 ? named : [companies[0]!];
     const others = companies.length - shown.length;
     shown.forEach((c, i) => {
-      const more = i === shown.length - 1 && others > 0 ? `, and ${others} more ${others === 1 ? "company uses" : "companies use"} the name` : "";
+      const more = i === shown.length - 1 && others > 0 ? `, and ${others} more company ${others === 1 ? "record has" : "records have"} the name` : "";
       const page = softwarePage(c.domain);
       const trade = c === onCom && onComTrade ? `: ${onComTrade}` : "";
       const who = sameName(c.name, answer.name) ? `The company ${c.name}` : c.name;
@@ -278,12 +295,15 @@ export function judge(answer: Answer): Verdict {
       const text = `${nameless ? who : `${who}, a code project with this name,`} is ${details.life}, with ${details.stars.toLocaleString("en")} ${details.stars === 1 ? "star" : "stars"}, last changed ${details.pushedAt.slice(0, 10)}${found}`;
       const strong = details.stars >= STRONG_STARS && details.life === "alive";
       if (details.life === "abandoned") addUse("code", text, repo.url, repo.path);
+      else if (details.stars < STARS_FOR_CLASH) addUse("code", `${text}; too few stars to count against the name`, repo.url, repo.path);
       else add(strong ? "strong" : "clash", "code", text, repo.url);
     }
   }
   if (helpers.length > 0) {
     const [first, ...more] = helpers;
-    const holder = onCom?.domain ?? (entry?.exact && entry.kind !== "word" && entry.kind !== "common" ? `${entry.title} in the encyclopedia` : "");
+    const known = entry?.exact && entry.kind !== "word" && entry.kind !== "common" ? entry.title
+      : meanings?.state === "answered" ? meanings.shown.find((m) => m.exact && !m.past)?.title : undefined;
+    const holder = onCom?.domain ?? (known ? `${known} in the encyclopedia` : "");
     addUse("code", `${projectName(first!.path)} is made for ${answer.name}, by its own description: “${detailsOf(first!.path)!.about}”${more.length > 0 ? `, and so ${more.length === 1 ? "is 1 more project" : `are ${more.length} more projects`}` : ""}. It points at the holder${holder ? `, ${holder}` : ", who is somebody else"}`,
       first!.url, first!.path, { word: NOT_A_HOLDER });
   } else if (!repo && code?.account) {
@@ -293,7 +313,9 @@ export function judge(answer: Answer): Verdict {
   if (web?.entry && !webEntryListed) {
     const title = pageTitle(web.entry.url);
     const known = TECH_TITLE.test(title);
-    add(known ? "strong" : "clash", "web", `The web search found the encyclopedia entry ${web.entry.title}`, web.entry.url, { aside: known ? undefined : "The title of the entry does not say its trade." });
+    const copy = !/(^|\.)wikipedia\.org$/.test(new URL(web.entry.url).hostname);
+    // "Name (company)" does not say its trade, but with that company on the name's own .com it is one clear holder.
+    add(known || onCom ? "strong" : "clash", "web", `The web search found ${copy ? `an encyclopedia page titled "${title}"` : `the encyclopedia entry ${web.entry.title}`}`, web.entry.url, { aside: known ? undefined : "The title of the entry does not say its trade." });
   }
   if (web?.site) {
     // One holder counts once: this domain may already be a clash above.
@@ -306,6 +328,16 @@ export function judge(answer: Answer): Verdict {
   const namedSite = (host: string) => host === siteHost || sameName(domainLabel(host), answer.name);
   const elsewhere = (web?.mentions ?? []).filter((m) => !namedSite(new URL(m.url).hostname) && m.url !== web?.entry?.url && !samePage(m.url, entry?.url)
     && ![repo, ...helpers].some((r) => r && projectAt(new URL(m.url), answer.name)?.url.toLowerCase() === r.url.toLowerCase()));
+  // Each website once. Pages alone may be about several holders; the company on the name's .com makes them one.
+  const lists = new Map((web?.mentions ?? []).flatMap((m) => {
+    const url = new URL(m.url);
+    const as = isOnPlace(url.hostname, onCom?.domain ?? "") ? null : listedAs(url, answer.name);
+    return as ? [[url.hostname, { ...m, as }] as const] : [];
+  }));
+  const [firstList] = lists.values();
+  if (firstList && onCom && lists.size >= DIRECTORIES_FOR_STRONG && [...lists.values()].some((l) => l.as === "product")) {
+    add("strong", "web", `${lists.size} websites have a product or company page for this name, for example "${firstList.title}"`, firstList.url);
+  }
   const unsigned = "The source does not say who runs these pages.";
   // Pages about a common word say little about who holds it.
   // When the encyclopedia did not answer, the name may be such a word.
@@ -325,7 +357,7 @@ export function judge(answer: Answer): Verdict {
   const missing = CHECK_IDS.flatMap((id) => {
     const result = checks[id];
     const why = result.state === "failed" ? result.why : partly[id];
-    return why ? [{ check: id, why }] : [];
+    return why ? [{ check: id, why, ...(result.state === "failed" && result.resting && { resting: true as const, startsAgain: result.startsAgain ?? null }) }] : [];
   });
   const restsOn = CHECK_IDS.length - missing.length;
   const strong = reasons.filter((r) => r.level === "strong").length;
@@ -343,7 +375,15 @@ export function judge(answer: Answer): Verdict {
     : label !== "Crowded" ? label
     : clashes.every((r) => r.check === "places") ? `${crowded}, because ${clashes[0]!.text}`
     : crowded;
-  const line = `${said}. ${answered}`;
+  // The visitor's places are no part of the six, so what failed there is said beside them.
+  const places = answer.places ?? [];
+  const unread = places.filter((p) => p.state === "failed").map((p) => p.place);
+  const unproven = places.filter((p) => p.state === "answered" && p.readBack?.state === "failed").map((p) => p.place);
+  const beside = [
+    ...(unread.length > 0 ? [`${spoken(unread)} could not be checked.`] : []),
+    ...(unproven.length > 0 ? [`The ${unproven.length === 1 ? "page" : "pages"} found on ${spoken(unproven)} could not be read again.`] : []),
+  ];
+  const line = [`${said}.`, answered, ...beside].join(" ");
   const cells = Object.fromEntries(CHECK_IDS.map((id) => [id, { ...cellOf(id, answer, reasons, missing), ...answeredBy(id, answer) }])) as Verdict["cells"];
   return { label, line, uses, caution: CAUTION, trademarks: TRADEMARK_SEARCHES, restsOn, of: CHECK_IDS.length, reasons, missing, cells, notChecked: NOT_CHECKED };
 }
@@ -352,8 +392,8 @@ const SPOKEN: Record<CheckId, string> = {
   domains: "domains", legal: "registered firms", encyclopedia: "the encyclopedia", companies: "companies", code: "code projects", web: "web pages",
 };
 /** "domains, companies and web pages" */
-export const unconfirmed = (missing: Verdict["missing"]): string =>
-  missing.map((m) => SPOKEN[m.check]).join(", ").replace(/, ([^,]*)$/, " and $1");
+const spoken = (all: string[]): string => all.join(", ").replace(/, ([^,]*)$/, " and $1");
+export const unconfirmed = (missing: Verdict["missing"]): string => spoken(missing.map((m) => SPOKEN[m.check]));
 
 /** Read from the record of the run, never assumed. */
 function answeredBy(id: CheckId, { checks, ran }: Answer): Pick<Cell, "service" | "insteadOf"> {

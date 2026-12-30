@@ -81,6 +81,8 @@ export interface Cost {
   left: number;
   enough: boolean;
   text: string;
+  /** Only when it is not enough: the time at which there is more, or null when nobody knows. */
+  startsAgain?: string | null;
 }
 
 const calls = (n: number) => `${n} paid ${n === 1 ? "call" : "calls"}`;

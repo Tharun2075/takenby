@@ -7,7 +7,8 @@ const MAX_ENTRIES = 1000;
 /** Raise this when the shape of the facts changes. */
 const VERSION = 3;
 
-interface Entry { until: number; value: unknown }
+/** `at` is when the answer was given. A file of an earlier version has none. */
+interface Entry { until: number; at?: number; value: unknown }
 
 /** Good answers only. Kept on disk when a file is given, because credits are few. */
 export class AnswerCache {
@@ -34,9 +35,15 @@ export class AnswerCache {
     return entry && entry.until > Date.now() ? (entry.value as T) : undefined;
   }
 
+  /** When the answer kept under this key was given, as an ISO time. */
+  savedAt(key: string): string | undefined {
+    const at = this.#entries.get(key)?.at;
+    return at === undefined ? undefined : new Date(at).toISOString();
+  }
+
   set(key: string, value: unknown, hours: number): void {
     this.#entries.delete(key);
-    this.#entries.set(key, { until: Date.now() + hours * HOUR, value });
+    this.#entries.set(key, { until: Date.now() + hours * HOUR, at: Date.now(), value });
     for (const oldest of this.#entries.keys()) {
       if (this.#entries.size <= MAX_ENTRIES) break;
       this.#entries.delete(oldest);

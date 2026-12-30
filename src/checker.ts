@@ -7,7 +7,7 @@ import { inTitleCase, lostInDomain, type Name, titleKey } from "./names.ts";
 import { argsFor, CODE_PLACE, NEED_IDS, needOf, type NeedId } from "./needs.ts";
 import type { PlannedRoute, Planner } from "./planner.ts";
 import {
-  codeProjects, companiesByName, domainPrices, encyclopediaPage, ENDINGS, legalRegister, loadedPage, type MeaningsInput, meaningsPage,
+  codeProjects, companiesByName, domainPrices, encyclopediaPage, ENDINGS, ENTRY_KINDS, type KindInput, kindPage, legalRegister, loadedPage, type MeaningsInput, meaningsPage,
   type PlaceInput, placePages, type ReadBackInput, type Reader, repoDetails, webMentions,
 } from "./readers.ts";
 import { CallError } from "./reliability.ts";
@@ -28,8 +28,10 @@ interface Job<Input, Facts> {
   reader: Reader<Input, Facts>;
   /** What a 404 means when one page is asked for by its title. A list that answers 404 has failed. */
   nothing?: Facts;
+  /** The search for this question is already in the record of this part. */
+  sameSearch?: boolean;
 }
-interface Outcome<Facts> { facts: Facts; service: string; routeId: string; cached: boolean }
+interface Outcome<Facts> { facts: Facts; service: string; routeId: string; cached: boolean; savedAt?: string | undefined }
 /** Where a check tells its steps. */
 type Listen = (event: CheckEvent) => void;
 /** The same inside a check, with the calls it has made. */
@@ -93,8 +95,8 @@ export class Checker {
         const { entry, meanings } = id === "encyclopedia" ? (outcome.facts as FactsOf["encyclopedia"]) : {};
         const titled = entry === null && !meanings ? inTitleCase(name.display) : undefined;
         if (titled) outcome = await this.#run(this.#jobs({ ...name, display: titled })[id], report);
-        const { facts, service: answeredBy, cached } = outcome;
-        result = { id, service: answeredBy, cached, ms: took(), state: "answered", facts };
+        const { facts, service: answeredBy, cached, savedAt } = outcome;
+        result = { id, service: answeredBy, cached, ...(savedAt && { savedAt }), ms: took(), state: "answered", facts };
       } catch (error) {
         result = { id, service, ms: took(), cached: false, ...failed(error) };
       }
@@ -127,6 +129,10 @@ export class Checker {
           followUps.meanings = meanings || !entry ? { state: "answered", ...(meanings ?? NO_LIST) } : !listed && entry.list === null
             ? { state: "answered", ...NO_LIST } // the page itself says that there is none
             : await this.#meanings({ name, plain: entry.title, listed, at: entry.list ?? undefined }, report);
+          // The bare name is another subject and no list names others, so a holder may stand under "Name (company)".
+          const { meanings: list } = followUps;
+          const elsewhere = entry && !meanings && (entry.kind === "word" || entry.kind === "unknown" || (entry.kind === "made" && !entry.exact));
+          if (elsewhere && list?.state === "answered" && !list.page && list.shown.length === 0) followUps.meanings = await this.#kinds(name, report);
           report({ type: "meanings", result: followUps.meanings });
         }
         return result;
@@ -205,13 +211,14 @@ export class Checker {
     let result: PlaceResult;
     const rows: RanRow[] = [];
     const how = () => howFound(place, rows);
+    const told: Report = Object.assign((event: CheckEvent) => {
+      if (event.type === "ran") rows.push(event.row);
+      report(event);
+    }, { asked: report.asked });
     try {
-      const { facts, service, cached } = await this.#run(job, Object.assign((event: CheckEvent) => {
-        if (event.type === "ran") rows.push(event.row);
-        report(event);
-      }, { asked: report.asked }));
-      const readBack = this.#placesCount && facts.exact && facts.page ? await this.#readBack({ name, place, url: facts.page.url, named: facts.own }, report) : null;
-      result = { place, service, ms: took(), cached, how: how(), state: "answered", ...facts, readBack };
+      const { facts, service, cached, savedAt } = await this.#run(job, told);
+      const readBack = this.#placesCount && facts.exact && facts.page ? await this.#readBack({ name, place, url: facts.page.url, named: facts.own }, told) : null;
+      result = { place, service, ms: took(), cached, ...(savedAt && { savedAt }), how: how(), state: "answered", ...facts, readBack };
     } catch (error) {
       result = { place, service: "", ms: took(), cached: false, how: how(), ...failed(error) };
     }
@@ -241,6 +248,22 @@ export class Checker {
       return { state: "answered", ...(await this.#run(job, report)).facts };
     } catch (error) {
       return { state: "failed", why: reason(error) };
+    }
+  }
+
+  /** An entry titled with the name and its kind, such as "Name (company)": the first that is there. */
+  async #kinds(name: Name, report: Report): Promise<MeaningsFollowUp> {
+    try {
+      for (const kind of ENTRY_KINDS) {
+        const job: Job<KindInput, MeaningsFacts> = {
+          need: "encyclopedia", part: "meanings", cacheKey: `${titleKey(name.display)} as ${kind}`, cacheHours: 24, input: { name, kind }, reader: kindPage, nothing: NO_LIST, sameSearch: kind !== ENTRY_KINDS[0],
+        };
+        const { facts } = await this.#run(job, report);
+        if (facts.shown.length > 0 || facts.page) return { state: "answered", ...facts };
+      }
+      return { state: "answered", ...NO_LIST };
+    } catch (error) {
+      return { state: "failed", why: `entries such as "${name.display} (company)" could not be read, because ${reason(error)}` };
     }
   }
 
@@ -306,12 +329,12 @@ export class Checker {
       report({ type: "ran", row: {
         step: "call", part, place, source: "saved", service, routeId, outcome: "ok", status: null, ms: 0, attempts: [], paid: 0, note: "saved from an earlier check, at most a day old",
       } });
-      return { facts, service, routeId, cached: true };
+      return { facts, service, routeId, cached: true, savedAt: this.#cache.savedAt(key) };
     }
 
     const { reader } = job;
     const { plan, reused } = await this.#planner.plan(job.need, job.need === "code" ? CODE_PLACE : place);
-    report({ type: "ran", row: {
+    if (!job.sameSearch) report({ type: "ran", row: {
       step: "search", part, place, source: reused ? "kept" : "live", searchedAt: plan.searchedAt, asked: plan.words, servicesFound: plan.services,
       picked: plan.routes.map(({ service, routeId, why, detail, way, origin }) => ({ service, routeId, why, detail, ...(way.own && { own: true as const }), ...(origin === "pinned" && { pinned: true as const }) })), passedOver: plan.skipped,
       pinnedBecause: plan.pinnedBecause ?? null, ms: reused ? 0 : plan.ms, attempts: reused ? [] : plan.attempts,
@@ -329,8 +352,8 @@ export class Checker {
       if (this.#next(left) !== route) continue;
       const passed = left.slice(0, left.indexOf(route)).find((r) => this.#pausedUntil(r.service));
       left.splice(left.indexOf(route), 1);
-      // Our own limit stops every paid service alike.
-      if (route.paid && last instanceof CallError && last.kind === "budget") continue;
+      // Our own limit, or no credits at the router, stops every paid service alike.
+      if (route.paid && last instanceof CallError && last.noMorePaid) continue;
       const started = performance.now();
       const { service, routeId } = route;
       const args = argsFor(route.inputs, reader.say(job.input, route.way));
@@ -398,7 +421,7 @@ const placeKey = (name: Name, place: string) => `${name.key} on ${place}`;
 const readBackKey = (name: Name, url: string) => `${name.key} at ${url}`;
 
 function failed(error: unknown): Failed {
-  return { state: "failed", why: reason(error), ...(error instanceof CallError && error.kind === "budget" && { resting: true }) };
+  return { state: "failed", why: reason(error), ...(error instanceof CallError && error.noMorePaid && { resting: true, startsAgain: error.startsAgain }) };
 }
 
 /** Only our own fixed sentences reach the visitor. */

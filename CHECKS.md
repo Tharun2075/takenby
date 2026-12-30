@@ -147,6 +147,26 @@ Each has an id used in the test names. A step is done when its checks pass.
 - J6 Each chosen website says what the search offered and what was taken. A saved answer claims no search.
 - J7 The three websites to add with one click go to three different services.
 
+## Known holders and small projects (`tests/known-holders.test.ts`)
+- K1 When the plain entry is another subject, an entry titled with the name and its kind is a clear holder. A failed
+  lookup leaves the check incomplete.
+- K2 The same kind of title in the web results, also on a copy of the encyclopedia, is the same evidence.
+- K3 A company on the name's .com with product or company pages on 3 websites is a clear holder. A company on the .com
+  of an ordinary word is not strong by that alone.
+- K4 A project with fewer than 5 stars is a Note, says why, and never makes a name Crowded.
+- K5 A project for the name's API in some language is made for the name, so it is not a holder.
+- K6 Another record in the company list is called a record, because it may be the same company.
+- R1 to R3 A failed second reading of a page goes to the next service of the same search. Only the same address with
+  the name on it counts. If all fail, the place's own line and the verdict line say so.
+- R4 A website that could not be checked is named beside the six checks.
+- R5 A route that needs an account is not said of the whole service.
+
+## When paid calls are used up (`tests/resting.test.ts`)
+- N1 Each stop says when it ends, or that nobody knows.
+- N2 `out_of_credits` (answers written by hand) is not tried again and not counted, and free checks still answer.
+- N3 A name checked before gets its saved answer with the time it was made, without a paid call.
+- N4 The page links both saved records with their dates.
+
 ## First screen and sentences
 - T1 Pages that use a name are not said to be "by others", and a site named after the product is left out.
 - T2 A project under the account's name is not said to have the name itself.
@@ -161,6 +181,7 @@ Each has an id used in the test names. A step is done when its checks pass.
   record of the run. No service is typed into the page.
 - T10 A project whose account is left out reads "A code project named …".
 - T11 The saved comparison shows all three verdicts, and says under each name what weighs most.
+- T13 The name of a route is cut only after "/" or ":", never inside a word.
 - T12 Without a key the page shows what is saved, says how to add a key, and answers a new check with 503.
 
 ## Shortlist

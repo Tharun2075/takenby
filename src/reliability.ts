@@ -12,7 +12,10 @@ export type FailKind =
   | "not_found"
   | "bad_request"
   | "unreadable"
-  | "budget";
+  /** Our own limit. */
+  | "budget"
+  /** The router's credits are used up. */
+  | "out_of_credits";
 
 /** "outer" is the router itself, "inner" is the service behind it. */
 export type Layer = "outer" | "inner";
@@ -33,6 +36,8 @@ export class CallError extends Error {
   attempts: Attempt[] = [];
   /** How many of the tries were paid calls. */
   paid = 0;
+  /** When paid calls go on after a stop, as an ISO time. Null when nobody knows. */
+  startsAgain: string | null = null;
 
   constructor(
     kind: FailKind,
@@ -45,6 +50,11 @@ export class CallError extends Error {
     this.layer = more.layer ?? "outer";
     this.status = more.status;
     this.retryAfterMs = more.retryAfterMs;
+  }
+
+  /** No paid call can be made now, whichever service it goes to. */
+  get noMorePaid(): boolean {
+    return this.kind === "budget" || this.kind === "out_of_credits";
   }
 
   /**
@@ -65,6 +75,10 @@ export function parseRetryAfter(value: string | null | undefined, now = Date.now
   return Number.isNaN(date) ? undefined : Math.max(0, date - now);
 }
 
+/** The router says this in several places, whichever service was asked. */
+export const saysOutOfCredits = (given: unknown): boolean => /\bout_of_credits\b/.test(JSON.stringify(given) ?? "");
+export const outOfCredits = () => new CallError("out_of_credits", "our credits at the router are used up", { status: 402 });
+
 export function errorFromStatus(
   status: number,
   layer: Layer,
@@ -73,6 +87,7 @@ export function errorFromStatus(
   const who = layer === "outer" ? "the router" : "the service";
   const limiting = layer === "outer" ? who : (more.service ?? who);
   const details = { layer, status, retryAfterMs: parseRetryAfter(more.retryAfter, more.now) };
+  if (status === 402 && layer === "outer") return outOfCredits();
   if (status === 429 || more.rateLimited) return new CallError("rate_limited", `${limiting} is limiting us (${status})`, details);
   if (status >= 500) return new CallError("server_error", `${who} had an error (${status})`, details);
   if (status === 404) return new CallError("not_found", `${who} found nothing (404)`, details);

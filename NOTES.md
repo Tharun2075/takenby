@@ -93,8 +93,9 @@ The last step was made after looking at the wrong ones, as three general rules: 
 sign of something made, "brand of …" is a holder, and a name that leads to "Maker Name" is that product's
 name. So 38 of 40 is no proof for other names; 36 of 40 is the fairer number.
 
-What stays wrong: the encyclopedia's page for Framer is about the craft, and the one for Procreate is about
-reproduction. Nothing on those pages speaks of the products. Their other checks have to show them.
+The table counts the plain entry alone, where Framer and Procreate stay wrong: those pages are about the craft and
+about reproduction. Since the seventh session the entry "Procreate (software)" is looked up as well and names the
+product. Framer has no entry of that kind; five product and company directories show it instead.
 
 The same name can get another verdict when another web search answers: Tidepool was Avoid when Exa found
 the firm's own software page, and Crowded when Tavily answered and did not return that page.
@@ -173,6 +174,27 @@ Limit: 12 paid calls. All on 2026-12-30, with the final words and rules.
 
 The local count for 2026-12-30 says 90.
 
+### Seventh session
+
+Limit: 6 paid calls. All on 2026-12-30.
+
+| # | What | Paid (`instant`) |
+| --- | --- | --- |
+| 1 | Framer, the web check alone | 1 |
+| 2 | Basecamp in full | 2 |
+| 3 | Brindleford with github.com and `FAIL=firecrawl:500`: the second reading went to Exa, which had no such page | 3 |
+
+The local count for 2026-12-30 says 96. The answers of 1 and 2, cut down, are in `tests/fixtures/known-holders.json`.
+
+- `Basecamp_(software)` and `Basecamp_(company)` both lead to the entry 37signals. Framer has no such entry.
+- Websites with a product or company page for the name: Framer 5, Basecamp 3, Spotify 2, Marrow 1. The limit of 3 was
+  set while looking at these four, so it is no proof for others.
+- The last commit and the present rules judged the same free answers for Procreate, Lantern, Marble, Harvest, Pebble,
+  River and Meadow, without the company and web checks. Only Procreate changed, from Crowded to Avoid.
+- Exa finding no page at an address does not prove that the link is dead, so the page says that we do not know.
+- No answer with used-up credits was ever recorded. Those in `tests/resting.test.ts` are written by hand, after
+  the words we were told: 402, `out_of_credits`.
+
 **Which well-known sites have a service of their own that we can ask?** 21 more sites through the free search,
 besides github.com and wikipedia.org, which have one:
 
@@ -234,8 +256,8 @@ Recorded in `tests/fixtures/plans.json`: ten needs, and one place of each of ele
 - Hugging Face, GitLab, Spotify and YouTube services exist, but every route that finds a name there
   needs an account. For shops, package registries, app stores and launch sites the search returns no
   service of the site at all.
-- Two or more usable services: code, web, every place, encyclopedia and meanings. One: domains, legal,
-  companies, repo, readback.
+- Two or more usable services: code, web, every place, encyclopedia, meanings and readback. One: domains,
+  legal, companies, repo.
 
 ## Recorded answers
 

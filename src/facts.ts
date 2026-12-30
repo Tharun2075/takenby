@@ -46,11 +46,15 @@ export interface FactsOf {
   web: { site: Link | null; entry: Link | null; mentions: Link[]; nearNames: number };
 }
 
-export interface CheckBase { id: CheckId; service: string; ms: number; cached: boolean }
+/** `savedAt` is when a saved answer was given. */
+export interface CheckBase { id: CheckId; service: string; ms: number; cached: boolean; savedAt?: string }
 export type CheckResult<Id extends CheckId = CheckId> = CheckBase &
   ({ state: "answered"; facts: FactsOf[Id] } | Failed);
-/** `resting` means it was not tried, because our own limit for paid calls is reached. */
-export interface Failed { state: "failed"; why: string; resting?: true }
+/**
+ * `resting` means that no paid call can be made now: our own limit is reached, or the router's credits are used
+ * up. `startsAgain` is then the time at which it goes on, or null when nobody knows.
+ */
+export interface Failed { state: "failed"; why: string; resting?: true; startsAgain?: string | null }
 
 export interface RepoFacts {
   path: string;
@@ -85,7 +89,7 @@ export interface PlaceFact {
 export type ReadBackFacts = { works: true } | { works: false; why: string };
 export type ReadBack = ({ state: "answered" } & ReadBackFacts) | Failed;
 /** One website the visitor chose. `readBack` is null when there was no exact page to read, or the rule is off. */
-export type PlaceResult = { place: string; service: string; ms: number; cached: boolean; /** What the search offered and what was taken, in a sentence. */ how: string } &
+export type PlaceResult = { place: string; service: string; ms: number; cached: boolean; savedAt?: string; /** What the search offered and what was taken, in a sentence. */ how: string } &
   (({ state: "answered"; readBack: ReadBack | null } & PlaceFact) | Failed);
 
 /** What a step was for. "variants" uses the domains need a second time. */

@@ -4,8 +4,7 @@ import { stripTypeScriptTypes } from "node:module";
 import type { Checker } from "./checker.ts";
 import { type Answer, CHECK_IDS, type CheckEvent } from "./facts.ts";
 import { type Name, NameError, parseName, parseNames } from "./names.ts";
-import { parsePlaces, PlacesError } from "./places.ts";
-import { type Cost, costOf, type Judged, rank, type Shortlist } from "./shortlist.ts";
+import { parsePlaces, PlacesError } from "./places.ts";import { type Cost, costOf, type Judged, rank, type Shortlist } from "./shortlist.ts";
 import { judge, type Verdict } from "./verdict.ts";
 import type { CountStore } from "./counts.ts";
 import type { Credits } from "./credits.ts";
@@ -77,6 +76,10 @@ const HEADERS = {
 const comparison = ({ answers, ...run }: SavedComparison, note: string | null): ShownComparison =>
   ({ ...run, note, services: [...new Set(answers.flatMap((a) => a.ran.flatMap((r) => (r.step === "call" && r.outcome === "ok" ? [r.service] : []))))], shortlist: rank(answers.map((answer) => ({ name: answer.name, verdict: judge(answer) }))) });
 
+export interface SavedRecords { comparison: { recordedAt: string; names: string[] }; run: { recordedAt: string; name: string } }
+const savedRecords = (comparison: SavedComparison, run: SavedRun): SavedRecords =>
+  ({ comparison: { recordedAt: comparison.recordedAt, names: comparison.answers.map((a) => a.name) }, run: { recordedAt: run.recordedAt, name: run.name } });
+
 /** A saved run with the verdict that the present rules give for its answers, as they came. */
 function presentRules(run: SavedRun): SavedRun {
   return { ...run, lines: run.lines.map((line) => (line.type === "done" ? { ...line, answer: { ...line.answer, verdict: judge(line.answer) } } : line)) };
@@ -95,6 +98,8 @@ function loadPage(note: string | null): Map<string, { type: string; body: string
     ["/caused-failure", { type: "text/html; charset=utf-8", body: text("index.html") }],
     ["/caused-failure.json", { type: "application/json; charset=utf-8", body: JSON.stringify(presentRules(JSON.parse(text("../runs/caused-failure.json")))) }],
     ["/saved-comparison.json", { type: "application/json; charset=utf-8", body: JSON.stringify(comparison(JSON.parse(text("../runs/saved-comparison.json")), note)) }],
+    // What can be opened when nothing new can be checked, with its date.
+    ["/saved.json", { type: "application/json; charset=utf-8", body: JSON.stringify(savedRecords(JSON.parse(text("../runs/saved-comparison.json")), JSON.parse(text("../runs/saved-run.json")))) }],
     ["/app.js", script("app.ts")],
     // The page reads names and places with the same code as the server, at the addresses app.ts imports.
     ["/src/names.ts", script("../src/names.ts")],
@@ -124,7 +129,7 @@ export interface AppOptions {
   visitorSecret?: string | undefined;
   /** The header in which the host gives the visitor's address. Left out when there is no proxy. */
   addressHeader?: string | undefined;
-  credits?: Pick<Credits, "left">;
+  credits?: Pick<Credits, "left"> & Partial<Pick<Credits, "startsAgain">>;
 }
 
 export function createApp(options: AppOptions): Server {
@@ -156,7 +161,8 @@ export function createApp(options: AppOptions): Server {
   const cost = async (checker: Checker, names: Name[], places: string[]) => {
     const { left, why } = await creditsLeft();
     const each = await costs(checker, names, places);
-    return costOf(each.map((c) => c.paid), left, why, each.every((c) => c.saved));
+    const price = costOf(each.map((c) => c.paid), left, why, each.every((c) => c.saved));
+    return price.enough ? price : { ...price, startsAgain: (await options.credits?.startsAgain?.()) ?? null };
   };
 
   /**
@@ -221,7 +227,7 @@ export function createApp(options: AppOptions): Server {
           return false;
         }
         const error = `Each visitor may cause ${limit.most} paid calls a day, ${await limit.left(visitor)} are left for you, and this needs ${weight}. Try again in about ${inWords(wait)}. Names checked today still open, as their answers are saved.`;
-        sendJson(response, 429, { error }, { "retry-after": String(wait) });
+        sendJson(response, 429, { error, startsAgain: new Date(Math.round((Date.now() + wait * 1000) / 60_000) * 60_000).toISOString() }, { "retry-after": String(wait) });
         return true;
       };
       /** Afterwards the count is what was really used: more after a second try, less when a page was not read again. */
@@ -245,7 +251,7 @@ export function createApp(options: AppOptions): Server {
       if (names.length < 2) throw new NameError("Type at least two names to compare.");
       const price = await cost(checker, names, places);
       if (path === "/api/shortlist/cost") return sendJson(response, 200, price);
-      if (!price.enough) return sendJson(response, 429, { error: price.text, cost: price }, { "retry-after": String(untilMidnight()) });
+      if (!price.enough) return sendJson(response, 429, { error: price.text, cost: price, startsAgain: price.startsAgain }, { "retry-after": String(untilMidnight()) });
       if (await refused(names)) return;
       if (streamed) return await stream<ShortlistLine>(response, async (line) => ({ type: "done", shortlist: await compare(checker, names, places, price, settle, line) }));
       sendJson(response, 200, await compare(checker, names, places, price, settle));

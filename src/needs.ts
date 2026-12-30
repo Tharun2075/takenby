@@ -96,6 +96,8 @@ const LOAD: Way = { name: "load a page", needs: ["url"], uses: ["formats", "tags
 const SEARCHED_ENTRY: Way = { name: "web search of the encyclopedia with the start of each page", needs: ["text", "sites", "contents"], uses: ["count"], ...LIST, timeoutMs: 8000 };
 /** The third: another service loads the ordinary page. The encyclopedia refuses it pages of which it holds no copy. */
 const LOADED_ENTRY: Way = { ...LOAD, name: "the entry's ordinary page", timeoutMs: 12_000 };
+/** The second way to read a page again: a web search limited to its address, which fetches a fresh copy. */
+const SEARCHED_PAGE: Way = { ...SEARCHED_ENTRY, name: "web search limited to the page's address, with a fresh copy of the page", timeoutMs: 12_000 };
 const LOAD_WORDS = "load one page by url";
 const LOAD_ROUTE: KnownRoute = { service: "firecrawl", routeId: "firecrawl:post:/scrape", paid: true, way: LOAD, inputs: { url: "body:url", formats: "body:formats", tags: "body:includeTags" } };
 
@@ -210,10 +212,10 @@ const NEEDS: Record<Exclude<NeedId, "places">, Need> = {
   readback: {
     id: "readback",
     words: ["scrape a web page and return its title and text", "load a url and extract the page"],
-    routeWords: [LOAD_WORDS],
+    routeWords: [LOAD_WORDS, LIMITED_ROUTE],
     timeoutMs: 12_000, // a page nobody asked for lately took 6 s
-    ways: [LOAD],
-    known: [LOAD_ROUTE],
+    ways: [LOAD, SEARCHED_PAGE],
+    known: [LOAD_ROUTE, { ...ENTRY_SEARCH, way: SEARCHED_PAGE }],
   },
 };
 

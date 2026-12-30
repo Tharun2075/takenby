@@ -118,7 +118,7 @@ test("S3 of two routes that take the same input, the one with the content we rea
 test("S2 routes that need an account are dropped, and a service with no open route is named", () => {
   const got = choose(needOf("domains"), found(["locked", "vercel"], [route({ auth: "connect_required" }), route({ auth: "managed" })], ["locked"]));
   assert.equal(got.routes.length, 0);
-  assert.deepEqual(got.skipped.map((s) => s.why), ["none of its routes answers without an account", ...Array(2).fill("needs an account we have not connected")]);
+  assert.deepEqual(got.skipped.map((s) => s.why), ["none of its routes answers without an account", ...Array(2).fill("this route of theirs needs an account; others of the same service may not")]);
 });
 
 test("S3 routes that do not fit are dropped, with why; nothing says that we have no reader", () => {

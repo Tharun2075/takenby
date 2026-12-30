@@ -8,8 +8,8 @@ each one, which one is least taken, and the evidence, on the open web and on the
 
 "Give your agents the best services for any task": for places, web mentions and code projects, the
 Produck router's search chooses the service, and the next one takes over when the first fails. The
-encyclopedia has a second way too. The other questions have one usable service each, listed below. A
-search answer is kept for 10 minutes.
+encyclopedia and the second reading of a found page have a second way too. The other questions have one
+usable service each, listed below. A search answer is kept for 10 minutes.
 
 ![The first screen: a saved comparison of Veltromi, Marrow and Spotify, with its date and the service that answered each check](docs/screenshot.png)
 
@@ -18,7 +18,7 @@ labelled with their date and "not live". It checks no new name until you add a k
 
 Three numbers from the saved test output, [docs/test-output.txt](docs/test-output.txt):
 
-- **278** automatic tests, and none fails
+- **302** automatic tests, and none fails
 - **1 of 1** failed searches in the saved run was answered by another service (a refusal that we did
   not cause)
 - **4** paid calls for that whole check, three chosen websites included
@@ -45,68 +45,73 @@ both tools, `search` and `execute`. Everything below is in the code at the line 
 ### Search: which service, which route
 
 There are ten needs, each written as a goal in words and never with the name of a service
-([src/needs.ts:147](src/needs.ts#L147)). A website that you choose gets the goal of its kind: "find a public code
+([src/needs.ts:149](src/needs.ts#L149)). A website that you choose gets the goal of its kind: "find a public code
 repository by name" for a code host, "encyclopedia page by title" for an encyclopedia. For each goal one
 `search` call does three things:
 
-1. It asks `produck.search` for services, with the goal in two wordings ([src/planner.ts:75](src/planner.ts#L75)).
-2. It asks for the routes of each returned service that is open to us ([src/planner.ts:123](src/planner.ts#L123)).
-3. It reads the full description of each route we may call with `produck.getRoute` ([src/planner.ts:82](src/planner.ts#L82)).
+1. It asks `produck.search` for services, with the goal in two wordings ([src/planner.ts:74](src/planner.ts#L74)).
+2. It asks for the routes of each returned service that is open to us ([src/planner.ts:122](src/planner.ts#L122)).
+3. It reads the full description of each route we may call with `produck.getRoute` ([src/planner.ts:81](src/planner.ts#L81)).
 
-A route is chosen by its description, never by the name of its service ([src/planner.ts:149](src/planner.ts#L149)): we may
+A route is chosen by its description, never by the name of its service ([src/planner.ts:148](src/planner.ts#L148)): we may
 call it, it only reads, it takes what we can say ([src/needs.ts:36](src/needs.ts#L36)), and its answer has the fields
 we look for. Lists are read by their shape, a name and a link ([src/items.ts:43](src/items.ts#L43)), so a service that
 is nowhere in our code can be used. `tests/discovery.test.ts` shows it: another search answer gives another
 call, with no change in the code.
 
 For a website, a service that belongs to it by its address comes first. Otherwise the router's ranking decides
-([src/planner.ts:193](src/planner.ts#L193)). Routes written in the code are tried last, when the found ones fail, and are
-shown as such ([src/planner.ts:235](src/planner.ts#L235)). The searches run when the server starts
-([src/checker.ts:176](src/checker.ts#L176)) and are kept for 10 minutes.
+([src/planner.ts:192](src/planner.ts#L192)). Routes written in the code are tried last, when the found ones fail, and are
+shown as such ([src/planner.ts:234](src/planner.ts#L234)). The searches run when the server starts
+([src/checker.ts:182](src/checker.ts#L182)) and are kept for 10 minutes.
 
 **What the router allows today** (recorded in `tests/fixtures/plans.json`): for github.com and wikipedia.org the
 search returns the site's own service, and it answers us. For replicate.com it does too, but that service
 refuses us with a 401. The page says for each website, in one sentence, what the search offered and what was
-taken ([src/place-said.ts:7](src/place-said.ts#L7)). For shops, package registries, app stores, launch sites, music and video nothing of the
+taken ([src/place-said.ts:19](src/place-said.ts#L19)). For shops, package registries, app stores, launch sites, music and video nothing of the
 site itself is open to us, so these places get a web search limited to the site. For the encyclopedia the search
 ranks Wikipedia's own service first and also returns two others. When Wikipedia's service fails or asks for a
 pause, a web search limited to wikipedia.org gives the entry with the start of its text. If that finds nothing, the
-third loads the entry's ordinary page, because a search cannot prove that there is no entry. Domains, registered
-firms, companies, repository details and reading a page again have one usable service each: there the search confirms the route and finds no other.
+third loads the entry's ordinary page, because a search cannot prove that there is no entry. A page found on a
+website is read again by Firecrawl; if that fails, Exa is asked for a fresh copy of exactly that address. When Exa has
+none, the page says that we do not know whether the link works. Domains, registered firms, companies and repository
+details have one usable service each: there the search confirms the route and finds no other.
 
 ### Execute: which answer starts which next call
 
-Six checks and the chosen websites start at the same time ([src/checker.ts:113](src/checker.ts#L113)):
+Six checks and the chosen websites start at the same time ([src/checker.ts:115](src/checker.ts#L115)):
 domains, registered firms, encyclopedia, companies, code projects, web mentions. Then:
 
 | This answer | starts this call |
 | --- | --- |
-| .com cannot be registered | prices for four variants, such as get- and -hq ([src/checker.ts:117](src/checker.ts#L117)) |
-| the encyclopedia has an entry | the page that lists all meanings of the word ([src/checker.ts:129](src/checker.ts#L129)) |
-| a code project has exactly the name | its stars, last change and archived state ([src/checker.ts:141](src/checker.ts#L141)) |
-| a page for exactly the name on a chosen website | that page is read again, to see that the link works ([src/checker.ts:213](src/checker.ts#L213)) |
+| .com cannot be registered | prices for four variants, such as get- and -hq ([src/checker.ts:119](src/checker.ts#L119)) |
+| the encyclopedia has an entry | the page that lists all meanings of the word ([src/checker.ts:131](src/checker.ts#L131)) |
+| the encyclopedia's entry of that name is about something else, and there is no such list | entries titled with the name and its kind, "Name (software)", "(company)", "(app)", until one is found ([src/checker.ts:257](src/checker.ts#L257)) |
+| a code project has exactly the name | its stars, last change and archived state ([src/checker.ts:147](src/checker.ts#L147)) |
+| a page for exactly the name on a chosen website | that page is read again, to see that the link works ([src/checker.ts:220](src/checker.ts#L220)) |
 
 Only a page that passes the last step may move the verdict ([src/place-rule.ts:16](src/place-rule.ts#L16)).
 
 ### Errors, sign-in and retries
 
-- **Sign-in.** The key stays on the server and is sent only to the router ([src/mcp.ts:88](src/mcp.ts#L88)).
-  401, 402 and 403 mean "refused access" and are never tried again ([src/reliability.ts:79](src/reliability.ts#L79)).
-  GitHub's 403 "rate limit exceeded" is named as a rate limit ([src/router.ts:102](src/router.ts#L102)).
-- **Two layers.** The router can fail ([src/router.ts:45](src/router.ts#L45)), and so can the service behind
-  it, inside a good router answer ([src/router.ts:100](src/router.ts#L100)). Both are read.
+- **Sign-in.** The key stays on the server and is sent only to the router ([src/mcp.ts:89](src/mcp.ts#L89)).
+  401, 402 and 403 mean "refused access" and are never tried again ([src/reliability.ts:94](src/reliability.ts#L94)).
+  GitHub's 403 "rate limit exceeded" is named as a rate limit ([src/router.ts:113](src/router.ts#L113)).
+- **Two layers.** The router can fail ([src/router.ts:46](src/router.ts#L46)), and so can the service behind
+  it, inside a good router answer ([src/router.ts:111](src/router.ts#L111)). Both are read.
 - **One retry**, only for 429, 5xx, a timeout or a broken connection
-  ([src/reliability.ts:54](src/reliability.ts#L54), [src/reliability.ts:96](src/reliability.ts#L96)). Retry-After is
-  respected; if it asks for more than 3 seconds we stop ([src/reliability.ts:146](src/reliability.ts#L146)).
+  ([src/reliability.ts:64](src/reliability.ts#L64), [src/reliability.ts:111](src/reliability.ts#L111)). Retry-After is
+  respected; if it asks for more than 3 seconds we stop ([src/reliability.ts:161](src/reliability.ts#L161)).
 - **Next service.** When a service still fails, the next one the search returned is used
-  ([src/checker.ts:326](src/checker.ts#L326)). Web, code and website searches have two or three, the
-  encyclopedia has three and its list of meanings two, and the other needs have one.
+  ([src/checker.ts:349](src/checker.ts#L349)). Web, code and website searches have two or three, the
+  encyclopedia has three, its list of meanings and the second reading of a page have two, and the other needs have one.
 - **A pause when we are asked for one.** After a 429 a service is left alone for as long as it says, or for one
-  minute, and the names that follow go to the next service at once ([src/checker.ts:380](src/checker.ts#L380)). The page
+  minute, and the names that follow go to the next service at once ([src/checker.ts:403](src/checker.ts#L403)). The page
   says so. Calls to the encyclopedia start a quarter of a second apart, and no question is sent twice in one check.
-- **Paid calls.** Each try is counted before it is sent, a second try too ([src/router.ts:79](src/router.ts#L79)).
+- **Paid calls.** Each try is counted before it is sent, a second try too ([src/router.ts:80](src/router.ts#L80)).
   Routes labelled `instant`, and all of a service we know to cost money, count as paid. We found nothing from
   Produck on what a `ready` route costs, so we count `public` and `ready` routes as unpaid by assumption.
+- **No credits left at the router.** An answer with `out_of_credits` is not tried again, and every paid service rests
+  ([src/reliability.ts:79](src/reliability.ts#L79)). We never met one, so its test answers are written by hand.
 - **Nothing hidden.** A failed check is named with its reason and never reads as "nothing found".
 
 ### One saved real run
@@ -169,9 +174,12 @@ Open http://localhost:3000. All settings are explained in `.env.example`.
   up to 2 more for each website. At the limit the answer is a 429 with Retry-After. The address is never
   kept, only a keyed hash that is forgotten at midnight.
 - **Per day and for the event:** 60 and 300 paid calls (`DAILY_CREDITS`, `EVENT_CREDITS`), each counted before
-  it is made ([src/router.ts:79](src/router.ts#L79)). At the stop the free checks still run, and the page says
-  which ones rest and why, and links a saved run.
-- **Saved answers:** good answers are kept for 24 hours, cost nothing and always pass.
+  it is made ([src/router.ts:80](src/router.ts#L80)). At the stop the free checks still run, and the page says
+  which ones rest and why.
+- **At any of these stops** the page links the saved comparison and the saved full run, each with its date and "not
+  live", and says when live checks start again, in the visitor's own time. When the router's credits are used up,
+  or the limit for the event, nobody knows when, and the page says that.
+- **Saved answers:** good answers are kept for 24 hours, cost nothing and always pass. Each shows the time it was made.
 - Pages of other websites may not call the API. Programs and agents may.
 
 ## Host it

@@ -51,14 +51,14 @@ code check is looked up in the same way.
 | code | github `GET /search/repositories`, then tavily or exa `POST /search` on github.com only | 8 s |
 | web | tavily or exa `POST /search` | 8 s |
 | places (optional) | the site's own (github, wikipedia, replicate), else tavily or exa `POST /search`, one per website | 8 s |
-| readback (follow-up) | firecrawl `POST /scrape` | 12 s |
+| readback (follow-up) | firecrawl `POST /scrape`, then exa `POST /search` for a fresh copy of that address | 12 s |
 | meanings (follow-up) | wikipedia `GET /page/html/{title}`, then the same search | 6 s |
 | repo (follow-up) | github `GET /repos/{owner}/{repo}` | 4 s |
 
 The router's search returns all of these for the same goal, behind Wikipedia's own service. One paid search
 gives the entry, the other entries with this name and their list, so it answers both questions at once.
 
-Domains, legal, companies, repo and readback have one usable service each on our key. There the search confirms the route and cannot choose. Routes that do not fit are listed with why.
+Domains, legal, companies and repo have one usable service each on our key. There the search confirms the route and cannot choose. Routes that do not fit are listed with why.
 
 Each tile shows how its answer was found: the services the search returned, the
 route picked and why, and every try with its wait. It is drawn only from the
@@ -156,7 +156,14 @@ Strong clash, each with exactly this name:
 - The encyclopedia's main entry for the name is an organisation or product, in any trade.
   Whoever has the main article is known widely.
 - The encyclopedia lists a technology or software holder that is not a game and not former.
-- The web search found an encyclopedia entry whose title says software, such as "Name (app)".
+- The encyclopedia's only entry titled with the name and its kind, in any trade. When the plain entry is about another
+  subject and there is no list of meanings, "Name (software)", "Name (company)" and "Name (app)" are looked up, one
+  after the other, until one is found. "(service)" and "(brand)" are not asked, to spare the encyclopedia's shared
+  limit. In a list of several meanings only software and technology are strong, as before.
+- The web search found an encyclopedia entry whose title says software, such as "Name (app)", or "Name (company)"
+  when a company is also on the name's own .com. A copy of the encyclopedia on another host counts the same.
+- A company on the name's own .com, and at least 3 separate websites with a product or company page for the name, one
+  of them a list of products.
 - A living repository with 1,000 or more stars.
 - A company on the name's own domain, whatever its ending, with a page on that domain that
   points to software: by its title, or by an address such as /download, /docs or /api.
@@ -167,7 +174,8 @@ known to be abandoned; a website whose domain is this name, unless that domain i
 counted; a page on a chosen place that passed the rule above; 5 or more web pages that use
 the name, sites named after it left out; 3 or more of .dev .io .app .ai that cannot be registered.
 
-Note only: common word, inactive legal entity, abandoned repository, a project of another name under an
+Note only: common word, inactive legal entity, abandoned repository, a repository with fewer than 5 stars (the line
+says so), a project of another name under an
 account with this name, web pages when the encyclopedia did not answer, web pages
 about a name that is a common word.
 
@@ -188,6 +196,9 @@ exactly this name, also when the code search did not list it.
 A check that answered only in part does not count as done and is named with its reason: the .com of
 which the registrar says nothing, a register read only in part without a match, an unread list of
 meanings, and a project whose details failed, because its stars could make it a strong holder.
+
+"All 6 checks answered" is about the six checks. A chosen website that could not be checked, or whose page could not
+be read again, is named right after it.
 
 If a check is missing, Crowded reads "at least Crowded". The trade of a holder is said, or that
 the source does not say it. Beside every verdict stands that similar names and trademark registers
@@ -252,7 +263,13 @@ saved and costs nothing. Rules in `src/shortlist.ts`:
   answer, each process may spend `START_CREDITS`. The page says which of these it is.
 - **Without a key** the server starts, shows what is saved, and answers a new check with 503 and one
   sentence that says how to add a key.
-- **At the stop** the four free checks still run, and the page says which ones rest.
+- **At the stop** the four free checks still run, and the page says which ones rest. Beside it stand the saved
+  comparison and the saved full run with their dates, and when live checks start again (`startsAgain`, an ISO time
+  that the page writes in the visitor's own time). For the event's limit, a store that does not answer and used-up
+  credits at the router it is null, and the page says that we do not know.
+- **No credits at the router**: `out_of_credits`, or a 402 from the router itself, stops all paid services for that
+  check without a retry, and the call that was counted is given back. A 402 from a service behind it only means that
+  this service refused.
 - Fully saved answers always pass. A limit of 0 means none at all.
 - Requests that another website makes are refused (Sec-Fetch-Site, or a foreign Origin).
 - `render.yaml` holds the settings for a free Node service. We have not deployed it.

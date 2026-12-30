@@ -1,6 +1,6 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { CallError, errorFromStatus } from "./reliability.ts";
+import { CallError, errorFromStatus, outOfCredits, saysOutOfCredits } from "./reliability.ts";
 import type { Tools } from "./router.ts";
 
 /**
@@ -64,6 +64,7 @@ export class McpTools implements Tools {
       try {
         return JSON.parse(first.text);
       } catch {
+        if (answer.isError && saysOutOfCredits(first.text)) throw outOfCredits();
         throw new CallError(answer.isError ? "bad_request" : "unreadable", "the router's answer could not be read");
       }
     } catch (error) {

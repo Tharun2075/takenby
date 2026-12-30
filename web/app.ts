@@ -4,7 +4,7 @@ import type {
 import { NameError, parseNames, projectName } from "../src/names.ts";
 import { EXAMPLE_PLACES, parsePlaces, PlacesError, READY_SETS } from "../src/places.ts";
 import type { Attempt } from "../src/reliability.ts";
-import type { FullAnswer, FullShortlist, SavedRun, ShortlistLine, ShownComparison, StreamLine } from "../src/server.ts";
+import type { FullAnswer, FullShortlist, SavedRecords, SavedRun, ShortlistLine, ShownComparison, StreamLine } from "../src/server.ts";
 import type { Cost } from "../src/shortlist.ts";
 import type { Cell, Reason } from "../src/verdict.ts";
 
@@ -45,6 +45,8 @@ const item = (...children: (Node | string)[]) => el("li", {}, ...children);
 const word = (text: string, state: State) => el("span", { class: `word is-${state}` }, text);
 const quiet = (text: string) => el("p", { class: "quiet" }, text);
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
+const moment = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+const timeOf = ({ cached, savedAt, ms }: { cached: boolean; savedAt?: string; ms: number }) => (!cached ? seconds(ms) : savedAt ? `saved ${moment(savedAt)}` : "saved answer");
 
 function list<T>(all: T[], row: (one: T) => Node): Node[] {
   if (all.length === 0) return [];
@@ -120,7 +122,7 @@ function placeWeight({ exact, readBack }: Looked): string {
 function showPlace(result: PlaceResult): void {
   const node = placeTile(result.place);
   node.dataset.state = result.state;
-  node.querySelector(".time")!.textContent = result.cached ? "saved answer" : seconds(result.ms);
+  node.querySelector(".time")!.textContent = timeOf(result);
   const state = node.querySelector(".state")!;
   const body = node.querySelector(".body")!;
   if (result.state === "failed") {
@@ -151,7 +153,7 @@ function showCheck(result: CheckResult): void {
   const answered = result.state === "answered";
   if (result.id === "encyclopedia") everyday = answered && ["word", "common"].includes((result.facts as FactsOf["encyclopedia"]).entry?.kind ?? "");
   node.dataset.state = result.state;
-  node.querySelector(".time")!.textContent = result.cached ? "saved answer" : seconds(result.ms);
+  node.querySelector(".time")!.textContent = timeOf(result);
   node.querySelector(".body")!.replaceChildren(...(answered
     ? (BODIES[result.id] as (facts: unknown) => Node[])(result.facts)
     : [el("p", {}, `Reason: ${result.why}.`)]));
@@ -211,7 +213,11 @@ const FOLLOW_UPS: Partial<Record<Part, string>> = {
 
 const plain = (outcome: string) => (outcome === "budget" ? "stopped by our own limit" : outcome.replaceAll("_", " "));
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB");
-const route = (routeId: string) => el("code", {}, routeId);
+/** A saved record keeps the reason as it was written. We put this one more exactly since, and the page shows that. */
+const todays = (why: string) => (why === "needs an account we have not connected" ? "this route of theirs needs an account; others of the same service may not" : why);
+
+/** A long name may break after "/" or ":", and not inside a word. */
+const route = (routeId: string) => el("code", { class: "route" }, ...routeId.split(/(?<=[/:])(?=[^/:])/).map((part) => el("span", {}, part)));
 
 /** One line per try, with the wait before it. Only tries that happened are in the record. */
 function tryLines(attempts: Attempt[]): Node[] {
@@ -234,7 +240,7 @@ function searchLines(row: SearchRow): Node[] {
   if (chosen) lines.push(item(`Chose ${chosen.service}: ${chosen.why}`, route(chosen.routeId)));
   const before = row.pinnedBecause || !chosen ? [] : row.servicesFound.slice(0, row.servicesFound.indexOf(chosen.service)).map((service) => {
     const why = row.passedOver.find((p) => p.routeId === service || p.routeId.startsWith(`${service}:`))?.why;
-    return why ? `${service} (${why})` : service;
+    return why ? `${service} (for this question: ${todays(why)})` : service;
   });
   if (before.length > 0) lines.push(item(`Passed over before it: ${before.join(", ")}`));
   return lines;
@@ -243,9 +249,11 @@ function searchLines(row: SearchRow): Node[] {
 function callLines(row: CallRow): Node[] {
   if (row.source === "saved") return [item(`Saved answer from ${row.service}, at most a day old. Nothing was searched or called in this run`)];
   if (row.source === "shared") return [item(`The same question was already on its way to${row.service ? "" : " a service"}${row.service && ` ${row.service}`}; its answer is used here`)];
-  const what = row.part === "places" ? ` to look for the name on ${row.place}` : row.part === "readback" ? " to read the page again"
+  const what = row.part === "places" ? ` to look for the name on ${row.place}` : row.part === "readback" ? (row.routeId.endsWith("/search") ? " to search for the page's address and read a fresh copy" : " to read the page again")
+    : row.part === "meanings" && row.routeId.includes("/summary/") ? " to look for an entry titled with the name and its kind, such as “Name (company)”"
     : (row.part !== "encyclopedia" && row.part !== "meanings") || row.routeId.includes("{title}") ? ""
     : row.routeId.endsWith("/search") ? " to search the encyclopedia's website for the name" : " to load the encyclopedia's ordinary page";
+  if (row.outcome === "out_of_credits") return [item(`The router refused the call to ${row.service}, because ${row.note}`)];
   if (row.paid === 0 && row.outcome === "budget") return [item(`Nothing was called, because ${row.note}`)];
   const [only, ...more] = row.attempts;
   const smooth = only?.outcome === "ok" && more.length === 0;
@@ -269,7 +277,7 @@ function showRan(row: RanRow): void {
   const result: (Node | string)[] = row.step === "call"
     ? [[row.outcome === "ok" ? "ok" : plain(row.outcome), row.status, row.note && `(${row.note})`, row.caused && "caused by our failure switch"].filter(Boolean).join(" ")]
     : [`${row.servicesFound.length} services found. ${row.pinnedBecause ?? ""} Passed over:`,
-      el("ul", {}, ...row.passedOver.map((p) => item(route(p.routeId), ` ${p.why}`)))];
+      el("ul", {}, ...row.passedOver.map((p) => item(route(p.routeId), ` ${todays(p.why)}`)))];
   const cells: [string, (Node | string)[]][] = [
     ["For", [row.part === "readback" ? `reading the page on ${row.place} again` : row.place ?? row.part]],
     ["Step", [row.step === "search" ? "find a route" : "call it"]],
@@ -282,6 +290,34 @@ function showRan(row: RanRow): void {
   ];
   get("ran").hidden = false;
   get("ran-rows").append(el("tr", {}, ...cells.map(([head, content]) => el("td", { "data-head": head }, ...content))));
+}
+
+/** The server did not check, and says when it will: an ISO time, or null when nobody knows. */
+class Refusal extends Error {
+  readonly startsAgain: string | null;
+  constructor(message: string, startsAgain: string | null) {
+    super(message);
+    this.startsAgain = startsAgain;
+  }
+}
+const refusalOf = ({ error, startsAgain }: { error?: string; startsAgain?: string | null }) =>
+  (startsAgain === undefined ? new Error(error) : new Refusal(error ?? "", startsAgain));
+
+/** When it goes on, in the visitor's own time, and what can be opened until then. */
+async function restNodes(startsAgain: string | null): Promise<Node[]> {
+  const time = startsAgain && new Date(startsAgain).toLocaleString("en-GB", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+  const nodes = [el("p", {}, time ? `Full live checks start again on ${time}, your time.` : "We do not know when full live checks start again.")];
+  const response = await fetch("/saved.json").catch(() => null);
+  if (!response?.ok) return nodes;
+  const { comparison, run } = (await response.json()) as SavedRecords;
+  return [...nodes, el("p", {}, "Until then you can open:"), el("ul", {},
+    item(el("a", { href: "/" }, "Saved comparison, not live"), `: ${comparison.names.join(", ")}, ${dated(comparison.recordedAt)}`),
+    item(el("a", { href: "/saved-run" }, "Saved full run, not live"), `: ${run.name}, ${dated(run.recordedAt)}`))];
+}
+async function showRest(startsAgain: string | null): Promise<void> {
+  const nodes = await restNodes(startsAgain);
+  get("rest").replaceChildren(...nodes);
+  get("rest").hidden = false;
 }
 
 /** Stands beside every verdict. */
@@ -333,15 +369,21 @@ function showAnswer(answer: FullAnswer): void {
       el("p", {}, word("Could not check", "unknown"), ", so the verdict may change:"),
       el("ul", {}, ...broken.map((m) => item(`${TITLES[m.check]}: ${m.why}`))),
     ] : []),
-    ...(resting.length ? [el("p", {}, word("Resting", "unknown"), `: ${resting.join(", ")}. The reason: ${restingWhy}. The free checks still ran, and the verdict may change. `, el("a", { href: "/saved-run" }, "See a saved run"))] : []),
+    ...(resting.length ? [el("p", {}, word("Resting", "unknown"), `: ${resting.join(", ")}. The reason: ${restingWhy}. The free checks still ran, and the verdict may change.`)] : []),
   );
+  if (resting.length > 0) {
+    const [rests] = [...Object.values(answer.checks), ...(answer.places ?? [])].filter((r) => r.state === "failed" && r.resting);
+    void restNodes((rests?.state === "failed" && rests.startsAgain) || null).then((nodes) => missing.append(...nodes));
+  }
   get("not-checked").hidden = false;
   get("not-checked-list").replaceChildren(...verdict.notChecked.map((text) => item(text)));
   get("free").hidden = free.size === 0 || verdict.reasons.some((r) => r.level === "strong");
   get("free-list").replaceChildren(...[...free.values()].map(domainRow));
   const { domains } = answer.checks;
   const label = domains.state === "answered" ? domains.facts.domains[0]?.domain.split(".")[0] : undefined;
-  get("checked").textContent = `Checked: ${answer.name}${label ? `, and ${label} as a domain` : ""}`;
+  const all = Object.values(answer.checks);
+  const oldest = all.every((c) => c.cached) ? all.flatMap((c) => c.savedAt ?? []).sort()[0] : undefined;
+  get("checked").textContent = `Checked: ${answer.name}${label ? `, and ${label} as a domain` : ""}${oldest ? `. Saved answers from ${moment(oldest)}, your time` : ""}`;
 }
 
 function showLine(line: StreamLine): void {
@@ -366,7 +408,7 @@ function clear(): void {
   free.clear();
   get("notice").textContent = "";
   get("checked").textContent = "";
-  for (const id of ["saved", "saved-about", "cost", "shortlist", "side", "outcome", "chosen", "free", "missing", "not-checked", "ran"]) get(id).hidden = true;
+  for (const id of ["rest", "saved", "saved-about", "cost", "shortlist", "side", "outcome", "chosen", "free", "missing", "not-checked", "ran"]) get(id).hidden = true;
   for (const node of [tiles, placeTiles, ...["order", "side-head", "side-rows", "reasons", "caution", "list-caution", "ran-rows", "free-list"].map((id) => get(id))]) node.replaceChildren();
 }
 
@@ -384,7 +426,7 @@ function reset(places: string[]): void {
 /** Hands over each line of a streamed answer as it arrives. */
 async function readStream<Line extends { type: string }>(address: string, show: (line: Line) => void): Promise<void> {
   const response = await fetch(address, { headers: { accept: "application/x-ndjson" } });
-  if (!response.ok || !response.body) throw new Error(((await response.json()) as { error: string }).error);
+  if (!response.ok || !response.body) throw refusalOf((await response.json()) as { error: string; startsAgain?: string | null });
   let finished = false;
   let rest = "";
   for await (const chunk of response.body.pipeThrough(new TextDecoderStream())) {
@@ -449,6 +491,7 @@ function bringUp(id: string): void {
 async function refuse(error: unknown): Promise<void> {
   clear();
   get("notice").textContent = problemText(error);
+  if (error instanceof Refusal) await showRest(error.startsAgain);
   await showSavedComparison();
 }
 const dated = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
@@ -475,7 +518,11 @@ async function compare(names: string[], places: string[]): Promise<void> {
   try {
     await readStream<ShortlistLine>(`/api/shortlist?${listQuery(names, places)}`, (line) => {
       if (line.type === "error") throw new Error(line.error);
-      if (line.type === "done") return showShortlist(line.shortlist, places);
+      if (line.type === "done") {
+        const rests = line.shortlist.names.flatMap((n) => n.missing).find((m) => m.resting);
+        if (rests) void showRest(rests.startsAgain ?? null);
+        return showShortlist(line.shortlist, places);
+      }
       get("why").textContent = `Checking ${line.of} names, ${line.done} done`;
       get("order").append(item(`${line.name}: ${line.line}`));
     });
@@ -497,9 +544,10 @@ async function offer(names: string[], places: string[]): Promise<void> {
     const response = await fetch(`/api/shortlist/cost?${listQuery(names, places)}`);
     const cost = (await response.json()) as Cost & { error?: string };
     if (!response.ok) throw new Error(cost.error);
+    if (!cost.enough) throw new Refusal(cost.text, cost.startsAgain ?? null);
     if (cost.paid === 0) return await compare(names, places);
     get("cost-text").textContent = cost.text;
-    start.hidden = !cost.enough;
+    start.hidden = false;
     start.onclick = () => void compare(names, places);
   } catch (error) {
     button.disabled = false;

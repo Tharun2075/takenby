@@ -1,6 +1,6 @@
 import type { Credits } from "./credits.ts";
 import type { Faults } from "./faults.ts";
-import { type Attempt, CallError, errorFromStatus, type Policy, reliably } from "./reliability.ts";
+import { type Attempt, CallError, errorFromStatus, outOfCredits, type Policy, reliably, saysOutOfCredits } from "./reliability.ts";
 
 /** Runs one of the router's two tools and gives back its parsed payload. */
 export interface Tools {
@@ -29,7 +29,7 @@ export interface RouteAnswer {
 export interface RouterOptions {
   tools: Tools;
   faults?: Faults;
-  credits?: Pick<Credits, "spend">;
+  credits?: Pick<Credits, "spend"> & Partial<Pick<Credits, "giveBack">>;
   policy?: Partial<Policy>;
 }
 
@@ -40,6 +40,7 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 function unwrap(payload: unknown): unknown {
   if (!isObject(payload) || !("result" in payload)) throw new CallError("unreadable", "the router's answer could not be read");
   const { error } = payload;
+  if (error && saysOutOfCredits(error)) throw outOfCredits();
   if (error === null || error === undefined) return payload.result;
   const status = isObject(error) ? error.status : undefined;
   if (typeof status === "number") throw errorFromStatus(status, "outer");
@@ -79,7 +80,16 @@ export class RouterClient {
           await this.#options.credits?.spend(); // counted before it is made
           paid++;
         }
-        return this.#readAnswer(unwrap(await this.#options.tools.run("execute", code, signal)), call.service);
+        try {
+          return this.#readAnswer(unwrap(await this.#options.tools.run("execute", code, signal)), call.service);
+        } catch (error) {
+          // The router refused it, so nothing was paid.
+          if (call.paid && error instanceof CallError && error.kind === "out_of_credits") {
+            await this.#options.credits?.giveBack?.();
+            paid--;
+          }
+          throw error;
+        }
       }, { ...this.#options.policy, timeoutMs: call.timeoutMs });
       return { ...value, attempts, paid };
     } catch (error) {
@@ -90,6 +100,7 @@ export class RouterClient {
 
   #readAnswer(result: unknown, service?: string): Omit<RouteAnswer, "attempts" | "paid"> {
     // The router also reports its own refusals here, for example "route_not_found".
+    if (isObject(result) && ((!("status" in result) && saysOutOfCredits(result.error)) || (result.status === 402 && saysOutOfCredits(result.body)))) throw outOfCredits();
     if (isObject(result) && !("status" in result) && typeof result.error === "string") {
       throw new CallError("bad_request", "the router could not run the request");
     }

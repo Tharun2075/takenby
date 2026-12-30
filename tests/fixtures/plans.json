@@ -6618,8 +6618,16 @@
       "gives": [
        "application/json"
       ],
-      "fields": []
+      "fields": [
+       "title",
+       "url"
+      ]
      }
+    },
+    {
+     "routeId": "tavily:post:/feedback",
+     "service": "tavily",
+     "auth": "connect_required"
     },
     {
      "routeId": "firecrawl:post:/crawl",
@@ -6685,7 +6693,13 @@
        "application/json"
       ],
       "fields": [
-       "statusCode"
+       "statusCode",
+       "title",
+       "name",
+       "label",
+       "url",
+       "link",
+       "href"
       ]
      }
     },
@@ -6700,22 +6714,32 @@
      "auth": "connect_required"
     },
     {
+     "routeId": "firecrawl:get:/search/gov",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:post:/search",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:post:/search/developer",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:post:/search/gov",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:post:/search/{jobId}/feedback",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
      "routeId": "exa:post:/contents",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:delete:/v0/webhooks/{id}",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:patch:/v0/webhooks/{id}",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:get:/v0/webhooks/{id}",
      "service": "exa",
      "auth": "connect_required"
     },
@@ -6725,18 +6749,80 @@
      "auth": "connect_required"
     },
     {
-     "routeId": "parallel:post:/v1/monitors/{monitor_id}/trigger",
-     "service": "parallel",
+     "routeId": "exa:post:/search",
+     "service": "exa",
+     "auth": "instant",
+     "method": "POST",
+     "path": "/search",
+     "host": "api.exa.ai",
+     "schema": {
+      "accepts": [
+       "body:type",
+       "body:query",
+       "body:stream",
+       "body:context",
+       "body:category",
+       "body:contents",
+       "body:decisions",
+       "body:objective",
+       "body:compliance",
+       "body:moderation",
+       "body:numResults",
+       "body:excludeText",
+       "body:includeText",
+       "body:endCrawlDate",
+       "body:outputSchema",
+       "body:systemPrompt",
+       "body:userLocation",
+       "body:excludeDomains",
+       "body:includeDomains",
+       "body:startCrawlDate",
+       "body:userIdentifier",
+       "body:endPublishedDate",
+       "body:additionalQueries",
+       "body:startPublishedDate"
+      ],
+      "requires": [
+       "body:query"
+      ],
+      "gives": [
+       "application/json",
+       "text/event-stream"
+      ],
+      "fields": [
+       "title",
+       "url"
+      ]
+     }
+    },
+    {
+     "routeId": "exa:post:/answer",
+     "service": "exa",
      "auth": "connect_required"
     },
     {
-     "routeId": "parallel:get:/v1/tasks/groups/{taskgroup_id}/events",
-     "service": "parallel",
+     "routeId": "exa:get:/monitors/{id}/runs/{runId}",
+     "service": "exa",
      "auth": "connect_required"
     },
     {
-     "routeId": "parallel:post:/v1/monitors/{monitor_id}/update",
-     "service": "parallel",
+     "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:post:/v0/websets/{webset}/searches",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:get:/v0/websets/{id}",
+     "service": "exa",
      "auth": "connect_required"
     },
     {
@@ -6745,7 +6831,60 @@
      "auth": "connect_required"
     },
     {
+     "routeId": "parallel:post:/v1/shopping/search",
+     "service": "parallel",
+     "auth": "connect_required"
+    },
+    {
      "routeId": "parallel:post:/v1/hotels/search",
+     "service": "parallel",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "parallel:post:/v1/decisions",
+     "service": "parallel",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "parallel:post:/v1/places/search",
+     "service": "parallel",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "parallel:post:/v1/images/search",
+     "service": "parallel",
+     "auth": "instant",
+     "method": "POST",
+     "path": "/v1/images/search",
+     "host": "api.parallel.ai",
+     "schema": {
+      "accepts": [
+       "body:mode",
+       "body:objective",
+       "body:session_id",
+       "body:client_model",
+       "body:search_queries",
+       "body:advanced_settings"
+      ],
+      "requires": [
+       "body:search_queries"
+      ],
+      "gives": [
+       "application/json"
+      ],
+      "fields": [
+       "title",
+       "name"
+      ]
+     }
+    },
+    {
+     "routeId": "parallel:post:/v1beta/findall/entity-search",
+     "service": "parallel",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "parallel:post:/v1/search",
      "service": "parallel",
      "auth": "connect_required"
     }
@@ -6753,7 +6892,7 @@
   },
   "error": null,
   "logs": [],
-  "latency_ms": 3355
+  "latency_ms": 3345
  },
  "repo": {
   "result": {
