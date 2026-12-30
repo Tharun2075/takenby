@@ -6,8 +6,8 @@
 import { z } from "zod";
 import type { DomainFact, FactsOf, Link, MeaningsFacts, PlaceFact, ReadBackFacts, RepoFacts } from "./facts.ts";
 import { type Item, itemsOf } from "./items.ts";
-import { kindOf, movedTo, readMeanings } from "./meanings.ts";
-import { domainLabel, mentions, type Name, sameLegalName, sameName, webLink } from "./names.ts";
+import { kindOfPage, movedTo, namesHolder, readMeanings } from "./meanings.ts";
+import { domainLabel, mentions, type Name, sameLegalName, sameName, webLink, wordsOf } from "./names.ts";
 import { CODE_PLACE, type Said, type Way } from "./needs.ts";
 import { isExactPage, judgeReadBack, readableAddress } from "./place-rule.ts";
 import { isOnPlace } from "./places.ts";
@@ -96,9 +96,6 @@ export const legalRegister: Reader<Name, FactsOf["legal"]> = {
 
 // ---- Encyclopedia --------------------------------------------------------
 
-const ORGANISATION =
-  /\b(company|corporation|conglomerate|manufacturer|retailer|bank|airline|start-?up|business|brand|software|app|application|platform|website|search engine|web service|online service|social network|operating system|programming language|web framework|database|video game|organi[sz]ation|non-?profit)\b/i;
-
 const pageBody = z.object({
   type: z.string(),
   title: z.string(),
@@ -109,24 +106,21 @@ const pageBody = z.object({
 
 export const encyclopediaPage: Reader<Name, FactsOf["encyclopedia"]> = {
   say: (name) => ({ title: name.display.replaceAll(" ", "_") }),
-  read: (body, name) => {
+  read: (body, name, way) => {
     const page = parse(pageBody, body);
     const description = page.description ?? "";
     const exact = sameName(page.title.replace(/ \(.*\)$/, ""), name.display);
-    // A name may lead to an entry with another title, but then the entry says why.
-    if (!exact && !mentions(`${page.title} ${description} ${page.extract}`, name.display)) throw somethingElse();
-    // The short description is the best sign; the first sentence is used when there is none.
-    const about = description || (page.extract.split(". ")[0] ?? "");
-    const noun = kindOf(about);
-    const holds = noun === "tech" || noun === "holder" || (noun !== "not" && ORGANISATION.test(about));
-    const kind = page.type === "disambiguation" ? "common" : holds ? "organisation" : "word";
+    // A name may lead to an entry with another title. From a route we do not know, that entry must say why.
+    if (!exact && !way.trusted && !mentions(`${page.title} ${description} ${page.extract}`, name.display)) throw somethingElse();
+    const kind = page.type === "disambiguation" ? "common" : kindOfPage(page.title.replace(/ \(.*\)$/, ""), description, page.extract);
     return {
       entry: {
         title: page.title,
         url: webLink(page.content_urls.desktop.page)?.href ?? `https://en.wikipedia.org/wiki/${encodeURIComponent(page.title)}`,
         kind,
         description,
-        exact,
+        // "Maker Name" for something made: the bare name leads there because it is that thing's name.
+        exact: exact || (kind === "organisation" && ` ${wordsOf(page.title)}`.endsWith(` ${wordsOf(name.display)}`)),
       },
     };
   },
@@ -200,21 +194,41 @@ function accountAndRepo(url: URL): { owner: string; repo: string | undefined } |
   return { owner, repo: repo && plain.test(repo) ? repo.replace(/\.git$/, "") : undefined };
 }
 
+/** A missing title, or a bare web address in its place, says less than where the page is. */
+const titleOf = (title: string, url: URL): string =>
+  (!title.trim() || /^(?:https?:\/\/|www\.)\S*$|^[\w-]+(?:\.[\w-]+)+\/\S*$/i.test(title.trim()) ? `A page on ${url.hostname.replace(/^www\./, "")}` : title);
+
 /** When none of the things found is on the website asked about, another question was answered. */
-function onlyOn(place: string, items: Item[]): { title: string; url: URL }[] {
-  const here = items.map(({ title, url }) => ({ title, url: new URL(url) })).filter(({ url }) => isOnPlace(url.hostname, place));
+function onlyOn(place: string, items: Item[]): (Omit<Item, "url"> & { url: URL })[] {
+  const here = items.map((item) => ({ ...item, url: new URL(item.url) })).filter(({ url }) => isOnPlace(url.hostname, place));
   if (items.length > 0 && here.length === 0) throw somethingElse();
   return here;
 }
 
-export const codeProjects: Reader<Name, FactsOf["code"]> = {
+const repoBody = z.object({
+  full_name: z.string(), html_url: z.string(), stargazers_count: z.number(), pushed_at: z.string(), archived: z.boolean(),
+});
+const DAY = 86_400_000;
+function repoFacts(repo: z.infer<typeof repoBody>, now: number): RepoFacts {
+  const quietDays = (now - Date.parse(repo.pushed_at)) / DAY;
+  return {
+    path: repo.full_name,
+    url: `https://${CODE_PLACE}/${repo.full_name}`,
+    stars: repo.stargazers_count,
+    pushedAt: repo.pushed_at,
+    archived: repo.archived,
+    life: repo.archived || quietDays > 730 ? "abandoned" : quietDays > 365 ? "quiet" : "alive",
+  };
+}
+
+export const codeProjects: Reader<{ name: Name; now: number }, FactsOf["code"]> = {
   // A project search wants the name alone; a web search needs to be told what kind of thing it is.
-  say: (name, way) => ({ text: way.own ? name.display : `${name.display} code repository`, sites: [CODE_PLACE], count: 10 }),
-  read: (body, name) => {
+  say: ({ name }, way) => ({ text: way.own ? name.display : `${name.display} code repository`, sites: [CODE_PLACE], count: 10 }),
+  read: (body, { name, now }) => {
     const repos = new Map<string, FactsOf["code"]["repos"][number]>();
     let account: Link | null = null;
     let nearNames = 0;
-    for (const { url } of onlyOn(CODE_PLACE, listOf(body))) {
+    for (const { url, from } of onlyOn(CODE_PLACE, listOf(body))) {
       const at = accountAndRepo(url);
       if (!at) continue;
       const sameOwner = sameName(at.owner, name.display);
@@ -226,13 +240,24 @@ export const codeProjects: Reader<Name, FactsOf["code"]> = {
       if (sameOwner) account = { title: at.owner, url: `https://${CODE_PLACE}/${at.owner}` };
       if (at.repo) {
         const path = `${at.owner}/${at.repo}`;
-        repos.set(path.toLowerCase(), { path, url: `https://${CODE_PLACE}/${path}`, sameRepoName });
+        const told = repoBody.safeParse(from);
+        repos.set(path.toLowerCase(), { path, url: `https://${CODE_PLACE}/${path}`, sameRepoName, ...(told.success && { details: repoFacts(told.data, now) }) });
       }
     }
-    // A repository with the name itself comes before other work of the same account.
-    return { repos: [...repos.values()].sort((a, b) => Number(b.sameRepoName) - Number(a.sameRepoName)), account, nearNames };
+    // A repository with the name itself comes before other work of the same account, then the best known.
+    const stars = (r: { details?: RepoFacts }) => r.details?.stars ?? 0;
+    return { repos: [...repos.values()].sort((a, b) => Number(b.sameRepoName) - Number(a.sameRepoName) || stars(b) - stars(a)), account, nearNames };
   },
 };
+
+/** A part of an address as text. A badly written one stays as it is. */
+function readable(part: string): string {
+  try {
+    return decodeURIComponent(part).replaceAll("_", " ");
+  } catch {
+    return part.replaceAll("_", " ");
+  }
+}
 
 /** So many results from a single website mean that it was not the web that was searched. */
 const ENOUGH_RESULTS = 5;
@@ -245,12 +270,12 @@ export const webMentions: Reader<Name, FactsOf["web"]> = {
     const facts: FactsOf["web"] = { site: null, entry: null, mentions: [], nearNames: 0 };
     for (const item of items) {
       const url = new URL(item.url);
-      const title = item.title || url.hostname;
+      const title = titleOf(item.title, url);
       const link = { title, url: url.href };
       const isSite = name.slug !== "" && domainLabel(url.hostname) === name.slug;
       const page = /(^|\.)wikipedia\.org$/.test(url.hostname) ? url.pathname.match(/^\/wiki\/(.+)_\((.+)\)$/) : null;
       if (isSite) facts.site ??= { title: url.hostname.replace(/^www\./, ""), url: `${url.origin}/` };
-      if (page && sameName(page[1]!, name.display) && ORGANISATION.test(page[2]!.replaceAll("_", " "))) facts.entry ??= link;
+      if (page && sameName(readable(page[1]!), name.display) && namesHolder(readable(page[2]!))) facts.entry ??= link;
       if (isSite || mentions(title, name.display)) facts.mentions.push(link);
       else facts.nearNames++;
     }
@@ -273,7 +298,7 @@ export const placePages: Reader<PlaceInput, PlaceFact> = {
     const own = way.own === true;
     let mentioned: Link | null = null;
     for (const { title, url } of onlyOn(place, listOf(body))) {
-      const page = { title: title || url.hostname, url: url.href };
+      const page = { title: titleOf(title, url), url: url.href };
       if (isExactPage(title, url, name, place)) return { page, exact: true, own };
       // The place's own name is left out of the address, or npmjs would be found on npmjs.com.
       if (mentions(title, name.display) || mentions(readableAddress(url, place), name.display)) mentioned ??= page;
@@ -311,26 +336,10 @@ export const loadedPage: Reader<ReadBackInput, ReadBackFacts> = {
 
 // ---- Repository details --------------------------------------------------
 
-const repoBody = z.object({
-  full_name: z.string(), html_url: z.string(), stargazers_count: z.number(), pushed_at: z.string(), archived: z.boolean(),
-});
-const DAY = 86_400_000;
-
 export const repoDetails: Reader<{ path: string; now: number }, RepoFacts> = {
   say: ({ path }) => {
     const [owner, repo] = path.split("/");
     return { owner, repo };
   },
-  read: (body, { now }) => {
-    const repo = parse(repoBody, body);
-    const quietDays = (now - Date.parse(repo.pushed_at)) / DAY;
-    return {
-      path: repo.full_name,
-      url: `https://${CODE_PLACE}/${repo.full_name}`,
-      stars: repo.stargazers_count,
-      pushedAt: repo.pushed_at,
-      archived: repo.archived,
-      life: repo.archived || quietDays > 730 ? "abandoned" : quietDays > 365 ? "quiet" : "alive",
-    };
-  },
+  read: (body, { now }) => repoFacts(parse(repoBody, body), now),
 };

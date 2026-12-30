@@ -56,6 +56,23 @@ test("A3 the stream sends each result as a line, and the full answer last", asyn
   assert.equal(lines.at(-1).answer.verdict.label, "Avoid");
 });
 
+test("A6 the verdict comes with the first strong holder, once, before the end, and says that it is still checking", async () => {
+  const lines = async (name: string) => {
+    const { base } = await start();
+    const response = await fetch(`${base}/api/check?name=${name}`, { headers: { accept: "application/x-ndjson" } });
+    return (await response.text()).trim().split("\n").map((l) => JSON.parse(l));
+  };
+  const linear = await lines("Linear");
+  const early = linear.filter((l) => l.type === "early");
+  assert.equal(early.length, 1);
+  assert.match(early[0].line, /^Avoid, still checking: ./);
+  const last = linear.at(-1).answer.verdict;
+  assert.equal(last.label, "Avoid", "a strong holder is not taken back");
+  assert.ok(last.reasons.some((r: any) => r.level === "strong" && early[0].line.includes(r.text)));
+  assert.ok(linear.indexOf(early[0]) < linear.length - 2, "something was still under way");
+  assert.ok(!(await lines("Zuvaqen")).some((l) => l.type === "early"), "nothing is said early when nobody strong is known");
+});
+
 test("simultaneous checks of one name ask each service once", async () => {
   const { base, sent } = await start();
   await Promise.all([1, 2, 3].map(async () => (await fetch(`${base}/api/check?name=Zuvaqen`)).text()));
@@ -65,7 +82,7 @@ test("simultaneous checks of one name ask each service once", async () => {
 test("A4 the page and its files hold no key, and nothing else is served", async () => {
   const { base, port } = await start();
   const key = process.env.PRODUCK_API_KEY;
-  for (const path of ["/", "/saved-run", "/saved-run.json", "/app.js", "/src/names.ts", "/src/places.ts", "/app.css", "/tokens.css", "/logo/logo-tile.svg", "/fonts/archivo.woff2", "/api/check?name=Linear"]) {
+  for (const path of ["/", "/saved-run", "/saved-run.json", "/caused-failure", "/caused-failure.json", "/saved-comparison.json", "/app.js", "/src/names.ts", "/src/places.ts", "/app.css", "/tokens.css", "/logo/logo-tile.svg", "/fonts/archivo.woff2", "/api/check?name=Linear"]) {
     const response = await fetch(base + path);
     assert.equal(response.status, 200, path);
     assert.match(response.headers.get("content-security-policy") ?? "", /default-src 'self'/);

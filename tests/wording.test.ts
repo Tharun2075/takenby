@@ -1,0 +1,92 @@
+/** Sentences that a visitor reads must be true and clear. */
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import type { AddressInfo } from "node:net";
+import { test } from "node:test";
+import { NameError, parseName } from "../src/names.ts";
+import { LIMITED, needOf } from "../src/needs.ts";
+import { placePages, webMentions } from "../src/readers.ts";
+import { createApp, type ShownComparison } from "../src/server.ts";
+import { rank } from "../src/shortlist.ts";
+import { judge } from "../src/verdict.ts";
+import { noCodeSearch, reply, setup } from "./helpers.ts";
+
+const read = (file: string) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+const page = read("web/index.html");
+const script = read("web/app.ts");
+const MADE_UP = parseName("Zuvaqen");
+
+test("T1 pages that use the name are not said to be by others, and the holder's own help site is not among them", async () => {
+  const web = (hosts: string[]) => setup({ override: (s) => (s.route_id === "tavily:post:/search" && !s.body.include_domains
+    ? reply(200, { results: hosts.map((host, i) => ({ title: `What is Zuvaqen? ${i}`, url: `https://${host}/${i}` })) }) : undefined) }).checker.check(MADE_UP);
+  const others = judge(await web(["a.example", "b.example", "c.example", "d.example", "e.example"])).reasons.find((r) => r.check === "web")!;
+  assert.equal(others.text, '5 web pages use the name, for example "What is Zuvaqen? 0"; the source does not say who runs them');
+  const own = judge(await web(["help.zuvaqen.com", "www.zuvaqen.com", "learn.zuvaqen.com", "zuvaqen.com", "docs.zuvaqen.com", "a.example"]));
+  assert.ok(!own.reasons.some((r) => /web pages use the name/.test(r.text)), "one holder counts once");
+});
+
+test("T2 a project under the account's name is not said to have the name itself", async () => {
+  const { checker } = setup({ override: (s) => (s.body?.include_domains?.[0] === "github.com"
+    ? reply(200, { results: [{ title: "dotfiles", url: "https://github.com/zuvaqen/dotfiles" }] }) : s.route_id.startsWith("github:get:/repos/") ? reply(500, null) : noCodeSearch(s)) });
+  const reason = judge(await checker.check(MADE_UP)).reasons.find((r) => r.check === "code")!;
+  assert.equal(reason.text, "The GitHub account zuvaqen has this name; its project dotfiles has another");
+  assert.equal(reason.level, "note");
+});
+
+test("T3 a web address is not shown as the title of a page", () => {
+  const title = (given: string) => webMentions.read({ results: [{ title: given, url: "https://www.shop.example/zuvaqen" }, { title: "Zuvaqen", url: "https://zuvaqen.example/" }] }, parseName("shop"), needOf("web").ways[0]!).mentions[0]?.title;
+  for (const raw of ["https://www.shop.example/zuvaqen", "www.shop.example/zuvaqen?id=1", "shop.example/zuvaqen", ""]) assert.equal(title(raw), "A page on shop.example", raw);
+  assert.equal(title("Shop: lamps"), "Shop: lamps");
+  const place = placePages.read({ results: [{ title: "https://etsy.com/listing/1/zuvaqen", url: "https://etsy.com/listing/1/zuvaqen" }] }, { name: MADE_UP, place: "etsy.com" }, LIMITED);
+  assert.equal(place.page!.title, "A page on etsy.com");
+});
+
+test("T4 the comparison and the single view use the same words, and a domain is no holder", async () => {
+  const judged = async (name: string, over: Parameters<typeof setup>[0] = {}) => ({ name, verdict: judge(await setup(over).checker.check(parseName(name))) });
+  const held = { override: (s: any) => (s.route_id.startsWith("vercel") ? reply(200, { results: s.body.domains.map((domain: string) => ({ domain, available: false })) }) : undefined) };
+  const crowded = await judged("Zuvaqen", held);
+  const { why } = rank([crowded, crowded]);
+  assert.match(why, /with domains that are not available\. The main point: zuvaqen\.com cannot be registered/);
+  for (const text of [why, rank([await judged("Linear"), await judged("Linear")]).why, page, script.replace(/\bclash\b(?=:|"|\s*\|)/g, "")].map((t) => t.replace(/\/\*\*.*?\*\//gs, ""))) assert.doesNotMatch(text, /clash/i);
+  assert.match(script, /domains[^\n]*"Not available"/);
+});
+
+test("T5 the page says who it is for, invites several names, and claims no more than is true", () => {
+  assert.match(page, /For people about to name a product, app or shop/);
+  assert.match(page, /<label for="name">Names you are considering/);
+  assert.doesNotMatch(page + script, /which service is best|by others|no reader for/);
+  assert.match(page, /For places, web mentions and code projects the router's search chooses the service/);
+  assert.match(page, /kept for 10 minutes/);
+});
+
+test("T6 markup is refused with a plain sentence and never turned into another name", () => {
+  assert.throws(() => parseName("<b>x</b>"), (e) => e instanceof NameError && e.message === 'A name cannot contain "<". Type the plain name.');
+  assert.throws(() => parseName(""), (e) => e instanceof NameError && e.message === "Type a name to check.");
+  assert.match(page, /<form id="form" novalidate>/, "our own sentence is shown for an empty field");
+});
+
+test("T7 the first screen shows the saved comparison: with its date, in order, and without asking any service", async () => {
+  const { checker, sent } = setup();
+  const server = createApp({ checker, visitorCredits: 0 });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const shown = await (await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/saved-comparison.json`)).json() as ShownComparison;
+    assert.match(shown.recordedAt, /^20\d\d-\d\d-\d\dT/);
+    assert.ok(shown.shortlist.names.length >= 2 && shown.shortlist.why.length > 20);
+    assert.equal(sent.length, 0);
+  } finally {
+    server.close();
+    server.closeAllConnections();
+  }
+  assert.match(script, /Saved comparison, not live\./);
+  const saved = JSON.parse(read("runs/saved-comparison.json"));
+  for (const answer of saved.answers) {
+    assert.ok(answer.ran.every((r: any) => !r.caused), "nothing in it was made to fail");
+    for (const repo of answer.checks.code.facts.repos) assert.match(repo.path, new RegExp(`^(\\(account left out\\)|${answer.name})/`, "i"), "no other person's account");
+  }
+});
+
+test("T8 after Check the verdict comes before the places, and is brought into view", () => {
+  assert.ok(page.indexOf('id="outcome"') < page.indexOf('id="chosen"'));
+  assert.match(script, /scrollIntoView/);
+});

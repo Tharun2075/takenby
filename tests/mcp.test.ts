@@ -9,8 +9,8 @@ import { RouterClient } from "../src/router.ts";
 
 const KEY = "test-key-never-shown";
 
-/** A tiny MCP server. `onCall` may answer a tool call itself, for example with a 429. */
-async function stub(onCall: (n: number) => { status: number; headers?: Record<string, string> } | undefined) {
+/** A tiny MCP server. `onCall` may answer a tool call itself, for example with a 429. `hangs` may leave a first connection open for ever. */
+async function stub(onCall: (n: number) => { status: number; headers?: Record<string, string> } | undefined, hangs: () => boolean = () => false) {
   let calls = 0;
   const seenKeys = new Set<string | undefined>();
   const server = createServer(async (request, response) => {
@@ -19,6 +19,7 @@ async function stub(onCall: (n: number) => { status: number; headers?: Record<st
     let text = "";
     for await (const chunk of request) text += chunk;
     const message = JSON.parse(text) as { id?: number; method: string; params: { protocolVersion?: string } };
+    if (message.method === "initialize" && hangs()) return;
     if (message.id === undefined) return void response.writeHead(202).end();
     let result: object = {
       protocolVersion: message.params.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: "stub", version: "1" },
@@ -60,6 +61,38 @@ test("R3 R8 an outer 401 is not retried and the key is not in the error", async 
   });
   assert.equal(s.calls(), 1);
   await s.close();
+});
+
+test("F7 a first connection that hangs is given up in time, and the next call opens a new one", async () => {
+  let opened = 0;
+  const s = await stub(() => undefined, () => ++opened === 1);
+  const router = new RouterClient({ tools: s.tools, policy: { retries: 0 } });
+  const started = performance.now();
+  // Two checks wait for the same connection. Both keep their own time limit.
+  const both = await Promise.allSettled([router.call({ ...call, timeoutMs: 150 }), router.call({ ...call, timeoutMs: 200 })]);
+  assert.ok(both.every((r) => r.status === "rejected" && (r.reason as CallError).kind === "timeout"));
+  assert.ok(performance.now() - started < 1000);
+  assert.deepEqual((await router.call(call)).body, { fine: true });
+  assert.equal(opened, 2);
+  await s.close();
+});
+
+test("F8 an expired session (404 on the router's address) is opened again, once, and is no second try of the service", async () => {
+  let paid = 0;
+  const once = await stub((n) => (n === 2 ? { status: 404 } : undefined));
+  const router = new RouterClient({ tools: once.tools, credits: { spend: () => { paid++; } } as never });
+  await router.call({ ...call, paid: true });
+  const second = await router.call({ ...call, paid: true });
+  assert.deepEqual([second.body, second.attempts.length, second.paid, paid], [{ fine: true }, 1, 1, 2]);
+  await once.close();
+
+  // A new session that answers 404 as well ends it: once more, not for ever.
+  const always = await stub((n) => (n > 1 ? { status: 404 } : undefined));
+  const stuck = new RouterClient({ tools: always.tools });
+  await stuck.call(call);
+  await assert.rejects(stuck.call(call), (e: CallError) => e.kind === "not_found" && e.layer === "outer");
+  assert.equal(always.calls(), 3);
+  await always.close();
 });
 
 test("a server that is not there is a network fault", async () => {

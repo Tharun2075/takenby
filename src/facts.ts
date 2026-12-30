@@ -1,5 +1,5 @@
 /** The facts each check brings back, in our own shapes. */
-import type { Meaning } from "./meanings.ts";
+import type { Meaning, PageKind } from "./meanings.ts";
 import type { Attempt, FailKind } from "./reliability.ts";
 import type { NeedId } from "./needs.ts";
 
@@ -29,15 +29,16 @@ export interface FactsOf {
   };
   encyclopedia: {
     entry: (Link & {
-      /** "common" is a disambiguation page: a common word with several meanings. */
-      kind: "organisation" | "word" | "common";
+      /** What the page is about. "common" is a list of meanings: a word with several of them. */
+      kind: PageKind | "common";
       description: string;
       /** False when the name only leads to an entry with another title. */
       exact: boolean;
     }) | null;
   };
   companies: { companies: { name: string; domain: string; url: string }[]; nearNames: number };
-  code: { repos: { path: string; url: string; sameRepoName: boolean }[]; account: Link | null; nearNames: number };
+  /** `details` are there when the search itself told them. */
+  code: { repos: { path: string; url: string; sameRepoName: boolean; details?: RepoFacts }[]; account: Link | null; nearNames: number };
   web: { site: Link | null; entry: Link | null; mentions: Link[]; nearNames: number };
 }
 

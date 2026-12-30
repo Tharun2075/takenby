@@ -149,6 +149,14 @@ export function judge(answer: Answer): Verdict {
     else add("clash", "encyclopedia", `The name leads to the encyclopedia entry ${entry.title}: ${entry.description}`, entry.url);
   } else if (entry?.kind === "common") {
     add("note", "encyclopedia", "A common word with several meanings, so it is hard to own", entry.url, false);
+  } else if (entry && entry.kind !== "word") {
+    const text = `${entry.exact ? "" : "The name leads to: "}${entry.title} is listed in the encyclopedia${entry.description && `: ${entry.description}`}`;
+    const com = domains?.find((d) => d.domain.endsWith(".com") && d.state === "held");
+    const firm = legal?.entities.find((e) => e.active);
+    // Each of the three alone is weak. Together, about a thing that somebody makes or runs, they are one strong holder.
+    if (entry.kind === "made" && entry.exact && firm && com) {
+      add("strong", "encyclopedia", `${text}. ${firm.name} is an active registered firm and ${com.domain} cannot be registered`, entry.url);
+    } else add(entry.kind === "made" ? "clash" : "note", "encyclopedia", text, entry.url);
   } else if (entry) {
     add("note", "encyclopedia", `${entry.exact ? "Already a word or subject" : `Leads to the subject ${entry.title}`}${entry.description && `: ${entry.description}`}`, entry.url, false);
   }
@@ -198,11 +206,14 @@ export function judge(answer: Answer): Verdict {
   const repo = code?.repos[0];
   if (repo) {
     const details = followUps.repo?.state === "answered" ? followUps.repo : null;
-    if (!details) {
+    if (!repo.sameRepoName) {
+      const [owner, project] = repo.path.split("/");
+      add("note", "code", `The GitHub account ${owner} has this name; its project ${project} has another`, `https://github.com/${owner}`);
+    } else if (!details) {
       add("clash", "code", `The code project ${repo.path} has this name`, repo.url);
     } else {
       const text = `The code project ${repo.path} is ${details.life}, with ${details.stars.toLocaleString("en")} stars, last changed ${details.pushedAt.slice(0, 10)}`;
-      const strong = details.stars >= STRONG_STARS && repo.sameRepoName && details.life === "alive";
+      const strong = details.stars >= STRONG_STARS && details.life === "alive";
       add(details.life === "abandoned" ? "note" : strong ? "strong" : "clash", "code", text, repo.url);
     }
   } else if (code?.account) {
@@ -222,11 +233,13 @@ export function judge(answer: Answer): Verdict {
     add(counted ? "note" : "clash", "web", `The website ${site} has this name`, web.site.url);
   }
   const siteHost = web?.site && new URL(web.site.url).hostname;
-  const byOthers = (web?.mentions ?? []).filter((m) => new URL(m.url).hostname !== siteHost && m.url !== web?.entry?.url);
-  if (byOthers.length >= PAGES_FOR_CLASH) {
+  /** A website named after the product, such as its help pages, belongs to a holder counted above. */
+  const namedSite = (host: string) => host === siteHost || sameName(domainLabel(host), answer.name);
+  const elsewhere = (web?.mentions ?? []).filter((m) => !namedSite(new URL(m.url).hostname) && m.url !== web?.entry?.url);
+  if (elsewhere.length >= PAGES_FOR_CLASH) {
     // Pages about a common word say little about who holds it.
     const everyday = entry?.kind === "word" || entry?.kind === "common";
-    add(everyday ? "note" : "clash", "web", `${byOthers.length} web pages by others use the name, for example "${byOthers[0]!.title}"`, byOthers[0]!.url, !everyday);
+    add(everyday ? "note" : "clash", "web", `${elsewhere.length} web pages use the name, for example "${elsewhere[0]!.title}"; the source does not say who runs them`, elsewhere[0]!.url, !everyday);
   }
 
   /** What counts on the visitor's own places comes before everything else. */

@@ -5,7 +5,7 @@ import type { Answer, CallRow, CheckId, FactsOf, Part, SearchRow } from "../src/
 import { parseName } from "../src/names.ts";
 import { needOf } from "../src/needs.ts";
 import { encyclopediaPage } from "../src/readers.ts";
-import { answers, reply, repoBody, setup } from "./helpers.ts";
+import { answers, noCodeSearch, reply, repoBody, setup } from "./helpers.ts";
 
 const LINEAR = parseName("Linear");
 const MADE_UP = parseName("Zuvaqen");
@@ -26,7 +26,7 @@ test("K1 recorded answers for a well-known name give holders with evidence links
   assert.match(legal.entities[0]!.url, /^https:\/\/search\.gleif\.org\/#\/record\/\w{20}$/);
   assert.deepEqual([legal.read, legal.total], [50, 70]);
   const entry = facts(answer, "encyclopedia").entry!;
-  assert.deepEqual([entry.title, entry.kind, entry.exact], ["Linearity", "word", false]);
+  assert.deepEqual([entry.title, entry.kind, entry.exact], ["Linearity", "unknown", false]);
   const companies = facts(answer, "companies").companies;
   assert.deepEqual(companies.map((c) => c.domain), ["linear.app", "lineardesign.com", "linearstatus.com", "linear.finance", "linear.health"]);
   const code = facts(answer, "code");
@@ -39,10 +39,12 @@ test("K1 recorded answers for a well-known name give holders with evidence links
 test("K1 the encyclopedia's own description says whether its main entry is a holder of the name", () => {
   const kind = (description: string) => encyclopediaPage.read(
     { type: "standard", title: "Acme", description, extract: "", content_urls: { desktop: { page: "https://en.wikipedia.org/wiki/Acme" } } }, parseName("Acme"), needOf("encyclopedia").ways[0]!).entry!.kind;
-  for (const text of ["Swedish audio streaming service", "American messaging app", "German car manufacturer", "Online marketplace", "Chain of coffee shops owned by a company"]) {
+  for (const text of ["Swedish audio streaming service", "American messaging app", "German car manufacturer", "Online marketplace"]) {
     assert.equal(kind(text), "organisation", text);
   }
-  for (const text of ["Soft tissue in bones", "Rocky pool on a seashore", "Type of online service", "River in Canada", "2010 film", "Topics referred to by the same term"]) assert.equal(kind(text), "word", text);
+  assert.equal(kind("Chain of coffee shops owned by a company"), "made");
+  for (const text of ["Type of online service", "River in Canada", "2010 film"]) assert.equal(kind(text), "word", text);
+  for (const text of ["Soft tissue in bones", "Rocky pool on a seashore"]) assert.equal(kind(text), "unknown", text);
 });
 
 test("K2 K3 a made-up name: real nothing-found answers, and near names are never counted", async () => {
@@ -93,7 +95,7 @@ const calls = (answer: Answer, part: Part) => answer.ran.filter((r) => r.step ==
 const searches = (answer: Answer, part: Part) => answer.ran.filter((r) => r.step === "search" && r.part === part) as SearchRow[];
 
 test("D1 the record says which services a live search found, what was picked and why", async () => {
-  const answer = await setup().checker.check(LINEAR);
+  const answer = await setup({ override: noCodeSearch }).checker.check(LINEAR);
   for (const part of ["domains", "legal", "encyclopedia", "companies", "code", "web", "repo"] as const) {
     const [search] = searches(answer, part);
     assert.equal(search!.source, "live", part);
@@ -144,10 +146,30 @@ test("D4 when search fails the record shows its tries and that the route was wri
 });
 
 test("K6 GitHub's rate limit gives a plain note and never fails the check", async () => {
-  const answer = await setup().checker.check(LINEAR); // the recorded answer is that 403
-  assert.deepEqual(answer.followUps.repo, { state: "failed", path: "linear/linear", why: "details not available right now" });
+  const answer = await setup({ override: noCodeSearch }).checker.check(LINEAR); // the recorded answer is that 403
+  assert.deepEqual(answer.followUps.repo, { state: "failed", path: "linear/linear", why: "details not available right now, because github is limiting us (403)" });
   assert.equal(answer.checks.code.state, "answered");
   assert.equal(calls(answer, "repo")[0]!.attempts.length, 1);
+});
+
+test("K6 the details that the search itself told are used, and nothing more is asked", async () => {
+  const { checker, sent } = setup();
+  const answer = await checker.check(LINEAR);
+  assert.ok(!sent.some((s) => s.route_id.startsWith("github:get:/repos/")));
+  assert.deepEqual(answer.followUps.repo, { state: "answered", path: "linear/linear", url: "https://github.com/linear/linear", stars: 1728, pushedAt: "2026-12-30T03:15:19Z", archived: false, life: "alive" });
+});
+
+test("K6 when the code host limits us, its reset time is respected if short, and else another found service is asked", async () => {
+  const limited = (inSeconds: number) => ({ result: { status: 403, headers: { "x-ratelimit-remaining": "0", "x-ratelimit-reset": String(Math.floor(Date.now() / 1000) + inSeconds) }, body: { message: "API rate limit exceeded" }, body_truncated: false, validation_warnings: [] }, error: null });
+  const run = async (inSeconds: number) => {
+    let asked = 0;
+    const { checker } = setup({ override: (s) => (s.route_id === "github:get:/search/repositories" && ++asked === 1 ? limited(inSeconds) : undefined) });
+    return calls(await checker.check(LINEAR), "code");
+  };
+  assert.deepEqual((await run(2)).map((r) => [r.service, r.outcome, r.attempts.length]), [["github", "ok", 2]]);
+  const long = await run(1800);
+  assert.deepEqual(long.map((r) => [r.service, r.outcome, r.attempts.length, r.switchedFrom]), [["github", "rate_limited", 1, undefined], ["tavily", "ok", 1, "github"]]);
+  assert.equal(long[0]!.note, "github is limiting us (403)");
 });
 
 test("the top repository's details say whether it is alive", async () => {
@@ -156,7 +178,7 @@ test("the top repository's details say whether it is alive", async () => {
     [{ pushed_at: "2025-06-01T00:00:00Z" }, "quiet"], [{ pushed_at: "2023-01-01T00:00:00Z" }, "abandoned"],
   ] as const;
   for (const [over, life] of cases) {
-    const { checker } = setup({ override: (s) => (s.route_id.startsWith("github:get:/repos/") ? reply(200, repoBody(over)) : undefined) });
+    const { checker } = setup({ override: (s) => (s.route_id.startsWith("github:get:/repos/") ? reply(200, repoBody(over)) : noCodeSearch(s)) });
     const repo = (await checker.check(LINEAR)).followUps.repo;
     assert.ok(repo?.state === "answered");
     assert.deepEqual([repo.stars, repo.life], [1500, life]);
@@ -187,8 +209,7 @@ test("K8 good answers are cached, failures are not", async () => {
   broken = false;
   const before = sent.length;
   const second = await checker.check(LINEAR);
-  // Only the two failures are asked again: the legal register and GitHub.
-  assert.deepEqual(sent.slice(before).map((s) => s.route_id.split(":")[0]).sort(), ["github", "gleif"]);
+  assert.deepEqual(sent.slice(before).map((s) => s.route_id.split(":")[0]), ["gleif"], "only the failure is asked again");
   assert.equal(second.checks.web.cached, true);
   assert.equal(second.checks.legal.state, "answered");
 });

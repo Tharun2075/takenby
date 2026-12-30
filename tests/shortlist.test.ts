@@ -81,7 +81,7 @@ test("L3 one sentence says why the first is first", async () => {
     judged("One"), judged("Two", {}, taken), judged("Five", { fail: "companyenrich:500" }), judged("None", { fail: "gleif:500" }), judged("Bad", {}, strong),
   ]);
   assert.equal(rank([crowded, clear]).why, "One comes first: no exact match was found and zuvaqen.com is free.");
-  assert.equal(rank([avoid, crowded]).why, 'Two comes first with one clash, the main one being "zuvaqen.com cannot be registered".');
+  assert.equal(rank([avoid, crowded]).why, "Two comes first with domains that are not available. The main point: zuvaqen.com cannot be registered.");
   assert.match(rank([five, crowded]).why, /^Five comes first: .*, but 1 of its checks could not be done, so this may change\.$/);
   assert.match(rank([none, avoid]).why, /too little could be confirmed to say more/);
   assert.match(rank([avoid, { ...avoid, name: "Bad2" }]).why, /^None of these is a good choice/);

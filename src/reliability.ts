@@ -47,9 +47,13 @@ export class CallError extends Error {
     this.retryAfterMs = more.retryAfterMs;
   }
 
-  /** Faults that may pass: 429, 5xx, a timeout and a broken connection. Never 400, 401, 403 or 404. */
+  /**
+   * Faults that may pass: 429, 5xx, a timeout and a broken connection. Never 400, 401, 403 or 404,
+   * except a 403 that is really a rate limit and says when it ends.
+   */
   get retryable(): boolean {
-    return this.kind === "timeout" || this.kind === "network" || this.status === 429 || (this.status !== undefined && this.status >= 500);
+    const limited = this.kind === "rate_limited" && (this.status === 429 || this.retryAfterMs !== undefined);
+    return this.kind === "timeout" || this.kind === "network" || limited || (this.status !== undefined && this.status >= 500);
   }
 }
 
@@ -64,11 +68,12 @@ export function parseRetryAfter(value: string | null | undefined, now = Date.now
 export function errorFromStatus(
   status: number,
   layer: Layer,
-  more: { retryAfter?: string | null | undefined; now?: number; rateLimited?: boolean } = {},
+  more: { retryAfter?: string | null | undefined; now?: number; rateLimited?: boolean; service?: string } = {},
 ): CallError {
   const who = layer === "outer" ? "the router" : "the service";
+  const limiting = layer === "outer" ? who : (more.service ?? who);
   const details = { layer, status, retryAfterMs: parseRetryAfter(more.retryAfter, more.now) };
-  if (status === 429 || more.rateLimited) return new CallError("rate_limited", `${who} is limiting requests (${status})`, details);
+  if (status === 429 || more.rateLimited) return new CallError("rate_limited", `${limiting} is limiting us (${status})`, details);
   if (status >= 500) return new CallError("server_error", `${who} had an error (${status})`, details);
   if (status === 404) return new CallError("not_found", `${who} found nothing (404)`, details);
   if (status === 401 || status === 402 || status === 403) return new CallError("auth", `${who} refused access (${status})`, details);

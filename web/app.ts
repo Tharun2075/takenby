@@ -4,7 +4,7 @@ import type {
 import { NameError, parseNames } from "../src/names.ts";
 import { parsePlaces, PlacesError, READY_SETS } from "../src/places.ts";
 import type { Attempt } from "../src/reliability.ts";
-import type { FullAnswer, FullShortlist, SavedRun, ShortlistLine, StreamLine } from "../src/server.ts";
+import type { FullAnswer, FullShortlist, SavedRun, ShortlistLine, ShownComparison, StreamLine } from "../src/server.ts";
 import type { Cost } from "../src/shortlist.ts";
 import type { Cell } from "../src/verdict.ts";
 
@@ -19,6 +19,9 @@ const LEVELS: Record<"strong" | "clash" | "note", [string, State]> = {
 const CELLS: Record<Cell["state"], [string, State]> = {
   ...LEVELS, free: ["Free", "free"], none: ["No holder found", "free"], unknown: ["Could not check", "unknown"],
 };
+/** A domain is not a holder, so it gets a word of its own. */
+const levelWord = (check: string, level: "strong" | "clash" | "note") => (check === "domains" && level !== "note" ? ["Not available", "weak"] as [string, State] : LEVELS[level]);
+const cellWord = (id: CheckId, state: Cell["state"]) => (state === "clash" ? levelWord(id, state) : CELLS[state]);
 const RESTING: [string, State] = ["Resting, not checked", "unknown"];
 /** "No exact match found" stays without a colour: it does not say that a name is free to use. */
 const VERDICTS: Record<string, State> = { Avoid: "strong", Crowded: "weak", "No exact match found": "plain" };
@@ -139,9 +142,18 @@ function showPlace(result: PlaceResult): void {
   }
 }
 
+/** The verdict was said before the last answer. */
+let early = false;
+function showEarly(line: string): void {
+  early = true;
+  get("verdict").textContent = line;
+  get("verdict").className = `verdict is-${VERDICTS.Avoid}`;
+}
+
 function showCheck(result: CheckResult): void {
   const node = tile(result.id);
   const answered = result.state === "answered";
+  if (result.id === "encyclopedia") everyday = answered && ["word", "common"].includes((result.facts as FactsOf["encyclopedia"]).entry?.kind ?? "");
   node.dataset.state = result.state;
   node.querySelector(".time")!.textContent = result.cached ? "saved answer" : seconds(result.ms);
   node.querySelector(".body")!.replaceChildren(...(answered
@@ -149,14 +161,17 @@ function showCheck(result: CheckResult): void {
     : [el("p", {}, `Reason: ${result.why}.`)]));
   node.querySelector(".state")!.replaceChildren(word(...(answered ? ["Answered", "plain"] as [string, State] : result.resting ? RESTING : CELLS.unknown)));
   const waiting = tiles.querySelectorAll('[data-state="waiting"]').length;
-  if (waiting > 0) get("verdict").textContent = `Checking, ${6 - waiting} of 6 done`;
+  // A verdict that is already known stays in place.
+  if (waiting > 0 && !early) get("verdict").textContent = `Checking, ${6 - waiting} of 6 done`;
 }
 
+/** The entry just shown is an ordinary word, not something that a firm may have made. */
+let everyday = false;
 function showMeanings(result: MeaningsFollowUp): void {
   const body = tile("encyclopedia").querySelector(".body")!;
   if (result.state === "failed") return void body.append(el("p", {}, word("Could not check", "unknown"), `: the list of meanings could not be read. Reason: ${result.why}.`));
   if (!result.page) return;
-  if (result.shown.length === 0) return void body.append(quiet("No company or product is listed there."));
+  if (result.shown.length === 0) return everyday ? body.append(quiet("No company or product is listed there.")) : undefined;
   body.append(
     el("h4", {}, "Who is listed with this name"),
     el("ul", {}, ...result.shown.map((m) => item(
@@ -175,17 +190,16 @@ function showRepo(repo: RepoFollowUp): void {
   tile("code").querySelector(".body")!.append(quiet(text));
 }
 
+/** Free domains are offered only at the end, and never beside a strong holder of the name. */
 const free = new Map<string, DomainFact>();
-function showFree(domains: DomainFact[], none = ""): void {
+function keepFree(domains: DomainFact[]): void {
   for (const d of domains) if (d.state === "free") free.set(d.domain, d);
-  const rows = [...free.values()].map(domainRow);
-  if (none) rows.push(item(none));
-  get("free").hidden = rows.length === 0;
-  get("free-list").replaceChildren(...rows);
 }
 function showVariants(result: VariantsFollowUp): void {
-  if (result.state === "failed") showFree([], `Other names were not checked: ${result.why}.`);
-  else showFree(result.free, result.free.length ? "" : `None of these is confirmed free: ${result.tried.join(", ")}.`);
+  const body = tile("domains").querySelector(".body")!;
+  if (result.state === "failed") body.append(quiet(`Longer names were not checked: ${result.why}.`));
+  else if (result.free.length === 0) body.append(quiet(`Of these longer names none is confirmed free: ${result.tried.join(", ")}.`));
+  else keepFree(result.free);
 }
 
 /** The tile that tells the story of a part. Places have tiles of their own. */
@@ -281,7 +295,7 @@ function showStates({ verdict, checks }: FullAnswer): void {
   for (const id of Object.keys(TITLES) as CheckId[]) {
     const result = checks[id];
     const resting = result.state === "failed" && result.resting;
-    tile(id).querySelector(".state")!.replaceChildren(word(...(resting ? RESTING : CELLS[verdict.cells[id].state])));
+    tile(id).querySelector(".state")!.replaceChildren(word(...(resting ? RESTING : cellWord(id, verdict.cells[id].state))));
   }
 }
 
@@ -292,7 +306,7 @@ function showAnswer(answer: FullAnswer): void {
   get("verdict").className = `verdict is-${verdict.label ? VERDICTS[verdict.label] : "unknown"}`;
   showCaution("caution", verdict);
   get("reasons").replaceChildren(...verdict.reasons.map((r) =>
-    item(word(...LEVELS[r.level]), `: ${r.text}. `, link("Source", r.source))));
+    item(word(...levelWord(r.check, r.level)), `: ${r.text}. `, link("Source", r.source))));
   const missing = get("missing");
   const resting = [
     ...Object.values(answer.checks).filter((c) => c.state === "failed" && c.resting).map((c) => TITLES[c.id]),
@@ -309,19 +323,25 @@ function showAnswer(answer: FullAnswer): void {
   );
   get("not-checked").hidden = false;
   get("not-checked-list").replaceChildren(...verdict.notChecked.map((text) => item(text)));
+  get("free").hidden = free.size === 0 || verdict.reasons.some((r) => r.level === "strong");
+  get("free-list").replaceChildren(...[...free.values()].map(domainRow));
+  const { domains } = answer.checks;
+  const label = domains.state === "answered" ? domains.facts.domains[0]?.domain.split(".")[0] : undefined;
+  get("checked").textContent = `Checked: ${answer.name}${label ? `, and ${label} as a domain` : ""}`;
 }
 
 function showLine(line: StreamLine): void {
   switch (line.type) {
     case "check":
       showCheck(line.result);
-      if (line.result.id === "domains" && line.result.state === "answered") showFree((line.result.facts as FactsOf["domains"]).domains);
+      if (line.result.id === "domains" && line.result.state === "answered") keepFree((line.result.facts as FactsOf["domains"]).domains);
       break;
     case "meanings": return showMeanings(line.result);
     case "repo": return showRepo(line.result);
     case "variants": return showVariants(line.result);
     case "place": return showPlace(line.result);
     case "ran": return showRan(line.row);
+    case "early": return showEarly(line.line);
     case "done": return showAnswer(line.answer);
     case "error": throw new Error(line.error);
   }
@@ -330,12 +350,15 @@ function showLine(line: StreamLine): void {
 /** Takes away whatever an earlier check or shortlist has left on the page. */
 function clear(): void {
   free.clear();
-  for (const id of ["cost", "shortlist", "side", "outcome", "chosen", "free", "missing", "not-checked", "ran"]) get(id).hidden = true;
+  get("notice").textContent = "";
+  get("checked").textContent = "";
+  for (const id of ["saved", "saved-about", "cost", "shortlist", "side", "outcome", "chosen", "free", "missing", "not-checked", "ran"]) get(id).hidden = true;
   for (const node of [tiles, placeTiles, ...["order", "side-head", "side-rows", "reasons", "caution", "list-caution", "ran-rows", "free-list"].map((id) => get(id))]) node.replaceChildren();
 }
 
 function reset(places: string[]): void {
   clear();
+  early = false;
   get("outcome").hidden = false;
   get("verdict").textContent = "Checking, 0 of 6 done";
   get("verdict").className = "verdict";
@@ -370,8 +393,9 @@ function cell(name: string, [text, state]: [string, State], detail: string, sour
   return el("td", { "data-head": name }, word(text, state), detail, ...(source ? [detail ? ". " : "", link("Source", source)] : []));
 }
 
-function showShortlist(shortlist: FullShortlist, places: string[]): void {
+function showShortlist(shortlist: Omit<FullShortlist, "cost" | "about">, places: string[]): void {
   const { names, why, notChecked } = shortlist;
+  get("shortlist").hidden = false;
   const whole = (name: string) => el("a", { href: `/?${query(name, places)}` }, name);
   get("why").textContent = why;
   showCaution("list-caution", shortlist);
@@ -387,7 +411,7 @@ function showShortlist(shortlist: FullShortlist, places: string[]): void {
       if (found.state === "failed") return cell(n.name, CELLS.unknown, found.why, null);
       return cell(n.name, placeState(found), found.page?.title ?? "", found.page?.url ?? null);
     }))),
-    ...(Object.keys(TITLES) as CheckId[]).map((id) => row(TITLES[id], names.map((n) => cell(n.name, CELLS[n.cells[id].state], n.cells[id].text, n.cells[id].source)))),
+    ...(Object.keys(TITLES) as CheckId[]).map((id) => row(TITLES[id], names.map((n) => cell(n.name, cellWord(id, n.cells[id].state),n.cells[id].text, n.cells[id].source)))),
   );
   get("side").hidden = false;
   get("not-checked").hidden = false;
@@ -395,11 +419,37 @@ function showShortlist(shortlist: FullShortlist, places: string[]): void {
     ...(places.length ? [item("Most places are looked up in a web search index, not in the site's own list. \"No page found\" does not mean that nobody uses the name there.")] : []));
 }
 
+/** On a phone the form fills the screen, so the answer is brought up. */
+function bringUp(id: string): void {
+  const top = get(id).getBoundingClientRect().top;
+  if (top < 0 || top > innerHeight / 2) get(id).scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
+/** Says why nothing was checked. The saved comparison stands under it, labelled. */
+async function refuse(error: unknown): Promise<void> {
+  clear();
+  get("notice").textContent = problemText(error);
+  await showSavedComparison();
+}
+const dated = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+/** What the first screen shows before anybody has checked a name. */
+async function showSavedComparison(): Promise<void> {
+  const response = await fetch("/saved-comparison.json");
+  if (!response.ok || button.disabled) return; // a check was started meanwhile
+  const run = (await response.json()) as ShownComparison;
+  if (button.disabled) return;
+  showShortlist(run.shortlist, []);
+  get("saved").hidden = false;
+  get("saved").replaceChildren(el("strong", {}, "Saved comparison, not live."), ` ${dated(run.recordedAt)}: ${run.shortlist.names.length} names in ${run.seconds} s, ${run.paidCalls} paid calls. A name leads to a live check. `,
+    el("a", { href: "/saved-run" }, "See one saved run in full"));
+}
+
 async function compare(names: string[], places: string[]): Promise<void> {
   button.disabled = true;
   clear();
   get("shortlist").hidden = false;
   get("why").textContent = `Checking ${names.length} names, 0 done`;
+  bringUp("shortlist");
   try {
     await readStream<ShortlistLine>(`/api/shortlist?${listQuery(names, places)}`, (line) => {
       if (line.type === "error") throw new Error(line.error);
@@ -408,7 +458,8 @@ async function compare(names: string[], places: string[]): Promise<void> {
       get("order").append(item(`${line.name}: ${line.line}`));
     });
   } catch (error) {
-    get("why").textContent = problemText(error);
+    button.disabled = false;
+    await refuse(error);
   } finally {
     button.disabled = false;
   }
@@ -429,19 +480,27 @@ async function offer(names: string[], places: string[]): Promise<void> {
     start.hidden = !cost.enough;
     start.onclick = () => void compare(names, places);
   } catch (error) {
-    get("cost-text").textContent = problemText(error);
+    button.disabled = false;
+    return refuse(error);
   } finally {
     button.disabled = false;
   }
   get("cost").hidden = false;
+  bringUp("cost");
 }
 
 async function check(name: string, places: string[]): Promise<void> {
   button.disabled = true;
   reset(places);
+  bringUp("outcome");
+  let arrived = false;
   try {
-    await readStream<StreamLine>(`/api/check?${query(name, places)}`, showLine);
+    await readStream<StreamLine>(`/api/check?${query(name, places)}`, (line) => { arrived = true; showLine(line); });
   } catch (error) {
+    if (!arrived) {
+      button.disabled = false;
+      return await refuse(error);
+    }
     get("verdict").textContent = problemText(error);
     for (const node of document.querySelectorAll('.tile[data-state="waiting"]')) node.remove();
     if (placeTiles.childElementCount === 0) get("chosen").hidden = true;
@@ -497,8 +556,8 @@ for (const [title, sites] of Object.entries(READY_SETS)) {
 }
 
 /** A visitor's first check with one click. It is typed into the form and runs like any other. */
-const EXAMPLE = { name: "Marrow", places: ["producthunt.com", "npmjs.com"] };
-get("example").textContent = `Run an example: ${EXAMPLE.name} on ${EXAMPLE.places.join(" and ")}`;
+const EXAMPLE = { name: "Marrow", places: ["github.com", "producthunt.com"] };
+get("example").textContent = `Run an example live: ${EXAMPLE.name} on ${EXAMPLE.places.join(" and ")}`;
 get("example").addEventListener("click", () => {
   if (button.disabled) return;
   input.value = EXAMPLE.name;
@@ -514,23 +573,26 @@ async function showSavedRun(): Promise<void> {
   saved.hidden = false;
   saved.textContent = "Saved run, not live.";
   try {
-    const run = (await (await fetch("/saved-run.json")).json()) as SavedRun;
-    const date = new Date(run.recordedAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-    saved.replaceChildren(el("strong", {}, "Saved run, not live."), ` ${date}. `, el("a", { href: "/" }, "Check a name live"));
-    get("saved-about").hidden = false;
-    get("saved-about").textContent = `A real check of the name ${run.name}, with ${run.paidCalls} paid calls. ${run.failureSwitch
-      ? `We made ${run.failureSwitch.split(":")[0]} fail on purpose, to show the switch to another service. Everything else is what the services answered.` : "Nothing in it was made to fail."}`;
+    const run = (await (await fetch(`${location.pathname}.json`)).json()) as SavedRun;
+    get("saved-link").hidden = true;
     reset(run.places);
+    saved.hidden = false;
+    saved.replaceChildren(el("strong", {}, "Saved run, not live."), ` ${dated(run.recordedAt)}. `, el("a", { href: "/" }, "Check a name live"));
+    get("saved-about").hidden = false;
+    get("saved-about").replaceChildren(`A real check of the name ${run.name}, with ${run.paidCalls} paid calls. `, ...(run.failureSwitch
+      ? [`We made ${run.failureSwitch.split(":")[0]} fail on purpose, to show the switch to another service. Everything else is what the services answered.`]
+      : ["Nothing in it was made to fail: a service that refused did so by itself, and the next one took over. ", el("a", { href: "/caused-failure" }, "See a run where we made a service fail on purpose")]));
     run.lines.forEach(showLine);
   } catch {
     saved.replaceChildren("The saved run could not be loaded. ", el("a", { href: "/" }, "Check a name live"));
   }
 }
 
-if (location.pathname === "/saved-run") void showSavedRun();
+if (["/saved-run", "/caused-failure"].includes(location.pathname)) void showSavedRun();
 else {
   const asked = new URLSearchParams(location.search);
   input.value = asked.get("names")?.replaceAll(",", ", ") ?? asked.get("name") ?? "";
   placesInput.value = asked.get("places") ?? "";
   if (input.value) form.requestSubmit();
+  else void showSavedComparison().catch(() => {}); // without it the form still works
 }

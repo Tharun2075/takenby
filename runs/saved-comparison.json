@@ -1,0 +1,4184 @@
+{
+ "recordedAt": "2026-12-30T17:03:09.657Z",
+ "seconds": 12.9,
+ "paidCalls": 6,
+ "answers": [
+  {
+   "name": "Tidepool",
+   "checks": {
+    "domains": {
+     "id": "domains",
+     "service": "vercel",
+     "cached": false,
+     "ms": 587,
+     "state": "answered",
+     "facts": {
+      "domains": [
+       {
+        "domain": "tidepool.com",
+        "state": "held",
+        "url": "https://www.whois.com/whois/tidepool.com"
+       },
+       {
+        "domain": "tidepool.dev",
+        "state": "held",
+        "url": "https://www.whois.com/whois/tidepool.dev"
+       },
+       {
+        "domain": "tidepool.io",
+        "state": "held",
+        "url": "https://www.whois.com/whois/tidepool.io"
+       },
+       {
+        "domain": "tidepool.app",
+        "state": "held",
+        "url": "https://www.whois.com/whois/tidepool.app"
+       },
+       {
+        "domain": "tidepool.ai",
+        "state": "held",
+        "url": "https://www.whois.com/whois/tidepool.ai"
+       },
+       {
+        "domain": "tidepool.in",
+        "state": "unknown",
+        "url": "https://www.whois.com/whois/tidepool.in"
+       }
+      ]
+     }
+    },
+    "legal": {
+     "id": "legal",
+     "service": "gleif",
+     "cached": false,
+     "ms": 1294,
+     "state": "answered",
+     "facts": {
+      "entities": [],
+      "total": 0,
+      "read": 0
+     }
+    },
+    "encyclopedia": {
+     "id": "encyclopedia",
+     "service": "wikipedia",
+     "cached": false,
+     "ms": 513,
+     "state": "answered",
+     "facts": {
+      "entry": {
+       "title": "Tide pool",
+       "url": "https://en.wikipedia.org/wiki/Tide_pool",
+       "kind": "word",
+       "description": "Rocky pool on a seashore, separated from the sea at low tide, filled with seawater",
+       "exact": true
+      }
+     }
+    },
+    "companies": {
+     "id": "companies",
+     "service": "companyenrich",
+     "cached": false,
+     "ms": 4186,
+     "state": "answered",
+     "facts": {
+      "companies": [
+       {
+        "name": "Tidepool",
+        "domain": "tidepool.org",
+        "url": "https://tidepool.org"
+       },
+       {
+        "name": "TIDEPOOL",
+        "domain": "tidepool.kr",
+        "url": "https://tidepool.kr"
+       }
+      ],
+      "nearNames": 8
+     }
+    },
+    "code": {
+     "id": "code",
+     "service": "github",
+     "cached": false,
+     "ms": 1337,
+     "state": "answered",
+     "facts": {
+      "repos": [
+       {
+        "path": "(account left out)/tidepool",
+        "url": "https://github.com/search?q=tidepool&type=repositories",
+        "sameRepoName": true,
+        "details": {
+         "path": "(account left out)/tidepool",
+         "url": "https://github.com/search?q=tidepool&type=repositories",
+         "stars": 102,
+         "pushedAt": "2026-12-13T10:25:52Z",
+         "archived": false,
+         "life": "alive"
+        }
+       }
+      ],
+      "account": null,
+      "nearNames": 9
+     }
+    },
+    "web": {
+     "id": "web",
+     "service": "tavily",
+     "cached": false,
+     "ms": 3603,
+     "state": "answered",
+     "facts": {
+      "site": {
+       "title": "tidepool.org",
+       "url": "http://tidepool.org/"
+      },
+      "entry": null,
+      "mentions": [
+       {
+        "title": "TidePool company profile: firmographics, business model, customers, competitors | akta.pro",
+        "url": "https://akta.pro/company-profiles/0002a5s/tidepool"
+       },
+       {
+        "title": "Tidepool",
+        "url": "https://tavily.com/knowledge/company/gZiPxA6TT4Io"
+       },
+       {
+        "title": "Tidepool.org company profile: firmographics, business model, customers, competitors | akta.pro",
+        "url": "https://akta.pro/company-profiles/0008qne/tidepool-org"
+       },
+       {
+        "title": "Tidepool Company Profile | Management and Employees List",
+        "url": "https://www.datanyze.com/companies/tidepool/283738173"
+       },
+       {
+        "title": "Press | Tidepool",
+        "url": "http://tidepool.org/press"
+       },
+       {
+        "title": "Tidepool",
+        "url": "https://www.zoominfo.com/c/tidepool/283738173"
+       },
+       {
+        "title": "Tidepool Company Profile - Office Locations, Competitors, Revenue, Financials, Employees, Subsidiaries | Craft.co",
+        "url": "https://craft.co/tidepool"
+       },
+       {
+        "title": "What Does Tidepool Do? | Directory",
+        "url": "https://www.promptloop.com/directory/what-does-tidepool-do"
+       },
+       {
+        "title": "Tidepool — Whiteford Research Biobase",
+        "url": "https://biobase.whitefordresearch.com/companies/tidepool"
+       },
+       {
+        "title": "Tidepool: company profile and therapeutic areas",
+        "url": "https://gosset.ai/companies/tidepool"
+       }
+      ],
+      "nearNames": 0
+     }
+    }
+   },
+   "followUps": {
+    "meanings": {
+     "state": "answered",
+     "page": null,
+     "shown": [],
+     "more": 0
+    },
+    "repo": {
+     "state": "answered",
+     "path": "(account left out)/tidepool",
+     "url": "https://github.com/search?q=tidepool&type=repositories",
+     "stars": 102,
+     "pushedAt": "2026-12-13T10:25:52Z",
+     "archived": false,
+     "life": "alive"
+    },
+    "variants": {
+     "state": "answered",
+     "tried": [
+      "gettidepool.com",
+      "trytidepool.com",
+      "tidepoolhq.com",
+      "tidepoolapp.com"
+     ],
+     "free": []
+    }
+   },
+   "ran": [
+    {
+     "step": "search",
+     "part": "domains",
+     "source": "kept",
+     "searchedAt": "2026-12-30T17:02:56.808Z",
+     "asked": [
+      "check if a domain name is available to register and its price",
+      "buy a domain name"
+     ],
+     "servicesFound": [
+      "cal-com",
+      "resend",
+      "vercel",
+      "companyenrich",
+      "twelve-data",
+      "gleif",
+      "coingecko",
+      "open-meteo-geocoding"
+     ],
+     "picked": [
+      {
+       "service": "vercel",
+       "routeId": "vercel:post:/v1/registrar/domains/search",
+       "why": "the router ranked it 3 of 8 for this goal, and it is the first one that we may call and that takes our question",
+       "detail": "route 1 of 5 from vercel; domain prices; access is public; takes domains"
+      }
+     ],
+     "passedOver": [
+      {
+       "routeId": "cal-com",
+       "why": "none of its routes answers without an account"
+      },
+      {
+       "routeId": "resend",
+       "why": "none of its routes answers without an account"
+      },
+      {
+       "routeId": "vercel:get:/v1/registrar/domains/{domain}/price",
+       "why": "a better match from this service was chosen"
+      },
+      {
+       "routeId": "vercel:get:/v1/registrar/domains/{domain}/availability",
+       "why": "a better match from this service was chosen"
+      },
+      {
+       "routeId": "vercel:post:/v1/registrar/domains/price",
+       "why": "a better match from this service was chosen"
+      },
+      {
+       "routeId": "vercel:post:/v1/registrar/domains/availability",
+       "why": "a better match from this service was chosen"
+      },
+      {
+       "routeId": "twelve-data:get:/price",
+       "why": "does not take domains"
+      },
+      {
+       "routeId": "gleif:get:/lei-records",
+       "why": "does not take domains"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}",
+       "why": "does not take domains"
+      },
+      {
+       "routeId": "open-meteo-geocoding:get:/v1/search",
+       "why": "does not take domains"
+      },
+      {
+       "routeId": "open-meteo-geocoding:get:/v1/get",
+       "why": "does not take domains"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/people/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/companies/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:get:/v2/people/search/export/{id}/results",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/geo/cities",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/geo/countries",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "twelve-data:get:/symbol_search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "twelve-data:get:/price_target",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "twelve-data:get:/medprice",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "twelve-data:get:/typprice",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/lei-issuer",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/managing-lou",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/direct-children",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "coingecko:get:/simple/price",
+       "why": "does not take domains"
+      },
+      {
+       "routeId": "coingecko:get:/onchain/search/pools",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "coingecko:get:/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "coingecko:get:/search/trending",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "coingecko:get:/simple/token_price/{id}",
+       "why": "needs an account we have not connected"
+      }
+     ],
+     "pinnedBecause": null,
+     "ms": 0,
+     "attempts": []
+    },
+    {
+     "step": "search",
+     "part": "legal",
+     "source": "kept",
+     "searchedAt": "2026-12-30T17:02:56.808Z",
+     "asked": [
+      "search the register of legal entities by name",
+      "find a registered company by its legal name"
+     ],
+     "servicesFound": [
+      "gleif",
+      "tavily",
+      "companyenrich",
+      "firecrawl",
+      "openalex",
+      "perplexity",
+      "apollo",
+      "spotify",
+      "exa"
+     ],
+     "picked": [
+      {
+       "service": "gleif",
+       "routeId": "gleif:get:/lei-records",
+       "why": "the router ranked it 1 of 9 for this goal, and it is the first one that we may call and that takes our question",
+       "detail": "route 1 of 5 from gleif; register by name; access is public; takes filter[entity.legalName], page[size]"
+      }
+     ],
+     "passedOver": [
+      {
+       "routeId": "perplexity",
+       "why": "none of its routes answers without an account"
+      },
+      {
+       "routeId": "spotify",
+       "why": "none of its routes answers without an account"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}",
+       "why": "a better match from this service was chosen"
+      },
+      {
+       "routeId": "tavily:post:/search",
+       "why": "does not take legalName"
+      },
+      {
+       "routeId": "exa:post:/search",
+       "why": "does not take legalName"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/direct-children",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/ultimate-children",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/lei-issuer",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:post:/feedback",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:post:/org-usage",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:post:/research",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:post:/logs",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:get:/v2/people/search/export/{id}/results",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/companies/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/geo/cities",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/geo/countries",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/geo/states",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:post:/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:post:/search/developer",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:post:/search/gov",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:post:/search/{jobId}/feedback",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:get:/search/research/papers",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "openalex:get:/autocomplete/{entity_type}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "openalex:patch:/saved-searches/{id}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "openalex:post:/saved-searches",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "openalex:get:/saved-searches/{id}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "openalex:get:/saved-searches",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "apollo:post:/labels/remove_entity_ids_from_label_names",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "apollo:post:/labels/add_entity_ids_to_label_names",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "apollo:post:/tasks/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "apollo:post:/mixed_people/api_search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "apollo:post:/mixed_companies/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:post:/v0/websets/{webset}/searches",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:get:/monitors",
+       "why": "needs an account we have not connected"
+      }
+     ],
+     "pinnedBecause": null,
+     "ms": 0,
+     "attempts": []
+    },
+    {
+     "step": "search",
+     "part": "encyclopedia",
+     "source": "kept",
+     "searchedAt": "2026-12-30T17:02:56.808Z",
+     "asked": [
+      "encyclopedia page summary by title",
+      "short introduction of an encyclopedia article"
+     ],
+     "servicesFound": [
+      "wikipedia",
+      "notion",
+      "exa",
+      "firecrawl",
+      "parallel"
+     ],
+     "picked": [
+      {
+       "service": "wikipedia",
+       "routeId": "wikipedia:get:/page/summary/{title}",
+       "why": "the router ranked it 1 of 5 for this goal, and it is the first one that we may call and that takes our question",
+       "detail": "route 1 of 5 from wikipedia; page by title; access is public; takes title"
+      }
+     ],
+     "passedOver": [
+      {
+       "routeId": "notion",
+       "why": "none of its routes answers without an account"
+      },
+      {
+       "routeId": "wikipedia:get:/page/html/{title}",
+       "why": "a better match from this service was chosen"
+      },
+      {
+       "routeId": "wikipedia:get:/page/talk/{title}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "wikipedia:get:/page/talk/{title}/{revision}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "wikipedia:get:/page/",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:post:/answer",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:post:/contents",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:post:/v0/websets/{id}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:get:/v0/websets",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:delete:/monitors/{id}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:post:/monitor",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:get:/agent",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:get:/monitor",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:post:/parse",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:get:/interact",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/hotels/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/shopping/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:get:/v1/monitors",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/extract",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/decisions",
+       "why": "needs an account we have not connected"
+      }
+     ],
+     "pinnedBecause": null,
+     "ms": 0,
+     "attempts": []
+    },
+    {
+     "step": "search",
+     "part": "companies",
+     "source": "kept",
+     "searchedAt": "2026-12-30T17:02:56.808Z",
+     "asked": [
+      "autocomplete companies by name",
+      "suggest companies while typing a name"
+     ],
+     "servicesFound": [
+      "companyenrich",
+      "gleif",
+      "apollo",
+      "finnhub",
+      "cal-com",
+      "hubspot"
+     ],
+     "picked": [
+      {
+       "service": "companyenrich",
+       "routeId": "companyenrich:get:/v2/companies/autocomplete",
+       "why": "the router ranked it 1 of 6 for this goal, and it is the first one that we may call and that takes our question",
+       "detail": "route 1 of 5 from companyenrich; companies by name; access is instant; takes query"
+      }
+     ],
+     "passedOver": [
+      {
+       "routeId": "cal-com",
+       "why": "none of its routes answers without an account"
+      },
+      {
+       "routeId": "hubspot",
+       "why": "none of its routes answers without an account"
+      },
+      {
+       "routeId": "gleif:get:/lei-records",
+       "why": "does not take a search text"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}",
+       "why": "does not take a search text"
+      },
+      {
+       "routeId": "finnhub:get:/stock/profile2",
+       "why": "does not take a search text"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/companies/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:get:/v2/companies/enrich",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:get:/v2/keywords/autocomplete",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:get:/v2/technologies/autocomplete",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/lei-issuer",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/managing-lou",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/direct-children",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "apollo:post:/labels/add_entity_ids_to_label_names",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "apollo:post:/labels/remove_entity_ids_from_label_names",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "apollo:get:/organizations/enrich",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "apollo:post:/organizations/bulk_enrich",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "apollo:post:/mixed_companies/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "finnhub:get:/company-news",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "finnhub:get:/stock/executive",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "finnhub:get:/stock/profile",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "finnhub:get:/stock/esg",
+       "why": "needs an account we have not connected"
+      }
+     ],
+     "pinnedBecause": null,
+     "ms": 0,
+     "attempts": []
+    },
+    {
+     "step": "search",
+     "part": "code",
+     "source": "kept",
+     "searchedAt": "2026-12-30T17:02:56.808Z",
+     "asked": [
+      "find a public code repository by name",
+      "web search limited to chosen websites"
+     ],
+     "servicesFound": [
+      "github",
+      "spotify",
+      "gitlab",
+      "firecrawl",
+      "gleif",
+      "tavily",
+      "hackernews",
+      "exa",
+      "companyenrich",
+      "parallel"
+     ],
+     "picked": [
+      {
+       "service": "github",
+       "routeId": "github:get:/search/repositories",
+       "why": "it belongs to github.com itself, and the router ranked it 1 of 10 for this goal",
+       "detail": "route 1 of 6 from github; the site's own search; access is public; takes q, per_page"
+      },
+      {
+       "service": "tavily",
+       "routeId": "tavily:post:/search",
+       "why": "the router ranked it 6 of 10 for this goal, and it is the next one that we may call and that takes our question",
+       "detail": "route 1 of 8 from tavily; web search of one website; access is instant; takes query, include_domains, max_results"
+      },
+      {
+       "service": "exa",
+       "routeId": "exa:post:/search",
+       "why": "the router ranked it 8 of 10 for this goal, and it is the next one that we may call and that takes our question",
+       "detail": "route 2 of 6 from exa; web search of one website; access is instant; takes query, includeDomains, numResults"
+      }
+     ],
+     "passedOver": [
+      {
+       "routeId": "spotify",
+       "why": "none of its routes answers without an account"
+      },
+      {
+       "routeId": "gitlab",
+       "why": "none of its routes answers without an account"
+      },
+      {
+       "routeId": "gleif:get:/lei-records",
+       "why": "does not take a search text"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}",
+       "why": "does not take a search text"
+      },
+      {
+       "routeId": "parallel:post:/v1/images/search",
+       "why": "does not take a search text"
+      },
+      {
+       "routeId": "github:get:/search/issues",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "github:get:/search/labels",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "github:get:/search/topics",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "github:get:/search/code",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "github:get:/search/users",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:post:/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:post:/search/developer",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:post:/search/gov",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:post:/search/{jobId}/feedback",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:get:/search/research/papers",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:get:/search/gov",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/lei-issuer",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/managing-lou",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/direct-children",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:post:/feedback",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:post:/research",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:post:/logs",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:get:/usage",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:post:/map",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:post:/crawl",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:post:/extract",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:post:/v0/websets/{webset}/searches",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:post:/v0/websets/preview",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:get:/v0/websets/{id}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:get:/v2/keywords/autocomplete",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/companies/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/job-postings/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/companies/search/export",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/people/search/export",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/people/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:get:/v2/companies/search/export/{id}/results",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:get:/v2/people/search/export/{id}/results",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/flights/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/places/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/hotels/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/shopping/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/search",
+       "why": "needs an account we have not connected"
+      }
+     ],
+     "pinnedBecause": null,
+     "ms": 0,
+     "attempts": []
+    },
+    {
+     "step": "search",
+     "part": "web",
+     "source": "kept",
+     "searchedAt": "2026-12-30T17:03:00.441Z",
+     "asked": [
+      "search the web for mentions of a name",
+      "web search results for a query"
+     ],
+     "servicesFound": [
+      "spotify",
+      "tavily",
+      "exa",
+      "parallel",
+      "perplexity"
+     ],
+     "picked": [
+      {
+       "service": "tavily",
+       "routeId": "tavily:post:/search",
+       "why": "the router ranked it 2 of 5 for this goal, and it is the first one that we may call and that takes our question",
+       "detail": "route 1 of 5 from tavily; web search; access is instant; takes query, max_results"
+      },
+      {
+       "service": "exa",
+       "routeId": "exa:post:/search",
+       "why": "the router ranked it 3 of 5 for this goal, and it is the next one that we may call and that takes our question",
+       "detail": "route 1 of 5 from exa; web search; access is instant; takes query, numResults"
+      }
+     ],
+     "passedOver": [
+      {
+       "routeId": "spotify",
+       "why": "none of its routes answers without an account"
+      },
+      {
+       "routeId": "perplexity",
+       "why": "none of its routes answers without an account"
+      },
+      {
+       "routeId": "parallel:post:/v1/images/search",
+       "why": "does not take a search text"
+      },
+      {
+       "routeId": "tavily:post:/feedback",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:post:/map",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:post:/crawl",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:post:/extract",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:post:/v0/websets/{webset}/searches",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:post:/v0/websets/preview",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/flights/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/places/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/hotels/search",
+       "why": "needs an account we have not connected"
+      }
+     ],
+     "pinnedBecause": null,
+     "ms": 0,
+     "attempts": []
+    },
+    {
+     "step": "call",
+     "part": "encyclopedia",
+     "source": "live",
+     "service": "wikipedia",
+     "routeId": "wikipedia:get:/page/summary/{title}",
+     "ms": 511,
+     "outcome": "ok",
+     "status": 200,
+     "attempts": [
+      {
+       "outcome": "ok",
+       "ms": 508,
+       "waitedMs": 0
+      }
+     ],
+     "paid": 0,
+     "note": ""
+    },
+    {
+     "step": "search",
+     "part": "meanings",
+     "source": "kept",
+     "searchedAt": "2026-12-30T17:03:03.315Z",
+     "asked": [
+      "full page of an encyclopedia article as HTML by title",
+      "encyclopedia page content by title"
+     ],
+     "servicesFound": [
+      "wikipedia",
+      "notion",
+      "tavily",
+      "exa",
+      "firecrawl",
+      "parallel"
+     ],
+     "picked": [
+      {
+       "service": "wikipedia",
+       "routeId": "wikipedia:get:/page/html/{title}",
+       "why": "the router ranked it 1 of 6 for this goal, and it is the first one that we may call and that takes our question",
+       "detail": "route 1 of 5 from wikipedia; whole page by title; access is public; takes title"
+      }
+     ],
+     "passedOver": [
+      {
+       "routeId": "notion",
+       "why": "none of its routes answers without an account"
+      },
+      {
+       "routeId": "tavily:post:/search",
+       "why": "does not take title"
+      },
+      {
+       "routeId": "wikipedia:get:/page/mobile-html-offline-resources/{title}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "wikipedia:get:/page/mobile-html-offline-resources/{title}/{revision}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "wikipedia:get:/page/mobile-html/{title}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "wikipedia:get:/page/mobile-html/{title}/{revision}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:post:/org-usage",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:post:/feedback",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:post:/logs",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:get:/usage",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:post:/v0/websets/{id}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:get:/v0/websets",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:delete:/monitors/{id}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:get:/monitors/{id}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:get:/v0/imports",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:post:/monitor",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:get:/agent",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:get:/monitor",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:post:/parse",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:get:/interact",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/hotels/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/shopping/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:get:/v1/monitors",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/extract",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/decisions",
+       "why": "needs an account we have not connected"
+      }
+     ],
+     "pinnedBecause": null,
+     "ms": 0,
+     "attempts": []
+    },
+    {
+     "step": "call",
+     "part": "domains",
+     "source": "live",
+     "service": "vercel",
+     "routeId": "vercel:post:/v1/registrar/domains/search",
+     "ms": 586,
+     "outcome": "ok",
+     "status": 200,
+     "attempts": [
+      {
+       "outcome": "ok",
+       "ms": 583,
+       "waitedMs": 0
+      }
+     ],
+     "paid": 0,
+     "note": ""
+    },
+    {
+     "step": "search",
+     "part": "variants",
+     "source": "kept",
+     "searchedAt": "2026-12-30T17:02:56.808Z",
+     "asked": [
+      "check if a domain name is available to register and its price",
+      "buy a domain name"
+     ],
+     "servicesFound": [
+      "cal-com",
+      "resend",
+      "vercel",
+      "companyenrich",
+      "twelve-data",
+      "gleif",
+      "coingecko",
+      "open-meteo-geocoding"
+     ],
+     "picked": [
+      {
+       "service": "vercel",
+       "routeId": "vercel:post:/v1/registrar/domains/search",
+       "why": "the router ranked it 3 of 8 for this goal, and it is the first one that we may call and that takes our question",
+       "detail": "route 1 of 5 from vercel; domain prices; access is public; takes domains"
+      }
+     ],
+     "passedOver": [
+      {
+       "routeId": "cal-com",
+       "why": "none of its routes answers without an account"
+      },
+      {
+       "routeId": "resend",
+       "why": "none of its routes answers without an account"
+      },
+      {
+       "routeId": "vercel:get:/v1/registrar/domains/{domain}/price",
+       "why": "a better match from this service was chosen"
+      },
+      {
+       "routeId": "vercel:get:/v1/registrar/domains/{domain}/availability",
+       "why": "a better match from this service was chosen"
+      },
+      {
+       "routeId": "vercel:post:/v1/registrar/domains/price",
+       "why": "a better match from this service was chosen"
+      },
+      {
+       "routeId": "vercel:post:/v1/registrar/domains/availability",
+       "why": "a better match from this service was chosen"
+      },
+      {
+       "routeId": "twelve-data:get:/price",
+       "why": "does not take domains"
+      },
+      {
+       "routeId": "gleif:get:/lei-records",
+       "why": "does not take domains"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}",
+       "why": "does not take domains"
+      },
+      {
+       "routeId": "open-meteo-geocoding:get:/v1/search",
+       "why": "does not take domains"
+      },
+      {
+       "routeId": "open-meteo-geocoding:get:/v1/get",
+       "why": "does not take domains"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/people/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/companies/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:get:/v2/people/search/export/{id}/results",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/geo/cities",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/geo/countries",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "twelve-data:get:/symbol_search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "twelve-data:get:/price_target",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "twelve-data:get:/medprice",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "twelve-data:get:/typprice",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/lei-issuer",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/managing-lou",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/direct-children",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "coingecko:get:/simple/price",
+       "why": "does not take domains"
+      },
+      {
+       "routeId": "coingecko:get:/onchain/search/pools",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "coingecko:get:/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "coingecko:get:/search/trending",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "coingecko:get:/simple/token_price/{id}",
+       "why": "needs an account we have not connected"
+      }
+     ],
+     "pinnedBecause": null,
+     "ms": 0,
+     "attempts": []
+    },
+    {
+     "step": "call",
+     "part": "meanings",
+     "source": "live",
+     "service": "wikipedia",
+     "routeId": "wikipedia:get:/page/html/{title}",
+     "ms": 527,
+     "outcome": "ok",
+     "status": 404,
+     "attempts": [
+      {
+       "outcome": "not_found",
+       "ms": 526,
+       "waitedMs": 0,
+       "status": 404
+      }
+     ],
+     "paid": 0,
+     "note": "a real nothing found"
+    },
+    {
+     "step": "call",
+     "part": "variants",
+     "source": "live",
+     "service": "vercel",
+     "routeId": "vercel:post:/v1/registrar/domains/search",
+     "ms": 476,
+     "outcome": "ok",
+     "status": 200,
+     "attempts": [
+      {
+       "outcome": "ok",
+       "ms": 475,
+       "waitedMs": 0
+      }
+     ],
+     "paid": 0,
+     "note": ""
+    },
+    {
+     "step": "call",
+     "part": "legal",
+     "source": "live",
+     "service": "gleif",
+     "routeId": "gleif:get:/lei-records",
+     "ms": 1293,
+     "outcome": "ok",
+     "status": 200,
+     "attempts": [
+      {
+       "outcome": "ok",
+       "ms": 1291,
+       "waitedMs": 0
+      }
+     ],
+     "paid": 0,
+     "note": ""
+    },
+    {
+     "step": "call",
+     "part": "code",
+     "source": "live",
+     "service": "github",
+     "routeId": "github:get:/search/repositories",
+     "ms": 1335,
+     "outcome": "ok",
+     "status": 200,
+     "attempts": [
+      {
+       "outcome": "ok",
+       "ms": 1333,
+       "waitedMs": 0
+      }
+     ],
+     "paid": 0,
+     "note": ""
+    },
+    {
+     "step": "call",
+     "part": "web",
+     "source": "live",
+     "service": "tavily",
+     "routeId": "tavily:post:/search",
+     "ms": 3601,
+     "outcome": "ok",
+     "status": 200,
+     "attempts": [
+      {
+       "outcome": "ok",
+       "ms": 3598,
+       "waitedMs": 0
+      }
+     ],
+     "paid": 1,
+     "note": ""
+    },
+    {
+     "step": "call",
+     "part": "companies",
+     "source": "live",
+     "service": "companyenrich",
+     "routeId": "companyenrich:get:/v2/companies/autocomplete",
+     "ms": 4185,
+     "outcome": "ok",
+     "status": 200,
+     "attempts": [
+      {
+       "outcome": "ok",
+       "ms": 4182,
+       "waitedMs": 0
+      }
+     ],
+     "paid": 1,
+     "note": ""
+    }
+   ]
+  },
+  {
+   "name": "Marrow",
+   "checks": {
+    "domains": {
+     "id": "domains",
+     "service": "vercel",
+     "cached": false,
+     "ms": 1316,
+     "state": "answered",
+     "facts": {
+      "domains": [
+       {
+        "domain": "marrow.com",
+        "state": "held",
+        "url": "https://www.whois.com/whois/marrow.com"
+       },
+       {
+        "domain": "marrow.dev",
+        "state": "held",
+        "url": "https://www.whois.com/whois/marrow.dev"
+       },
+       {
+        "domain": "marrow.io",
+        "state": "held",
+        "url": "https://www.whois.com/whois/marrow.io"
+       },
+       {
+        "domain": "marrow.app",
+        "state": "held",
+        "url": "https://www.whois.com/whois/marrow.app"
+       },
+       {
+        "domain": "marrow.ai",
+        "state": "held",
+        "url": "https://www.whois.com/whois/marrow.ai"
+       },
+       {
+        "domain": "marrow.in",
+        "state": "unknown",
+        "url": "https://www.whois.com/whois/marrow.in"
+       }
+      ]
+     }
+    },
+    "legal": {
+     "id": "legal",
+     "service": "gleif",
+     "cached": false,
+     "ms": 2080,
+     "state": "answered",
+     "facts": {
+      "entities": [
+       {
+        "name": "MARROW, LLC",
+        "lei": "254900NHO2G0C6BWWT14",
+        "active": true,
+        "country": "US",
+        "url": "https://search.gleif.org/#/record/254900NHO2G0C6BWWT14"
+       }
+      ],
+      "total": 8,
+      "read": 8
+     }
+    },
+    "encyclopedia": {
+     "id": "encyclopedia",
+     "service": "wikipedia",
+     "cached": false,
+     "ms": 1249,
+     "state": "answered",
+     "facts": {
+      "entry": {
+       "title": "Marrow",
+       "url": "https://en.wikipedia.org/wiki/Marrow",
+       "kind": "common",
+       "description": "Topics referred to by the same term",
+       "exact": true
+      }
+     }
+    },
+    "companies": {
+     "id": "companies",
+     "service": "companyenrich",
+     "cached": false,
+     "ms": 4889,
+     "state": "answered",
+     "facts": {
+      "companies": [
+       {
+        "name": "Red Marrow",
+        "domain": "marrow.red",
+        "url": "https://marrow.red"
+       },
+       {
+        "name": "Marrow",
+        "domain": "marrow.au",
+        "url": "https://marrow.au"
+       },
+       {
+        "name": "Marrow",
+        "domain": "marrow.com",
+        "url": "https://marrow.com"
+       },
+       {
+        "name": "Marrow",
+        "domain": "marrow.fi",
+        "url": "https://marrow.fi"
+       }
+      ],
+      "nearNames": 6
+     }
+    },
+    "code": {
+     "id": "code",
+     "service": "github",
+     "cached": false,
+     "ms": 1623,
+     "state": "answered",
+     "facts": {
+      "repos": [
+       {
+        "path": "(account left out)/Marrow",
+        "url": "https://github.com/search?q=marrow&type=repositories",
+        "sameRepoName": true,
+        "details": {
+         "path": "(account left out)/Marrow",
+         "url": "https://github.com/search?q=marrow&type=repositories",
+         "stars": 105,
+         "pushedAt": "2026-11-02T00:17:53Z",
+         "archived": false,
+         "life": "alive"
+        }
+       },
+       {
+        "path": "(account left out)/Marrow",
+        "url": "https://github.com/search?q=marrow&type=repositories",
+        "sameRepoName": true,
+        "details": {
+         "path": "(account left out)/Marrow",
+         "url": "https://github.com/search?q=marrow&type=repositories",
+         "stars": 78,
+         "pushedAt": "2026-12-30T15:58:12Z",
+         "archived": false,
+         "life": "alive"
+        }
+       },
+       {
+        "path": "(account left out)/Marrow",
+        "url": "https://github.com/search?q=Marrow&type=repositories",
+        "sameRepoName": true,
+        "details": {
+         "path": "(account left out)/Marrow",
+         "url": "https://github.com/search?q=Marrow&type=repositories",
+         "stars": 25,
+         "pushedAt": "2023-01-06T04:29:14Z",
+         "archived": false,
+         "life": "abandoned"
+        }
+       },
+       {
+        "path": "(account left out)/Marrow",
+        "url": "https://github.com/search?q=Marrow&type=repositories",
+        "sameRepoName": true,
+        "details": {
+         "path": "(account left out)/Marrow",
+         "url": "https://github.com/search?q=Marrow&type=repositories",
+         "stars": 13,
+         "pushedAt": "2026-12-27T10:23:34Z",
+         "archived": false,
+         "life": "alive"
+        }
+       }
+      ],
+      "account": null,
+      "nearNames": 6
+     }
+    },
+    "web": {
+     "id": "web",
+     "service": "tavily",
+     "cached": false,
+     "ms": 3513,
+     "state": "answered",
+     "facts": {
+      "site": null,
+      "entry": null,
+      "mentions": [
+       {
+        "title": "Marrow Startup Deep Dive: Business Model, Funding, Risks",
+        "url": "https://www.indianstartuptimes.com/startup-deep-dive/marrow-deep-dive"
+       },
+       {
+        "title": "Marrow Company Profile & Overview",
+        "url": "https://internshala.com/company/marrow-1546445722"
+       },
+       {
+        "title": "‎Health Export: Marrow AI & MCP App - App Store",
+        "url": "https://apps.apple.com/uz/app/marrow-health-export-ai/id6800819435"
+       },
+       {
+        "title": "Marrow Therapeutics | Airframe",
+        "url": "https://app.airframe.ai/product/marrowtx-com"
+       },
+       {
+        "title": "Marrow",
+        "url": "https://tavily.com/knowledge/company/MyjUrpMyzEeT"
+       },
+       {
+        "title": "Marrow",
+        "url": "https://tavily.com/knowledge/company/RdHrcA9YhPnK"
+       },
+       {
+        "title": "‎App Marrow - Myeloma Companion – App Store",
+        "url": "https://apps.apple.com/br/app/marrow-myeloma-companion/id6764651097"
+       },
+       {
+        "title": "Engineering Manager - Mobility job at DailyRounds / Marrow - Instahyre",
+        "url": "https://www.instahyre.com/job-246449-engineering-manager-mobility-at-dailyrounds-marrow-bangalore"
+       },
+       {
+        "title": "‎App Marrow - Myeloma Companion – App Store",
+        "url": "https://apps.apple.com/pt/app/marrow-myeloma-companion/id6764651097"
+       },
+       {
+        "title": "‎Marrow - Myeloma Companion App - App Store",
+        "url": "https://apps.apple.com/us/app/marrow-myeloma-companion/id6764651097?l=zh-Hans-CN&platform=vision"
+       }
+      ],
+      "nearNames": 0
+     }
+    }
+   },
+   "followUps": {
+    "meanings": {
+     "state": "answered",
+     "page": {
+      "title": "Marrow",
+      "url": "https://en.wikipedia.org/wiki/Marrow"
+     },
+     "shown": [],
+     "more": 0
+    },
+    "repo": {
+     "state": "answered",
+     "path": "(account left out)/Marrow",
+     "url": "https://github.com/search?q=marrow&type=repositories",
+     "stars": 105,
+     "pushedAt": "2026-11-02T00:17:53Z",
+     "archived": false,
+     "life": "alive"
+    },
+    "variants": {
+     "state": "answered",
+     "tried": [
+      "getmarrow.com",
+      "trymarrow.com",
+      "marrowhq.com",
+      "marrowapp.com"
+     ],
+     "free": []
+    }
+   },
+   "ran": [
+    {
+     "step": "search",
+     "part": "domains",
+     "source": "kept",
+     "searchedAt": "2026-12-30T17:02:56.808Z",
+     "asked": [
+      "check if a domain name is available to register and its price",
+      "buy a domain name"
+     ],
+     "servicesFound": [
+      "cal-com",
+      "resend",
+      "vercel",
+      "companyenrich",
+      "twelve-data",
+      "gleif",
+      "coingecko",
+      "open-meteo-geocoding"
+     ],
+     "picked": [
+      {
+       "service": "vercel",
+       "routeId": "vercel:post:/v1/registrar/domains/search",
+       "why": "the router ranked it 3 of 8 for this goal, and it is the first one that we may call and that takes our question",
+       "detail": "route 1 of 5 from vercel; domain prices; access is public; takes domains"
+      }
+     ],
+     "passedOver": [
+      {
+       "routeId": "cal-com",
+       "why": "none of its routes answers without an account"
+      },
+      {
+       "routeId": "resend",
+       "why": "none of its routes answers without an account"
+      },
+      {
+       "routeId": "vercel:get:/v1/registrar/domains/{domain}/price",
+       "why": "a better match from this service was chosen"
+      },
+      {
+       "routeId": "vercel:get:/v1/registrar/domains/{domain}/availability",
+       "why": "a better match from this service was chosen"
+      },
+      {
+       "routeId": "vercel:post:/v1/registrar/domains/price",
+       "why": "a better match from this service was chosen"
+      },
+      {
+       "routeId": "vercel:post:/v1/registrar/domains/availability",
+       "why": "a better match from this service was chosen"
+      },
+      {
+       "routeId": "twelve-data:get:/price",
+       "why": "does not take domains"
+      },
+      {
+       "routeId": "gleif:get:/lei-records",
+       "why": "does not take domains"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}",
+       "why": "does not take domains"
+      },
+      {
+       "routeId": "open-meteo-geocoding:get:/v1/search",
+       "why": "does not take domains"
+      },
+      {
+       "routeId": "open-meteo-geocoding:get:/v1/get",
+       "why": "does not take domains"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/people/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/companies/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:get:/v2/people/search/export/{id}/results",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/geo/cities",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/geo/countries",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "twelve-data:get:/symbol_search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "twelve-data:get:/price_target",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "twelve-data:get:/medprice",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "twelve-data:get:/typprice",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/lei-issuer",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/managing-lou",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/direct-children",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "coingecko:get:/simple/price",
+       "why": "does not take domains"
+      },
+      {
+       "routeId": "coingecko:get:/onchain/search/pools",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "coingecko:get:/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "coingecko:get:/search/trending",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "coingecko:get:/simple/token_price/{id}",
+       "why": "needs an account we have not connected"
+      }
+     ],
+     "pinnedBecause": null,
+     "ms": 0,
+     "attempts": []
+    },
+    {
+     "step": "search",
+     "part": "legal",
+     "source": "kept",
+     "searchedAt": "2026-12-30T17:02:56.808Z",
+     "asked": [
+      "search the register of legal entities by name",
+      "find a registered company by its legal name"
+     ],
+     "servicesFound": [
+      "gleif",
+      "tavily",
+      "companyenrich",
+      "firecrawl",
+      "openalex",
+      "perplexity",
+      "apollo",
+      "spotify",
+      "exa"
+     ],
+     "picked": [
+      {
+       "service": "gleif",
+       "routeId": "gleif:get:/lei-records",
+       "why": "the router ranked it 1 of 9 for this goal, and it is the first one that we may call and that takes our question",
+       "detail": "route 1 of 5 from gleif; register by name; access is public; takes filter[entity.legalName], page[size]"
+      }
+     ],
+     "passedOver": [
+      {
+       "routeId": "perplexity",
+       "why": "none of its routes answers without an account"
+      },
+      {
+       "routeId": "spotify",
+       "why": "none of its routes answers without an account"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}",
+       "why": "a better match from this service was chosen"
+      },
+      {
+       "routeId": "tavily:post:/search",
+       "why": "does not take legalName"
+      },
+      {
+       "routeId": "exa:post:/search",
+       "why": "does not take legalName"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/direct-children",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/ultimate-children",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/lei-issuer",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:post:/feedback",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:post:/org-usage",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:post:/research",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:post:/logs",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:get:/v2/people/search/export/{id}/results",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/companies/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/geo/cities",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/geo/countries",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/geo/states",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:post:/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:post:/search/developer",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:post:/search/gov",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:post:/search/{jobId}/feedback",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:get:/search/research/papers",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "openalex:get:/autocomplete/{entity_type}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "openalex:patch:/saved-searches/{id}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "openalex:post:/saved-searches",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "openalex:get:/saved-searches/{id}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "openalex:get:/saved-searches",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "apollo:post:/labels/remove_entity_ids_from_label_names",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "apollo:post:/labels/add_entity_ids_to_label_names",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "apollo:post:/tasks/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "apollo:post:/mixed_people/api_search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "apollo:post:/mixed_companies/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:post:/v0/websets/{webset}/searches",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:get:/monitors",
+       "why": "needs an account we have not connected"
+      }
+     ],
+     "pinnedBecause": null,
+     "ms": 0,
+     "attempts": []
+    },
+    {
+     "step": "search",
+     "part": "encyclopedia",
+     "source": "kept",
+     "searchedAt": "2026-12-30T17:02:56.808Z",
+     "asked": [
+      "encyclopedia page summary by title",
+      "short introduction of an encyclopedia article"
+     ],
+     "servicesFound": [
+      "wikipedia",
+      "notion",
+      "exa",
+      "firecrawl",
+      "parallel"
+     ],
+     "picked": [
+      {
+       "service": "wikipedia",
+       "routeId": "wikipedia:get:/page/summary/{title}",
+       "why": "the router ranked it 1 of 5 for this goal, and it is the first one that we may call and that takes our question",
+       "detail": "route 1 of 5 from wikipedia; page by title; access is public; takes title"
+      }
+     ],
+     "passedOver": [
+      {
+       "routeId": "notion",
+       "why": "none of its routes answers without an account"
+      },
+      {
+       "routeId": "wikipedia:get:/page/html/{title}",
+       "why": "a better match from this service was chosen"
+      },
+      {
+       "routeId": "wikipedia:get:/page/talk/{title}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "wikipedia:get:/page/talk/{title}/{revision}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "wikipedia:get:/page/",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:post:/answer",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:post:/contents",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:post:/v0/websets/{id}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:get:/v0/websets",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:delete:/monitors/{id}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:post:/monitor",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:get:/agent",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:get:/monitor",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:post:/parse",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:get:/interact",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/hotels/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/shopping/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:get:/v1/monitors",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/extract",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/decisions",
+       "why": "needs an account we have not connected"
+      }
+     ],
+     "pinnedBecause": null,
+     "ms": 0,
+     "attempts": []
+    },
+    {
+     "step": "search",
+     "part": "companies",
+     "source": "kept",
+     "searchedAt": "2026-12-30T17:02:56.808Z",
+     "asked": [
+      "autocomplete companies by name",
+      "suggest companies while typing a name"
+     ],
+     "servicesFound": [
+      "companyenrich",
+      "gleif",
+      "apollo",
+      "finnhub",
+      "cal-com",
+      "hubspot"
+     ],
+     "picked": [
+      {
+       "service": "companyenrich",
+       "routeId": "companyenrich:get:/v2/companies/autocomplete",
+       "why": "the router ranked it 1 of 6 for this goal, and it is the first one that we may call and that takes our question",
+       "detail": "route 1 of 5 from companyenrich; companies by name; access is instant; takes query"
+      }
+     ],
+     "passedOver": [
+      {
+       "routeId": "cal-com",
+       "why": "none of its routes answers without an account"
+      },
+      {
+       "routeId": "hubspot",
+       "why": "none of its routes answers without an account"
+      },
+      {
+       "routeId": "gleif:get:/lei-records",
+       "why": "does not take a search text"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}",
+       "why": "does not take a search text"
+      },
+      {
+       "routeId": "finnhub:get:/stock/profile2",
+       "why": "does not take a search text"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/companies/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:get:/v2/companies/enrich",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:get:/v2/keywords/autocomplete",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:get:/v2/technologies/autocomplete",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/lei-issuer",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/managing-lou",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/direct-children",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "apollo:post:/labels/add_entity_ids_to_label_names",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "apollo:post:/labels/remove_entity_ids_from_label_names",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "apollo:get:/organizations/enrich",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "apollo:post:/organizations/bulk_enrich",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "apollo:post:/mixed_companies/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "finnhub:get:/company-news",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "finnhub:get:/stock/executive",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "finnhub:get:/stock/profile",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "finnhub:get:/stock/esg",
+       "why": "needs an account we have not connected"
+      }
+     ],
+     "pinnedBecause": null,
+     "ms": 0,
+     "attempts": []
+    },
+    {
+     "step": "search",
+     "part": "code",
+     "source": "kept",
+     "searchedAt": "2026-12-30T17:02:56.808Z",
+     "asked": [
+      "find a public code repository by name",
+      "web search limited to chosen websites"
+     ],
+     "servicesFound": [
+      "github",
+      "spotify",
+      "gitlab",
+      "firecrawl",
+      "gleif",
+      "tavily",
+      "hackernews",
+      "exa",
+      "companyenrich",
+      "parallel"
+     ],
+     "picked": [
+      {
+       "service": "github",
+       "routeId": "github:get:/search/repositories",
+       "why": "it belongs to github.com itself, and the router ranked it 1 of 10 for this goal",
+       "detail": "route 1 of 6 from github; the site's own search; access is public; takes q, per_page"
+      },
+      {
+       "service": "tavily",
+       "routeId": "tavily:post:/search",
+       "why": "the router ranked it 6 of 10 for this goal, and it is the next one that we may call and that takes our question",
+       "detail": "route 1 of 8 from tavily; web search of one website; access is instant; takes query, include_domains, max_results"
+      },
+      {
+       "service": "exa",
+       "routeId": "exa:post:/search",
+       "why": "the router ranked it 8 of 10 for this goal, and it is the next one that we may call and that takes our question",
+       "detail": "route 2 of 6 from exa; web search of one website; access is instant; takes query, includeDomains, numResults"
+      }
+     ],
+     "passedOver": [
+      {
+       "routeId": "spotify",
+       "why": "none of its routes answers without an account"
+      },
+      {
+       "routeId": "gitlab",
+       "why": "none of its routes answers without an account"
+      },
+      {
+       "routeId": "gleif:get:/lei-records",
+       "why": "does not take a search text"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}",
+       "why": "does not take a search text"
+      },
+      {
+       "routeId": "parallel:post:/v1/images/search",
+       "why": "does not take a search text"
+      },
+      {
+       "routeId": "github:get:/search/issues",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "github:get:/search/labels",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "github:get:/search/topics",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "github:get:/search/code",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "github:get:/search/users",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:post:/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:post:/search/developer",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:post:/search/gov",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:post:/search/{jobId}/feedback",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:get:/search/research/papers",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:get:/search/gov",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/lei-issuer",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/managing-lou",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/direct-children",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:post:/feedback",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:post:/research",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:post:/logs",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:get:/usage",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:post:/map",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:post:/crawl",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:post:/extract",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:post:/v0/websets/{webset}/searches",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:post:/v0/websets/preview",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:get:/v0/websets/{id}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:get:/v2/keywords/autocomplete",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/companies/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/job-postings/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/companies/search/export",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/people/search/export",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/people/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:get:/v2/companies/search/export/{id}/results",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:get:/v2/people/search/export/{id}/results",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/flights/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/places/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/hotels/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/shopping/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/search",
+       "why": "needs an account we have not connected"
+      }
+     ],
+     "pinnedBecause": null,
+     "ms": 0,
+     "attempts": []
+    },
+    {
+     "step": "search",
+     "part": "web",
+     "source": "kept",
+     "searchedAt": "2026-12-30T17:03:00.441Z",
+     "asked": [
+      "search the web for mentions of a name",
+      "web search results for a query"
+     ],
+     "servicesFound": [
+      "spotify",
+      "tavily",
+      "exa",
+      "parallel",
+      "perplexity"
+     ],
+     "picked": [
+      {
+       "service": "tavily",
+       "routeId": "tavily:post:/search",
+       "why": "the router ranked it 2 of 5 for this goal, and it is the first one that we may call and that takes our question",
+       "detail": "route 1 of 5 from tavily; web search; access is instant; takes query, max_results"
+      },
+      {
+       "service": "exa",
+       "routeId": "exa:post:/search",
+       "why": "the router ranked it 3 of 5 for this goal, and it is the next one that we may call and that takes our question",
+       "detail": "route 1 of 5 from exa; web search; access is instant; takes query, numResults"
+      }
+     ],
+     "passedOver": [
+      {
+       "routeId": "spotify",
+       "why": "none of its routes answers without an account"
+      },
+      {
+       "routeId": "perplexity",
+       "why": "none of its routes answers without an account"
+      },
+      {
+       "routeId": "parallel:post:/v1/images/search",
+       "why": "does not take a search text"
+      },
+      {
+       "routeId": "tavily:post:/feedback",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:post:/map",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:post:/crawl",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:post:/extract",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:post:/v0/websets/{webset}/searches",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:post:/v0/websets/preview",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/flights/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/places/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/hotels/search",
+       "why": "needs an account we have not connected"
+      }
+     ],
+     "pinnedBecause": null,
+     "ms": 0,
+     "attempts": []
+    },
+    {
+     "step": "call",
+     "part": "encyclopedia",
+     "source": "live",
+     "service": "wikipedia",
+     "routeId": "wikipedia:get:/page/summary/{title}",
+     "ms": 1248,
+     "outcome": "ok",
+     "status": 200,
+     "attempts": [
+      {
+       "outcome": "ok",
+       "ms": 1248,
+       "waitedMs": 0
+      }
+     ],
+     "paid": 0,
+     "note": ""
+    },
+    {
+     "step": "search",
+     "part": "meanings",
+     "source": "kept",
+     "searchedAt": "2026-12-30T17:03:03.315Z",
+     "asked": [
+      "full page of an encyclopedia article as HTML by title",
+      "encyclopedia page content by title"
+     ],
+     "servicesFound": [
+      "wikipedia",
+      "notion",
+      "tavily",
+      "exa",
+      "firecrawl",
+      "parallel"
+     ],
+     "picked": [
+      {
+       "service": "wikipedia",
+       "routeId": "wikipedia:get:/page/html/{title}",
+       "why": "the router ranked it 1 of 6 for this goal, and it is the first one that we may call and that takes our question",
+       "detail": "route 1 of 5 from wikipedia; whole page by title; access is public; takes title"
+      }
+     ],
+     "passedOver": [
+      {
+       "routeId": "notion",
+       "why": "none of its routes answers without an account"
+      },
+      {
+       "routeId": "tavily:post:/search",
+       "why": "does not take title"
+      },
+      {
+       "routeId": "wikipedia:get:/page/mobile-html-offline-resources/{title}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "wikipedia:get:/page/mobile-html-offline-resources/{title}/{revision}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "wikipedia:get:/page/mobile-html/{title}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "wikipedia:get:/page/mobile-html/{title}/{revision}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:post:/org-usage",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:post:/feedback",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:post:/logs",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:get:/usage",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:post:/v0/websets/{id}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:get:/v0/websets",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:delete:/monitors/{id}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:get:/monitors/{id}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:get:/v0/imports",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:post:/monitor",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:get:/agent",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:get:/monitor",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:post:/parse",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:get:/interact",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/hotels/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/shopping/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:get:/v1/monitors",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/extract",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/decisions",
+       "why": "needs an account we have not connected"
+      }
+     ],
+     "pinnedBecause": null,
+     "ms": 0,
+     "attempts": []
+    },
+    {
+     "step": "call",
+     "part": "domains",
+     "source": "live",
+     "service": "vercel",
+     "routeId": "vercel:post:/v1/registrar/domains/search",
+     "ms": 1316,
+     "outcome": "ok",
+     "status": 200,
+     "attempts": [
+      {
+       "outcome": "ok",
+       "ms": 1316,
+       "waitedMs": 0
+      }
+     ],
+     "paid": 0,
+     "note": ""
+    },
+    {
+     "step": "search",
+     "part": "variants",
+     "source": "kept",
+     "searchedAt": "2026-12-30T17:02:56.808Z",
+     "asked": [
+      "check if a domain name is available to register and its price",
+      "buy a domain name"
+     ],
+     "servicesFound": [
+      "cal-com",
+      "resend",
+      "vercel",
+      "companyenrich",
+      "twelve-data",
+      "gleif",
+      "coingecko",
+      "open-meteo-geocoding"
+     ],
+     "picked": [
+      {
+       "service": "vercel",
+       "routeId": "vercel:post:/v1/registrar/domains/search",
+       "why": "the router ranked it 3 of 8 for this goal, and it is the first one that we may call and that takes our question",
+       "detail": "route 1 of 5 from vercel; domain prices; access is public; takes domains"
+      }
+     ],
+     "passedOver": [
+      {
+       "routeId": "cal-com",
+       "why": "none of its routes answers without an account"
+      },
+      {
+       "routeId": "resend",
+       "why": "none of its routes answers without an account"
+      },
+      {
+       "routeId": "vercel:get:/v1/registrar/domains/{domain}/price",
+       "why": "a better match from this service was chosen"
+      },
+      {
+       "routeId": "vercel:get:/v1/registrar/domains/{domain}/availability",
+       "why": "a better match from this service was chosen"
+      },
+      {
+       "routeId": "vercel:post:/v1/registrar/domains/price",
+       "why": "a better match from this service was chosen"
+      },
+      {
+       "routeId": "vercel:post:/v1/registrar/domains/availability",
+       "why": "a better match from this service was chosen"
+      },
+      {
+       "routeId": "twelve-data:get:/price",
+       "why": "does not take domains"
+      },
+      {
+       "routeId": "gleif:get:/lei-records",
+       "why": "does not take domains"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}",
+       "why": "does not take domains"
+      },
+      {
+       "routeId": "open-meteo-geocoding:get:/v1/search",
+       "why": "does not take domains"
+      },
+      {
+       "routeId": "open-meteo-geocoding:get:/v1/get",
+       "why": "does not take domains"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/people/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/companies/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:get:/v2/people/search/export/{id}/results",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/geo/cities",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/geo/countries",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "twelve-data:get:/symbol_search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "twelve-data:get:/price_target",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "twelve-data:get:/medprice",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "twelve-data:get:/typprice",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/lei-issuer",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/managing-lou",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/direct-children",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "coingecko:get:/simple/price",
+       "why": "does not take domains"
+      },
+      {
+       "routeId": "coingecko:get:/onchain/search/pools",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "coingecko:get:/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "coingecko:get:/search/trending",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "coingecko:get:/simple/token_price/{id}",
+       "why": "needs an account we have not connected"
+      }
+     ],
+     "pinnedBecause": null,
+     "ms": 0,
+     "attempts": []
+    },
+    {
+     "step": "call",
+     "part": "code",
+     "source": "live",
+     "service": "github",
+     "routeId": "github:get:/search/repositories",
+     "ms": 1623,
+     "outcome": "ok",
+     "status": 200,
+     "attempts": [
+      {
+       "outcome": "ok",
+       "ms": 1622,
+       "waitedMs": 0
+      }
+     ],
+     "paid": 0,
+     "note": ""
+    },
+    {
+     "step": "call",
+     "part": "meanings",
+     "source": "live",
+     "service": "wikipedia",
+     "routeId": "wikipedia:get:/page/html/{title}",
+     "ms": 646,
+     "outcome": "ok",
+     "status": 200,
+     "attempts": [
+      {
+       "outcome": "ok",
+       "ms": 620,
+       "waitedMs": 0
+      }
+     ],
+     "paid": 0,
+     "note": ""
+    },
+    {
+     "step": "call",
+     "part": "variants",
+     "source": "live",
+     "service": "vercel",
+     "routeId": "vercel:post:/v1/registrar/domains/search",
+     "ms": 625,
+     "outcome": "ok",
+     "status": 200,
+     "attempts": [
+      {
+       "outcome": "ok",
+       "ms": 625,
+       "waitedMs": 0
+      }
+     ],
+     "paid": 0,
+     "note": ""
+    },
+    {
+     "step": "call",
+     "part": "legal",
+     "source": "live",
+     "service": "gleif",
+     "routeId": "gleif:get:/lei-records",
+     "ms": 2080,
+     "outcome": "ok",
+     "status": 200,
+     "attempts": [
+      {
+       "outcome": "ok",
+       "ms": 2078,
+       "waitedMs": 0
+      }
+     ],
+     "paid": 0,
+     "note": ""
+    },
+    {
+     "step": "call",
+     "part": "web",
+     "source": "live",
+     "service": "tavily",
+     "routeId": "tavily:post:/search",
+     "ms": 3512,
+     "outcome": "ok",
+     "status": 200,
+     "attempts": [
+      {
+       "outcome": "ok",
+       "ms": 3511,
+       "waitedMs": 0
+      }
+     ],
+     "paid": 1,
+     "note": ""
+    },
+    {
+     "step": "call",
+     "part": "companies",
+     "source": "live",
+     "service": "companyenrich",
+     "routeId": "companyenrich:get:/v2/companies/autocomplete",
+     "ms": 4888,
+     "outcome": "ok",
+     "status": 200,
+     "attempts": [
+      {
+       "outcome": "ok",
+       "ms": 4888,
+       "waitedMs": 0
+      }
+     ],
+     "paid": 1,
+     "note": ""
+    }
+   ]
+  },
+  {
+   "name": "Veltromi",
+   "checks": {
+    "domains": {
+     "id": "domains",
+     "service": "vercel",
+     "cached": false,
+     "ms": 526,
+     "state": "answered",
+     "facts": {
+      "domains": [
+       {
+        "domain": "veltromi.com",
+        "state": "free",
+        "price": 11.9,
+        "renewal": 11.9,
+        "years": 1,
+        "premium": false,
+        "url": "https://www.whois.com/whois/veltromi.com"
+       },
+       {
+        "domain": "veltromi.dev",
+        "state": "free",
+        "price": 13,
+        "renewal": 13,
+        "years": 1,
+        "premium": false,
+        "url": "https://www.whois.com/whois/veltromi.dev"
+       },
+       {
+        "domain": "veltromi.io",
+        "state": "free",
+        "price": 14.99,
+        "renewal": 66.7,
+        "years": 1,
+        "premium": false,
+        "url": "https://www.whois.com/whois/veltromi.io"
+       },
+       {
+        "domain": "veltromi.app",
+        "state": "free",
+        "price": 14.99,
+        "renewal": 15,
+        "years": 1,
+        "premium": false,
+        "url": "https://www.whois.com/whois/veltromi.app"
+       },
+       {
+        "domain": "veltromi.ai",
+        "state": "free",
+        "price": 160,
+        "renewal": 160,
+        "years": 2,
+        "premium": false,
+        "url": "https://www.whois.com/whois/veltromi.ai"
+       },
+       {
+        "domain": "veltromi.in",
+        "state": "unknown",
+        "url": "https://www.whois.com/whois/veltromi.in"
+       }
+      ]
+     }
+    },
+    "legal": {
+     "id": "legal",
+     "service": "gleif",
+     "cached": false,
+     "ms": 1048,
+     "state": "answered",
+     "facts": {
+      "entities": [],
+      "total": 0,
+      "read": 0
+     }
+    },
+    "encyclopedia": {
+     "id": "encyclopedia",
+     "service": "wikipedia",
+     "cached": false,
+     "ms": 496,
+     "state": "answered",
+     "facts": {
+      "entry": null
+     }
+    },
+    "companies": {
+     "id": "companies",
+     "service": "companyenrich",
+     "cached": false,
+     "ms": 3864,
+     "state": "answered",
+     "facts": {
+      "companies": [],
+      "nearNames": 0
+     }
+    },
+    "code": {
+     "id": "code",
+     "service": "github",
+     "cached": false,
+     "ms": 734,
+     "state": "answered",
+     "facts": {
+      "repos": [],
+      "account": null,
+      "nearNames": 0
+     }
+    },
+    "web": {
+     "id": "web",
+     "service": "tavily",
+     "cached": false,
+     "ms": 2984,
+     "state": "answered",
+     "facts": {
+      "site": null,
+      "entry": null,
+      "mentions": [],
+      "nearNames": 10
+     }
+    }
+   },
+   "followUps": {
+    "meanings": null,
+    "repo": null,
+    "variants": null
+   },
+   "ran": [
+    {
+     "step": "search",
+     "part": "domains",
+     "source": "kept",
+     "searchedAt": "2026-12-30T17:02:56.808Z",
+     "asked": [
+      "check if a domain name is available to register and its price",
+      "buy a domain name"
+     ],
+     "servicesFound": [
+      "cal-com",
+      "resend",
+      "vercel",
+      "companyenrich",
+      "twelve-data",
+      "gleif",
+      "coingecko",
+      "open-meteo-geocoding"
+     ],
+     "picked": [
+      {
+       "service": "vercel",
+       "routeId": "vercel:post:/v1/registrar/domains/search",
+       "why": "the router ranked it 3 of 8 for this goal, and it is the first one that we may call and that takes our question",
+       "detail": "route 1 of 5 from vercel; domain prices; access is public; takes domains"
+      }
+     ],
+     "passedOver": [
+      {
+       "routeId": "cal-com",
+       "why": "none of its routes answers without an account"
+      },
+      {
+       "routeId": "resend",
+       "why": "none of its routes answers without an account"
+      },
+      {
+       "routeId": "vercel:get:/v1/registrar/domains/{domain}/price",
+       "why": "a better match from this service was chosen"
+      },
+      {
+       "routeId": "vercel:get:/v1/registrar/domains/{domain}/availability",
+       "why": "a better match from this service was chosen"
+      },
+      {
+       "routeId": "vercel:post:/v1/registrar/domains/price",
+       "why": "a better match from this service was chosen"
+      },
+      {
+       "routeId": "vercel:post:/v1/registrar/domains/availability",
+       "why": "a better match from this service was chosen"
+      },
+      {
+       "routeId": "twelve-data:get:/price",
+       "why": "does not take domains"
+      },
+      {
+       "routeId": "gleif:get:/lei-records",
+       "why": "does not take domains"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}",
+       "why": "does not take domains"
+      },
+      {
+       "routeId": "open-meteo-geocoding:get:/v1/search",
+       "why": "does not take domains"
+      },
+      {
+       "routeId": "open-meteo-geocoding:get:/v1/get",
+       "why": "does not take domains"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/people/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/companies/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:get:/v2/people/search/export/{id}/results",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/geo/cities",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/geo/countries",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "twelve-data:get:/symbol_search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "twelve-data:get:/price_target",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "twelve-data:get:/medprice",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "twelve-data:get:/typprice",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/lei-issuer",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/managing-lou",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/direct-children",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "coingecko:get:/simple/price",
+       "why": "does not take domains"
+      },
+      {
+       "routeId": "coingecko:get:/onchain/search/pools",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "coingecko:get:/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "coingecko:get:/search/trending",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "coingecko:get:/simple/token_price/{id}",
+       "why": "needs an account we have not connected"
+      }
+     ],
+     "pinnedBecause": null,
+     "ms": 0,
+     "attempts": []
+    },
+    {
+     "step": "search",
+     "part": "legal",
+     "source": "kept",
+     "searchedAt": "2026-12-30T17:02:56.808Z",
+     "asked": [
+      "search the register of legal entities by name",
+      "find a registered company by its legal name"
+     ],
+     "servicesFound": [
+      "gleif",
+      "tavily",
+      "companyenrich",
+      "firecrawl",
+      "openalex",
+      "perplexity",
+      "apollo",
+      "spotify",
+      "exa"
+     ],
+     "picked": [
+      {
+       "service": "gleif",
+       "routeId": "gleif:get:/lei-records",
+       "why": "the router ranked it 1 of 9 for this goal, and it is the first one that we may call and that takes our question",
+       "detail": "route 1 of 5 from gleif; register by name; access is public; takes filter[entity.legalName], page[size]"
+      }
+     ],
+     "passedOver": [
+      {
+       "routeId": "perplexity",
+       "why": "none of its routes answers without an account"
+      },
+      {
+       "routeId": "spotify",
+       "why": "none of its routes answers without an account"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}",
+       "why": "a better match from this service was chosen"
+      },
+      {
+       "routeId": "tavily:post:/search",
+       "why": "does not take legalName"
+      },
+      {
+       "routeId": "exa:post:/search",
+       "why": "does not take legalName"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/direct-children",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/ultimate-children",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/lei-issuer",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:post:/feedback",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:post:/org-usage",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:post:/research",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:post:/logs",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:get:/v2/people/search/export/{id}/results",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/companies/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/geo/cities",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/geo/countries",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/geo/states",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:post:/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:post:/search/developer",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:post:/search/gov",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:post:/search/{jobId}/feedback",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:get:/search/research/papers",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "openalex:get:/autocomplete/{entity_type}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "openalex:patch:/saved-searches/{id}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "openalex:post:/saved-searches",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "openalex:get:/saved-searches/{id}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "openalex:get:/saved-searches",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "apollo:post:/labels/remove_entity_ids_from_label_names",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "apollo:post:/labels/add_entity_ids_to_label_names",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "apollo:post:/tasks/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "apollo:post:/mixed_people/api_search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "apollo:post:/mixed_companies/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:post:/v0/websets/{webset}/searches",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:get:/monitors",
+       "why": "needs an account we have not connected"
+      }
+     ],
+     "pinnedBecause": null,
+     "ms": 0,
+     "attempts": []
+    },
+    {
+     "step": "search",
+     "part": "encyclopedia",
+     "source": "kept",
+     "searchedAt": "2026-12-30T17:02:56.808Z",
+     "asked": [
+      "encyclopedia page summary by title",
+      "short introduction of an encyclopedia article"
+     ],
+     "servicesFound": [
+      "wikipedia",
+      "notion",
+      "exa",
+      "firecrawl",
+      "parallel"
+     ],
+     "picked": [
+      {
+       "service": "wikipedia",
+       "routeId": "wikipedia:get:/page/summary/{title}",
+       "why": "the router ranked it 1 of 5 for this goal, and it is the first one that we may call and that takes our question",
+       "detail": "route 1 of 5 from wikipedia; page by title; access is public; takes title"
+      }
+     ],
+     "passedOver": [
+      {
+       "routeId": "notion",
+       "why": "none of its routes answers without an account"
+      },
+      {
+       "routeId": "wikipedia:get:/page/html/{title}",
+       "why": "a better match from this service was chosen"
+      },
+      {
+       "routeId": "wikipedia:get:/page/talk/{title}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "wikipedia:get:/page/talk/{title}/{revision}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "wikipedia:get:/page/",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:post:/answer",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:post:/contents",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:post:/v0/websets/{id}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:get:/v0/websets",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:delete:/monitors/{id}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:post:/monitor",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:get:/agent",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:get:/monitor",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:post:/parse",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:get:/interact",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/hotels/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/shopping/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:get:/v1/monitors",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/extract",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/decisions",
+       "why": "needs an account we have not connected"
+      }
+     ],
+     "pinnedBecause": null,
+     "ms": 0,
+     "attempts": []
+    },
+    {
+     "step": "search",
+     "part": "companies",
+     "source": "kept",
+     "searchedAt": "2026-12-30T17:02:56.808Z",
+     "asked": [
+      "autocomplete companies by name",
+      "suggest companies while typing a name"
+     ],
+     "servicesFound": [
+      "companyenrich",
+      "gleif",
+      "apollo",
+      "finnhub",
+      "cal-com",
+      "hubspot"
+     ],
+     "picked": [
+      {
+       "service": "companyenrich",
+       "routeId": "companyenrich:get:/v2/companies/autocomplete",
+       "why": "the router ranked it 1 of 6 for this goal, and it is the first one that we may call and that takes our question",
+       "detail": "route 1 of 5 from companyenrich; companies by name; access is instant; takes query"
+      }
+     ],
+     "passedOver": [
+      {
+       "routeId": "cal-com",
+       "why": "none of its routes answers without an account"
+      },
+      {
+       "routeId": "hubspot",
+       "why": "none of its routes answers without an account"
+      },
+      {
+       "routeId": "gleif:get:/lei-records",
+       "why": "does not take a search text"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}",
+       "why": "does not take a search text"
+      },
+      {
+       "routeId": "finnhub:get:/stock/profile2",
+       "why": "does not take a search text"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/companies/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:get:/v2/companies/enrich",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:get:/v2/keywords/autocomplete",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:get:/v2/technologies/autocomplete",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/lei-issuer",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/managing-lou",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/direct-children",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "apollo:post:/labels/add_entity_ids_to_label_names",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "apollo:post:/labels/remove_entity_ids_from_label_names",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "apollo:get:/organizations/enrich",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "apollo:post:/organizations/bulk_enrich",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "apollo:post:/mixed_companies/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "finnhub:get:/company-news",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "finnhub:get:/stock/executive",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "finnhub:get:/stock/profile",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "finnhub:get:/stock/esg",
+       "why": "needs an account we have not connected"
+      }
+     ],
+     "pinnedBecause": null,
+     "ms": 0,
+     "attempts": []
+    },
+    {
+     "step": "search",
+     "part": "code",
+     "source": "kept",
+     "searchedAt": "2026-12-30T17:02:56.808Z",
+     "asked": [
+      "find a public code repository by name",
+      "web search limited to chosen websites"
+     ],
+     "servicesFound": [
+      "github",
+      "spotify",
+      "gitlab",
+      "firecrawl",
+      "gleif",
+      "tavily",
+      "hackernews",
+      "exa",
+      "companyenrich",
+      "parallel"
+     ],
+     "picked": [
+      {
+       "service": "github",
+       "routeId": "github:get:/search/repositories",
+       "why": "it belongs to github.com itself, and the router ranked it 1 of 10 for this goal",
+       "detail": "route 1 of 6 from github; the site's own search; access is public; takes q, per_page"
+      },
+      {
+       "service": "tavily",
+       "routeId": "tavily:post:/search",
+       "why": "the router ranked it 6 of 10 for this goal, and it is the next one that we may call and that takes our question",
+       "detail": "route 1 of 8 from tavily; web search of one website; access is instant; takes query, include_domains, max_results"
+      },
+      {
+       "service": "exa",
+       "routeId": "exa:post:/search",
+       "why": "the router ranked it 8 of 10 for this goal, and it is the next one that we may call and that takes our question",
+       "detail": "route 2 of 6 from exa; web search of one website; access is instant; takes query, includeDomains, numResults"
+      }
+     ],
+     "passedOver": [
+      {
+       "routeId": "spotify",
+       "why": "none of its routes answers without an account"
+      },
+      {
+       "routeId": "gitlab",
+       "why": "none of its routes answers without an account"
+      },
+      {
+       "routeId": "gleif:get:/lei-records",
+       "why": "does not take a search text"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}",
+       "why": "does not take a search text"
+      },
+      {
+       "routeId": "parallel:post:/v1/images/search",
+       "why": "does not take a search text"
+      },
+      {
+       "routeId": "github:get:/search/issues",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "github:get:/search/labels",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "github:get:/search/topics",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "github:get:/search/code",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "github:get:/search/users",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:post:/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:post:/search/developer",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:post:/search/gov",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:post:/search/{jobId}/feedback",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:get:/search/research/papers",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "firecrawl:get:/search/gov",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/lei-issuer",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/managing-lou",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/direct-children",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:post:/feedback",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:post:/research",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:post:/logs",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:get:/usage",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:post:/map",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:post:/crawl",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:post:/extract",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:post:/v0/websets/{webset}/searches",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:post:/v0/websets/preview",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:get:/v0/websets/{id}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:get:/v2/keywords/autocomplete",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/companies/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/job-postings/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/companies/search/export",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/people/search/export",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/people/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:get:/v2/companies/search/export/{id}/results",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:get:/v2/people/search/export/{id}/results",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/flights/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/places/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/hotels/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/shopping/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/search",
+       "why": "needs an account we have not connected"
+      }
+     ],
+     "pinnedBecause": null,
+     "ms": 0,
+     "attempts": []
+    },
+    {
+     "step": "search",
+     "part": "web",
+     "source": "kept",
+     "searchedAt": "2026-12-30T17:03:00.441Z",
+     "asked": [
+      "search the web for mentions of a name",
+      "web search results for a query"
+     ],
+     "servicesFound": [
+      "spotify",
+      "tavily",
+      "exa",
+      "parallel",
+      "perplexity"
+     ],
+     "picked": [
+      {
+       "service": "tavily",
+       "routeId": "tavily:post:/search",
+       "why": "the router ranked it 2 of 5 for this goal, and it is the first one that we may call and that takes our question",
+       "detail": "route 1 of 5 from tavily; web search; access is instant; takes query, max_results"
+      },
+      {
+       "service": "exa",
+       "routeId": "exa:post:/search",
+       "why": "the router ranked it 3 of 5 for this goal, and it is the next one that we may call and that takes our question",
+       "detail": "route 1 of 5 from exa; web search; access is instant; takes query, numResults"
+      }
+     ],
+     "passedOver": [
+      {
+       "routeId": "spotify",
+       "why": "none of its routes answers without an account"
+      },
+      {
+       "routeId": "perplexity",
+       "why": "none of its routes answers without an account"
+      },
+      {
+       "routeId": "parallel:post:/v1/images/search",
+       "why": "does not take a search text"
+      },
+      {
+       "routeId": "tavily:post:/feedback",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:post:/map",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:post:/crawl",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "tavily:post:/extract",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:post:/v0/websets/{webset}/searches",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:post:/v0/websets/preview",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/flights/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/places/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "parallel:post:/v1/hotels/search",
+       "why": "needs an account we have not connected"
+      }
+     ],
+     "pinnedBecause": null,
+     "ms": 0,
+     "attempts": []
+    },
+    {
+     "step": "call",
+     "part": "encyclopedia",
+     "source": "live",
+     "service": "wikipedia",
+     "routeId": "wikipedia:get:/page/summary/{title}",
+     "ms": 495,
+     "outcome": "ok",
+     "status": 404,
+     "attempts": [
+      {
+       "outcome": "not_found",
+       "ms": 495,
+       "waitedMs": 0,
+       "status": 404
+      }
+     ],
+     "paid": 0,
+     "note": "a real nothing found"
+    },
+    {
+     "step": "call",
+     "part": "domains",
+     "source": "live",
+     "service": "vercel",
+     "routeId": "vercel:post:/v1/registrar/domains/search",
+     "ms": 525,
+     "outcome": "ok",
+     "status": 200,
+     "attempts": [
+      {
+       "outcome": "ok",
+       "ms": 525,
+       "waitedMs": 0
+      }
+     ],
+     "paid": 0,
+     "note": ""
+    },
+    {
+     "step": "call",
+     "part": "code",
+     "source": "live",
+     "service": "github",
+     "routeId": "github:get:/search/repositories",
+     "ms": 734,
+     "outcome": "ok",
+     "status": 200,
+     "attempts": [
+      {
+       "outcome": "ok",
+       "ms": 734,
+       "waitedMs": 0
+      }
+     ],
+     "paid": 0,
+     "note": ""
+    },
+    {
+     "step": "call",
+     "part": "legal",
+     "source": "live",
+     "service": "gleif",
+     "routeId": "gleif:get:/lei-records",
+     "ms": 1048,
+     "outcome": "ok",
+     "status": 200,
+     "attempts": [
+      {
+       "outcome": "ok",
+       "ms": 1048,
+       "waitedMs": 0
+      }
+     ],
+     "paid": 0,
+     "note": ""
+    },
+    {
+     "step": "call",
+     "part": "web",
+     "source": "live",
+     "service": "tavily",
+     "routeId": "tavily:post:/search",
+     "ms": 2983,
+     "outcome": "ok",
+     "status": 200,
+     "attempts": [
+      {
+       "outcome": "ok",
+       "ms": 2983,
+       "waitedMs": 0
+      }
+     ],
+     "paid": 1,
+     "note": ""
+    },
+    {
+     "step": "call",
+     "part": "companies",
+     "source": "live",
+     "service": "companyenrich",
+     "routeId": "companyenrich:get:/v2/companies/autocomplete",
+     "ms": 3863,
+     "outcome": "ok",
+     "status": 200,
+     "attempts": [
+      {
+       "outcome": "ok",
+       "ms": 3863,
+       "waitedMs": 0
+      }
+     ],
+     "paid": 1,
+     "note": ""
+    }
+   ]
+  }
+ ]
+}

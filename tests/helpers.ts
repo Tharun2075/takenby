@@ -33,6 +33,9 @@ export interface Sent { route_id: string; path_params?: any; query?: any; body?:
 export const reply = (status: number, body: unknown) =>
   ({ result: { status, headers: {}, body, body_truncated: false, validation_warnings: [] }, error: null });
 
+/** The code host's own search is down, so a web search finds the project and its details are asked for. */
+export const noCodeSearch = (sent: Sent) => (sent.route_id === "github:get:/search/repositories" ? reply(500, null) : undefined);
+
 /** Made by hand from GitHub's published schema: GitHub answered 403 when we recorded. */
 export const repoBody = (over: object = {}) => ({
   full_name: "linear/linear", html_url: "https://github.com/linear/linear", stargazers_count: 1500,

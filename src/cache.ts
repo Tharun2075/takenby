@@ -5,7 +5,7 @@ const HOUR = 3_600_000;
 /** About 100 names. The whole file is written each time, on a host with little power. */
 const MAX_ENTRIES = 1000;
 /** Raise this when the shape of the facts changes. */
-const VERSION = 2;
+const VERSION = 3;
 
 interface Entry { until: number; value: unknown }
 
@@ -14,8 +14,12 @@ export class AnswerCache {
   readonly #file: string | undefined;
   readonly #entries = new Map<string, Entry>();
 
-  constructor(file?: string) {
+  readonly #log: (line: string) => void;
+  #writes = true;
+
+  constructor(file?: string, log: (line: string) => void = console.error) {
     this.#file = file;
+    this.#log = log;
     if (!file) return;
     try {
       const saved = JSON.parse(readFileSync(file, "utf8")) as { version: number; entries: [string, Entry][] };
@@ -42,8 +46,11 @@ export class AnswerCache {
       mkdirSync(dirname(this.#file), { recursive: true });
       writeFileSync(`${this.#file}.tmp`, JSON.stringify({ version: VERSION, entries: [...this.#entries] }));
       renameSync(`${this.#file}.tmp`, this.#file);
-    } catch {
-      // No room or no right to write: the answers are still in memory.
+      this.#writes = true;
+    } catch (error) {
+      // No room or no right to write. Said once, until it works again.
+      if (this.#writes) this.#log(`${this.#file} could not be written (${(error as NodeJS.ErrnoException).code}). Answers are kept in memory, and are lost at a restart.`);
+      this.#writes = false;
     }
   }
 }

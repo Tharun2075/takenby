@@ -5,7 +5,8 @@
  */
 import { webLink } from "./names.ts";
 
-export interface Item { title: string; url: string }
+/** `from` is the thing as the service gave it, for facts that only some lists hold. */
+export interface Item { title: string; url: string; from: Record<string, unknown> }
 
 /** In order of preference. */
 const TITLES = ["title", "name", "display_name", "displayName", "full_name", "label"];
@@ -35,7 +36,7 @@ function itemOf(thing: unknown): Item | null {
   if (!isObject(thing)) return null;
   // A link to the service's own programming interface is not a page to look at.
   const url = nearest(thing, LINKS, (value) => webLink(value) !== null && !webLink(value)!.hostname.startsWith("api."));
-  return url === undefined ? null : { title: nearest(thing, TITLES, () => true) ?? "", url: webLink(url)!.href };
+  return url === undefined ? null : { title: nearest(thing, TITLES, () => true) ?? "", url: webLink(url)!.href, from: thing };
 }
 
 /** Null means that the answer is not such a list. */

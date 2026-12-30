@@ -4,7 +4,7 @@ import type { Answer, CallRow, FactsOf, MeaningsFollowUp } from "../src/facts.ts
 import { type Meaning, readItem, readMeanings } from "../src/meanings.ts";
 import { parseName } from "../src/names.ts";
 import { judge, NO_MATCH } from "../src/verdict.ts";
-import { pages, reply, type Sent, setup } from "./helpers.ts";
+import { noCodeSearch, pages, reply, type Sent, setup } from "./helpers.ts";
 
 const summary = (title: string, type: "disambiguation" | "standard", description = "") => reply(200, {
   type, title, description, extract: "", content_urls: { desktop: { page: `https://en.wikipedia.org/wiki/${title}` } },
@@ -192,7 +192,7 @@ test("M8 a clear answer is said clearly, and an unclear one is not", async () =>
 });
 
 test("M9 a failed look at GitHub is not in the verdict's reason", async () => {
-  const answer = await setup().checker.check(parseName("Linear")); // the recorded answer is a 403
+  const answer = await setup({ override: noCodeSearch }).checker.check(parseName("Linear")); // the recorded answer is a 403
   assert.equal(answer.followUps.repo?.state, "failed");
   const code = judge(answer).reasons.find((r) => r.check === "code")!;
   assert.deepEqual([code.text, code.source], ["The code project linear/linear has this name", "https://github.com/linear/linear"]);

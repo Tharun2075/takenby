@@ -34,7 +34,9 @@ function compare(a: Judged, b: Judged): number {
 function why(first: Judged, second: Judged): string {
   const { name, verdict } = first;
   const against = verdict.reasons.find((r) => r.level !== "note")?.text;
-  const clashes = count(verdict, "strong") + count(verdict, "clash");
+  const weak = verdict.reasons.filter((r) => r.level === "clash" && r.check !== "domains").length;
+  const domainsGone = verdict.reasons.some((r) => r.level === "clash" && r.check === "domains");
+  const with_ = [weak > 0 && `${weak} weak ${weak === 1 ? "holder" : "holders"}`, domainsGone && "domains that are not available"].filter(Boolean).join(" and ");
   const level = compare(first, second) === 0 ? `, level with ${second.name}` : "";
   const failed = verdict.missing.length;
   const open = failed > 0 ? `, but ${failed} of its checks could not be done, so this may change` : "";
@@ -44,11 +46,11 @@ function why(first: Judged, second: Judged): string {
       return `${name} comes first${level}: no exact match was found${domain.state === "free" ? ` and ${domain.text}` : ""}${open}.`;
     }
     case "Crowded":
-      return `${name} comes first${level} with ${clashes === 1 ? "one clash" : `${clashes} clashes`}, the main one being "${against}"${open}.`;
+      return `${name} comes first${level} with ${with_}. The main point: ${against}${open}.`;
     case "Avoid":
       return `None of these is a good choice, and ${name} comes first${level} only because it has the least against it, the main point being "${against}"${open}.`;
     default:
-      return `${name} comes first${level} because no clash was found, but too little could be confirmed to say more.`;
+      return `${name} comes first${level} because no holder was found, but too little could be confirmed to say more.`;
   }
 }
 

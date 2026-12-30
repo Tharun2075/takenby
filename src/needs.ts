@@ -45,6 +45,8 @@ export interface Way {
   own?: true;
   /** One page is asked for by its title, so 404 means that there is none. */
   byTitle?: true;
+  /** The planner sets it for a route that is written down here: we know what it answers about. */
+  trusted?: true;
 }
 
 export interface KnownRoute { service: string; routeId: string; paid: boolean; way: Way; inputs: Inputs }

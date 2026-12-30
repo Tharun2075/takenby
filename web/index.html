@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TakenBy: who already holds this name?</title>
-  <meta name="description" content="Type a product name and see who already holds it, how strong they are, and the evidence.">
+  <meta name="description" content="Compare the names you are considering and see who already holds each one, how strong they are, and the evidence.">
   <link rel="icon" type="image/svg+xml" href="/logo/logo-tile.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="/logo/logo-tile-32.png">
   <link rel="apple-touch-icon" href="/logo/logo-tile-180.png">
@@ -18,22 +18,23 @@
     <img src="/logo/logo-tile.svg" width="48" height="48" alt="">
     <h1>TakenBy</h1>
   </div>
-  <p class="intro">See who already holds a name, how strong they are, and the evidence.</p>
-  <p id="saved" class="saved" hidden></p>
-  <p id="saved-about" class="caution" hidden></p>
-  <form id="form">
-    <label for="name">Product name, or up to 5 names separated by commas</label>
-    <input id="name" name="name" maxlength="300" required autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="name-error">
+  <p class="intro">For people about to name a product, app or shop: compare your names, see who already holds each one, and which is the best choice.</p>
+  <form id="form" novalidate>
+    <label for="name">Names you are considering, up to 5</label>
+    <input id="name" name="name" maxlength="300" placeholder="First name, second name, third name" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="name-error">
     <p id="name-error" class="problem" role="alert"></p>
     <label for="places">Places that matter to you (optional)</label>
-    <input id="places" name="places" placeholder="etsy.com, pypi.org" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="places-hint places-error">
+    <input id="places" name="places" placeholder="github.com, etsy.com" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="places-hint places-error">
     <p id="places-hint" class="quiet hint">Name up to 5 websites, and each one is searched for a page with exactly your name.</p>
     <p id="places-error" class="problem" role="alert"></p>
     <div id="sets" class="sets"><span class="quiet">Add a set:</span></div>
     <button id="go">Check</button>
     <button id="example" type="button" class="second"></button>
-    <p class="quiet hint">For each question the app asks the Produck router which service is best, tries it, and moves to the next when it fails. <a href="/saved-run">See a saved run</a></p>
   </form>
+  <p id="notice" class="problem notice" role="alert"></p>
+
+  <p id="saved" class="saved" hidden></p>
+  <p id="saved-about" class="caution" hidden></p>
 
   <section id="cost" hidden>
     <p id="cost-text" role="status"></p>
@@ -52,16 +53,17 @@
     </table>
   </section>
 
-  <section id="chosen" hidden>
-    <h2>Places that matter to you</h2>
-    <p>Each tile says whether the site's own search or a web search index was asked. "No page found" does not mean that nobody uses the name there.</p>
-    <div id="place-tiles" class="tiles"></div>
-  </section>
   <section id="outcome" class="plate" hidden>
     <p id="verdict" class="verdict" role="status"></p>
+    <p id="checked" class="quiet"></p>
     <p id="caution" class="caution"></p>
     <ul id="reasons" class="reasons"></ul>
     <div id="missing" class="missing" hidden></div>
+  </section>
+  <section id="chosen" hidden>
+    <h2>Places that matter to you</h2>
+    <p>Each tile says whether the site's own search or a web search index was asked. "No page found" does not mean that nobody uses the name there. <a id="saved-link" href="/saved-run">See a saved run where sites answered through their own search and one service refused</a></p>
+    <div id="place-tiles" class="tiles"></div>
   </section>
   <section id="free" hidden>
     <h2>Free domains you could take</h2>
@@ -81,6 +83,10 @@
       </table>
     </div>
   </details>
+  <section>
+    <h2>How services are found</h2>
+    <p class="quiet">For places, web mentions and code projects the router's search chooses the service, and the next one takes over when the first fails. Domains, registered firms, companies and the encyclopedia have one usable service each. A search answer is kept for 10 minutes.</p>
+  </section>
 </main>
 </body>
 </html>

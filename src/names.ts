@@ -20,6 +20,8 @@ export function parseName(input: string): Name {
   if (/\p{Cc}/u.test(input)) throw new NameError("The name contains characters that cannot be checked.");
   const display = input.normalize("NFKC").trim().replace(/\s+/g, " ");
   if (!display) throw new NameError("Type a name to check.");
+  const markup = /[<>{}[\]\\|^`~=]/.exec(display)?.[0];
+  if (markup) throw new NameError(`A name cannot contain "${markup}". Type the plain name.`);
   if (display.length > MAX_LENGTH) throw new NameError(`The name is longer than ${MAX_LENGTH} characters.`);
   const folded = fold(display);
   if (!folded) throw new NameError("The name needs at least one letter or digit.");
@@ -56,10 +58,13 @@ export function sameLegalName(legal: string, name: string): boolean {
   return sameName(words.join(" "), name);
 }
 
+/** Lower case words without accents or signs, one space between them. */
+export const wordsOf = (text: string): string =>
+  text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).join(" ");
+
 /** True when the name stands in the text as whole words. */
 export function mentions(text: string, name: string): boolean {
-  const words = (s: string) => ` ${s.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).join(" ")} `;
-  return words(text).includes(words(name));
+  return ` ${wordsOf(text)} `.includes(` ${wordsOf(name)} `);
 }
 
 const SECOND_LEVEL = new Set(["ac", "co", "com", "gov", "net", "org"]);

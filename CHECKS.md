@@ -37,7 +37,9 @@ Each has an id used in the test names. A step is done when its checks pass.
 - K3 Near names from the code and web searches are never counted.
 - K4 One failing service leaves the other checks intact and says why.
 - K5 A web search moves to the next service the router returned when the first fails, and says so.
-- K6 GitHub's 403 "rate limit exceeded" gives "details not available right now".
+- K6 GitHub's 403 "rate limit exceeded" gives "details not available right now, because github is limiting
+  us". A short reset time is waited for; else another found service searches for the project. Stars and
+  last change are taken from GitHub's search answer when it holds them.
 - K7 A taken .com gives at most 3 free variants, cheapest first.
 - K8 Good answers are cached; failures are not.
 
@@ -83,6 +85,26 @@ Each has an id used in the test names. A step is done when its checks pass.
 - M8 No "taken or not confirmed" when the answer is clear.
 - M9 A failed look at GitHub is shown in the tile, not in the verdict's reason.
 
+## What kind of thing the encyclopedia's page is about
+- E1 The noun in the description decides, then the noun in the first sentence, then signs that the
+  thing is made or run by somebody. An ordinary word shows itself by an article or lower case.
+- E2 An active firm, the .com not available and an entry about a made thing are one strong holder
+  together. Each alone is weak. A firm called after an ordinary word is not strong for that.
+- E3 A thing of unknown kind reads "listed in the encyclopedia: …", never "no company or product".
+- E4 "software design pattern" and "software development method" are no holders.
+- E5 60 names written down before any answer was seen are counted, and the wrong ones listed.
+
+## First screen and sentences
+- T1 Pages that use a name are not said to be "by others", and a site named after the product is left out.
+- T2 A project under the account's name is not said to have the name itself.
+- T3 A web address is never shown as the title of a page.
+- T4 The comparison and the single view use the same words. A domain is "Not available", not a holder.
+- T5 The page says who it is for and invites several names. It claims that the search chooses the service
+  only for places, web mentions and code projects.
+- T6 Markup in a name is refused with a plain sentence, and so is an empty field.
+- T7 The first screen shows the saved comparison with its date, and asks no service for it.
+- T8 The verdict comes before the places, and is brought into view after Check.
+
 ## Shortlist
 - L1 Two to five names. Six, or a bad name, are refused by page and API before any call.
   A name typed twice counts once.
@@ -104,12 +126,15 @@ Each has an id used in the test names. A step is done when its checks pass.
 - F4 An empty answer is a failure, not "nothing found", and is not tried again.
 - F5 Every service failed: an answer still comes, every part says why, and there is no verdict.
 - F6 The second try of a paid call counts against the credit stop.
+- F7 A first connection that hangs is given up in time, and the next call opens a new one.
+- F8 An expired router session (404) is opened again, once. That is no second try of the service.
 
 ## Saved run and README
-- G1 The saved run is a live run with its date, name, calls and cost. It holds a failure and the
-  switch to another service, and names exactly the service that we made fail.
-- G2 It opens without any call, and "Saved run, not live" stays in view.
-- G3 No saved run is on the live page. The example only fills in the form.
+- G1 Both saved runs are live runs with their date, name, calls and cost, and hold a failure and the
+  switch to another service. In one nothing was made to fail and two sites answered through their own
+  service. The other names exactly the service that we made fail.
+- G2 They open without any call, and "Saved run, not live" stays in view.
+- G3 A saved answer is never shown as a live one. The example only fills in the form.
 - W1 Every line of code named in the README holds what the README says.
 - W2 The three numbers in the README are in `docs/test-output.txt`.
 - W3 The README's table of the saved run is what the file holds.
@@ -127,7 +152,8 @@ Each has an id used in the test names. A step is done when its checks pass.
 - H7 A restart with an empty disk gives only the small start allowance.
 - H8 At the daily stop the free checks still run and the answer says which ones rest.
 - H9 A visitor is told apart by the header the host sets, never by one a visitor can set.
-- H11 A cache that cannot be read or written only makes a check slower.
+- H11 A cache that cannot be read or written only makes a check slower. Answers stay in memory, and the
+  log says once that they could not be written.
 - H12 Only GET reaches a service. `/healthz` answers without asking any.
 
 ## Brand
@@ -141,5 +167,6 @@ Each has an id used in the test names. A step is done when its checks pass.
 - A2 A bad name gets 400; too many checks get 429 with Retry-After.
 - A3 The page fills tile by tile and shows fetched text only as text.
 - A4 The key is in no response and no file sent to the browser.
+- A6 The verdict comes with the first strong holder, once, and says "still checking".
 - A5 No sideways scrolling at 375 px. Looked at by hand in a real browser, with a script that is
   not in the repository, as a browser would be a large package.

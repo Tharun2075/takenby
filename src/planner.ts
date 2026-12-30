@@ -177,7 +177,7 @@ export function choose(need: Need, facts: SearchFacts, place?: string): Pick<Pla
     const own = facts.routes.filter((r) => r.service === service);
     const inputs = Object.values(fits.inputs).map((p) => p.slice(p.indexOf(":") + 1)).join(", ");
     chosen.set(service, {
-      service, routeId, ...fits, paid: auth === "instant" || costsMoney(service), origin: "search", why: "",
+      service, routeId, ...fits, way: need.known.some((k) => k.routeId === routeId) ? { ...fits.way, trusted: true } : fits.way, paid: auth === "instant" || costsMoney(service), origin: "search", why: "",
       detail: `route ${own.indexOf(route) + 1} of ${own.length} from ${service}; ${fits.way.name}; access is ${auth}; takes ${inputs}`,
     });
   }
@@ -224,7 +224,7 @@ export class Planner {
   #planFrom(need: Need, { facts, problem, ...rest }: Searched, place: string | undefined): Plan {
     const { routes, skipped } = facts ? choose(need, facts, place) : { routes: [], skipped: [] };
     const known = need.known.filter((k) => !routes.some((r) => r.routeId === k.routeId)).map((k): PlannedRoute =>
-      ({ ...k, origin: "pinned", why: "it is written down in our code as the last resort", detail: k.way.name }));
+      ({ ...k, way: { ...k.way, trusted: true }, origin: "pinned", why: "it is written down in our code as the last resort", detail: k.way.name }));
     const pinnedBecause = problem || (routes.length === 0 ? "search found no route that fits" : "");
     return {
       need: need.id, words: need.words, services: facts?.services ?? [], routes: [...routes, ...known], skipped, ...rest, ...(pinnedBecause && { pinnedBecause }),

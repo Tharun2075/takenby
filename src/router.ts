@@ -74,12 +74,12 @@ export class RouterClient {
     try {
       const { value, attempts } = await reliably(async (signal) => {
         const faked = await this.#fault(call.service);
-        if (faked) return this.#readAnswer(faked);
+        if (faked) return this.#readAnswer(faked, call.service);
         if (call.paid) {
           this.#options.credits?.spend();
           paid++;
         }
-        return this.#readAnswer(unwrap(await this.#options.tools.run("execute", code, signal)));
+        return this.#readAnswer(unwrap(await this.#options.tools.run("execute", code, signal)), call.service);
       }, { ...this.#options.policy, timeoutMs: call.timeoutMs });
       return { ...value, attempts, paid };
     } catch (error) {
@@ -88,7 +88,7 @@ export class RouterClient {
     }
   }
 
-  #readAnswer(result: unknown): Omit<RouteAnswer, "attempts" | "paid"> {
+  #readAnswer(result: unknown, service?: string): Omit<RouteAnswer, "attempts" | "paid"> {
     // The router also reports its own refusals here, for example "route_not_found".
     if (isObject(result) && !("status" in result) && typeof result.error === "string") {
       throw new CallError("bad_request", "the router could not run the request");
@@ -99,10 +99,12 @@ export class RouterClient {
     const { status, body } = result;
     if (status >= 400) {
       const headers = isObject(result.headers) ? result.headers : {};
-      const retryAfter = typeof headers["retry-after"] === "string" ? headers["retry-after"] : undefined;
-      // GitHub says "rate limit exceeded" with a 403.
+      // GitHub says "rate limit exceeded" with a 403, and gives the second at which it ends.
       const rateLimited = status === 403 && /rate limit/i.test(JSON.stringify(body) ?? "");
-      throw errorFromStatus(status, "inner", { retryAfter, rateLimited });
+      const reset = rateLimited && headers["x-ratelimit-remaining"] === "0" ? Number(headers["x-ratelimit-reset"]) : NaN;
+      const retryAfter = typeof headers["retry-after"] === "string" ? headers["retry-after"]
+        : Number.isFinite(reset) ? String(Math.max(0, Math.ceil(reset - Date.now() / 1000))) : undefined;
+      throw errorFromStatus(status, "inner", { retryAfter, rateLimited, ...(service && { service }) });
     }
     return {
       body,

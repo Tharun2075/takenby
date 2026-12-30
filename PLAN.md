@@ -199,10 +199,15 @@ saved and costs nothing. Rules in `src/shortlist.ts`:
 
 ## Saved run
 
-`/saved-run` shows `runs/saved-run.json`, one real run made by `scripts/save-run.ts`, without any
-call. The words "Saved run, not live" and the date stay in view while scrolling. If a failure was
-caused with the failure switch, the page says so at the top and at each such call. The live page
-never reads this file, and its example button only fills in the form.
+`/saved-run` shows `runs/saved-run.json`, one real run made by `scripts/save-run.ts` in which nothing
+was made to fail. `/caused-failure` shows `runs/caused-failure.json`, where we made one service fail;
+the page says so at the top and at each such call. Neither makes a call. The words "Saved run, not
+live" and the date stay in view while scrolling.
+
+The first screen shows `runs/saved-comparison.json`, made by `scripts/save-comparison.ts`, until a
+visitor checks a name. It is labelled "Saved comparison, not live" with its date. The file holds the
+answers as they came; the server puts them in order with the present rules. The example button only
+fills in the form. Other people's code accounts are left out of the saved files.
 
 ## Decisions
 

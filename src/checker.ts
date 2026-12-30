@@ -100,7 +100,8 @@ export class Checker {
       run("code").then(async (result) => {
         const top = result.state === "answered" ? result.facts.repos[0] : undefined;
         if (top) {
-          followUps.repo = await this.#repo(top.path, report);
+          // The code host's own search tells the details at once. A web search does not.
+          followUps.repo = top.details ? { state: "answered", ...top.details } : await this.#repo(top.path, report);
           report({ type: "repo", result: followUps.repo });
         }
         return result;
@@ -150,7 +151,7 @@ export class Checker {
       legal: { ...base("legal", 24), reader: legalRegister },
       encyclopedia: { ...base("encyclopedia", 24), reader: encyclopediaPage, nothing: { entry: null } },
       companies: { ...base("companies", 24), reader: companiesByName },
-      code: { ...base("code", 24), reader: codeProjects },
+      code: { ...base("code", 24), input: { name, now: this.#now() }, reader: codeProjects },
       web: { ...base("web", 24), reader: webMentions },
     };
   }
@@ -207,7 +208,7 @@ export class Checker {
       return { state: "answered", ...(await this.#run(job, report)).facts };
     } catch (error) {
       const gone = error instanceof CallError && error.kind === "not_found";
-      return { state: "failed", path, why: gone ? "the repository is gone or private" : "details not available right now" };
+      return { state: "failed", path, why: gone ? "the repository is gone or private" : `details not available right now, because ${reason(error)}` };
     }
   }
 

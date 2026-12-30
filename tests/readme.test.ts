@@ -46,12 +46,13 @@ test("W3 what the README tells about the saved run is what the file holds", () =
   assert.ok(readme.includes(run.name) && run.places.every((p) => readme.includes(p)));
   assert.ok(readme.includes(`${run.recordedAt.slice(0, 10)} at ${run.recordedAt.slice(11, 16)} UTC`));
   assert.ok(readme.replaceAll("\n", " ").includes(`Verdict: ${answer.verdict.line}.`));
-  assert.ok(readme.includes(`FAIL=${run.failureSwitch}`));
+  assert.equal(run.failureSwitch, null);
+  assert.ok(readme.includes(`FAIL=${(JSON.parse(read("runs/caused-failure.json")) as SavedRun).failureSwitch}`));
   const table = readme.split("### One saved real run")[1]!.split("## Run it")[0]!;
   const rows = [...table.matchAll(/^\| ([^|]+) \| `([^`]+)` \| ([^|]+) \| (\d+) \|$/gm)].map(([, part, route, status, paid]) => ({ part, route, status, paid }));
   const expected = new Map<string, { status: number; paid: number; n: number }>();
   for (const r of calls) {
-    const part = ["web", "code", "places"].includes(r.part) ? "web, code and both websites" : r.part;
+    const part = r.place ? `${r.place}${r.part === "readback" ? ", page read again" : ""}` : r.part;
     const row = expected.get(`${part} ${r.routeId}`) ?? { status: r.status!, paid: 0, n: 0 };
     assert.equal(row.status, r.status);
     expected.set(`${part} ${r.routeId}`, { status: row.status, paid: row.paid + r.paid, n: row.n + 1 });

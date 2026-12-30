@@ -8,11 +8,29 @@ import { judge } from "../src/verdict.ts";
 import { setup } from "./helpers.ts";
 
 const read = (file: string) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
-const run = JSON.parse(read("runs/saved-run.json")) as SavedRun;
-const done = run.lines.at(-1) as Extract<StreamLine, { type: "done" }>;
-const calls = done.answer.ran.filter((r) => r.step === "call") as CallRow[];
+const load = (file: string) => {
+  const run = JSON.parse(read(`runs/${file}`)) as SavedRun;
+  const done = run.lines.at(-1) as Extract<StreamLine, { type: "done" }>;
+  return { run, done, calls: done.answer.ran.filter((r) => r.step === "call") as CallRow[] };
+};
+const natural = load("saved-run.json");
+const caused = load("caused-failure.json");
 
-test("G1 the saved run holds a failure and the switch to another service, and says who caused the failure", () => {
+test("G1 in the saved run nothing was made to fail, two sites answered through their own service, and one refusal was replaced", () => {
+  const { run, done, calls } = natural;
+  assert.equal(run.failureSwitch, null);
+  assert.ok(calls.every((r) => !r.caused));
+  const own = done.answer.places!.filter((p) => p.state === "answered" && p.own).map((p) => p.service);
+  assert.ok(new Set(own).size >= 2, "different places, different services");
+  assert.ok(calls.some((r) => r.part === "places" && r.outcome === "auth" && calls.some((next) => next.place === r.place && next.switchedFrom === r.service && next.outcome === "ok")));
+});
+
+test("G1 the caused failure is labelled as caused", () => {
+  assert.ok(caused.run.failureSwitch);
+  assert.ok(caused.calls.some((r) => r.caused));
+});
+
+for (const [file, { run, done, calls }] of Object.entries({ "saved run": natural, "caused failure": caused })) test(`G1 ${file}: each switch follows a failure, and the file says who caused it`, () => {
   const switched = calls.filter((r) => r.switchedFrom);
   assert.ok(switched.length > 0);
   for (const row of switched) {
@@ -20,11 +38,9 @@ test("G1 the saved run holds a failure and the switch to another service, and sa
     assert.notEqual(failed.outcome, "ok");
     assert.equal(row.outcome, "ok");
   }
-  const caused = new Set(calls.filter((r) => r.caused).map((r) => r.service));
-  assert.deepEqual([...caused], run.failureSwitch ? [run.failureSwitch.split(":")[0]] : [], "the file names exactly the service we made fail");
-});
-
-test("G1 the saved run is a live run with its date, name, calls and cost", () => {
+  const madeToFail = new Set(calls.filter((r) => r.caused).map((r) => r.service));
+  assert.deepEqual([...madeToFail], run.failureSwitch ? [run.failureSwitch.split(":")[0]] : [], "the file names exactly the service we made fail");
+  // A live run, with its date, name, calls and cost.
   assert.match(run.recordedAt, /^20\d\d-\d\d-\d\dT/);
   assert.equal(done.answer.name, run.name);
   assert.ok(calls.every((r) => r.source === "live"), "nothing in it came from saved answers");
@@ -39,8 +55,10 @@ test("G2 a visitor opens it without any call, and the page says that it is saved
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   try {
     const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-    assert.equal((await fetch(`${base}/saved-run`)).status, 200);
-    assert.deepEqual(await (await fetch(`${base}/saved-run.json`)).json(), run);
+    for (const [path, { run }] of [["/saved-run", natural], ["/caused-failure", caused]] as const) {
+      assert.equal((await fetch(base + path)).status, 200);
+      assert.deepEqual(await (await fetch(`${base}${path}.json`)).json(), run);
+    }
     assert.equal(sent.length, 0);
   } finally {
     server.close();
@@ -52,10 +70,9 @@ test("G2 a visitor opens it without any call, and the page says that it is saved
   assert.match(read("web/app.css"), /\.saved \{ position: sticky; top: 0;/, "always in view");
 });
 
-test("G3 no saved answer is anywhere on the live page: the example only fills in the form", () => {
+test("G3 a saved answer is never shown as a live one: the example only fills in the form", () => {
   const page = read("web/app.ts");
-  const uses = page.match(/saved-run\.json/g) ?? [];
-  assert.equal(uses.length, 1, "only the saved run's own address reads the file");
-  assert.match(page, /if \(location\.pathname === "\/saved-run"\) void showSavedRun\(\);/);
+  assert.match(page, /if \(\["\/saved-run", "\/caused-failure"\]\.includes\(location\.pathname\)\) void showSavedRun\(\);/);
+  assert.equal(page.match(/showSavedRun\(/g)?.length, 2, "only their own addresses show the saved runs");
   assert.match(page, /placesInput\.value = EXAMPLE\.places\.join\(", "\);\s*form\.requestSubmit\(\);/);
 });

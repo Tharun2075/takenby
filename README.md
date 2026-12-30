@@ -1,23 +1,23 @@
 # TakenBy
 
-Type a product name and see who already holds it, how strong they are, and the evidence, on
-the open web and on the websites that matter to you.
+For people about to name a product, app or shop: compare up to 5 names and see who already holds
+each one, how strong they are, and the evidence, on the open web and on the websites that matter to you.
 
 **Live:** _to be filled_ · **Video:** _to be filled_ · **Produck proof:** _to be filled_, and
 [one saved real run](runs/saved-run.json) in this repository
 
-"Give your agents the best services for any task": for each question TakenBy asks the Produck
-router which services fit, tries the best ranked one that is open to us, and moves to the next, if
-there is one, when it fails. A search answer is kept for 10 minutes.
+"Give your agents the best services for any task": for places, web mentions and code projects, the
+Produck router's search chooses the service, and the next one takes over when the first fails. The
+other questions have one usable service each, listed below. A search answer is kept for 10 minutes.
 
-![A check of the name Marrow, with two chosen websites, the verdict and the reasons](docs/screenshot.png)
+![The first screen: a saved comparison of Veltromi, Tidepool and Marrow, with its date](docs/screenshot.png)
 
 Three numbers from the saved test output, [docs/test-output.txt](docs/test-output.txt):
 
-- **162** automatic tests, and none fails
-- **4 of 4** failed searches in the saved run were answered by another service (we caused the
-  failures with our failure switch)
-- **5** paid calls for that whole check, two chosen websites included
+- **203** automatic tests, and none fails
+- **1 of 1** failed searches in the saved run was answered by another service (a refusal that we did
+  not cause)
+- **5** paid calls for that whole check, four chosen websites included
 
 An agent can call TakenBy too. Copy this, with the live address in place of localhost:
 
@@ -41,7 +41,7 @@ both tools, `search` and `execute`. Everything below is in the code at the line 
 ### Search: which service, which route
 
 There are ten needs, each written as a goal in words and never with the name of a service
-([src/needs.ts:123](src/needs.ts#L123)). A website that you choose gets the goal of its kind: "find a public code
+([src/needs.ts:125](src/needs.ts#L125)). A website that you choose gets the goal of its kind: "find a public code
 repository by name" for a code host, "encyclopedia page by title" for an encyclopedia. For each goal one
 `search` call does three things:
 
@@ -51,14 +51,14 @@ repository by name" for a code host, "encyclopedia page by title" for an encyclo
 
 A route is chosen by its description, never by the name of its service ([src/planner.ts:144](src/planner.ts#L144)): we may
 call it, it only reads, it takes what we can say ([src/needs.ts:34](src/needs.ts#L34)), and its answer has the fields
-we look for. Lists are read by their shape, a name and a link ([src/items.ts:42](src/items.ts#L42)), so a service that
+we look for. Lists are read by their shape, a name and a link ([src/items.ts:43](src/items.ts#L43)), so a service that
 is nowhere in our code can be used. `tests/discovery.test.ts` shows it: another search answer gives another
 call, with no change in the code.
 
 For a website, a service that belongs to it by its address comes first. Otherwise the router's ranking decides
 ([src/planner.ts:185](src/planner.ts#L185)). Routes written in the code are tried last, when the found ones fail, and are
 shown as such ([src/planner.ts:227](src/planner.ts#L227)). The searches run when the server starts
-([src/checker.ts:137](src/checker.ts#L137)) and are kept for 10 minutes.
+([src/checker.ts:138](src/checker.ts#L138)) and are kept for 10 minutes.
 
 **What the router allows today** (recorded in `tests/fixtures/plans.json`): for github.com and wikipedia.org the
 search returns the site's own service, and it answers us. For replicate.com it does too, but that service
@@ -76,23 +76,23 @@ domains, registered firms, encyclopedia, companies, code projects, web mentions.
 | --- | --- |
 | .com cannot be registered | prices for four variants, such as get- and -hq ([src/checker.ts:85](src/checker.ts#L85)) |
 | the encyclopedia has an entry | the page that lists all meanings of the word ([src/checker.ts:94](src/checker.ts#L94)) |
-| a code project has exactly the name | its stars, last change and archived state ([src/checker.ts:103](src/checker.ts#L103)) |
-| a page for exactly the name on a chosen website | that page is read again, to see that the link works ([src/checker.ts:168](src/checker.ts#L168)) |
+| a code project has exactly the name | its stars, last change and archived state ([src/checker.ts:104](src/checker.ts#L104)) |
+| a page for exactly the name on a chosen website | that page is read again, to see that the link works ([src/checker.ts:169](src/checker.ts#L169)) |
 
 Only a page that passes the last step may move the verdict ([src/place-rule.ts:14](src/place-rule.ts#L14)).
 
 ### Errors, sign-in and retries
 
-- **Sign-in.** The key stays on the server and is sent only to the router ([src/mcp.ts:63](src/mcp.ts#L63)).
-  401, 402 and 403 mean "refused access" and are never tried again ([src/reliability.ts:74](src/reliability.ts#L74)).
-  GitHub's 403 "rate limit exceeded" is named as a rate limit ([src/router.ts:103](src/router.ts#L103)).
+- **Sign-in.** The key stays on the server and is sent only to the router ([src/mcp.ts:88](src/mcp.ts#L88)).
+  401, 402 and 403 mean "refused access" and are never tried again ([src/reliability.ts:79](src/reliability.ts#L79)).
+  GitHub's 403 "rate limit exceeded" is named as a rate limit ([src/router.ts:102](src/router.ts#L102)).
 - **Two layers.** The router can fail ([src/router.ts:45](src/router.ts#L45)), and so can the service behind
   it, inside a good router answer ([src/router.ts:100](src/router.ts#L100)). Both are read.
 - **One retry**, only for 429, 5xx, a timeout or a broken connection
-  ([src/reliability.ts:51](src/reliability.ts#L51), [src/reliability.ts:91](src/reliability.ts#L91)). Retry-After is
-  respected; if it asks for more than 3 seconds we stop ([src/reliability.ts:141](src/reliability.ts#L141)).
+  ([src/reliability.ts:54](src/reliability.ts#L54), [src/reliability.ts:96](src/reliability.ts#L96)). Retry-After is
+  respected; if it asks for more than 3 seconds we stop ([src/reliability.ts:146](src/reliability.ts#L146)).
 - **Next service.** When a service still fails, the next one the search returned is used
-  ([src/checker.ts:277](src/checker.ts#L277)). Web, code and website searches have two or three; the other needs
+  ([src/checker.ts:278](src/checker.ts#L278)). Web, code and website searches have two or three; the other needs
   have one.
 - **Paid calls.** Each try is counted before it is sent, a second try too ([src/router.ts:79](src/router.ts#L79)).
 - **Nothing hidden.** A failed check is named with its reason and never reads as "nothing found".
@@ -100,24 +100,37 @@ Only a page that passes the last step may move the verdict ([src/place-rule.ts:1
 ### One saved real run
 
 [runs/saved-run.json](runs/saved-run.json) is the full record, and `/saved-run` shows it without any call. Name:
-Tidepool, with producthunt.com and pypi.org, on 2026-12-30 at 16:28 UTC. Verdict: Avoid, rests on 6 of 6
-checks. Cost: 5 paid calls. **We made Tavily fail on purpose** (`FAIL=tavily:500`): our switch
-answered in its place, so Tavily itself was not asked. All other answers are real.
+Marrow, with github.com, wikipedia.org, replicate.com and producthunt.com, on 2026-12-30 at 17:06 UTC.
+Verdict: Crowded, rests on 6 of 6 checks. Cost: 5 paid calls. Nothing in it was made to fail.
 
 | Part | Route | Answer | Paid |
 | --- | --- | --- | --- |
 | encyclopedia | `wikipedia:get:/page/summary/{title}` | 200 | 0 |
-| legal | `gleif:get:/lei-records` | 200 | 0 |
 | domains | `vercel:post:/v1/registrar/domains/search` | 200 | 0 |
 | variants | `vercel:post:/v1/registrar/domains/search` | 200 | 0 |
-| meanings | `wikipedia:get:/page/html/{title}` | 404 | 0 |
-| web, code and both websites | `tavily:post:/search` | 500, twice each, caused by us | 0 |
+| legal | `gleif:get:/lei-records` | 200 | 0 |
+| code | `github:get:/search/repositories` | 200 | 0 |
+| meanings | `wikipedia:get:/page/html/{title}` | 200 | 0 |
 | companies | `companyenrich:get:/v2/companies/autocomplete` | 200 | 1 |
-| web, code and both websites | `exa:post:/search` | 200 each | 4 |
-| repo | `github:get:/repos/{owner}/{repo}` | 200 | 0 |
+| web | `tavily:post:/search` | 200 | 1 |
+| github.com | `github:get:/search/repositories` | 200 | 0 |
+| github.com, page read again | `firecrawl:post:/scrape` | 200 | 1 |
+| wikipedia.org | `wikipedia:get:/page/summary/{title}` | 200 | 0 |
+| replicate.com | `replicate:get:/search` | 401, by itself | 0 |
+| replicate.com | `tavily:post:/search` | 200, in place of Replicate's own service | 1 |
+| producthunt.com | `tavily:post:/search` | 200 | 1 |
 
-The 404 is a real "there is no such page". No page for exactly this name was on the two websites, so
-nothing was read again in this run.
+**Different places, different services:** github.com and wikipedia.org answered through their own service,
+because the router's search returned one. Replicate's own service refused our sign-in, so the next service
+answered. In the file, one other person's account name is replaced by "(account left out)".
+
+**Other failures.** One more switch that we did not cause was seen once, on 30 December 2026, checking
+Figma: Tavily did not answer in time, twice, and Exa answered. That run was not saved.
+[runs/caused-failure.json](runs/caused-failure.json), at `/caused-failure`, is a run where **we made Tavily fail
+on purpose** (`FAIL=tavily:500`), and it is labelled so.
+
+**A saved comparison** of three names, [runs/saved-comparison.json](runs/saved-comparison.json), is what the
+first screen shows before a visitor checks a name. It is labelled "Saved comparison, not live" with its date.
 
 ## Run it
 

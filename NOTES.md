@@ -54,6 +54,41 @@ Limit: 25 paid calls. All on 2026-12-30.
 Free calls and router searches were not counted one by one in this session. Paid calls over the
 three sessions: 55.
 
+### Fourth session
+
+Limit: 25 paid calls. All on 2026-12-30.
+
+| # | What | Paid (`instant`) |
+| --- | --- | --- |
+| 1 | Recording plans, project searches and 60 encyclopedia answers | 0 |
+| 2 | The saved comparison: Tidepool, Marrow, Veltromi | 6 |
+| 3 | The saved run: Marrow with four places, nothing made to fail | 5 |
+| 4 | Real server in a real browser at 375 px: Figma | 2 |
+| | **Total so far** | **13 of 25** |
+
+Figma: "Avoid, still checking" after 0.8 s, finished after 2.4 s, with the routes already searched.
+
+## What kind of thing a page is about: 60 names
+
+40 product names and 20 ordinary words or places were written down and committed (`6ccb8b1`) before any
+answer was seen. The answers are in `tests/fixtures/kinds.json`; `scripts/measure-kinds.ts` counts them.
+
+| Rules | Products right | Ordinary words right | Wrong |
+| --- | --- | --- | --- |
+| before (`e55ea0c`) | 35 of 40 | 20 of 20 | Framer, Procreate, Inkscape, OneNote, Fitbit |
+| first version of the new rule | 36 of 40 | 17 of 17 seen then | Framer, Procreate, Inkscape, OneNote |
+| now | 38 of 40 | 20 of 20 | Framer, Procreate |
+
+The last step was made after looking at the wrong ones, as three general rules: "released under" a licence is a
+sign of something made, "brand of …" is a holder, and a name that leads to "Maker Name" is that product's
+name. So 38 of 40 is no proof for other names; 36 of 40 is the fairer number.
+
+What stays wrong: the encyclopedia's page for Framer is about the craft, and the one for Procreate is about
+reproduction. Nothing on those pages speaks of the products. Their other checks have to show them.
+
+The same name can get another verdict when another web search answers: Tidepool was Avoid when Exa found
+the firm's own software page, and Crowded when Tavily answered and did not return that page.
+
 ## The verdict: names tried before and after
 
 Judged on the same saved answers, with the rules before this session and the present ones.

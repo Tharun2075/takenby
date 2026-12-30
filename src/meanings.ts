@@ -102,12 +102,46 @@ export function kindOf(phrase: string): Kind {
   const light = LIGHT.exec(bare.split(/[;:]/)[0]!);
   const words = (light ? light[1]! : bare).replace(/^(?:an?|the) /i, "");
   const head = `${words} `.split(ENDS_PHRASE)[0]!.replace(/["“”()]|\.$/g, "").trim();
+  // A brand is a holder, whatever it is a brand of.
+  if (light && /^(?:an? |the )?(?:[\w-]+ ){0,3}(?:brand|make) of /i.test(bare)) return TECH_KIND.test(head) || TECH_WORDS.test(head) ? "tech" : "holder";
   if (NOT_KIND.test(head) || /^(?:type|kind|form|style|variety|genus|species|class) of /i.test(words)) return "not";
   if (TECH_KIND.test(head)) return "tech";
   // What a firm trades in may come after the noun: "provider of … software".
   if (HOLDER_KIND.test(head)) return TECH_WORDS.test(words.split(/\s(?:that|which|who|whose|where|by|in|at|from)\s/i)[0]!) ? "tech" : "holder";
   if (MAYBE_KIND.test(head)) return TECH_WORDS.test(head) ? "tech" : "maybe";
-  return light && /\b(?:brand|make) of\b/i.test(phrase) ? "holder" : undefined;
+  return undefined;
+}
+
+/** What a whole page is about. "made": it is made or run by somebody, but we do not know the noun. "word": an ordinary word, a person, a place or a work. */
+export type PageKind = "organisation" | "made" | "unknown" | "word";
+
+const isHolder = (kind: Kind) => kind === "tech" || kind === "holder";
+/** True for a phrase such as "software" or "search engine", and not for "software design pattern". */
+export const namesHolder = (phrase: string): boolean => isHolder(kindOf(phrase));
+
+const PREDICATE = /\b(?:is|was|are|were) (?:an?|the) (.+)$/s;
+const MADE_OR_RUN =
+  /\b(?:developed|published|owned|operated|manufactured|marketed|maintained|designed|distributed|released|founded|run) (?:and \w+ )?by\b|\bheadquartered\b|\bsubsidiary of\b|\bpublicly traded\b|\b(?:released|licen[sc]ed|distributed) under\b|\b(?:launched|released) (?:in|on) (?:\w+ )?(?:19|20)\d\d\b/i;
+
+/** "A lantern is …", or "marble" in lower case although a sentence can begin with "Marble". */
+function isCommonNoun(name: string, extract: string): boolean {
+  const word = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  if (new RegExp(`^(?:In [^,.]{2,60}, )?an? ${word}(?:,| \\(| (?:is|are|was|were|or)\\b)`, "i").test(extract)) return true;
+  const written = extract.match(new RegExp(`(?<![\\p{L}\\p{N}./@-])${word}(?![\\p{L}\\p{N}/-]|\\.\\p{L})`, "giu")) ?? [];
+  const small = (text: string) => text === text.toLowerCase();
+  return written.some(small) && written.some((text) => !small(text));
+}
+
+/** The first noun we know decides, in the description and then in the first sentence. */
+export function kindOfPage(name: string, description: string, extract: string): PageKind {
+  if (isCommonNoun(name, extract)) return "word";
+  const sentence = (PREDICATE.exec(extract)?.[1] ?? "").split(/(?<=\p{Ll}{2})\.(?:\s|$)/u)[0]!;
+  for (const phrase of [description, ...segments(sentence).slice(0, 3)]) {
+    const kind = kindOf(phrase);
+    if (isHolder(kind)) return "organisation";
+    if (kind === "not") return "word";
+  }
+  return MADE_OR_RUN.test(`${description}. ${extract}`) ? "made" : "unknown";
 }
 
 /** Where the name ends when the text begins with it as whole words, or -1. */

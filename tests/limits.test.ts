@@ -203,6 +203,21 @@ test("H11 a cache that cannot be read or written only makes a check slower", asy
   assert.ok(existsSync(file));
 });
 
+test("H11 when the disk is full or read-only, good answers stay in memory and the log says so once", () => {
+  const at = folder();
+  chmodSync(at, 0o500);
+  const log: string[] = [];
+  const cache = new AnswerCache(join(at, "answers.json"), (line) => log.push(line));
+  cache.set("a", 1, 24);
+  cache.set("b", 2, 24);
+  assert.deepEqual([cache.get("a"), cache.get("b")], [1, 2]);
+  assert.equal(log.length, 1, "one line, not one for each answer");
+  assert.match(log[0]!, /answers\.json could not be written \(E\w+\).*kept in memory/);
+  chmodSync(at, 0o700);
+  cache.set("c", 3, 24);
+  assert.equal(new AnswerCache(join(at, "answers.json")).get("a"), 1, "once there is room again all are written");
+});
+
 test("H12 only GET reaches the services", async () => {
   const { port, sent } = await start();
   for (const method of ["HEAD", "POST"]) {

@@ -35,6 +35,8 @@ button.second { color: var(--accent); background: var(--surface); border: 1px so
 button.small { height: 44px; padding: 0 16px; font-size: 0.875rem; color: var(--accent); background: var(--tint); }
 .problem { flex-basis: 100%; color: var(--error); font-weight: 600; }
 .problem:empty { display: none; }
+.notice { margin-top: 24px; }
+.plate, #cost { scroll-margin-top: 16px; }
 
 section { margin-top: 32px; }
 section .tiles { margin-top: 16px; }
