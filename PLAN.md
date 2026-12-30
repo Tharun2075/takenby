@@ -72,6 +72,7 @@ If the plain page is a list of meanings, that list is read. If it is about one s
 - Clash: a technology holder, or any company or product with exactly this name, unless
   the text calls it former or gives it a date. Those are notes. A founding or release
   year ("founded in 2009") is not such a date. We never claim that a holder is active.
+- A listed holder whose own page the web search found too is one strong holder, not two.
 - Other trades under a longer name ("Name Foods") are in the tile, and only counted in
   the verdict.
 - Wikipedia limits requests, so one check asks it twice at most, with one retry on the
@@ -125,6 +126,25 @@ encyclopedia, code project, web), then domains, then remarks that name nobody.
 On the page a strong clash is called "Strong holder" and a clash "Weak holder". Every
 state is a word first, and its colour only repeats the word: strong holder, weak
 holder, free, could not check.
+
+## Shortlist
+
+Two to five names, separated by commas, are checked two at a time and shown side by
+side: one row per check, one column per name. On a phone the names stand under each
+check, and each cell says its name. Each name leads to its full answer, which is then
+saved and costs nothing. Rules in `src/shortlist.ts`:
+
+- Order: Clear, Crowded, no verdict, Avoid. Then fewer strong holders, then fewer
+  clashes, then a free .com. A failed check counts as a possible clash, so a name never
+  comes first because something broke. Equal names keep the order they were typed in.
+- One sentence says why the first is first. If all are Avoid it says that none is good.
+- A failed check is named under its name and in its cell, with the reason.
+- Before the start the page says how many paid calls it may use: up to 3 per name and 1
+  per name and place, less what is saved. A failed call that is tried again costs more, and
+  a web search that fails moves to a second paid service; the page says so.
+- If today's credits do not cover it, it is refused before any call, and the page says how
+  many names would fit. The API answers 429 with Retry-After until midnight UTC.
+- API: `/api/shortlist?names=a,b` and `/api/shortlist/cost?names=a,b`, both with `places`.
 
 ## Decisions
 

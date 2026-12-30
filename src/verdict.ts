@@ -1,6 +1,5 @@
 /** Plain written rules. The same rules are in PLAN.md, in words. */
 import { type Answer, CHECK_IDS, type CheckId, type FactsOf } from "./facts.ts";
-import { fold } from "./names.ts";
 
 export interface Reason {
   level: "strong" | "clash" | "note";
@@ -43,7 +42,14 @@ const CHECKS_FOR_CLEAR = 5;
 const LEVELS = ["strong", "clash", "note"];
 /** Who holds the name comes first, in this order; then domains, then everything else. */
 const HOLDERS: Reason["check"][] = ["companies", "legal", "encyclopedia", "code", "web"];
-const samePage = (a: string, b: string | undefined) => b !== undefined && fold(decodeURI(a)) === fold(decodeURI(b));
+/** Capitals count: two titles that differ only in them are two pages. */
+function samePage(a: string, b: string | undefined): boolean {
+  try {
+    return b !== undefined && decodeURIComponent(a) === decodeURIComponent(b);
+  } catch {
+    return a === b; // a badly written address from a service
+  }
+}
 
 export function judge(answer: Answer): Verdict {
   const { checks, followUps } = answer;
@@ -99,8 +105,10 @@ export function judge(answer: Answer): Verdict {
   const { meanings } = followUps;
   // Unread meanings may hide a holder, so the word Clear is not allowed.
   if (meanings?.state === "failed") unsure = true;
+  const webEntry = facts("web")?.entry?.url;
+  /** The entry the web search found is also in the list, which says what it is. */
+  let webEntryListed = false;
   if (meanings?.state === "answered" && meanings.page) {
-    const webEntry = facts("web")?.entry?.url;
     let { more } = meanings;
     for (const m of meanings.shown) {
       // Another trade under a longer name matters little: it stays in the tile and is counted here.
@@ -110,9 +118,12 @@ export function judge(answer: Answer): Verdict {
       }
       const url = m.url ?? meanings.page.url;
       // One holder counts once: this page may already be named by another check.
-      if (m.url && (samePage(m.url, entry?.url) || samePage(m.url, webEntry))) continue;
+      if (m.url && samePage(m.url, entry?.url)) continue;
       const text = `${m.title}${m.description && `${m.description.startsWith("(") ? " " : ", "}${m.description}`}`;
-      if (m.past) add("note", "encyclopedia", `Listed as former or dated: ${text}`, url);
+      const alsoOnWeb = m.url !== null && samePage(m.url, webEntry);
+      webEntryListed ||= alsoOnWeb;
+      if (alsoOnWeb && !m.past) add("strong", "encyclopedia", text, url);
+      else if (m.past) add("note", "encyclopedia", `Listed as former or dated: ${text}`, url);
       else add("clash", "encyclopedia", text, url);
     }
     if (more > 0) add("note", "encyclopedia", `The encyclopedia lists ${more} more ${more === 1 ? "holder whose name begins" : "holders whose names begin"} with this one`, meanings.page.url, false);
@@ -142,7 +153,7 @@ export function judge(answer: Answer): Verdict {
   }
 
   const web = facts("web");
-  if (web?.entry) add("strong", "web", `The web search found the encyclopedia entry ${web.entry.title}`, web.entry.url);
+  if (web?.entry && !webEntryListed) add("strong", "web", `The web search found the encyclopedia entry ${web.entry.title}`, web.entry.url);
   if (web?.site) {
     // One holder counts once: this domain may already be a clash above.
     const site = web.site.title;

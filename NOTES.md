@@ -33,6 +33,11 @@ Limit: 25 paid calls. Free calls are listed too.
 | 2 | 33 Wikipedia titles to write the rule on and to test it on unseen names | 35 | 0 | 0 |
 | 3 | Recording four of those pages and all searches for the tests | 4 | 0 | 9 |
 | 4 | Real server in a real browser, "Hudson" | 6 | 3 | 9 |
+| 5 | Real shortlist in a real browser at 375 px: Hudson (saved), Kik, Firebird, Veltromi; the page said 9 paid calls, and 9 were used | about 14 | 9 | 9 |
+| 6 | Real server again, "Kik" from saved answers after a fix | 0 | 0 | 9 |
+| | **Total** | **about 61** | **12 of 25** | **38** |
+
+Paid calls over both sessions: 31.
 
 ## Meanings: how the rule was made
 

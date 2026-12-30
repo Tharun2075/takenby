@@ -103,6 +103,22 @@ test("one holder counts once when its page is also the plain page", async () => 
   assert.deepEqual(verdict.reasons.filter((r) => r.check === "encyclopedia").map((r) => r.level), ["strong", "clash"]);
 });
 
+test("page titles that differ only in capitals are different holders", async () => {
+  const { verdict } = await check("Kik");
+  assert.ok(verdict.reasons.some((r) => r.level === "clash" && r.text === "KiK, a textile discounter based in Bönen, Germany"));
+});
+
+test("an entry that the web search found too is one strong holder, and says what it is", async () => {
+  const { checker } = setup({ override: (s) =>
+    isSummary(s) ? summary("Kik", "disambiguation")
+    : s.route_id.startsWith("exa") && !s.body.includeDomains ? reply(200, { results: [{ title: "Kik (app) - Wikipedia", url: "https://en.wikipedia.org/wiki/Kik_(app)" }] })
+    : undefined });
+  const { reasons, cells } = judge(await checker.check(parseName("Kik")));
+  assert.deepEqual(reasons.filter((r) => r.text.includes("Kik (app)")).map((r) => [r.level, r.check, r.text]),
+    [["strong", "encyclopedia", "Kik (app), instant messenger application for smartphones"]]);
+  assert.equal(cells.encyclopedia.state, "strong");
+});
+
 test("M4 no second page is normal: nothing missing, nothing said", async () => {
   const { answer, verdict, sent } = await check("Zuvaqen", { type: "standard", description: "a kind of moss" });
   assert.equal(sent.find(isList)!.path_params.title, "Zuvaqen_(disambiguation)");

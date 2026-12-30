@@ -21,6 +21,15 @@ For agents: `GET /api/check?name=Linear` gives the whole answer as JSON. With
 Reasons name the holders first, for example "Hudson (software), a continuous integration
 tool", each with its source. If a check fails, the page says which one and why.
 
+### Compare a shortlist
+
+Type 2 to 5 names separated by commas. The page first says how many paid calls that may
+use; nothing runs until you agree. Then it shows the names side by side, the best first
+with one sentence why, and each name links to its full answer. For agents:
+`GET /api/shortlist?names=Linear,Zuvaqen`, and `/api/shortlist/cost?names=…` for the
+cost alone. If today's limit (`DAILY_CREDITS`) does not cover it, the answer is a 429 that
+says how many names would fit.
+
 ### Places that matter to you
 
 Add up to 5 websites to look at, for example `etsy.com, pypi.org`, on the page or as
