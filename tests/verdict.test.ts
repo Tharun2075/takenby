@@ -91,6 +91,19 @@ test("V1 one holder counts once: a website on a domain already counted is a note
   assert.deepEqual(levels(answer({ companies: company("acme.io"), ...site("acme.net") })), ["clash", "clash"]);
 });
 
+test("V1 five pages by others that use the name are a clash, or a note for a common word", () => {
+  const pages = (n: number, host = "other.example") => Array.from({ length: n }, (_, i) => ({ title: `ACME SOLUTIONS LTD ${i}`, url: `https://${host}/${i}` }));
+  const web = (mentions: FactsOf["web"]["mentions"], site: FactsOf["web"]["site"] = null) => ({ web: { ...free.web, mentions, site } });
+  assert.deepEqual(levels(answer(web(pages(4)))), []);
+  assert.deepEqual(levels(answer(web(pages(5)))), ["clash"]);
+  assert.match(judge(answer(web(pages(5)))).reasons[0]!.text, /5 web pages.*ACME SOLUTIONS LTD 0/);
+  for (const kind of ["word", "common"] as const) {
+    assert.deepEqual(levels(answer({ ...web(pages(5)), encyclopedia: entry(kind) })), []);
+  }
+  // Pages of a website already counted are that same holder.
+  assert.deepEqual(levels(answer(web(pages(9, "www.acme.net"), { title: "acme.net", url: "https://www.acme.net/" }))), ["clash"]);
+});
+
 test("V2 a failed check is named and never reads as clear", () => {
   const one = judge(answer({}, ["code"]));
   assert.equal(one.label, "Clear");

@@ -28,6 +28,7 @@ export const NOT_CHECKED = [
 const STRONG_STARS = 1000;
 const CLASHES_FOR_AVOID = 4;
 const ENDINGS_FOR_CLASH = 3;
+const PAGES_FOR_CLASH = 5;
 const CHECKS_FOR_CLEAR = 5;
 const LEVELS = ["strong", "clash", "note"];
 
@@ -109,6 +110,13 @@ export function judge(answer: Answer): Verdict {
     const site = web.site.title;
     const counted = companies.some((c) => c.domain === site) || domains?.some((d) => d.domain === site && d.domain.endsWith(".com") && d.state === "held");
     add(counted ? "note" : "clash", "web", `The website ${site} has this name`, web.site.url);
+  }
+  const siteHost = web?.site && new URL(web.site.url).hostname;
+  const byOthers = web?.mentions.filter((m) => new URL(m.url).hostname !== siteHost && m.url !== web.entry?.url) ?? [];
+  if (byOthers.length >= PAGES_FOR_CLASH) {
+    // Pages about a common word say little about who holds it.
+    const everyday = entry?.kind === "word" || entry?.kind === "common";
+    add(everyday ? "note" : "clash", "web", `${byOthers.length} web pages by others use the name, for example "${byOthers[0]!.title}"`, byOthers[0]!.url);
   }
 
   reasons.sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level));
