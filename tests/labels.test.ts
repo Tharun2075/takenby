@@ -37,6 +37,7 @@ const listed = (a: Answer, ...titles: [title: string, description: string, exact
 const heldDomains = (a: Answer, ...endings: string[]) => {
   if (a.checks.domains.state === "answered") for (const d of a.checks.domains.facts.domains) if (endings.some((e) => d.domain.endsWith(`.${e}`))) d.state = "held";
 };
+const CLEAR = "No page with exactly this name was found in the checks that answered, and zuvaqen.com can be registered.";
 const words = (a: Answer) => judge(a).reasons.map((r) => [r.check, r.word]);
 
 test("J1 a project is made for the name only when its own description says so", () => {
@@ -112,7 +113,7 @@ test("J3 three known kinds of name read well: a firm, an ordinary word, an inven
     company(a, "Zuvaqen", "zuvaqen.shop");
   }));
   assert.deepEqual([ordinary.line, ordinary.reasons.map((r) => r.word)], ["Look closer. The company Zuvaqen is on zuvaqen.shop.", ["In use", "Note"]]);
-  assert.equal(judge(await checked()).line, "Take it. Nobody was found using exactly this name, and zuvaqen.com is free.");
+  assert.equal(judge(await checked()).line, `No exact page found. ${CLEAR}`);
 });
 
 const named = (name: string, answer: Answer) => ({ name, verdict: judge(answer) });
@@ -121,11 +122,11 @@ test("J4 a comparison says first whether any name is clear, and does not praise 
   const avoid = named("Bad", await checked(mainEntry));
   const crowded = named("Two", await checked((a) => company(a, "Zuvaqen", "zuvaqen.shop")));
   const few = named("Few", await checked((a) => project(a, "", undefined, { life: "abandoned", stars: 0 })));
-  assert.equal(rank([avoid, clear]).why, "Take One. Nobody was found using exactly this name, and zuvaqen.com is free.");
-  assert.equal(rank([clear, { ...clear, name: "Too" }, avoid]).why, "Take One or Too. About One: nobody was found using exactly this name, and zuvaqen.com is free.");
-  assert.equal(rank([avoid, crowded]).why, "Look closer: none of these is clear. Two is the least taken. The company Zuvaqen is on zuvaqen.shop.");
-  assert.match(rank([crowded, few]).why, /^Look closer: none of these is clear\. Few is the least taken\. Only one small use was found: someone\/zuvaqen, a code project/);
-  assert.match(rank([avoid, { ...avoid, name: "Bad2" }]).why, /^Avoid all of these\. Bad is the least taken, level with Bad2/);
+  assert.equal(rank([avoid, clear]).why, `One has weaker conflicts than Bad. One: ${CLEAR} Bad: Zuvaqen is already well known: Audio streaming service.`);
+  assert.equal(rank([clear, { ...clear, name: "Too" }, avoid]).why, `One and Too are level, with weaker conflicts than Bad: ${CLEAR}`);
+  assert.equal(rank([avoid, crowded]).why, "Two has weaker conflicts than Bad. Two: The company Zuvaqen is on zuvaqen.shop. Bad: Zuvaqen is already well known: Audio streaming service.");
+  assert.match(rank([crowded, few]).why, /^Few has weaker conflicts than Two\. Few: Only one small use was found: someone\/zuvaqen, a code project/);
+  assert.match(rank([avoid, { ...avoid, name: "Bad2" }]).why, /^Bad and Bad2 are level: Zuvaqen is already well known/);
   for (const { why } of [rank([avoid, clear]), rank([avoid, crowded]), rank([crowded, few])]) assert.doesNotMatch(why, /comes first|main point|good choice/);
 });
 

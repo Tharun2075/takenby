@@ -21,7 +21,7 @@ export interface Reason {
   aside?: string;
 }
 const WORDS: Record<Reason["level"], string> = { strong: "Clearly in use", clash: "In use", note: "Note" };
-const NOT_AVAILABLE = "Not available";
+const NOT_AVAILABLE = "Cannot be registered";
 const TAKEN = "Taken";
 const LONGER_NAME = "Longer name";
 const NOT_A_HOLDER = "Not a holder";
@@ -40,14 +40,18 @@ export interface Cell {
 export const NO_MATCH = "No exact match found";
 /** Somebody uses exactly this name, but too few to call it crowded. */
 export const FEW_USES = "A few exact uses";
+/** For programs. What a person reads is `shown`: it never tells anybody to take a name. */
 export type Advice = "Take it" | "Look closer" | "Avoid";
+const NO_PAGE = "No exact page found";
 export interface Verdict {
   /** The grade by which names are compared. null means too little was answered. A person reads the advice. */
   label: typeof NO_MATCH | typeof FEW_USES | "Crowded" | "Avoid" | null;
   advice: Advice;
-  /** The one reason for the advice, in a sentence. It names a gap when the gap is the reason. */
+  /** The first words of the line, which stand out: "Avoid", "Look closer" or "No exact page found". */
+  shown: "Avoid" | "Look closer" | typeof NO_PAGE;
+  /** The one reason, in a sentence. When no page was found, it names what was not checked. */
   reason: string;
-  /** Both of them: "Avoid. The reason." */
+  /** "Avoid. The reason.", or "No exact page found, but companies were not checked." */
   line: string;
   /** Which checks asked nobody at all, and why. Null when all ran. */
   notRun: string | null;
@@ -506,31 +510,46 @@ export function judge(answer: Answer): Verdict {
   const example = used[0]?.text.replace(/^The /, "the ") ?? "";
   const useFound = word ?? (uses.length === 1 ? `only one small use was found: ${example}` : `${uses.length} small uses were found, for example ${example}`);
   const freeComs = comsOf(domains ?? []).filter((d) => d.state === "free").map((d) => d.domain);
-  // A page on the visitor's own site that does not count is still not denied.
-  const nobody = notRun ? "the checks that ran found nobody using exactly this name" : places.some((p) => p.state === "answered" && p.page) ? "the six checks found nobody using exactly this name" : "nobody was found using exactly this name";
+  // Everything that could have shown an exact page and did not answer. It stands in the same sentence as "no page".
+  const unseen = gapsSaid([
+    ...missing.map((m): Gap => ({ what: SPOKEN[m.check], how: m.notRun ? "unasked" : checks[m.check].state === "failed" ? "failed" : "partly" })),
+    ...places.flatMap((p): Gap[] => (p.state === "failed" ? [{ what: p.place, how: p.notRun ? "unasked" : "failed" }] : [])),
+    ...(answer.sites?.state === "failed" ? [{ what: `websites for “${unsought}”`, how: answer.sites.notRun ? "unasked" as const : "failed" as const }] : []),
+  ]);
+  // A page that was found is never denied, whether it counts or not.
+  const unconfirmedOn = places.filter((p) => p.state === "answered" && p.page && (p.exact || p.titled?.exact) && !isUnsure(p) && (!p.readBack || p.readBack.state === "failed")).map((p) => p.place);
+  const unsure = unsureSaid(places, answer.name, answer.kind ?? "");
+  const but = [...(unseen ? [unseen] : []), ...unsure.map((text) => `${text[0]!.toLowerCase()}${text.slice(1).replace(/\.$/, "")}`)].join(", and ");
+  const denied = withKind.length === 0 && unconfirmedOn.length === 0;
+  const nobody = withKind.length > 0 ? withKind[0]!
+    : unconfirmedOn.length > 0 ? `a page with this name was found on ${spoken(unconfirmedOn)}, but it was not confirmed`
+    : but ? `no page with exactly this name was found, but ${but}`
+    : "no page with exactly this name was found in the checks that answered";
+  const noPage = denied && uses.length === 0 && !onlyDomains && (label === null || label === NO_MATCH);
+  const shown: Verdict["shown"] = label === "Avoid" ? "Avoid" : noPage ? NO_PAGE : "Look closer";
   const reason = capital(
     label === "Avoid" ? reasons[0]!.text
-    : label === null && open ? `${open}${uses.length > 0 ? `. ${capital(useFound)}` : `, so this may change. ${capital(nobody)} so far`}`
-    : onlyDomains ? `${clashes[0]!.text}, ${uses.length === 0 ? `but ${nobody}` : `and ${useFound}`}`
+    : label === null && open && uses.length > 0 ? `${open}. ${capital(useFound)}`
+    : onlyDomains ? `${clashes[0]!.text}, ${uses.length > 0 ? `and ${useFound}` : `${denied && !but ? "but" : "and"} ${nobody}`}`
     : label === FEW_USES ? useFound
     : label === "Crowded" ? clashes[0]!.text
-    : withKind.length > 0 ? withKind[0]!
-    : gaps.length > 0 ? `${nobody}, but ${spoken(gaps)} could not be ${unproven.length === gaps.length ? "confirmed" : "checked"}`
-    : `${nobody}${freeComs.length > 0 ? `, and ${spoken(freeComs)} ${freeComs.length === 1 ? "is" : "are"} free` : ""}`);
+    : `${nobody}${noPage && !but && freeComs.length > 0 ? `, and ${spoken(freeComs)} can be registered` : ""}`);
+  /** Said in the reason already, so not again under it. */
+  const inReason = (text: string) => reason.toLowerCase().includes(text.replace(/\.$/, "").toLowerCase());
   const rest = [
     answered,
-    ...(open && label !== null ? [`${capital(open)}, ${settled ? "which can only add to this" : "so this may change"}.`] : []),
+    ...(open && !inReason(open) && !noPage ? [`${capital(open)}, ${settled ? "which can only add to this" : "so this may change"}.`] : []),
     ...(without.length > 0 ? [`No page with exactly this name was found on ${spoken(without)}.`] : []),
-    ...(unread.length > 0 ? [`${spoken(unread)} could not be checked.`] : []),
+    ...(unread.length > 0 && !inReason(unseen) ? [`${spoken(unread)} could not be checked.`] : []),
     ...unopenedSaid(places),
-    ...withKind.filter((text) => text !== reason).map((text) => `${text}.`),
-    ...unsureSaid(places, answer.name, answer.kind ?? ""),
+    ...withKind.filter((text) => !inReason(text)).map((text) => `${text}.`),
+    ...unsure.filter((text) => !inReason(text)),
   ].join(" ");
   const look = places.flatMap((p) => (p.state === "answered" && p.page && (isUnopened(p) || isUnsure(p)) ? [p.page] : []));
   const cells = Object.fromEntries(CHECK_IDS.map((id) => [id, { ...cellOf(id, answer, sorted.map(plain), missing, taken), ...answeredBy(id, answer) }])) as Verdict["cells"];
   const doubtful = domains?.some((d) => d.state === "held" && !taken.includes(d.domain));
   return {
-    label, advice, notRun, reason: `${reason}.`, line: `${advice}. ${reason}.`, rest, taken, uses, look, caution: CAUTION, trademarks: TRADEMARK_SEARCHES, restsOn, of: CHECK_IDS.length, reasons, missing, settled, cells,
+    label, advice, shown, notRun, reason: `${reason}.`, line: noPage && but ? `${NO_PAGE}, but ${but}.` : `${shown}. ${reason}.`, rest, taken, uses, look, caution: CAUTION, trademarks: TRADEMARK_SEARCHES, restsOn, of: CHECK_IDS.length, reasons, missing, settled, cells,
     notChecked: doubtful ? [...NOT_CHECKED, NOT_CONFIRMED] : NOT_CHECKED,
   };
 }
@@ -553,7 +572,7 @@ const COUNTRIES = new Intl.DisplayNames("en", { type: "region", fallback: "code"
 /** "SE" is Sweden. Anything that is no such code stays as it is. */
 const countryName = (code: string): string => (/^[A-Z]{2}$/.test(code) ? (COUNTRIES.of(code) ?? code) : code);
 /** A sentence begins with a capital, but an address, a project's path or a company's own spelling stays as it is. */
-const capital = (text: string): string => (/^(?:nobody|only|a|an|the|companies|domains|registered|code|web|sites)\b(?![./])/.test(text) ? text[0]!.toUpperCase() + text.slice(1) : text);
+const capital = (text: string): string => (/^(?:no|only|a|an|the|companies|domains|registered|code|web|websites)\b(?![./])/.test(text) ? text[0]!.toUpperCase() + text.slice(1) : text);
 
 export const SPOKEN: Record<CheckId, string> = {
   domains: "domains", legal: "the company register", encyclopedia: "the encyclopedia", companies: "companies", code: "code projects", web: "web pages",
@@ -561,6 +580,17 @@ export const SPOKEN: Record<CheckId, string> = {
 /** "domains, companies and web pages" */
 const spoken = (all: string[]): string => all.join(", ").replace(/, ([^,]*)$/, " and $1");
 export const unconfirmed = (missing: Verdict["missing"]): string => spoken(missing.map((m) => SPOKEN[m.check]));
+/** What is missing: no service was asked, it was asked and there is no answer, or only a part of the answer is there. */
+export interface Gap { what: string; how: "unasked" | "failed" | "partly" }
+/** "companies and web pages were not checked, and domains could not be checked" */
+export function gapsSaid(all: Gap[], forWhom = ""): string {
+  return (["unasked", "failed", "partly"] as const).flatMap((how) => {
+    const some = all.filter((g) => g.how === how).map((g) => g.what);
+    if (some.length === 0) return [];
+    const were = some.length === 1 && some[0]!.startsWith("the ") ? "was" : "were";
+    return [`${spoken(some)} ${how === "unasked" ? `${were} not checked` : how === "failed" ? "could not be checked" : "could not be checked in full"}${forWhom}`];
+  }).join(", and ");
+}
 
 /** Read from the record of the run, never assumed. */
 function answeredBy(id: CheckId, { checks, ran }: Answer): Pick<Cell, "service" | "insteadOf"> {
@@ -583,7 +613,7 @@ function cellOf(id: CheckId, { checks }: Answer, reasons: Reason[], missing: Ver
     if (top?.level === "clash") return { state: "clash", word: top.word, text: heldText(domains.filter((d) => d.state === "held"), taken), source: top.source };
     const silent = coms.find((d) => d.state !== "free");
     if (silent || coms.length === 0) return unknown("the registrar's answer about .com says nothing", silent?.url ?? null);
-    return { state: "free", word: "Free", text: `${spoken(coms.map((d) => d.domain))} ${coms.length === 1 ? "is" : "are"} free`, source: coms[0]!.url };
+    return { state: "free", word: "Can be registered", text: `${spoken(coms.map((d) => d.domain))} can be registered`, source: coms[0]!.url };
   }
   if (!top) return { state: "none", word: "No holder found", text: "", source: null };
   const more = own.filter((r) => r.level !== "note").length - 1;

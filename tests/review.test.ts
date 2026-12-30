@@ -36,7 +36,7 @@ test("X1 when the details of a project fail, the check is not complete, the reas
   assert.equal(partly.advice, "Look closer");
   assert.equal(partly.rest, "5 of 6 checks answered in full. Code projects could not be checked in full, so this may change.");
   assert.match(partly.cells.code.text, /details not available right now/);
-  assert.match(rank([{ name: "a", verdict: partly }, { name: "b", verdict: partly }]).why, /^No name is put first yet: code projects could not be checked in full\.$/);
+  assert.match(rank([{ name: "a", verdict: partly }, { name: "b", verdict: partly }]).why, /^No winner yet: code projects could not be checked in full for any of them\.$/);
 });
 
 test("X2 a maintenance page with status 200 is no empty list: the check failed, and the next service is asked", async () => {
@@ -131,14 +131,14 @@ test("X9 no verdict names what was not confirmed, and such a check does not coun
     return judge(copy);
   };
   const com = changed((a) => { if (a.checks.domains.state === "answered") a.checks.domains.facts.domains[0]!.state = "unknown"; });
-  const said = (what: string) => `Look closer. ${what} could not be checked in full, so this may change. Nobody was found using exactly this name so far.`;
-  assert.deepEqual([com.line, com.rest], [said("Domains"), "5 of 6 checks answered in full."]);
+  const said = (what: string) => `No exact page found, but ${what} could not be checked in full.`;
+  assert.deepEqual([com.line, com.rest], [said("domains"), "5 of 6 checks answered in full."]);
   assert.deepEqual(com.missing, [{ check: "domains", why: "the registrar's answer about zuvaqen.com says nothing" }]);
   const register = changed((a) => { if (a.checks.legal.state === "answered") Object.assign(a.checks.legal.facts, { entities: [], total: 300, read: 50 }); });
-  assert.equal(register.line, said("The company register"));
+  assert.equal(register.line, said("the company register"));
   assert.match(register.missing[0]!.why, /only the first 50 of 300/);
   const two = judge(await setup({ fail: "gleif:500,companyenrich:500" }).checker.check(MADE_UP));
-  assert.equal(two.line, said("The company register and companies"));
+  assert.equal(two.line, "No exact page found, but the company register and companies could not be checked.");
 });
 
 test("X10 the README does not call ready routes free", async () => {

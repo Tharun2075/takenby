@@ -199,7 +199,7 @@ test("C6 what did not run is said first, by name, and no name reads as free or w
   assert.match(verdict.notRun!, /^Not checked: companies, .+ and the search on etsy\.com\. The reason: 8 limited lookups failed .*\. What they would have found is not known\.$/);
   assert.equal(verdict.label, null);
   assert.equal(verdict.advice, "Look closer");
-  assert.match(verdict.reason, /the checks that ran found nobody/i);
+  assert.match(verdict.reason, /^No page with exactly this name was found, but companies, .+ and etsy\.com were not checked\.$/);
   assert.doesNotMatch(verdict.line, /is free|No exact match/);
 
   // The six checks are all there, and only the website was not searched.

@@ -109,7 +109,7 @@ test("O24 a page that could not be read leaves the check open and says which pag
   assert.deepEqual(got.verdict.missing.map((m) => m.check), ["encyclopedia"]);
   assert.match(got.verdict.missing[0]!.why, /^the page "Zuvaqen \(musical\)" could not be read: /);
   assert.equal(got.verdict.advice, "Look closer");
-  assert.match(rank([{ name: "One", verdict: got.verdict }, { name: "Two", verdict: got.verdict }]).why, /^No name is put first yet: the encyclopedia/);
+  assert.match(rank([{ name: "One", verdict: got.verdict }, { name: "Two", verdict: got.verdict }]).why, /^No winner yet: the encyclopedia/);
   // Beside a strong holder it can only add, so the advice stays. It is missing all the same: it may change the order.
   const known = await look({ Zuvaqen: { title: "Zuvaqen", description: "Norwegian software company" }, "Zuvaqen (musical)": reply(401, null) });
   assert.deepEqual([known.verdict.advice, known.verdict.settled, known.verdict.missing.map((m) => m.check)], ["Avoid", true, ["encyclopedia"]]);

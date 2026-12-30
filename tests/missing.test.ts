@@ -35,7 +35,7 @@ test("J30 the new question is another goal for each check, names no service, and
 test("J31 what it finds narrows the gap and never closes it: the advice stays careful and names the gap", async () => {
   const nothing = judge(await without("gleif", []).checker.check(NAME));
   assert.equal(nothing.advice, "Look closer");
-  assert.match(nothing.reason, /[Tt]he company register could not be checked in full/);
+  assert.equal(nothing.line, "No exact page found, but the company register could not be checked.");
   const [gap] = nothing.missing;
   assert.equal(gap!.check, "legal");
   assert.match(gap!.then!, /^So we asked a new question, "Zuvaqen" registered company: \w+ found no such page, which does not prove that there is none$/);

@@ -184,8 +184,9 @@ test("R3 when every service fails, the place's own line and the verdict say so",
 
 test("R4 a website that could not be checked is said beside the six checks", async () => {
   const { checker } = setup({ fail: "exa:500,tavily:500", override: (s) => (isWeb(s) ? reply(200, { results: [] }) : undefined) });
-  const { rest } = judge(await checker.check(parseName("Zuvaqen"), undefined, ["etsy.com", "pypi.org"]));
-  assert.match(rest, /checks answered in full\. etsy\.com and pypi\.org could not be checked\.$/);
+  const { line, rest } = judge(await checker.check(parseName("Zuvaqen"), undefined, ["etsy.com", "pypi.org"]));
+  assert.match(line, /, etsy\.com and pypi\.org could not be checked\.$/);
+  assert.match(rest, /checks answered in full\.$/);
 });
 
 test("R5 a route that needs an account is not said of the whole service", async () => {

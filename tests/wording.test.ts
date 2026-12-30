@@ -54,10 +54,10 @@ test("T4 the comparison and the single view use the same words, and a domain is 
   const held = { override: (s: any) => (s.route_id.startsWith("vercel") ? reply(200, { results: s.body.domains.map((domain: string) => ({ domain, available: false })) }) : undefined) };
   const crowded = await judged("Zuvaqen", held);
   const { why } = rank([crowded, crowded]);
-  assert.match(why, /zuvaqen\.com cannot be registered, but nobody was found/);
+  assert.match(why, /zuvaqen\.com cannot be registered, but no page with exactly this name was found/);
   for (const text of [why, rank([await judged("Linear"), await judged("Linear")]).why, page, script.replace(/\bclash\b(?=:|"|\s*\|)/g, "")].map((t) => t.replace(/\/\*\*.*?\*\//gs, ""))) assert.doesNotMatch(text, /clash/i);
-  assert.equal(crowded.verdict.cells.domains.word, "Not available");
-  assert.ok(crowded.verdict.reasons.every((r) => r.check !== "domains" || r.word === "Not available"));
+  assert.equal(crowded.verdict.cells.domains.word, "Cannot be registered");
+  assert.ok(crowded.verdict.reasons.every((r) => r.check !== "domains" || r.word === "Cannot be registered"));
 });
 
 test("T5 the page says who it is for, invites several names, and claims no more than is true", () => {

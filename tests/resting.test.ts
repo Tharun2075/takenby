@@ -32,7 +32,7 @@ test("N1 at the daily stop one name still gets its free checks, and the time at 
   const resting = [body.checks.companies, body.checks.web, body.places[0]] as Failed[];
   for (const r of resting) assert.deepEqual([r.state, r.resting, r.startsAgain], ["failed", true, midnight()]);
   for (const id of ["domains", "legal", "encyclopedia", "code"]) assert.equal(body.checks[id].state, "answered", id);
-  assert.match(body.verdict.rest, /etsy\.com could not be checked\.$/);
+  assert.equal(body.verdict.line, "No exact page found, but companies, web pages and etsy.com were not checked.");
 });
 
 test("N1 a comparison that does not fit runs its free checks, says what is missing and when it would fit; so does a visitor's own limit", async () => {

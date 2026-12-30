@@ -72,7 +72,7 @@ function price(d: DomainFact): string {
   return `, $${d.price?.toFixed(2)} ${years}${renewal}${d.premium ? ", premium" : ""}`;
 }
 const domainRow = (d: DomainFact, taken: string[] = []) => item(link(d.domain, d.url), ": ", ...(
-  d.state === "free" ? [word("free", "free"), price(d)]
+  d.state === "free" ? [word("can be registered", "free"), price(d)]
   : d.state === "held" ? [word(taken.includes(d.domain) ? "taken" : "cannot be registered", "weak")]
   : [word("could not check", "unknown")]));
 /** `taken`: a website is known there. That is known only when the other checks have answered. */
@@ -216,12 +216,17 @@ const hintResting = () => { get("kind-hint").textContent = "Looking for new webs
 let early = false;
 function showEarly(reason: string): void {
   early = true;
-  showVerdict("Avoid", reason, VERDICTS.Avoid!, "Still checking the rest.");
+  showVerdict("Avoid", `Avoid. ${reason}`, VERDICTS.Avoid!, "Still checking the rest.");
 }
-/** The advice and its one reason stand large, and all else under them in normal size. */
-function showVerdict(advice: string, reason: string, state: State, ...rest: (Node | string)[]): void {
+/** The line of a verdict, with its first words standing out. A missing check follows them in the same sentence. */
+function lineNodes(shown: string, line: string, state: State): Node[] {
+  const lead = line.startsWith(`${shown}.`) ? `${shown}.` : shown;
+  return [word(lead, state), document.createTextNode(line.slice(lead.length))];
+}
+/** The result and its one reason stand large, and all else under them in normal size. */
+function showVerdict(shown: string, line: string, state: State, ...rest: (Node | string)[]): void {
   get("verdict").className = "verdict";
-  get("verdict").replaceChildren(word(`${advice}.`, state), ` ${reason}`);
+  get("verdict").replaceChildren(...lineNodes(shown, line, state));
   get("verdict-rest").replaceChildren(...rest);
 }
 
@@ -271,7 +276,7 @@ function showSameKind(result: SameKindFollowUp): void {
     : result.page ? el("p", {}, "Looked for the kind you named: ", link(result.page.title, result.page.url), result.page.description && `: ${result.page.description}`,
       result.page.says && !result.page.past ? "" : result.page.past ? " (former or dated)" : ". Its own words do not say plainly that it is that kind, so it does not count as one.")
     : result.ledTo ? el("p", {}, `The title “${title}” leads to `, link(result.ledTo.title, result.ledTo.url), result.ledTo.isList ? ", a list of meanings. It may name several of that kind, so look there." : ", which is not about one of that kind with exactly this name.")
-    : quiet(`The encyclopedia has no page titled “${title}”. That does not mean that the name is free to use.`));
+    : quiet(`The encyclopedia has no page titled “${title}”. That does not mean that nobody uses the name.`));
 }
 
 /** The check had no answer, and a new question was asked for what is missing. */
@@ -297,7 +302,7 @@ function keepFree(domains: DomainFact[]): void {
 function showVariants(result: VariantsFollowUp): void {
   const body = tile("domains").querySelector(".body")!;
   if (result.state === "failed") body.append(quiet(`Longer names were not checked: ${result.why}.`));
-  else if (result.free.length === 0) body.append(quiet(`Of these longer names none is confirmed free: ${result.tried.join(", ")}.`));
+  else if (result.free.length === 0) body.append(quiet(`Of these longer names none is confirmed as one that can be registered: ${result.tried.join(", ")}.`));
   else keepFree(result.free);
 }
 
@@ -461,7 +466,7 @@ function showAnswer(answer: FullAnswer): void {
   const { verdict } = answer;
   showStates(answer);
   // Too few to weigh much, so the visitor gets them to look at, right beside the number.
-  showVerdict(verdict.advice, verdict.reason, verdict.label ? VERDICTS[verdict.label]! : "unknown", verdict.rest, ...(verdict.uses.length > 0 && VERDICTS[verdict.label ?? ""] !== "strong" && verdict.label !== "Crowded"
+  showVerdict(verdict.shown, verdict.line, verdict.label ? VERDICTS[verdict.label]! : "unknown", verdict.rest, ...(verdict.uses.length > 0 && VERDICTS[verdict.label ?? ""] !== "strong" && verdict.label !== "Crowded"
     ? [" See for yourself: ", ...verdict.uses.flatMap((u, i) => [i > 0 ? " · " : "", link(u.title, u.url)])] : []),
   ...(verdict.look.length > 0 ? [verdict.look.length === 1 ? " The page: " : " The pages: ", ...verdict.look.flatMap((u, i) => [i > 0 ? " · " : "", link(u.title, u.url)])] : []));
   if (answer.checks.domains.state === "answered") tile("domains").querySelector(".domain-list")!.replaceChildren(...domainNodes(answer.checks.domains.facts.domains, verdict.taken));
@@ -659,7 +664,7 @@ function showShortlist(shortlist: Omit<FullShortlist, "cost" | "about">, wish: W
   // Numbers would put one name before another.
   get("order").classList.toggle("unranked", !shortlist.ranked);
   get("order").replaceChildren(...names.map((n) => item(
-    whole(n.name), ": ", word(`${n.advice}.`, n.label ? VERDICTS[n.label]! : "unknown"), ` ${n.reason}`,
+    whole(n.name), ": ", ...lineNodes(n.shown, n.line, n.label ? VERDICTS[n.label]! : "unknown"),
     el("p", { class: "quiet" }, n.rest),
     // What asked nobody stands above for all names, with its reason.
     ...gapLines(n.missing.filter((m) => !n.notRun?.includes(m.why)).map((m) => ({ what: TITLES[m.check].toLowerCase(), why: m.why, then: m.then }))).map((text) => el("p", { class: "quiet" }, `Could not check ${text}`)),

@@ -203,7 +203,7 @@ Each has an id used in the test names. A step is done when its checks pass.
 - U1 A current holder in the list of meanings, in any trade, with the exact active firm and the held .com is one strong
   holder, and the text names the three facts. Two of them are not enough. A word, a place, a person, a game, a former
   holder and a longer name stay as they were. It is found behind five software firms too.
-- U2 When only domains are gone, the verdict is "A few exact uses" and says that nobody was found. Any holder in
+- U2 When only domains are gone, the verdict is "A few exact uses" and says that no exact page was found. Any holder in
   another check, or a website of this name, keeps it Crowded. A failed check keeps it Crowded, and nobody is denied.
 - U3 In a comparison it stands between "No exact match found" and Crowded, and the summary fits.
 
@@ -258,11 +258,17 @@ Each has an id used in the test names. A step is done when its checks pass.
 - V5 A domain with a known website is "taken", and no doubt is said behind it.
 - V6 With a gap at a chosen or found website the advice is not "Take it".
 
+## Words of the result (`tests/result-words.test.ts`)
+- PG12 "No exact page found." stands alone only when all six checks and every website answered. Otherwise what is missing
+  is named in the same sentence. No name is called free, and a page that was found is never denied.
+- PG13 "Weaker conflicts" is said only when every check answered for every name. Names of the same strength are level.
+  Without equal checks there is no winner and the order is the typed one.
+
 ## First screen and sentences
 - T1 Pages that use a name are not said to be "by others", and a site named after the product is left out.
 - T2 A project under the account's name is not said to have the name itself.
 - T3 A web address is never shown as the title of a page.
-- T4 The comparison and the single view use the same words. A domain is "Not available", not a holder.
+- T4 The comparison and the single view use the same words. A domain "Cannot be registered", and is not a holder.
 - T5 The page says who it is for and invites several names. It claims that the search chooses the service
   only for places, web mentions and code projects.
 - T6 Markup in a name is refused with a plain sentence, and so is an empty field.
@@ -290,8 +296,7 @@ Each has an id used in the test names. A step is done when its checks pass.
   "Avoid" too when all services answer.
 - L8 Names that were not checked equally, by a check or on a website, get no winner and no order. What was not checked
   is named for each name.
-- L3 The headline says whether any name is without an exact match, or that none is clear and which is the
-  least taken.
+- L3 The headline says which name has the weaker conflicts, or which are level, and why.
 - L4 A failed check is in its cell with the reason, and never reads as free or no holder.
 - L5 The cost in paid calls is said before the start. Saved answers cost nothing.
 - L6 If the calls left do not cover it, every name gets the free checks alike, and it says what is missing and what

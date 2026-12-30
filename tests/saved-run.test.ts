@@ -138,7 +138,7 @@ test("F1 the first screen shows a finished saved result: its finding big, how it
 test("F2 the large line holds only the advice and its reason, times carry their zone, and what helps nobody is gone", () => {
   const [html, script] = ["web/index.html", "web/app.ts"].map(read) as [string, string];
   assert.match(html, /<p id="verdict" class="verdict" role="status"><\/p>\s*<p id="verdict-rest"/);
-  assert.match(script, /get\("verdict"\)\.replaceChildren\(word\(`\$\{advice\}\.`, state\), ` \$\{reason\}`\)/);
+  assert.match(script, /get\("verdict"\)\.replaceChildren\(\.\.\.lineNodes\(shown, line, state\)\)/);
   assert.equal(script.match(/toLocale(?:Time)?String\("en-GB"[^)]*(?:hour)[^)]*\)/g)?.every((call) => /timeZoneName: "short"/.test(call)), true);
   assert.doesNotMatch(script, /`Checked: |Registered firms|active registered/);
   for (const { done } of [...kinds, natural, caused]) {

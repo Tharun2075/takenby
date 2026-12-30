@@ -50,7 +50,7 @@ test("O70 a page that could not be read counts as missing for the order, also be
   const compare = (zuvaqen: unknown) => served(twoLists({ "Zuvaqen (musical)": zuvaqen }), (get) => get("/api/shortlist?names=Zuvaqen,Tavoriq&kind=musical"));
   const open = await compare(reply(429, null));
   assert.deepEqual([open.ranked, open.equal], [false, false]);
-  assert.equal(open.why, "Avoid all of these in any case: a missing check can only add to what was found. No name is put first, because they were not checked equally. Not checked in full for Zuvaqen: the encyclopedia.");
+  assert.equal(open.why, "Avoid all of these in any case: a missing check can only add to what was found. No winner: the names were not checked equally. Not checked in full for Zuvaqen: the encyclopedia.");
   const [first] = open.names;
   assert.deepEqual([first.name, first.advice, first.missing.map((m: any) => m.check)], ["Zuvaqen", "Avoid", ["encyclopedia"]]);
   assert.match(first.missing[0].why, /^the page "Zuvaqen \(musical\)" could not be read: /);
@@ -74,7 +74,7 @@ test("O72 when names were not checked equally, those to avoid in any case are na
     return { name, verdict: judge(await checker.check(parseName("Zuvaqen"))) };
   };
   const [taken, open, half] = [await judged("Taken", "", "Norwegian software company"), await judged("Open"), await judged("Half", "gleif:500")];
-  assert.equal(rank([taken, open, half]).why, "No name is put first, because they were not checked equally. Not checked in full for Half: the company register. Avoid Taken in any case: a missing check can only add to what was found.");
+  assert.equal(rank([taken, open, half]).why, "No winner: the names were not checked equally. Not checked in full for Half: the company register. Avoid Taken in any case: a missing check can only add to what was found.");
   assert.doesNotMatch(rank([open, half]).why, /in any case/);
 });
 

@@ -84,7 +84,7 @@ test("Z4 in a comparison a few uses stand between none and crowded, and the firs
   const [none, few, many] = await Promise.all([judged("None", []), judged("Few", [page(1), page(2)]), judged("Many", [1, 2, 3, 4, 5].map((n) => page(n)))]);
   const { names } = rank([many, few, none]);
   assert.deepEqual(names.map((n) => n.name), ["None", "Few", "Many"]);
-  assert.match(rank([many, few]).why, /^Look closer: none of these is clear\. Few is the least taken\. 2 small uses were found, for example the page .*page 1/);
+  assert.match(rank([many, few]).why, /^Few has weaker conflicts than Many\. Few: 2 small uses were found, for example the page .*page 1/);
   assert.match(names[1]!.reason, /page 1/);
 });
 

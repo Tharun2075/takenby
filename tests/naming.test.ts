@@ -249,7 +249,7 @@ test("I6 a longer or unclear title does not count, unless the page's own heading
   const unclear = await check(world({ onSite: at("Zuvaqen: the long way home"), heading: "Zuvaqen: the long way home" }), "zindle");
   assert.notEqual(judge(unclear).label, "Avoid");
   assert.deepEqual(placeReasons(unclear), [], "it is in the tile of its site");
-  assert.match(judge(unclear).line, /the six checks found nobody/i, "the page is not denied");
+  assert.match(judge(unclear).line, /^No exact page found, but .+, and a page on zindlebarn\.example mentions the name/, "the page is not denied");
   const longer = await check(world({ onSite: at("Zuvaqen Labs", "/x/zuvaqen-labs"), heading: "Zuvaqen Labs" }), "zindle");
   assert.deepEqual(placeReasons(longer), []);
   assert.equal(judge(await check(world({ onSite: at("Zuvaqen by Somebody") }), "zindle")).label, "Avoid", "its heading is the name");

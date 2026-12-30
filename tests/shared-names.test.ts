@@ -97,17 +97,18 @@ test("U1 it is found behind five software firms with longer names, and still cou
   assert.deepEqual([meanings.shown.length, meanings.more], [5, 2]);
 });
 
-const NOBODY = "Look closer. zuvaqen.com cannot be registered, but nobody was found using exactly this name.";
+const NO_PAGE = "no page with exactly this name was found in the checks that answered";
+const NOBODY = `Look closer. zuvaqen.com cannot be registered, but ${NO_PAGE}.`;
 
 test("U2 when only the domain is gone the name is not crowded, and the line says so", async () => {
   const { verdict } = await look({ held: ["com"] });
   assert.deepEqual([verdict.label, verdict.line, verdict.uses], [FEW_USES, NOBODY, []]);
-  assert.deepEqual([verdict.cells.domains.word, verdict.reasons[0]!.word], ["Not available", "Not available"]);
+  assert.deepEqual([verdict.cells.domains.word, verdict.reasons[0]!.word], ["Cannot be registered", "Cannot be registered"]);
   const more = (await look({ held: ["com", "dev", "io", "app", "ai"] })).verdict;
   assert.deepEqual([more.label, more.line], [FEW_USES, NOBODY], "other endings are the same check");
   assert.ok(more.reasons.some((r) => r.text === "zuvaqen.dev, zuvaqen.io, zuvaqen.app and zuvaqen.ai cannot be registered"));
   assert.equal((await look({ held: ["dev", "io", "app"] })).verdict.line,
-    "Look closer. zuvaqen.dev, zuvaqen.io and zuvaqen.app cannot be registered, but nobody was found using exactly this name.");
+    `Look closer. zuvaqen.dev, zuvaqen.io and zuvaqen.app cannot be registered, but ${NO_PAGE}.`);
 });
 
 test("U2 uses that are only remarks are said, and then it is not said that there is no user", async () => {
@@ -116,14 +117,14 @@ test("U2 uses that are only remarks are said, and then it is not said that there
   for (const world of [{ stars: 0 }, { firm: "INACTIVE" }] as World[]) {
     const { verdict } = await look({ held: ["com"], ...world });
     assert.equal(verdict.label, FEW_USES);
-    assert.doesNotMatch(verdict.line, /nobody/);
+    assert.doesNotMatch(verdict.line, /nobody|no page/i);
   }
 });
 
 test("U2 a page on a chosen website that does not count is not denied", async () => {
   const { answer } = await look({ held: ["com"], places: ["etsy.com"] });
   answer.places = [{ place: "etsy.com", service: "s", ms: 1, cached: false, how: "", state: "answered", exact: false, own: false, readBack: null, page: { title: "Zuvaqen mug", url: "https://etsy.com/x" } }];
-  assert.match(judge(answer).line, /^Look closer\. zuvaqen\.com cannot be registered, but the six checks found nobody using exactly this name\./);
+  assert.equal(judge(answer).line, "Look closer. zuvaqen.com cannot be registered, and no page with exactly this name was found, but a page on etsy.com mentions the name, so look yourself whether it is meant.");
 });
 
 test("U2 any real holder in another check keeps it Crowded", async () => {
@@ -153,8 +154,8 @@ test("U3 in a comparison it stands between no exact match and Crowded, and the s
   assert.deepEqual([none, gone, crowded].map((j) => j.verdict.label), [NO_MATCH, FEW_USES, "Crowded"]);
   const all = rank([crowded, gone, none]);
   assert.deepEqual(all.names.map((n) => n.name), ["None", "Gone", "Many"]);
-  assert.equal(all.why, "Take None. Nobody was found using exactly this name, and zuvaqen.com is free.");
-  assert.equal(rank([crowded, gone]).why, "Look closer: none of these is clear. Gone is the least taken. zuvaqen.com cannot be registered, but nobody was found using exactly this name.");
+  assert.equal(all.why, `None has weaker conflicts than the others. N${NO_PAGE.slice(1)}, and zuvaqen.com can be registered.`);
+  assert.equal(rank([crowded, gone]).why, `Gone has weaker conflicts than Many. Gone: zuvaqen.com cannot be registered, but ${NO_PAGE}. Many: The company Zuvaqen is on zuvaqen.shop.`);
   const page = await look({ held: ["com"], pages: [{ title: "Zuvaqen: a poem", url: "https://poems.example/1" }] }, "Poem");
-  assert.equal(rank([crowded, page]).why, 'Look closer: none of these is clear. Poem is the least taken. zuvaqen.com cannot be registered, and only one small use was found: the page "Zuvaqen: a poem" has this name.');
+  assert.equal(rank([crowded, page]).why, 'Poem has weaker conflicts than Many. Poem: zuvaqen.com cannot be registered, and only one small use was found: the page "Zuvaqen: a poem" has this name. Many: The company Zuvaqen is on zuvaqen.shop.');
 });

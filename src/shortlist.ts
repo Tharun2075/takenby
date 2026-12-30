@@ -1,13 +1,15 @@
 /** Puts two to five judged names in order by plain rules, and says in one sentence why the first is first. */
 import { CHECK_IDS, type CheckId, type PlaceResult } from "./facts.ts";
 import { inWords } from "./place-said.ts";
-import { type Cell, FEW_USES, NO_MATCH, SPOKEN, type Verdict } from "./verdict.ts";
+import { type Cell, FEW_USES, type Gap, gapsSaid, NO_MATCH, SPOKEN, type Verdict } from "./verdict.ts";
 
 export interface Judged { name: string; verdict: Verdict; places?: PlaceResult[]; /** What is being named. */ kind?: string; /** The websites for it could not be looked for. */ unsought?: { kind: string; notRun?: true } }
 export interface Ranked {
   name: string;
   label: Verdict["label"];
   advice: Verdict["advice"];
+  /** What a person reads in its place: the first words of `line`. */
+  shown: Verdict["shown"];
   /** The one reason for it. */
   reason: string;
   line: string;
@@ -37,54 +39,48 @@ function compare(a: Judged, b: Judged): number {
   return at < 0 ? 0 : left[at]! - right[at]!;
 }
 
-/** `asked` is false when no service was asked at all. */
-interface Gap { what: string; asked: boolean }
 interface Gaps { /** Missing for every name alike. */ shared: Gap[]; /** Missing for a name, while another one has it. */ unequal: { name: string; missing: string[] }[] }
 /** What did not run, or did not finish. */
 function gaps(all: Judged[]): Gaps {
   const sites = [...new Set(all.flatMap((j) => (j.places ?? []).map((p) => p.place)))];
   const missing = all.map(({ name, verdict, places = [], unsought }) => ({ name, missing: [
-    ...CHECK_IDS.flatMap((id) => verdict.missing.filter((m) => m.check === id)).map((m): Gap => ({ what: SPOKEN[m.check], asked: !m.notRun })),
+    ...CHECK_IDS.flatMap((id) => verdict.missing.filter((m) => m.check === id)).map((m): Gap => ({ what: SPOKEN[m.check], how: m.notRun ? "unasked" : verdict.cells[m.check].service === undefined ? "failed" : "partly" })),
     ...sites.flatMap((site): Gap[] => {
       const place = places.find((p) => p.place === site);
-      if (!place || place.state === "failed") return [{ what: site, asked: !place?.notRun }];
-      return place.readBack?.state === "failed" ? [{ what: `the page found on ${site}`, asked: true }] : [];
+      if (!place || place.state === "failed") return [{ what: site, how: place?.notRun ? "unasked" : "failed" }];
+      return place.readBack?.state === "failed" ? [{ what: `the page found on ${site}`, how: "partly" }] : [];
     }),
-    ...(unsought ? [{ what: `websites for “${unsought.kind}”`, asked: !unsought.notRun }] : []),
+    ...(unsought ? [{ what: `websites for “${unsought.kind}”`, how: unsought.notRun ? "unasked" as const : "failed" as const }] : []),
   ] }));
   const isShared = (gap: Gap) => missing.every((m) => m.missing.some((g) => g.what === gap.what));
   return {
-    // Asked for one name at least: then it is unfinished, and not left out.
-    shared: missing[0]!.missing.filter(isShared).map(({ what }) => ({ what, asked: missing.some((m) => m.missing.some((g) => g.what === what && g.asked)) })),
+    // Of several states the one that got furthest is said: asked for one name at least is not "not checked".
+    shared: missing[0]!.missing.filter(isShared).map(({ what }) => ({ what, how: (["partly", "failed", "unasked"] as const).find((how) => missing.some((m) => m.missing.some((g) => g.what === what && g.how === how)))! })),
     unequal: missing.map((m) => ({ name: m.name, missing: m.missing.filter((g) => !isShared(g)).map((g) => g.what) })).filter((m) => m.missing.length > 0),
   };
 }
-/** "companies and web pages were not checked, and domains could not be checked in full" */
-function gapsSaid(all: Gap[]): string {
-  const [left, open] = [all.filter((g) => !g.asked), all.filter((g) => g.asked)].map((some) => some.map((g) => g.what)) as [string[], string[]];
-  const one = left.length === 1 && left[0]!.startsWith("the ");
-  return [...(left.length > 0 ? [`${inWords(left)} ${one ? "was" : "were"} not checked`] : []), ...(open.length > 0 ? [`${inWords(open)} could not be checked in full`] : [])].join(", and ");
-}
-
 /** A missing check may still change who comes first, so nobody is put first. What no check can take back is said all the same. */
 function noWinnerYet(all: Judged[], { shared, unequal }: Gaps): string {
-  const none = unequal.length === 0 ? `No name is put first yet: ${gapsSaid(shared)}.`
-    : ["No name is put first, because they were not checked equally.", ...unequal.map((u) => `Not checked in full for ${u.name}: ${inWords(u.missing)}.`),
-      ...(shared.length > 0 ? [`For all of them: ${gapsSaid(shared)}.`] : [])].join(" ");
+  const forAll = gapsSaid(shared, " for any of them");
+  const none = unequal.length === 0 ? `No winner yet: ${forAll}.`
+    : ["No winner: the names were not checked equally.", ...unequal.map((u) => `Not checked in full for ${u.name}: ${inWords(u.missing)}.`),
+      ...(shared.length > 0 ? [`${/^(?:the|companies|domains|code|web|websites) /.test(forAll) ? forAll[0]!.toUpperCase() + forAll.slice(1) : forAll}.`] : [])].join(" ");
   const settled = all.filter((j) => j.verdict.settled).map((j) => j.name);
   if (settled.length === 0) return none;
   const avoid = (who: string) => `Avoid ${who} in any case: a missing check can only add to what was found.`;
   return settled.length === all.length ? `${avoid("all of these")} ${none}` : `${none} ${avoid(inWords(settled))}`;
 }
 
-/** The advice first: which one to take, or that none is safe and which is the least taken. Then the one reason. */
+/** Which name has the weaker conflicts, or which are level, and why. Said only when every check answered for every name. */
 function why(sorted: Judged[]): string {
-  const [first, second] = sorted as [Judged, Judged];
-  const { name, verdict } = first;
-  const good = sorted.filter((j) => j.verdict.advice === "Take it").map((j) => j.name);
-  if (good.length > 0) return `Take ${inWords(good, "or")}. ${good.length > 1 ? `About ${name}: ` : ""}${good.length > 1 ? verdict.reason[0]!.toLowerCase() + verdict.reason.slice(1) : verdict.reason}`;
-  const level = compare(first, second) === 0 ? `, level with ${second.name}` : "";
-  return `${verdict.advice === "Avoid" ? "Avoid all of these" : "Look closer: none of these is clear"}. ${name} is the least taken${level}. ${verdict.reason}`;
+  const first = sorted[0]!;
+  const top = sorted.filter((j) => compare(first, j) === 0);
+  const others = sorted.slice(top.length).map((j) => j.name);
+  const each = (some: Judged[]) => some.map((j) => `${j.name}: ${j.verdict.reason}`).join(" ");
+  const than = others.length === 1 ? others[0] : "the others";
+  if (top.length === 1) return `${first.name} has weaker conflicts than ${than}. ${sorted.length === 2 ? each(sorted) : first.verdict.reason}`;
+  const level = `${inWords(top.map((j) => j.name))} are level${others.length > 0 ? `, with weaker conflicts than ${than}` : ""}`;
+  return top.every((j) => j.verdict.reason === first.verdict.reason) ? `${level}: ${first.verdict.reason}` : `${level}. ${each(top)}`;
 }
 
 export function rank(all: Judged[]): Shortlist {
@@ -96,7 +92,7 @@ export function rank(all: Judged[]): Shortlist {
     equal: unequal.length === 0,
     ranked,
     names: sorted.map(({ name, verdict, places, kind }) => ({
-      name, label: verdict.label, advice: verdict.advice, reason: verdict.reason, line: verdict.line, notRun: verdict.notRun, rest: verdict.rest, missing: verdict.missing, cells: verdict.cells, ...(places && { places }),
+      name, label: verdict.label, advice: verdict.advice, shown: verdict.shown, reason: verdict.reason, line: verdict.line, notRun: verdict.notRun, rest: verdict.rest, missing: verdict.missing, cells: verdict.cells, ...(places && { places }),
       full: `/api/check?name=${encodeURIComponent(name)}${kind ? `&kind=${encodeURIComponent(kind)}` : ""}${places?.some((p) => p.kind === undefined) ? `&places=${places.map((p) => p.place).join(",")}` : ""}`,
     })),
     why: ranked ? why(sorted) : noWinnerYet(all, { shared, unequal }),

@@ -89,7 +89,7 @@ test("O32 a list page never says that the name is taken: the visitor is told tha
       const verdict = judge(answer);
       assert.notEqual(verdict.advice, "Avoid", title);
       assert.deepEqual([place.exact, place.readBack], [false, null], title);
-      assert.match(verdict.rest, /A page on shelf\.example mentions the name, so look yourself whether it is meant\./);
+      assert.match(`${verdict.line} ${verdict.rest}`, /a page on shelf\.example mentions the name, so look yourself whether it is meant\./i);
       assert.deepEqual(verdict.look.map((l) => l.title), [title]);
       assert.doesNotMatch(allText(answer), /already lists|has a page titled|clear holder|No page|page with exactly this name|page for exactly this name/, title);
     }
@@ -120,7 +120,7 @@ test("O34 such a name never comes before one that was found nowhere", async () =
   const both = [await seen("Quicksand", "font", "Quicksand Font"), await seen("Zuvaqen", "font", "Zuvaqen Pro Font")];
   const list = rank(both.map(({ answer }) => ({ name: answer.name, verdict: judge(answer), places: answer.places!, kind: "font" })));
   assert.deepEqual([list.ranked, list.names.map((n) => n.name)], [true, ["Zuvaqen", "Quicksand"]]);
-  assert.match(list.why, /^Take Zuvaqen\./);
+  assert.match(list.why, /^Zuvaqen has weaker conflicts than Quicksand\./);
 });
 
 test("O35 neither a list nor one of the kind starts the second paid reading that an exact title starts", async () => {
@@ -163,7 +163,7 @@ test("O36 the saved visit: the font's page is quoted, not denied and not called 
 test("O37 a page that only mentions the name is never told as no page: the visitor is sent there", async () => {
   for (const kind of ["font", ""]) {
     const verdict = judge((await seen("Zuvaqen", kind, "Zuvaqen Pro Font")).answer);
-    assert.match(verdict.rest, /A page on shelf\.example mentions the name, so look yourself whether it is meant\./);
+    assert.equal(verdict.line, "No exact page found, but a page on shelf.example mentions the name, so look yourself whether it is meant.");
     assert.deepEqual(verdict.look.map((l) => l.title), ["Zuvaqen Pro Font"]);
     assert.doesNotMatch(verdict.rest, /No page/);
     assert.notEqual(verdict.advice, "Avoid");

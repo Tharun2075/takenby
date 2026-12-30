@@ -48,7 +48,7 @@ test("O51 the company is looked up by its name, and both spellings of the domain
 test("O52 either .com that is gone is a finding, and names which one; the best verdict needs both", async () => {
   const free = judge(await world().checker.check(NAME));
   assert.equal(free.label, NO_MATCH);
-  assert.match(free.reason, new RegExp(`${AND}\\.com and ${BARE}\\.com are free`));
+  assert.match(free.reason, new RegExp(`${AND}\\.com and ${BARE}\\.com can be registered`));
   for (const gone of [AND, BARE]) {
     const w = world({ held: [`${gone}.com`] });
     const verdict = judge(await w.checker.check(NAME));

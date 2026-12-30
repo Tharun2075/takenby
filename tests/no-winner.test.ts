@@ -8,7 +8,7 @@ import { type Judged, rank } from "../src/shortlist.ts";
 import { judge } from "../src/verdict.ts";
 import { creditsFor, reply, repoBody, type Sent, setup } from "./helpers.ts";
 
-const WINNER = /least taken|\bbest\b|\bTake \w|level with|comes first/;
+const WINNER = /weaker conflicts|least taken|\bbest\b|\bTake \w|level with|comes first/;
 const wiki = (title: string, description: string) => reply(200, { type: "standard", title, description, extract: `${title} is a ${description}.`, content_urls: { desktop: { page: `https://en.wikipedia.org/wiki/${title}` } } });
 
 interface World { entry?: string; firm?: true; held?: true; stars?: number; web?: { title: string; url: string }[]; company?: string; list?: string; codeOwn?: number }
@@ -40,7 +40,7 @@ test("O1 one name is clearly taken and one looks clear: no winner while the same
   const [taken, open] = [await closed("Taken", { entry: "software company" }), await closed("Open")];
   for (const typed of [[taken, open], [open, taken]]) {
     const list = rank(typed);
-    assert.equal(list.why, "No name is put first yet: companies and web pages were not checked. Avoid Taken in any case: a missing check can only add to what was found.");
+    assert.equal(list.why, "No winner yet: companies and web pages were not checked for any of them. Avoid Taken in any case: a missing check can only add to what was found.");
     assert.deepEqual([list.equal, list.ranked], [true, false]);
     assert.deepEqual(list.names.map((n) => n.name), typed.map((n) => n.name), "as typed");
     assert.equal(list.names.find((n) => n.name === "Taken")!.advice, "Avoid");
@@ -51,26 +51,27 @@ test("O1 one name is clearly taken and one looks clear: no winner while the same
 test("O2 both taken, or both looking clear: no winner either", async () => {
   const taken = await closed("One", { entry: "software company" });
   assert.equal(rank([taken, { ...taken, name: "Two" }]).why,
-    "Avoid all of these in any case: a missing check can only add to what was found. No name is put first yet: companies and web pages were not checked.");
+    "Avoid all of these in any case: a missing check can only add to what was found. No winner yet: companies and web pages were not checked for any of them.");
   const open = await closed("One");
   const both = rank([open, { ...open, name: "Two" }]);
-  assert.equal(both.why, "No name is put first yet: companies and web pages were not checked.");
+  assert.equal(both.why, "No winner yet: companies and web pages were not checked for any of them.");
   assert.doesNotMatch(both.why, WINNER);
 });
 
 test("O3 checks that were asked and gave no answer are said to be unfinished", async () => {
   const [a, b] = [await judged("One", {}, "gleif:500"), await judged("Two", { held: true }, "gleif:500")];
-  assert.equal(rank([a, b]).why, "No name is put first yet: the company register could not be checked in full.");
+  assert.equal(rank([a, b]).why, "No winner yet: the company register could not be checked for any of them.");
   const site = [await judged("One", {}, "exa:500,tavily:500", ["etsy.com"]), await judged("Two", { held: true }, "exa:500,tavily:500", ["etsy.com"])];
-  assert.match(rank(site).why, /^No name is put first yet: web pages and etsy\.com could not be checked in full\.$/);
+  assert.match(rank(site).why, /^No winner yet: web pages and etsy\.com could not be checked for any of them\.$/);
 });
 
 test("O4 with every check answered there is a winner as before, and a check missing for one name only is told as before", async () => {
   const [a, b, c] = [await judged("One"), await judged("Two", { held: true }), await judged("Three", {}, "gleif:500")];
   const whole = rank([b, a]);
-  assert.deepEqual([whole.ranked, whole.why], [true, "Take One. Nobody was found using exactly this name, and zuvaqen.com is free."]);
+  assert.equal(whole.ranked, true);
+  assert.match(whole.why, /^One has weaker conflicts than Two\. One: No page with exactly this name was found in the checks that answered, and zuvaqen\.com can be registered\. Two: /);
   const one = rank([a, c]);
-  assert.deepEqual([one.ranked, one.equal, one.why], [false, false, "No name is put first, because they were not checked equally. Not checked in full for Three: the company register."]);
+  assert.deepEqual([one.ranked, one.equal, one.why], [false, false, "No winner: the names were not checked equally. Not checked in full for Three: the company register."]);
 });
 
 test("O5 websites for the kind that could not be looked for are such a gap too, and the API says it all", async () => {
@@ -79,7 +80,7 @@ test("O5 websites for the kind that could not be looked for are such a gap too, 
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   try {
     const body = await (await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/shortlist?names=Zuvaqen,Tolvarin&kind=garden%20lamp`)).json() as any;
-    assert.match(body.why, /^No name is put first yet: companies, web pages and websites for “garden lamp” were not checked\.$/);
+    assert.match(body.why, /^No winner yet: companies, web pages and websites for “garden lamp” were not checked for any of them\.$/);
     assert.equal(body.ranked, false);
     assert.doesNotMatch(JSON.stringify([body.why, body.cost, body.names.map((n: any) => [n.line, n.rest, n.notRun])]), WINNER);
   } finally {

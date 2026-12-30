@@ -225,6 +225,12 @@ from it, one reason, and everything else under it in normal size (`advice`, `rea
 - **Look closer** for all else. The reason is the leading holder, the one use found, the domain that is gone, or the
   check that could not be done.
 
+These three are values for programs. A person reads `shown` and `line`: "Avoid", "Look closer", or, when no exact page was
+found, "No exact page found". That stands as a sentence of its own only when all six checks and every website answered.
+Otherwise what is missing is named in the same sentence: "No exact page found, but companies were not checked." Nobody is
+told to take a name, and no name is called free; a domain "can be registered". A page that was found and only mentions the
+name, or could not be read again, is named there too, so it is never denied.
+
 A domain is called "taken" when a website is known there: a company record, or a page the web check found on it.
 Only of the others it is said that they "cannot be registered", and only then the page explains the doubt in that.
 
@@ -276,7 +282,7 @@ about a name that is a common word.
 - **Crowded**: at least one clash, and not only domains that are gone (see below).
 - **A few exact uses, when only domains are gone**: all 6 checks answered, and there is no company, no active
   firm, no encyclopedia entry, no counted code project, no website of this name and no counted page. The line then says
-  that the domain cannot be registered and that nobody was found using the name, or names the few uses. With a check
+  that the domain cannot be registered and that no page with exactly this name was found, or names the few uses. With a check
   missing it stays Crowded and denies nobody, because the missing one may hide a holder.
 - **A few exact uses**: no clash, all 6 checks answered, and at least one remark names an exact use: an
   inactive firm, an account, an abandoned project, a former meaning, an entry or a word in the encyclopedia,
@@ -321,8 +327,8 @@ remarks that name nobody. The page shows five and folds the rest under "N more",
 sources leave open.
 
 Words on the page and in the JSON answer (`word`): "Clearly in use" for a strong clash, "In use" for a clash,
-"Longer name" for a holder whose name only begins with this one, "Taken" or "Not available" for a domain, "Not a holder"
-for a project made for the name, "Note", "Free", "No holder found", "Could not check". They say what was found,
+"Longer name" for a holder whose name only begins with this one, "Taken", "Cannot be registered" or "Can be registered" for a domain, "Not a holder"
+for a project made for the name, "Note", "No holder found", "Could not check". They say what was found,
 not how good a company is. The colour only repeats the word.
 
 ## Shortlist
@@ -336,16 +342,17 @@ saved and costs nothing. Rules in `src/shortlist.ts`:
   clashes, then a free .com. Equal names keep the order they were typed in. There is an order only when every check
   answered in full for every name.
 - **A check is missing for every name alike:** it could still change who comes first, so there is no winner and no
-  order: "No name is put first yet: companies and web pages were not checked." Every name stays with what did run.
+  order: "No winner yet: companies and web pages were not checked for any of them." Every name stays with what did run.
 - **"Avoid X in any case"** is said beside it when nothing that is missing could take the "Avoid" back (`settled` in
   `src/verdict.ts`). More answers only add holders, with two exceptions, which are not called settled: an entry that only
   the web search found, while the encyclopedia is missing (its list may call the entry a former one), and a project,
   while the code search is missing (it may name another project). `tests/no-winner.test.ts` tries twelve invented
   names with every combination of services away.
-- The headline says first which names to take, if any. If none: "Look closer: none of these is clear" or
-  "Avoid all of these", then the least taken and its one reason.
-- **Not checked equally:** when a check or a website answered for one name and not for another, there is no winner. The
-  names stay in the order typed, without numbers, and the headline says what was not checked for which name.
+- The headline says which name has weaker conflicts than the others, or which are level, and why. With two names it gives
+  the reason of both. Each row keeps its own "Avoid" or "Look closer".
+- **Not checked equally:** when a check or a website answered for one name and not for another, there is no winner, and
+  nothing is called weaker: "No winner: the names were not checked equally." The names stay in the order typed, without
+  numbers, and the headline says what was not checked for which name.
 - A failed check is named under its name and in its cell, with the reason.
 - Before the start the page says how many paid calls it may use: up to 2 per name and 2
   per name and place, less what is saved and what a site's own free search answers. A failed call that is tried again costs more, and
@@ -383,7 +390,7 @@ saved and costs nothing. Rules in `src/shortlist.ts`:
   try. After `out_of_credits` they rest for 10 minutes, and then a single call finds out. The 25 credits are what we
   were told on 30 December 2026 about another team's account; we have not seen it on ours.
 - **What did not run** (`notRun` in the verdict) stands above the result, with the reason. Such a gap never gives
-  "No exact match found" or "Take it".
+  "No exact match found" or "Take it", and never the sentence "No exact page found." on its own.
 - **No working count, no paid call** (`src/credits.ts`): a store counts only with the mark `takenby:open` and beside it a
   whole number of 0 or more in `takenby:event`. Only a person writes them, with `scripts/open-count.ts`. The app cannot
   tell an emptied store from a new one, so it does not guess. Both are looked at before a call, and again after the call
