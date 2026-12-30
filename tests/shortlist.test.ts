@@ -83,7 +83,7 @@ test("L3 one sentence says why the first is first", async () => {
   assert.equal(rank([crowded, clear]).why, "One comes first: no exact match was found and zuvaqen.com is free.");
   assert.equal(rank([avoid, crowded]).why, "Two comes first with domains that are not available. The main point: zuvaqen.com cannot be registered.");
   assert.match(rank([five, avoid]).why, /^Five comes first .*, but 1 of its checks could not be done, so this may change\.$/);
-  assert.match(rank([none, avoid]).why, /too little could be confirmed to say more/);
+  assert.equal(rank([none, avoid]).why, "None comes first because no holder was found, but registered firms could not be confirmed.");
   assert.match(rank([avoid, { ...avoid, name: "Bad2" }]).why, /^None of these is a good choice/);
 });
 
@@ -140,8 +140,8 @@ test("L6 too few credits: refused politely before any call, with what would fit"
   assert.ok(Number(headers.get("retry-after")) > 0);
   assert.equal(JSON.parse(text).error, "Sorry, comparing 3 names may use 6 paid calls, and only 5 are left for today. The first 2 names would fit. The count starts again at midnight UTC.");
   assert.equal(sent.length, 0);
-  assert.match(costOf([3, 3], 5).text, /The first name on its own would fit/);
-  assert.match(costOf([3, 3], 2).text, /No new name fits today/);
+  assert.match(costOf([3, 3], 5, null, false).text, /The first name on its own would fit/);
+  assert.match(costOf([3, 3], 2, null, false).text, /No new name fits today/);
 });
 
 test("L7 the API gives the names in order, each with its cells and the address of its whole answer", async () => {

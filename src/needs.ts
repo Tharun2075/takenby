@@ -61,6 +61,8 @@ export interface Need {
   /** Sent to the router to find routes within each service it returned. */
   routeWords: string[];
   timeoutMs: number;
+  /** What the address of a route must speak of, where the fields we look for are common to many things. */
+  about?: { what: string; words: RegExp };
   /** In the order we prefer them, for one route. */
   ways: Way[];
   /** Tried last, when the search or the routes it found fail. */
@@ -152,6 +154,7 @@ const NEEDS: Record<Exclude<NeedId, "places">, Need> = {
     words: ["autocomplete companies by name", "suggest companies while typing a name"],
     routeWords: ["autocomplete companies by name"],
     timeoutMs: 6000, // about 1.4 s there, plus up to 2 s in the router
+    about: { what: "companies", words: /compan(?:y|ies)|organi[sz]ation|business|firm/i },
     ways: [COMPANIES],
     known: [{ service: "companyenrich", routeId: "companyenrich:get:/v2/companies/autocomplete", paid: true, way: COMPANIES, inputs: { text: "query:query" } }],
   },

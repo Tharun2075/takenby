@@ -6,507 +6,507 @@ TAP version 13
 # Subtest: B1 the tokens are exactly the locked ones, light and dark
 ok 1 - B1 the tokens are exactly the locked ones, light and dark
   ---
-  duration_ms: 0.563591
+  duration_ms: 0.580926
   type: 'test'
   ...
 # Subtest: B2 no colour is written anywhere but in the tokens file
 ok 2 - B2 no colour is written anywhere but in the tokens file
   ---
-  duration_ms: 0.400463
+  duration_ms: 0.383423
   type: 'test'
   ...
 # Subtest: B3 the highlight is only ever a fill, never text, a border or an outline
 ok 3 - B3 the highlight is only ever a fill, never text, a border or an outline
   ---
-  duration_ms: 0.265045
+  duration_ms: 0.277921
   type: 'test'
   ...
 # Subtest: B4 every text colour can be read on every ground it stands on
 ok 4 - B4 every text colour can be read on every ground it stands on
   ---
-  duration_ms: 0.299796
+  duration_ms: 0.298505
   type: 'test'
   ...
 # Subtest: K1 recorded answers for a well-known name give holders with evidence links
 ok 5 - K1 recorded answers for a well-known name give holders with evidence links
   ---
-  duration_ms: 166.809104
+  duration_ms: 116.709862
   type: 'test'
   ...
 # Subtest: K1 the encyclopedia's own description says whether its main entry is a holder of the name
 ok 6 - K1 the encyclopedia's own description says whether its main entry is a holder of the name
   ---
-  duration_ms: 2.25003
+  duration_ms: 2.281244
   type: 'test'
   ...
 # Subtest: K2 K3 a made-up name: real nothing-found answers, and near names are never counted
 ok 7 - K2 K3 a made-up name: real nothing-found answers, and near names are never counted
   ---
-  duration_ms: 3.211626
+  duration_ms: 4.813367
   type: 'test'
   ...
 # Subtest: K2 an empty or strangely shaped answer is a failure, never nothing found
 ok 8 - K2 an empty or strangely shaped answer is a failure, never nothing found
   ---
-  duration_ms: 217.460989
+  duration_ms: 209.123388
   type: 'test'
   ...
 # Subtest: K4 one failing service leaves the others intact and says why
 ok 9 - K4 one failing service leaves the others intact and says why
   ---
-  duration_ms: 57.704521
+  duration_ms: 51.478136
   type: 'test'
   ...
 # Subtest: K5 a check moves to the next service the router returned when the first fails, and says so
 ok 10 - K5 a check moves to the next service the router returned when the first fails, and says so
   ---
-  duration_ms: 17.725487
+  duration_ms: 24.935639
   type: 'test'
   ...
 # Subtest: D1 the record says which services a live search found, what was picked and why
 ok 11 - D1 the record says which services a live search found, what was picked and why
   ---
-  duration_ms: 8.320527
+  duration_ms: 11.7311
   type: 'test'
   ...
 # Subtest: D2 a plan or answer that was not made in this run is never shown as live
 ok 12 - D2 a plan or answer that was not made in this run is never shown as live
   ---
-  duration_ms: 11.585488
+  duration_ms: 9.198144
   type: 'test'
   ...
 # Subtest: D2 a check that waited for another one says so
 ok 13 - D2 a check that waited for another one says so
   ---
-  duration_ms: 3.612464
+  duration_ms: 1.682401
   type: 'test'
   ...
 # Subtest: D3 every try is in the record, with what happened and how long we waited
 ok 14 - D3 every try is in the record, with what happened and how long we waited
   ---
-  duration_ms: 7.462058
+  duration_ms: 9.040891
   type: 'test'
   ...
 # Subtest: D4 when search fails the record shows its tries and that the route was written down
 ok 15 - D4 when search fails the record shows its tries and that the route was written down
   ---
-  duration_ms: 12.570418
+  duration_ms: 10.385995
   type: 'test'
   ...
 # Subtest: K6 GitHub's rate limit gives a plain note and never fails the check
 ok 16 - K6 GitHub's rate limit gives a plain note and never fails the check
   ---
-  duration_ms: 11.685239
+  duration_ms: 9.93453
   type: 'test'
   ...
 # Subtest: K6 the details that the search itself told are used, and nothing more is asked
 ok 17 - K6 the details that the search itself told are used, and nothing more is asked
   ---
-  duration_ms: 7.380932
+  duration_ms: 12.368943
   type: 'test'
   ...
 # Subtest: K6 when the code host limits us, its reset time is respected if short, and else another found service is asked
 ok 18 - K6 when the code host limits us, its reset time is respected if short, and else another found service is asked
   ---
-  duration_ms: 19.251466
+  duration_ms: 21.88755
   type: 'test'
   ...
 # Subtest: the top repository's details say whether it is alive
 ok 19 - the top repository's details say whether it is alive
   ---
-  duration_ms: 33.648033
+  duration_ms: 41.414813
   type: 'test'
   ...
 # Subtest: K7 a taken .com gives the 3 cheapest free variants, priced in one call
 ok 20 - K7 a taken .com gives the 3 cheapest free variants, priced in one call
   ---
-  duration_ms: 7.646977
+  duration_ms: 10.152741
   type: 'test'
   ...
 # Subtest: K7 no free variant is said plainly, and a failure is not
 ok 21 - K7 no free variant is said plainly, and a failure is not
   ---
-  duration_ms: 20.189145
+  duration_ms: 22.856023
   type: 'test'
   ...
 # Subtest: K8 good answers are cached, failures are not
 ok 22 - K8 good answers are cached, failures are not
   ---
-  duration_ms: 9.551628
+  duration_ms: 9.644067
   type: 'test'
   ...
 # Subtest: R9 a saved answer does not hide a failure that is switched on
 ok 23 - R9 a saved answer does not hide a failure that is switched on
   ---
-  duration_ms: 7.342807
+  duration_ms: 10.7085
   type: 'test'
   ...
 # Subtest: results arrive one by one, and the end carries everything
 ok 24 - results arrive one by one, and the end carries everything
   ---
-  duration_ms: 8.622532
+  duration_ms: 9.204476
   type: 'test'
   ...
 # Subtest: a name without Latin letters skips domains and companies, and says so
 ok 25 - a name without Latin letters skips domains and companies, and says so
   ---
-  duration_ms: 1.353893
+  duration_ms: 1.181143
   type: 'test'
   ...
 # Subtest: links from services are only kept when they are web links
 ok 26 - links from services are only kept when they are web links
   ---
-  duration_ms: 8.305319
+  duration_ms: 13.553045
   type: 'test'
   ...
 # Subtest: R5 an outer error and an inner status are told apart
 ok 27 - R5 an outer error and an inner status are told apart
   ---
-  duration_ms: 1.359352
+  duration_ms: 1.298645
   type: 'test'
   ...
 # Subtest: R5 an outer error without a status is not retried
 ok 28 - R5 an outer error without a status is not retried
   ---
-  duration_ms: 0.159794
+  duration_ms: 0.151461
   type: 'test'
   ...
 # Subtest: R5 a refusal inside the result, such as route_not_found, is not retried
 ok 29 - R5 a refusal inside the result, such as route_not_found, is not retried
   ---
-  duration_ms: 0.19667
+  duration_ms: 0.196128
   type: 'test'
   ...
 # Subtest: R5 an answer without the expected envelope is unreadable, not empty
 ok 30 - R5 an answer without the expected envelope is unreadable, not empty
   ---
-  duration_ms: 0.132002
+  duration_ms: 0.124752
   type: 'test'
   ...
 # Subtest: R6 truncation and warnings reach the caller
 ok 31 - R6 truncation and warnings reach the caller
   ---
-  duration_ms: 0.201752
+  duration_ms: 0.198128
   type: 'test'
   ...
 # Subtest: R7 visitor text stays inside a string
 ok 32 - R7 visitor text stays inside a string
   ---
-  duration_ms: 0.341547
+  duration_ms: 0.308713
   type: 'test'
   ...
 # Subtest: a 403 that says rate limit is rate_limited and not retried
 ok 33 - a 403 that says rate limit is rate_limited and not retried
   ---
-  duration_ms: 0.261212
+  duration_ms: 0.23942
   type: 'test'
   ...
 # Subtest: R9 each failure mode behaves as named and sends nothing
 ok 34 - R9 each failure mode behaves as named and sends nothing
   ---
-  duration_ms: 103.219337
+  duration_ms: 102.549933
   type: 'test'
   ...
 # Subtest: R9 the switch is off in production and refuses unknown modes
 ok 35 - R9 the switch is off in production and refuses unknown modes
   ---
-  duration_ms: 0.37263
+  duration_ms: 1.778653
   type: 'test'
   ...
 # Subtest: R10 paid tries are counted, the ceiling stops them, and the count survives a restart
 ok 36 - R10 paid tries are counted, the ceiling stops them, and the count survives a restart
   ---
-  duration_ms: 1.755357
+  duration_ms: 1.695026
   type: 'test'
   ...
 # Subtest: Q1 ten restarts in one day stay inside the daily limit, with a file and with a store outside
 ok 37 - Q1 ten restarts in one day stay inside the daily limit, with a file and with a store outside
   ---
-  duration_ms: 304.621238
+  duration_ms: 309.760291
   type: 'test'
   ...
 # Subtest: Q2 ten restarts that each lose the count spend at most 3 each
 ok 38 - Q2 ten restarts that each lose the count spend at most 3 each
   ---
-  duration_ms: 0.889053
+  duration_ms: 0.810846
   type: 'test'
   ...
 # Subtest: Q3 two calls at the same moment cannot both take the last credit, not even from two processes
 ok 39 - Q3 two calls at the same moment cannot both take the last credit, not even from two processes
   ---
-  duration_ms: 112.216541
+  duration_ms: 113.782317
   type: 'test'
   ...
 # The store of counts does not answer. Paid calls are kept to the small start allowance until it does.
 # Subtest: Q4 a store that is away or silent allows 3 calls and no more, and the reason is said
 ok 40 - Q4 a store that is away or silent allows 3 calls and no more, and the reason is said
   ---
-  duration_ms: 71.886877
+  duration_ms: 74.321451
   type: 'test'
   ...
 # Subtest: Q5 an empty store has lost its count or is new: 3 calls that day, and all from the next day on
 ok 41 - Q5 an empty store has lost its count or is new: 3 calls that day, and all from the next day on
   ---
-  duration_ms: 8.782742
+  duration_ms: 0.902806
   type: 'test'
   ...
 # Subtest: Q6 the event has a limit of its own, over all days
 ok 42 - Q6 the event has a limit of its own, over all days
   ---
-  duration_ms: 6.716798
+  duration_ms: 4.418985
   type: 'test'
   ...
 # Subtest: Q7 the file of an earlier version is read on, and a damaged one is left alone and stops paid calls
 ok 43 - Q7 the file of an earlier version is read on, and a damaged one is left alone and stops paid calls
   ---
-  duration_ms: 3.246252
+  duration_ms: 1.362813
   type: 'test'
   ...
 # The store of counts does not answer. Paid calls are kept to the small start allowance until it does.
 # Subtest: Q8 a visitor's address is never in the store, and the count is forgotten within a day
 ok 44 - Q8 a visitor's address is never in the store, and the count is forgotten within a day
   ---
-  duration_ms: 59.754299
+  duration_ms: 53.048702
   type: 'test'
   ...
 # Subtest: Q9 when one counter is full, nothing is added to the others
 ok 45 - Q9 when one counter is full, nothing is added to the others
   ---
-  duration_ms: 0.971263
+  duration_ms: 1.719818
   type: 'test'
   ...
 # Subtest: S8 another search answer gives another call, with no change in our code
 ok 46 - S8 another search answer gives another call, with no change in our code
   ---
-  duration_ms: 39.940367
+  duration_ms: 20.829158
   type: 'test'
   ...
 # Subtest: S8 two places of different kinds lead to two services, because of what the recorded searches returned
 ok 47 - S8 two places of different kinds lead to two services, because of what the recorded searches returned
   ---
-  duration_ms: 5.511616
+  duration_ms: 5.265166
   type: 'test'
   ...
 # Subtest: S9 a service belongs to a place by the address its route calls, not by its name
 ok 48 - S9 a service belongs to a place by the address its route calls, not by its name
   ---
-  duration_ms: 6.287959
+  duration_ms: 9.352146
   type: 'test'
   ...
 # Subtest: S9 when the site's own service refuses us, the next one is asked and the switch is shown
 ok 49 - S9 when the site's own service refuses us, the next one is asked and the switch is shown
   ---
-  duration_ms: 1.223016
+  duration_ms: 2.724834
   type: 'test'
   ...
 # Subtest: S10 a route that takes the same input but answers about something else does not win
 ok 50 - S10 a route that takes the same input but answers about something else does not win
   ---
-  duration_ms: 10.773144
+  duration_ms: 6.9324
   type: 'test'
   ...
 # Subtest: S10 related pages before the page itself: the encyclopedia check still reads the page about the name
 ok 51 - S10 related pages before the page itself: the encyclopedia check still reads the page about the name
   ---
-  duration_ms: 16.977268
+  duration_ms: 28.928326
   type: 'test'
   ...
 # Subtest: S11 only reading routes are called: a POST must be a search or a page load
 ok 52 - S11 only reading routes are called: a POST must be a search or a page load
   ---
-  duration_ms: 0.826636
+  duration_ms: 0.887973
   type: 'test'
   ...
 # Subtest: S12 the known route is tried when the found ones fail, and is marked as written down
 ok 53 - S12 the known route is tried when the found ones fail, and is marked as written down
   ---
-  duration_ms: 0.768719
+  duration_ms: 2.362579
   type: 'test'
   ...
 # Subtest: S13 a call counts as paid when the router says so or when we know that the service costs money
 ok 54 - S13 a call counts as paid when the router says so or when we know that the service costs money
   ---
-  duration_ms: 8.028982
+  duration_ms: 9.992697
   type: 'test'
   ...
 # Subtest: S14 a list is read by its shape: a name or title, and a link to a page
 ok 55 - S14 a list is read by its shape: a name or title, and a link to a page
   ---
-  duration_ms: 0.577882
+  duration_ms: 1.732944
   type: 'test'
   ...
 # Subtest: S8 a page found by the site's own service is judged by the same rules as any other
 ok 56 - S8 a page found by the site's own service is judged by the same rules as any other
   ---
-  duration_ms: 1.738565
+  duration_ms: 11.883644
   type: 'test'
   ...
 # Subtest: F1 401: tried once, never again, and the answer says that access was refused
 ok 57 - F1 401: tried once, never again, and the answer says that access was refused
   ---
-  duration_ms: 29.483936
+  duration_ms: 24.788386
   type: 'test'
   ...
 # Subtest: F2 429 with Retry-After: waits as long as told, tries once more, and answers
 ok 58 - F2 429 with Retry-After: waits as long as told, tries once more, and answers
   ---
-  duration_ms: 10.809603
+  duration_ms: 3.107757
   type: 'test'
   ...
 # Subtest: F3 timeout: given up after its time, tried once more, and the answer says so
 ok 59 - F3 timeout: given up after its time, tried once more, and the answer says so
   ---
-  duration_ms: 7.159429
+  duration_ms: 10.945088
   type: 'test'
   ...
 # Subtest: F4 an empty answer is a failure, not nothing found, and is not tried again
 ok 60 - F4 an empty answer is a failure, not nothing found, and is not tried again
   ---
-  duration_ms: 1.999526
+  duration_ms: 6.022928
   type: 'test'
   ...
 # Subtest: F5 every service failed: an answer still comes, every part says why, and there is no verdict
 ok 61 - F5 every service failed: an answer still comes, every part says why, and there is no verdict
   ---
-  duration_ms: 10.96148
+  duration_ms: 15.284822
   type: 'test'
   ...
 # Subtest: F6 the second try of a paid call counts against the credit stop, and at the stop there is no second try
 ok 62 - F6 the second try of a paid call counts against the credit stop, and at the stop there is no second try
   ---
-  duration_ms: 15.814337
+  duration_ms: 16.346547
   type: 'test'
   ...
 # Subtest: N1 letters that a domain spells in another way are kept, not dropped
 ok 63 - N1 letters that a domain spells in another way are kept, not dropped
   ---
-  duration_ms: 3.801301
+  duration_ms: 2.47283
   type: 'test'
   ...
 # Subtest: N2 a name with letters or signs that a domain cannot hold gets no domain check, and is told so
 ok 64 - N2 a name with letters or signs that a domain cannot hold gets no domain check, and is told so
   ---
-  duration_ms: 6.297293
+  duration_ms: 9.100475
   type: 'test'
   ...
 # Subtest: N3 C++ is not C, and a text about C does not mention C++
 ok 65 - N3 C++ is not C, and a text about C does not mention C++
   ---
-  duration_ms: 0.464756
+  duration_ms: 0.477591
   type: 'test'
   ...
 # Subtest: N4 a page that is not found under small letters is asked for once more in title case
 ok 66 - N4 a page that is not found under small letters is asked for once more in title case
   ---
-  duration_ms: 16.10834
+  duration_ms: 22.999567
   type: 'test'
   ...
 # Subtest: N5 no failed check, whichever it is, ever gives the best verdict
 ok 67 - N5 no failed check, whichever it is, ever gives the best verdict
   ---
-  duration_ms: 26.721107
+  duration_ms: 15.312322
   type: 'test'
   ...
 # Subtest: N6 a site's own search page is no page about the name, and the query part of an address does not count
 ok 68 - N6 a site's own search page is no page about the name, and the query part of an address does not count
   ---
-  duration_ms: 0.930971
+  duration_ms: 0.899097
   type: 'test'
   ...
 # Subtest: N7 when the encyclopedia could not be asked, web pages about what may be a common word are only a note
 ok 69 - N7 when the encyclopedia could not be asked, web pages about what may be a common word are only a note
   ---
-  duration_ms: 15.775085
+  duration_ms: 6.404392
   type: 'test'
   ...
 # Subtest: N8 a badly written web address costs at most its own answer
 ok 70 - N8 a badly written web address costs at most its own answer
   ---
-  duration_ms: 312.20163
+  duration_ms: 316.778859
   type: 'test'
   ...
 # Subtest: N9 .in is not asked and is said to be not checked
 ok 71 - N9 .in is not asked and is said to be not checked
   ---
-  duration_ms: 1.392935
+  duration_ms: 2.592749
   type: 'test'
   ...
 # Subtest: N10 beside the link it is said that India's trademark search asks for a code
 ok 72 - N10 beside the link it is said that India's trademark search asks for a code
   ---
-  duration_ms: 1.051305
+  duration_ms: 1.729568
   type: 'test'
   ...
 # Subtest: E1 when the description uses a noun we do not know, the first sentence decides
 ok 73 - E1 when the description uses a noun we do not know, the first sentence decides
   ---
-  duration_ms: 13.050883
+  duration_ms: 17.463481
   type: 'test'
   ...
 # Subtest: E1 signs that something is made or run count when no noun is known
 ok 74 - E1 signs that something is made or run count when no noun is known
   ---
-  duration_ms: 0.711176
+  duration_ms: 0.716053
   type: 'test'
   ...
 # Subtest: E1 a brand is a brand whatever it is a brand of, and a licence is a sign of something made
 ok 75 - E1 a brand is a brand whatever it is a brand of, and a licence is a sign of something made
   ---
-  duration_ms: 0.914429
+  duration_ms: 0.895973
   type: 'test'
   ...
 # Subtest: E1 a name that leads to an entry with its maker before it is that product's own name
 ok 76 - E1 a name that leads to an entry with its maker before it is that product's own name
   ---
-  duration_ms: 4.026803
+  duration_ms: 5.894717
   type: 'test'
   ...
 # Subtest: E1 a thing of unknown kind is not called an ordinary word
 ok 77 - E1 a thing of unknown kind is not called an ordinary word
   ---
-  duration_ms: 0.199919
+  duration_ms: 1.867779
   type: 'test'
   ...
 # Subtest: E1 a common noun shows itself: it takes an article, or stands in lower case
 ok 78 - E1 a common noun shows itself: it takes an article, or stands in lower case
   ---
-  duration_ms: 3.63459
+  duration_ms: 4.916951
   type: 'test'
   ...
 # Subtest: E2 firm, .com and an entry about a made thing are one strong holder together, and weak ones apart
 ok 79 - E2 firm, .com and an entry about a made thing are one strong holder together, and weak ones apart
   ---
-  duration_ms: 36.181108
+  duration_ms: 30.084219
   type: 'test'
   ...
 # Subtest: E2 a firm called after an ordinary word, or after something of unknown kind, is not strong for that
 ok 80 - E2 a firm called after an ordinary word, or after something of unknown kind, is not strong for that
   ---
-  duration_ms: 6.699589
+  duration_ms: 11.00688
   type: 'test'
   ...
 # Subtest: E3 an entry of unknown kind is named with its description, and never as an ordinary word
 ok 81 - E3 an entry of unknown kind is named with its description, and never as an ordinary word
   ---
-  duration_ms: 14.125064
+  duration_ms: 14.057345
   type: 'test'
   ...
 # Subtest: E3 a name that leads to a page which never mentions it is told as that, when we know the route
 ok 82 - E3 a name that leads to a page which never mentions it is told as that, when we know the route
   ---
-  duration_ms: 15.320872
+  duration_ms: 5.612504
   type: 'test'
   ...
 # Subtest: E4 methods and patterns of software are not organisations in web titles either
 ok 83 - E4 methods and patterns of software are not organisations in web titles either
   ---
-  duration_ms: 0.467757
+  duration_ms: 1.096309
   type: 'test'
   ...
 # Subtest: E5 the 60 names written down before: how many come out right
 ok 84 - E5 the 60 names written down before: how many come out right
   ---
-  duration_ms: 185.264226
+  duration_ms: 205.568541
   type: 'test'
   ...
 # products right: 38 of 40; wrong: Framer (word), Procreate (leads to Reproduction, word)
@@ -514,446 +514,446 @@ ok 84 - E5 the 60 names written down before: how many come out right
 # Subtest: H1 the eleventh check from one visitor is refused, and another visitor is served
 ok 85 - H1 the eleventh check from one visitor is refused, and another visitor is served
   ---
-  duration_ms: 117.095815
+  duration_ms: 96.385296
   type: 'test'
   ...
 # Subtest: H2 a check counts by its paid calls: up to 12 with five places, and what was not used is given back
 ok 86 - H2 a check counts by its paid calls: up to 12 with five places, and what was not used is given back
   ---
-  duration_ms: 54.820024
+  duration_ms: 45.125121
   type: 'test'
   ...
 # Subtest: H2 a paid call that is tried again, or moves to a second service, counts too
 ok 87 - H2 a paid call that is tried again, or moves to a second service, counts too
   ---
-  duration_ms: 24.879458
+  duration_ms: 22.89119
   type: 'test'
   ...
 # Subtest: H3 a name with saved answers passes at the limit and makes no paid call
 ok 88 - H3 a name with saved answers passes at the limit and makes no paid call
   ---
-  duration_ms: 19.253466
+  duration_ms: 13.109079
   type: 'test'
   ...
 # Subtest: H4 requests that another website makes are refused before any call; agents and our page pass
 ok 89 - H4 requests that another website makes are refused before any call; agents and our page pass
   ---
-  duration_ms: 24.876874
+  duration_ms: 16.237253
   type: 'test'
   ...
 # Subtest: H5 a limit of 0 means none at all, never unlimited
 ok 90 - H5 a limit of 0 means none at all, never unlimited
   ---
-  duration_ms: 22.010295
+  duration_ms: 18.118283
   type: 'test'
   ...
 # Subtest: H6 the count is written to a temporary file and renamed
 ok 91 - H6 the count is written to a temporary file and renamed
   ---
-  duration_ms: 0.947179
+  duration_ms: 0.707678
   type: 'test'
   ...
 # Subtest: H6 a count that cannot be written stops paid calls
 ok 92 - H6 a count that cannot be written stops paid calls
   ---
-  duration_ms: 1.2266
+  duration_ms: 0.320338
   type: 'test'
   ...
-# /tmp/takenby-sBhOZY/answers.json could not be written (EACCES). Answers are kept in memory, and are lost at a restart.
+# /tmp/takenby-ehCKK0/answers.json could not be written (EACCES). Answers are kept in memory, and are lost at a restart.
 # Subtest: H8 at the daily stop the free checks still run, and the answer says which ones rest
 ok 93 - H8 at the daily stop the free checks still run, and the answer says which ones rest
   ---
-  duration_ms: 12.411166
+  duration_ms: 18.941504
   type: 'test'
   ...
 # Subtest: H9 a visitor is told apart by the header the host sets, never by one a visitor can set
 ok 94 - H9 a visitor is told apart by the header the host sets, never by one a visitor can set
   ---
-  duration_ms: 0.534382
+  duration_ms: 0.516674
   type: 'test'
   ...
 # Subtest: H9 a visitor's count ends with the UTC day, and the wait is told
 ok 95 - H9 a visitor's count ends with the UTC day, and the wait is told
   ---
-  duration_ms: 0.190836
+  duration_ms: 0.176253
   type: 'test'
   ...
 # Subtest: H11 a cache that cannot be read or written only makes a check slower
 ok 96 - H11 a cache that cannot be read or written only makes a check slower
   ---
-  duration_ms: 3.377087
+  duration_ms: 7.344906
   type: 'test'
   ...
 # Subtest: H11 when the disk is full or read-only, good answers stay in memory and the log says so once
 ok 97 - H11 when the disk is full or read-only, good answers stay in memory and the log says so once
   ---
-  duration_ms: 0.286296
+  duration_ms: 0.277671
   type: 'test'
   ...
 # Subtest: H12 only GET reaches the services
 ok 98 - H12 only GET reaches the services
   ---
-  duration_ms: 20.376189
+  duration_ms: 10.004156
   type: 'test'
   ...
 # Subtest: R2 R4 an outer 429 with Retry-After is waited for and tried again
 ok 99 - R2 R4 an outer 429 with Retry-After is waited for and tried again
   ---
-  duration_ms: 54.901859
+  duration_ms: 62.977482
   type: 'test'
   ...
 # Subtest: R3 R8 an outer 401 is not retried and the key is not in the error
 ok 100 - R3 R8 an outer 401 is not retried and the key is not in the error
   ---
-  duration_ms: 10.792686
+  duration_ms: 23.622244
   type: 'test'
   ...
 # Subtest: F7 a first connection that hangs is given up in time, and the next call opens a new one
 ok 101 - F7 a first connection that hangs is given up in time, and the next call opens a new one
   ---
-  duration_ms: 206.201839
+  duration_ms: 206.460597
   type: 'test'
   ...
 # Subtest: F8 an expired session (404 on the router's address) is opened again, once, and is no second try of the service
 ok 102 - F8 an expired session (404 on the router's address) is opened again, once, and is no second try of the service
   ---
-  duration_ms: 40.538875
+  duration_ms: 44.624238
   type: 'test'
   ...
 # Subtest: a server that is not there is a network fault
 ok 103 - a server that is not there is a network fault
   ---
-  duration_ms: 1.258392
+  duration_ms: 1.219144
   type: 'test'
   ...
 # Subtest: M1 the recorded Hudson page gives the software and the companies, not people or places
 ok 104 - M1 the recorded Hudson page gives the software and the companies, not people or places
   ---
-  duration_ms: 94.354886
+  duration_ms: 72.632216
   type: 'test'
   ...
 # Subtest: M1 other recorded pages name the company and the product
 ok 105 - M1 other recorded pages name the company and the product
   ---
-  duration_ms: 12.372457
+  duration_ms: 2.336078
   type: 'test'
   ...
 # Subtest: M1 the list is found by a live router search and is in the record
 ok 106 - M1 the list is found by a live router search and is in the record
   ---
-  duration_ms: 11.464153
+  duration_ms: 11.076172
   type: 'test'
   ...
 # Subtest: M2 a former or dated meaning is a note, and one that does not say is a clash
 ok 107 - M2 a former or dated meaning is a note, and one that does not say is a clash
   ---
-  duration_ms: 14.106147
+  duration_ms: 14.9179
   type: 'test'
   ...
 # Subtest: M2 what clashes: technology, or any holder with exactly this name
 ok 108 - M2 what clashes: technology, or any holder with exactly this name
   ---
-  duration_ms: 4.460726
+  duration_ms: 5.703297
   type: 'test'
   ...
 # Subtest: M3 a page with no company or product meaning adds nothing
 ok 109 - M3 a page with no company or product meaning adds nothing
   ---
-  duration_ms: 6.948593
+  duration_ms: 8.430381
   type: 'test'
   ...
 # Subtest: a holder without a page of its own is still named, with the list as its source
 ok 110 - a holder without a page of its own is still named, with the list as its source
   ---
-  duration_ms: 5.121236
+  duration_ms: 3.593723
   type: 'test'
   ...
 # Subtest: one holder counts once when its page is also the plain page
 ok 111 - one holder counts once when its page is also the plain page
   ---
-  duration_ms: 2.85033
+  duration_ms: 7.636202
   type: 'test'
   ...
 # Subtest: page titles that differ only in capitals are different holders
 ok 112 - page titles that differ only in capitals are different holders
   ---
-  duration_ms: 4.907232
+  duration_ms: 4.607197
   type: 'test'
   ...
 # Subtest: an entry that the web search found too is one strong holder, and says what it is
 ok 113 - an entry that the web search found too is one strong holder, and says what it is
   ---
-  duration_ms: 6.451586
+  duration_ms: 8.442632
   type: 'test'
   ...
 # Subtest: M4 no second page is normal: nothing missing, nothing said
 ok 114 - M4 no second page is normal: nothing missing, nothing said
   ---
-  duration_ms: 2.621244
+  duration_ms: 5.503753
   type: 'test'
   ...
 # Subtest: M4 a page that only leads back is no list, and one that leads elsewhere was not read
 ok 115 - M4 a page that only leads back is no list, and one that leads elsewhere was not read
   ---
-  duration_ms: 3.867176
+  duration_ms: 9.826862
   type: 'test'
   ...
 # Subtest: M5 429 twice, then the honest message, and the verdict does not say Clear
 ok 116 - M5 429 twice, then the honest message, and the verdict does not say Clear
   ---
-  duration_ms: 2.192154
+  duration_ms: 4.814575
   type: 'test'
   ...
 # Subtest: M5 one 429 is waited out
 ok 117 - M5 one 429 is waited out
   ---
-  duration_ms: 18.020574
+  duration_ms: 7.534451
   type: 'test'
   ...
 # Subtest: M6 a hostile item is plain text without a link
 ok 118 - M6 a hostile item is plain text without a link
   ---
-  duration_ms: 0.571882
+  duration_ms: 0.572217
   type: 'test'
   ...
 # Subtest: M7 who holds the name comes first, domains after, remarks last
 ok 119 - M7 who holds the name comes first, domains after, remarks last
   ---
-  duration_ms: 63.805228
+  duration_ms: 68.63682
   type: 'test'
   ...
 # Subtest: M8 a clear answer is said clearly, and an unclear one is not
 ok 120 - M8 a clear answer is said clearly, and an unclear one is not
   ---
-  duration_ms: 21.925001
+  duration_ms: 19.697515
   type: 'test'
   ...
 # Subtest: M9 a failed look at GitHub is not in the verdict's reason
 ok 121 - M9 a failed look at GitHub is not in the verdict's reason
   ---
-  duration_ms: 11.955159
+  duration_ms: 14.428975
   type: 'test'
   ...
 # Subtest: a name is cleaned, and gives a domain label
 ok 122 - a name is cleaned, and gives a domain label
   ---
-  duration_ms: 2.423658
+  duration_ms: 13.630088
   type: 'test'
   ...
 # Subtest: A2 names that cannot be checked are refused
 ok 123 - A2 names that cannot be checked are refused
   ---
-  duration_ms: 0.176336
+  duration_ms: 0.51705
   type: 'test'
   ...
 # Subtest: names are equal apart from case, accents and punctuation, never when only near
 ok 124 - names are equal apart from case, accents and punctuation, never when only near
   ---
-  duration_ms: 0.184586
+  duration_ms: 0.362839
   type: 'test'
   ...
 # Subtest: legal endings do not matter, other words do
 ok 125 - legal endings do not matter, other words do
   ---
-  duration_ms: 0.131794
+  duration_ms: 0.367548
   type: 'test'
   ...
 # Subtest: the label of a site is its registered part
 ok 126 - the label of a site is its registered part
   ---
-  duration_ms: 0.14471
+  duration_ms: 0.411048
   type: 'test'
   ...
 # Subtest: P1 recorded: Raycast is found on producthunt.com, with its link
 ok 127 - P1 recorded: Raycast is found on producthunt.com, with its link
   ---
-  duration_ms: 12.002785
+  duration_ms: 23.595535
   type: 'test'
   ...
 # Subtest: P9 an exact page whose link works moves the verdict, and the line says it is because of that site
 ok 128 - P9 an exact page whose link works moves the verdict, and the line says it is because of that site
   ---
-  duration_ms: 5.832328
+  duration_ms: 3.429262
   type: 'test'
   ...
 # Subtest: P9 with the rule turned off the same page moves nothing, and is not read again
 ok 129 - P9 with the rule turned off the same page moves nothing, and is not read again
   ---
-  duration_ms: 2.215905
+  duration_ms: 2.496873
   type: 'test'
   ...
 # Subtest: P9 a dead link, one that leads away, a page under another name, or one that cannot be read never moves it
 ok 130 - P9 a dead link, one that leads away, a page under another name, or one that cannot be read never moves it
   ---
-  duration_ms: 27.562327
+  duration_ms: 42.826043
   type: 'test'
   ...
 # Subtest: P9 a similar name, or a page that only mentions the word, never moves it and is not read again
 ok 131 - P9 a similar name, or a page that only mentions the word, never moves it and is not read again
   ---
-  duration_ms: 20.192603
+  duration_ms: 20.549279
   type: 'test'
   ...
 # Subtest: P9 an exact page is preferred to one that only mentions the name
 ok 132 - P9 an exact page is preferred to one that only mentions the name
   ---
-  duration_ms: 11.613655
+  duration_ms: 3.046672
   type: 'test'
   ...
 # Subtest: P9 the recorded read-backs: a real product page works, a real dead link does not
 ok 133 - P9 the recorded read-backs: a real product page works, a real dead link does not
   ---
-  duration_ms: 5.626075
+  duration_ms: 1.593733
   type: 'test'
   ...
 # Subtest: P2 recorded: Zuvaqen is not found there, and nothing calls the place free or available
 ok 134 - P2 recorded: Zuvaqen is not found there, and nothing calls the place free or available
   ---
-  duration_ms: 7.991107
+  duration_ms: 1.18506
   type: 'test'
   ...
 # Subtest: P2 no page found never improves the verdict
 ok 135 - P2 no page found never improves the verdict
   ---
-  duration_ms: 1.904234
+  duration_ms: 4.777491
   type: 'test'
   ...
 # Subtest: P3 results from another host, or with the name only inside a longer word, are dropped
 ok 136 - P3 results from another host, or with the name only inside a longer word, are dropped
   ---
-  duration_ms: 0.463881
+  duration_ms: 0.512133
   type: 'test'
   ...
 # Subtest: P4 lookalike hosts are not the place
 ok 137 - P4 lookalike hosts are not the place
   ---
-  duration_ms: 0.289254
+  duration_ms: 0.270921
   type: 'test'
   ...
 # Subtest: P5 bad places are refused with a sentence that says what is wrong
 ok 138 - P5 bad places are refused with a sentence that says what is wrong
   ---
-  duration_ms: 0.839262
+  duration_ms: 7.006609
   type: 'test'
   ...
 # Subtest: P5 a typed login is not repeated in the message
 ok 139 - P5 a typed login is not repeated in the message
   ---
-  duration_ms: 0.065209
+  duration_ms: 0.074917
   type: 'test'
   ...
 # Subtest: P5 good places are tidied, and the ready sets are good
 ok 140 - P5 good places are tidied, and the ready sets are good
   ---
-  duration_ms: 0.105876
+  duration_ms: 0.091752
   type: 'test'
   ...
 # Subtest: P5 the API refuses bad places before any call is made
 ok 141 - P5 the API refuses bad places before any call is made
   ---
-  duration_ms: 116.530474
+  duration_ms: 77.608211
   type: 'test'
   ...
 # Subtest: P6 with both searches failing, each place could not be checked and the other checks still answer
 ok 142 - P6 with both searches failing, each place could not be checked and the other checks still answer
   ---
-  duration_ms: 1.124806
+  duration_ms: 3.139507
   type: 'test'
   ...
 # Subtest: P6 when the chosen search fails, the next one the router returned answers, and the switch is in the record
 ok 143 - P6 when the chosen search fails, the next one the router returned answers, and the switch is in the record
   ---
-  duration_ms: 1.08914
+  duration_ms: 1.319937
   type: 'test'
   ...
 # Subtest: P7 without places no extra call is made and the answer is the same
 ok 144 - P7 without places no extra call is made and the answer is the same
   ---
-  duration_ms: 1.356935
+  duration_ms: 1.677318
   type: 'test'
   ...
 # Subtest: P9 many pages that only mention the name do not add up to a clash
 ok 145 - P9 many pages that only mention the name do not add up to a clash
   ---
-  duration_ms: 5.259862
+  duration_ms: 0.728345
   type: 'test'
   ...
 # Subtest: one search per place: in the recorded shared search, two of five places were pushed out
 ok 146 - one search per place: in the recorded shared search, two of five places were pushed out
   ---
-  duration_ms: 0.136835
+  duration_ms: 0.094377
   type: 'test'
   ...
 # Subtest: S1 the recorded searches lead to a found route for every question, in the router's order
 ok 147 - S1 the recorded searches lead to a found route for every question, in the router's order
   ---
-  duration_ms: 11.573113
+  duration_ms: 10.285619
   type: 'test'
   ...
 # Subtest: S1 a service of the place itself is used where the search returned one we may ask
 ok 148 - S1 a service of the place itself is used where the search returned one we may ask
   ---
-  duration_ms: 30.331322
+  duration_ms: 4.335193
   type: 'test'
   ...
 # Subtest: S7 every need is asked as a goal and names no service
 ok 149 - S7 every need is asked as a goal and names no service
   ---
-  duration_ms: 0.560382
+  duration_ms: 0.471549
   type: 'test'
   ...
 # Subtest: S1 the script asks for services, then routes, then descriptions, and follows references
 ok 150 - S1 the script asks for services, then routes, then descriptions, and follows references
   ---
-  duration_ms: 0.842678
+  duration_ms: 0.711803
   type: 'test'
   ...
 # Subtest: S3 of two routes that take the same input, the one with the content we read is used
 ok 151 - S3 of two routes that take the same input, the one with the content we read is used
   ---
-  duration_ms: 0.22742
+  duration_ms: 0.219462
   type: 'test'
   ...
 # Subtest: S2 routes that need an account are dropped, and a service with no open route is named
 ok 152 - S2 routes that need an account are dropped, and a service with no open route is named
   ---
-  duration_ms: 0.097418
+  duration_ms: 0.08571
   type: 'test'
   ...
 # Subtest: S3 routes that do not fit are dropped, with why; nothing says that we have no reader
 ok 153 - S3 routes that do not fit are dropped, with why; nothing says that we have no reader
   ---
-  duration_ms: 0.190044
+  duration_ms: 0.171169
   type: 'test'
   ...
 # Subtest: S3 a route that does not describe its answer is used only when no described one fits
 ok 154 - S3 a route that does not describe its answer is used only when no described one fits
   ---
-  duration_ms: 0.098251
+  duration_ms: 0.093751
   type: 'test'
   ...
 # Subtest: S4 S6 one search serves simultaneous checks and all places of a kind, and lasts 10 minutes
 ok 155 - S4 S6 one search serves simultaneous checks and all places of a kind, and lasts 10 minutes
   ---
-  duration_ms: 1.046139
+  duration_ms: 0.951974
   type: 'test'
   ...
 # Subtest: S5 a failing, unreadable or useless search gives the written-down route, marked, and is retried soon
 ok 156 - S5 a failing, unreadable or useless search gives the written-down route, marked, and is retried soon
   ---
-  duration_ms: 1.362519
+  duration_ms: 1.178227
   type: 'test'
   ...
 # Subtest: W1 every line of code that the README names holds what it says
 ok 157 - W1 every line of code that the README names holds what it says
   ---
-  duration_ms: 1.562895
+  duration_ms: 12.370484
   type: 'test'
   ...
 # Subtest: W2 the three numbers in the README are in the saved test output
 ok 158 - W2 the three numbers in the README are in the saved test output
   ---
-  duration_ms: 3.831802
+  duration_ms: 0.84593
   type: 'test'
   ...
 # saved run: 1 of 1 failed searches were answered by another service
@@ -961,417 +961,477 @@ ok 158 - W2 the three numbers in the README are in the saved test output
 # Subtest: W3 what the README tells about the saved run is what the file holds
 ok 159 - W3 what the README tells about the saved run is what the file holds
   ---
-  duration_ms: 15.614375
+  duration_ms: 0.665427
   type: 'test'
   ...
 # Subtest: W4 the list of other people's work is up to date, and every package has a licence we allow
 ok 160 - W4 the list of other people's work is up to date, and every package has a licence we allow
   ---
-  duration_ms: 18.815085
+  duration_ms: 12.034813
   type: 'test'
   ...
 # Subtest: R1 a slow call times out, is aborted, and is tried once more
 ok 161 - R1 a slow call times out, is aborted, and is tried once more
   ---
-  duration_ms: 113.477808
+  duration_ms: 104.662299
   type: 'test'
   ...
 # Subtest: R2 the usual number of extra tries is one
 ok 162 - R2 the usual number of extra tries is one
   ---
-  duration_ms: 0.149377
+  duration_ms: 0.122627
   type: 'test'
   ...
 # Subtest: R2 429, 5xx and network faults are retried with growing waits
 ok 163 - R2 429, 5xx and network faults are retried with growing waits
   ---
-  duration_ms: 0.751968
+  duration_ms: 0.718636
   type: 'test'
   ...
 # Subtest: R2 the wait is jittered between half and all of the step
 ok 164 - R2 the wait is jittered between half and all of the step
   ---
-  duration_ms: 11.665656
+  duration_ms: 0.591009
   type: 'test'
   ...
 # Subtest: R2 a call that works on the second try succeeds and keeps both tries
 ok 165 - R2 a call that works on the second try succeeds and keeps both tries
   ---
-  duration_ms: 0.176169
+  duration_ms: 0.140002
   type: 'test'
   ...
 # Subtest: R3 400, 401, 403 and 404 are never retried
 ok 166 - R3 400, 401, 403 and 404 are never retried
   ---
-  duration_ms: 0.361671
+  duration_ms: 0.310671
   type: 'test'
   ...
 # Subtest: R4 Retry-After sets the wait
 ok 167 - R4 Retry-After sets the wait
   ---
-  duration_ms: 0.261962
+  duration_ms: 0.245463
   type: 'test'
   ...
 # Subtest: R4 a Retry-After longer than we may wait stops at once
 ok 168 - R4 a Retry-After longer than we may wait stops at once
   ---
-  duration_ms: 0.212378
+  duration_ms: 1.033475
   type: 'test'
   ...
 # Subtest: R4 Retry-After may be a date
 ok 169 - R4 Retry-After may be a date
   ---
-  duration_ms: 0.268546
+  duration_ms: 0.296838
   type: 'test'
   ...
 # Subtest: an unknown exception counts as a network fault and its text is not repeated
 ok 170 - an unknown exception counts as a network fault and its text is not repeated
   ---
-  duration_ms: 0.361255
+  duration_ms: 0.354506
+  type: 'test'
+  ...
+# Subtest: X1 when the details of a project fail, the check is not complete, the reason is named, and the verdict is only a lower limit
+ok 171 - X1 when the details of a project fail, the check is not complete, the reason is named, and the verdict is only a lower limit
+  ---
+  duration_ms: 32.99414
+  type: 'test'
+  ...
+# Subtest: X2 a maintenance page with status 200 is no empty list: the check failed, and the next service is asked
+ok 172 - X2 a maintenance page with status 200 is no empty list: the check failed, and the next service is asked
+  ---
+  duration_ms: 87.077817
+  type: 'test'
+  ...
+# Subtest: X3 saved answers are named only when there are saved answers
+ok 173 - X3 saved answers are named only when there are saved answers
+  ---
+  duration_ms: 0.717719
+  type: 'test'
+  ...
+# Subtest: X4 the host of a route is the host that is called, and an address with a user part is refused
+ok 174 - X4 the host of a route is the host that is called, and an address with a user part is refused
+  ---
+  duration_ms: 5.696963
+  type: 'test'
+  ...
+# Subtest: X5 a path with a word for changing something is refused, also with GET
+ok 175 - X5 a path with a word for changing something is refused, also with GET
+  ---
+  duration_ms: 0.806763
+  type: 'test'
+  ...
+# Subtest: X6 a page read back without its final address is not confirmed
+ok 176 - X6 a page read back without its final address is not confirmed
+  ---
+  duration_ms: 5.634046
+  type: 'test'
+  ...
+# Subtest: X7 signs that nobody can see are taken out of a name, and out of what is found
+ok 177 - X7 signs that nobody can see are taken out of a name, and out of what is found
+  ---
+  duration_ms: 0.598384
+  type: 'test'
+  ...
+# Subtest: X8 a route about something else than companies is not asked for companies, though its fields have the same names
+ok 178 - X8 a route about something else than companies is not asked for companies, though its fields have the same names
+  ---
+  duration_ms: 0.145836
+  type: 'test'
+  ...
+# Subtest: X9 no verdict names what was not confirmed, and such a check does not count as complete
+ok 179 - X9 no verdict names what was not confirmed, and such a check does not count as complete
+  ---
+  duration_ms: 7.073611
+  type: 'test'
+  ...
+# Subtest: X10 the README does not call ready routes free
+ok 180 - X10 the README does not call ready routes free
+  ---
+  duration_ms: 0.560134
   type: 'test'
   ...
 # Subtest: G1 in the saved run nothing was made to fail, two sites answered through their own service, and one refusal was replaced
-ok 171 - G1 in the saved run nothing was made to fail, two sites answered through their own service, and one refusal was replaced
+ok 181 - G1 in the saved run nothing was made to fail, two sites answered through their own service, and one refusal was replaced
   ---
-  duration_ms: 0.446173
+  duration_ms: 0.5003
   type: 'test'
   ...
 # Subtest: G1 the caused failure is labelled as caused
-ok 172 - G1 the caused failure is labelled as caused
+ok 182 - G1 the caused failure is labelled as caused
   ---
-  duration_ms: 0.071543
+  duration_ms: 0.076918
   type: 'test'
   ...
 # Subtest: G1 saved run: each switch follows a failure, and the file says who caused it
-ok 173 - G1 saved run: each switch follows a failure, and the file says who caused it
+ok 183 - G1 saved run: each switch follows a failure, and the file says who caused it
   ---
-  duration_ms: 10.929146
+  duration_ms: 16.58355
   type: 'test'
   ...
 # Subtest: G1 caused failure: each switch follows a failure, and the file says who caused it
-ok 174 - G1 caused failure: each switch follows a failure, and the file says who caused it
+ok 184 - G1 caused failure: each switch follows a failure, and the file says who caused it
   ---
-  duration_ms: 9.014912
+  duration_ms: 2.625374
   type: 'test'
   ...
 # Subtest: G2 a visitor opens it without any call, and the page says that it is saved and not live
-ok 175 - G2 a visitor opens it without any call, and the page says that it is saved and not live
+ok 185 - G2 a visitor opens it without any call, and the page says that it is saved and not live
   ---
-  duration_ms: 61.490072
+  duration_ms: 47.785871
   type: 'test'
   ...
 # Subtest: G3 a saved answer is never shown as a live one: the example only fills in the form
-ok 176 - G3 a saved answer is never shown as a live one: the example only fills in the form
+ok 186 - G3 a saved answer is never shown as a live one: the example only fills in the form
   ---
-  duration_ms: 0.251378
+  duration_ms: 2.03124
   type: 'test'
   ...
 # Subtest: A1 the JSON address gives the whole answer
-ok 177 - A1 the JSON address gives the whole answer
+ok 187 - A1 the JSON address gives the whole answer
   ---
-  duration_ms: 187.994137
+  duration_ms: 163.157046
   type: 'test'
   ...
 # Subtest: A1 a failing service is named in the JSON
-ok 178 - A1 a failing service is named in the JSON
+ok 188 - A1 a failing service is named in the JSON
   ---
-  duration_ms: 14.615279
+  duration_ms: 27.543138
   type: 'test'
   ...
 # Subtest: A2 bad names get 400 with a plain sentence
-ok 179 - A2 bad names get 400 with a plain sentence
+ok 189 - A2 bad names get 400 with a plain sentence
   ---
-  duration_ms: 18.918586
+  duration_ms: 15.732495
   type: 'test'
   ...
 # Subtest: A3 the stream sends each result as a line, and the full answer last
-ok 180 - A3 the stream sends each result as a line, and the full answer last
+ok 190 - A3 the stream sends each result as a line, and the full answer last
   ---
-  duration_ms: 55.583951
+  duration_ms: 45.311082
   type: 'test'
   ...
 # Subtest: A6 the verdict comes with the first strong holder, once, before the end, and says that it is still checking
-ok 181 - A6 the verdict comes with the first strong holder, once, before the end, and says that it is still checking
+ok 191 - A6 the verdict comes with the first strong holder, once, before the end, and says that it is still checking
   ---
-  duration_ms: 54.836066
+  duration_ms: 35.541888
   type: 'test'
   ...
 # Subtest: simultaneous checks of one name ask each service once
-ok 182 - simultaneous checks of one name ask each service once
+ok 192 - simultaneous checks of one name ask each service once
   ---
-  duration_ms: 18.187993
+  duration_ms: 9.339354
   type: 'test'
   ...
 # Subtest: A4 the page and its files hold no key, and nothing else is served
-ok 183 - A4 the page and its files hold no key, and nothing else is served
+ok 193 - A4 the page and its files hold no key, and nothing else is served
   ---
-  duration_ms: 53.276712
+  duration_ms: 28.946869
   type: 'test'
   ...
 # Subtest: L1 a shortlist is one to five names, and a repeat counts once
-ok 184 - L1 a shortlist is one to five names, and a repeat counts once
+ok 194 - L1 a shortlist is one to five names, and a repeat counts once
   ---
-  duration_ms: 2.401741
+  duration_ms: 2.44633
   type: 'test'
   ...
 # Subtest: L1 the API refuses bad shortlists before any call
-ok 185 - L1 the API refuses bad shortlists before any call
+ok 195 - L1 the API refuses bad shortlists before any call
   ---
-  duration_ms: 68.827878
+  duration_ms: 47.32703
   type: 'test'
   ...
 # Subtest: L2 the order is no exact match, Crowded, no verdict, Avoid
-ok 186 - L2 the order is no exact match, Crowded, no verdict, Avoid
+ok 196 - L2 the order is no exact match, Crowded, no verdict, Avoid
   ---
-  duration_ms: 39.115064
+  duration_ms: 25.913113
   type: 'test'
   ...
 # Subtest: L2 a failed check never helps a name to the first place
-ok 187 - L2 a failed check never helps a name to the first place
+ok 197 - L2 a failed check never helps a name to the first place
   ---
-  duration_ms: 13.194926
+  duration_ms: 13.223665
   type: 'test'
   ...
 # Subtest: L2 equal names keep the order they were typed in, and are called level
-ok 188 - L2 equal names keep the order they were typed in, and are called level
+ok 198 - L2 equal names keep the order they were typed in, and are called level
   ---
-  duration_ms: 4.226723
+  duration_ms: 3.959186
   type: 'test'
   ...
 # Subtest: L3 one sentence says why the first is first
-ok 189 - L3 one sentence says why the first is first
+ok 199 - L3 one sentence says why the first is first
   ---
-  duration_ms: 17.286981
+  duration_ms: 24.441965
   type: 'test'
   ...
 # Subtest: L4 a failed check is in its cell with the reason, and never reads as free or no holder
-ok 190 - L4 a failed check is in its cell with the reason, and never reads as free or no holder
+ok 200 - L4 a failed check is in its cell with the reason, and never reads as free or no holder
   ---
-  duration_ms: 6.773257
+  duration_ms: 19.901477
   type: 'test'
   ...
 # Subtest: L4 a .com that could not be told apart is not called free
-ok 191 - L4 a .com that could not be told apart is not called free
+ok 201 - L4 a .com that could not be told apart is not called free
   ---
-  duration_ms: 0.797302
+  duration_ms: 0.934389
   type: 'test'
   ...
 # Subtest: L5 the cost is said before the start, and saved answers cost nothing
-ok 192 - L5 the cost is said before the start, and saved answers cost nothing
+ok 202 - L5 the cost is said before the start, and saved answers cost nothing
   ---
-  duration_ms: 141.788186
+  duration_ms: 126.569808
   type: 'test'
   ...
 # Subtest: L5 the cost said is the cost of a run where nothing fails
-ok 193 - L5 the cost said is the cost of a run where nothing fails
+ok 203 - L5 the cost said is the cost of a run where nothing fails
   ---
-  duration_ms: 46.572122
+  duration_ms: 29.379458
   type: 'test'
   ...
 # Subtest: L6 too few credits: refused politely before any call, with what would fit
-ok 194 - L6 too few credits: refused politely before any call, with what would fit
+ok 204 - L6 too few credits: refused politely before any call, with what would fit
   ---
-  duration_ms: 8.742325
+  duration_ms: 7.042735
   type: 'test'
   ...
 # Subtest: L7 the API gives the names in order, each with its cells and the address of its whole answer
-ok 195 - L7 the API gives the names in order, each with its cells and the address of its whole answer
+ok 205 - L7 the API gives the names in order, each with its cells and the address of its whole answer
   ---
-  duration_ms: 30.967998
+  duration_ms: 28.96916
   type: 'test'
   ...
 # Subtest: the stream tells of each name as it is done, then the whole shortlist
-ok 196 - the stream tells of each name as it is done, then the whole shortlist
+ok 206 - the stream tells of each name as it is done, then the whole shortlist
   ---
-  duration_ms: 31.800966
+  duration_ms: 20.356276
   type: 'test'
   ...
 # Subtest: H2 a shortlist counts by the paid calls of all its names
-ok 197 - H2 a shortlist counts by the paid calls of all its names
+ok 207 - H2 a shortlist counts by the paid calls of all its names
   ---
-  duration_ms: 25.181503
+  duration_ms: 21.330249
   type: 'test'
   ...
 # Subtest: V1 nothing found and everything answered is the best verdict, which never says that a name is clear or free
-ok 198 - V1 nothing found and everything answered is the best verdict, which never says that a name is clear or free
+ok 208 - V1 nothing found and everything answered is the best verdict, which never says that a name is clear or free
   ---
-  duration_ms: 1.355977
+  duration_ms: 1.338062
   type: 'test'
   ...
 # Subtest: V1 each strong clash alone gives Avoid
-ok 199 - V1 each strong clash alone gives Avoid
+ok 209 - V1 each strong clash alone gives Avoid
   ---
-  duration_ms: 13.761434
+  duration_ms: 12.46332
   type: 'test'
   ...
 # Subtest: V1 a holder in another trade, or whose trade nobody states, is a weak one
-ok 200 - V1 a holder in another trade, or whose trade nobody states, is a weak one
+ok 210 - V1 a holder in another trade, or whose trade nobody states, is a weak one
   ---
-  duration_ms: 5.240695
+  duration_ms: 0.658594
   type: 'test'
   ...
 # Subtest: V1 the trade of a holder is said, or that the source does not say it
-ok 201 - V1 the trade of a holder is said, or that the source does not say it
+ok 211 - V1 the trade of a holder is said, or that the source does not say it
   ---
-  duration_ms: 0.595216
+  duration_ms: 0.22242
   type: 'test'
   ...
 # Subtest: V1 each ordinary clash alone gives Crowded
-ok 202 - V1 each ordinary clash alone gives Crowded
+ok 212 - V1 each ordinary clash alone gives Crowded
   ---
-  duration_ms: 0.448131
+  duration_ms: 2.217993
   type: 'test'
   ...
 # Subtest: V1 notes alone keep the best verdict
-ok 203 - V1 notes alone keep the best verdict
+ok 213 - V1 notes alone keep the best verdict
   ---
-  duration_ms: 0.192336
+  duration_ms: 3.462554
   type: 'test'
   ...
 # Subtest: V1 many weak holders make a name Crowded, and never Avoid
-ok 204 - V1 many weak holders make a name Crowded, and never Avoid
+ok 214 - V1 many weak holders make a name Crowded, and never Avoid
   ---
-  duration_ms: 0.186211
+  duration_ms: 0.600676
   type: 'test'
   ...
 # Subtest: V1 one holder counts once: a website on a domain already counted is a note
-ok 205 - V1 one holder counts once: a website on a domain already counted is a note
+ok 215 - V1 one holder counts once: a website on a domain already counted is a note
   ---
-  duration_ms: 0.122752
+  duration_ms: 0.415965
   type: 'test'
   ...
 # Subtest: V1 five pages by others that use the name are a clash, or a note for a common word
-ok 206 - V1 five pages by others that use the name are a clash, or a note for a common word
+ok 216 - V1 five pages by others that use the name are a clash, or a note for a common word
   ---
-  duration_ms: 0.521841
+  duration_ms: 1.120601
   type: 'test'
   ...
 # Subtest: V2 a failed check is named and never reads as clear
-ok 207 - V2 a failed check is named and never reads as clear
+ok 217 - V2 a failed check is named and never reads as clear
   ---
-  duration_ms: 0.419714
+  duration_ms: 0.475633
   type: 'test'
   ...
 # Subtest: V2 with a check missing, Crowded is only a lower limit
-ok 208 - V2 with a check missing, Crowded is only a lower limit
+ok 218 - V2 with a check missing, Crowded is only a lower limit
   ---
-  duration_ms: 0.166669
+  duration_ms: 0.175919
   type: 'test'
   ...
 # Subtest: V2 a .com that could not be told apart is not free and blocks Clear
-ok 209 - V2 a .com that could not be told apart is not free and blocks Clear
+ok 219 - V2 a .com that could not be told apart is not free and blocks Clear
   ---
-  duration_ms: 0.070209
+  duration_ms: 0.076293
   type: 'test'
   ...
 # Subtest: V2 a legal register read only in part says so
-ok 210 - V2 a legal register read only in part says so
+ok 220 - V2 a legal register read only in part says so
   ---
-  duration_ms: 0.065376
+  duration_ms: 0.078042
   type: 'test'
   ...
 # Subtest: V3 every reason has a source link
-ok 211 - V3 every reason has a source link
+ok 221 - V3 every reason has a source link
   ---
-  duration_ms: 117.575155
+  duration_ms: 139.966184
   type: 'test'
   ...
 # Subtest: V4 what is not checked is always said
-ok 212 - V4 what is not checked is always said
+ok 222 - V4 what is not checked is always said
   ---
-  duration_ms: 0.29517
+  duration_ms: 0.388714
   type: 'test'
   ...
 # Subtest: recorded names: Linear is Avoid, the made-up one has no exact match
-ok 213 - recorded names: Linear is Avoid, the made-up one has no exact match
+ok 223 - recorded names: Linear is Avoid, the made-up one has no exact match
   ---
-  duration_ms: 53.836637
+  duration_ms: 30.29889
   type: 'test'
   ...
 # Subtest: T1 pages that use the name are not said to be by others, and the holder's own help site is not among them
-ok 214 - T1 pages that use the name are not said to be by others, and the holder's own help site is not among them
+ok 224 - T1 pages that use the name are not said to be by others, and the holder's own help site is not among them
   ---
-  duration_ms: 26.997319
+  duration_ms: 15.625285
   type: 'test'
   ...
 # Subtest: T2 a project under the account's name is not said to have the name itself
-ok 215 - T2 a project under the account's name is not said to have the name itself
+ok 225 - T2 a project under the account's name is not said to have the name itself
   ---
-  duration_ms: 3.168876
+  duration_ms: 6.029053
   type: 'test'
   ...
 # Subtest: T3 a web address is not shown as the title of a page
-ok 216 - T3 a web address is not shown as the title of a page
+ok 226 - T3 a web address is not shown as the title of a page
   ---
-  duration_ms: 0.633092
+  duration_ms: 0.650219
   type: 'test'
   ...
 # Subtest: T3 a customer's page under the name's domain is not called the website that has the name
-ok 217 - T3 a customer's page under the name's domain is not called the website that has the name
+ok 227 - T3 a customer's page under the name's domain is not called the website that has the name
   ---
-  duration_ms: 0.121377
+  duration_ms: 0.187919
   type: 'test'
   ...
 # Subtest: T4 the comparison and the single view use the same words, and a domain is no holder
-ok 218 - T4 the comparison and the single view use the same words, and a domain is no holder
+ok 228 - T4 the comparison and the single view use the same words, and a domain is no holder
   ---
-  duration_ms: 116.172636
+  duration_ms: 150.111675
   type: 'test'
   ...
 # Subtest: T5 the page says who it is for, invites several names, and claims no more than is true
-ok 219 - T5 the page says who it is for, invites several names, and claims no more than is true
+ok 229 - T5 the page says who it is for, invites several names, and claims no more than is true
   ---
-  duration_ms: 0.166628
+  duration_ms: 0.164252
   type: 'test'
   ...
 # Subtest: T6 markup is refused with a plain sentence and never turned into another name
-ok 220 - T6 markup is refused with a plain sentence and never turned into another name
+ok 230 - T6 markup is refused with a plain sentence and never turned into another name
   ---
-  duration_ms: 0.480923
+  duration_ms: 0.319089
   type: 'test'
   ...
 # Subtest: T12 without a key the page still shows what is saved, says how to add a key, and never pretends to check
-ok 221 - T12 without a key the page still shows what is saved, says how to add a key, and never pretends to check
+ok 231 - T12 without a key the page still shows what is saved, says how to add a key, and never pretends to check
   ---
-  duration_ms: 69.151216
+  duration_ms: 75.398385
   type: 'test'
   ...
 # Subtest: T7 the first screen shows the saved comparison: with its date, in order, and without asking any service
-ok 222 - T7 the first screen shows the saved comparison: with its date, in order, and without asking any service
+ok 232 - T7 the first screen shows the saved comparison: with its date, in order, and without asking any service
   ---
-  duration_ms: 19.88585
+  duration_ms: 22.568102
   type: 'test'
   ...
 # Subtest: T9 the comparison says which service answered each check, and which one took over, from the record of that run
-ok 223 - T9 the comparison says which service answered each check, and which one took over, from the record of that run
+ok 233 - T9 the comparison says which service answered each check, and which one took over, from the record of that run
   ---
-  duration_ms: 41.552138
+  duration_ms: 36.843117
   type: 'test'
   ...
 # Subtest: T10 a project whose account is left out reads as a sentence
-ok 224 - T10 a project whose account is left out reads as a sentence
+ok 234 - T10 a project whose account is left out reads as a sentence
   ---
-  duration_ms: 0.824095
+  duration_ms: 0.84293
   type: 'test'
   ...
 # Subtest: T11 the saved comparison shows all three verdicts, and says under each name what weighs most
-ok 225 - T11 the saved comparison shows all three verdicts, and says under each name what weighs most
+ok 235 - T11 the saved comparison shows all three verdicts, and says under each name what weighs most
   ---
-  duration_ms: 23.069266
+  duration_ms: 10.362204
   type: 'test'
   ...
 # Subtest: T8 after Check the verdict comes before the places, and is brought into view
-ok 226 - T8 after Check the verdict comes before the places, and is brought into view
+ok 236 - T8 after Check the verdict comes before the places, and is brought into view
   ---
-  duration_ms: 1.325101
+  duration_ms: 0.087585
   type: 'test'
   ...
-1..226
-# tests 226
+1..236
+# tests 236
 # suites 0
-# pass 226
+# pass 236
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 1264.748485
+# duration_ms 1269.369513

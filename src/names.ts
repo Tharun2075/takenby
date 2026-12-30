@@ -16,8 +16,11 @@ const SPELLED: Record<string, string> = { ø: "o", ł: "l", ß: "ss", æ: "ae", 
 /** Signs that make another name: C++ is not C. Others, such as a hyphen or a dot, do not matter. */
 const SIGNS = /[+#@$%*]/gu;
 
+/** Takes out the signs that nobody can see, such as a zero-width space or a soft hyphen. */
+export const withoutHidden = (text: string): string => text.replace(/[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu, "");
+
 const plain = (text: string): string =>
-  text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[øłßæœđðþıħ]/g, (letter) => SPELLED[letter]!);
+  withoutHidden(text).normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[øłßæœđðþıħ]/g, (letter) => SPELLED[letter]!);
 
 /** Lower case, no accents; only letters, digits and signs that matter. */
 export function fold(text: string): string {
@@ -26,7 +29,7 @@ export function fold(text: string): string {
 
 export function parseName(input: string): Name {
   if (/\p{Cc}/u.test(input)) throw new NameError("The name contains characters that cannot be checked.");
-  const display = input.normalize("NFKC").trim().replace(/\s+/g, " ");
+  const display = withoutHidden(input).normalize("NFKC").trim().replace(/\s+/g, " ");
   if (!display) throw new NameError("Type a name to check.");
   const markup = /[<>{}[\]\\|^`~=]/.exec(display)?.[0];
   if (markup) throw new NameError(`A name cannot contain "${markup}". Type the plain name.`);

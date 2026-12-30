@@ -6,7 +6,7 @@
 import { z } from "zod";
 import type { DomainFact, FactsOf, Link, MeaningsFacts, PlaceFact, ReadBackFacts, RepoFacts } from "./facts.ts";
 import { type Item, itemsOf } from "./items.ts";
-import { kindOfPage, movedTo, namesHolder, readMeanings } from "./meanings.ts";
+import { isEncyclopediaPage, kindOfPage, movedTo,namesHolder, readMeanings } from "./meanings.ts";
 import { domainLabel, mentions, type Name, sameLegalName, sameName, webLink, wordsOf } from "./names.ts";
 import { CODE_PLACE, type Said, type Way } from "./needs.ts";
 import { isExactPage, isSearchPage, judgeReadBack, readableAddress } from "./place-rule.ts";
@@ -142,6 +142,7 @@ export const meaningsPage: Reader<MeaningsInput, MeaningsFacts> = {
       if (sameName(decodeURIComponent(moved), plain)) return none;
       throw unreadable("the list is under another title");
     }
+    if (!isEncyclopediaPage(body)) throw unreadable("the answer is not a page of the encyclopedia");
     const meanings = readMeanings(body, name.display);
     if (!meanings) {
       if (!listed) return none;
@@ -317,18 +318,18 @@ const loadedBody = z.object({
   success: z.literal(true),
   data: z.object({
     markdown: z.string().nullish(),
-    metadata: z.object({ statusCode: z.number(), title: z.union([z.string(), z.array(z.string())]).nullish(), url: z.string().nullish(), sourceURL: z.string().nullish() }),
+    metadata: z.object({ statusCode: z.number(), title: z.union([z.string(), z.array(z.string())]).nullish(), url: z.string().nullish() }),
   }),
 });
 
 /** The service opens the page, not we. Only its headings, title, status and final address are asked for or used. */
 export const loadedPage: Reader<ReadBackInput, ReadBackFacts> = {
   say: ({ url }) => ({ url, formats: ["markdown"], tags: ["h1"] }),
-  read: (body, { name, place, url, named }) => {
+  read: (body, { name, place, named }) => {
     const { markdown, metadata } = parse(loadedBody, body).data;
     return judgeReadBack({
       status: metadata.statusCode,
-      url: metadata.url ?? metadata.sourceURL ?? url,
+      url: metadata.url ?? "", // never the address we asked for: the page may have led elsewhere
       title: [metadata.title ?? ""].flat()[0] ?? "",
       heading: (markdown ?? "").split("\n").find((line) => line.trim())?.replace(/^#+\s*/, "").trim() ?? "",
     }, name, place, named);

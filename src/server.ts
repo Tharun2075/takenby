@@ -155,7 +155,8 @@ export function createApp(options: AppOptions): Server {
   const costs = (checker: Checker, names: Name[], places: string[]) => Promise.all(names.map((name) => checker.cost(name, places)));
   const cost = async (checker: Checker, names: Name[], places: string[]) => {
     const { left, why } = await creditsLeft();
-    return costOf((await costs(checker, names, places)).map((c) => c.paid), left, why);
+    const each = await costs(checker, names, places);
+    return costOf(each.map((c) => c.paid), left, why, each.every((c) => c.saved));
   };
 
   /**

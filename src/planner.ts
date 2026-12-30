@@ -99,7 +99,8 @@ async function gather(produck: any, all: any[], words: string[], routeWords: str
     };
     Object.values(answer).forEach((c: any) => walk(c?.schema, 0));
     return {
-      method, path, host: /^https?:\/\/([^/:]+)/.exec(urlTemplate ?? "")?.[1] ?? "",
+      // As it is written, a login and a port included. We read it on our side.
+      method, path, host: /^https?:\/\/([^/?#]+)/.exec(urlTemplate ?? "")?.[1] ?? "",
       schema: {
         accepts: [
           ...parameters.map((p: any) => p.in + ":" + p.name),
@@ -136,8 +137,12 @@ export function searchScript(need: Need): string {
   return `async () => (${gather.toString()})(produck, services, ${args.map((a) => JSON.stringify(a)).join(", ")})`;
 }
 
-/** We only read. A POST is used only where its address says that it is a question. */
-const isReading = (method: string, path: string) => method === "GET" || (method === "POST" && /\/(?:search|scrape|query|lookup|autocomplete)$/.test(path));
+/** The words of a path: "/createCompany" holds "create", and "/created_after" does not. */
+const pathWords = (path: string) => path.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().split(/[^a-z]+/);
+const WRITE_WORDS = ["delete", "remove", "create", "update", "send"];
+/** We only read. A GET may still change something, and a POST is used only where its address says that it is a question. */
+const isReading = (method: string, path: string) => !pathWords(path).some((word) => WRITE_WORDS.includes(word))
+  && (method === "GET" || (method === "POST" && /\/(?:search|scrape|query|lookup|autocomplete)$/.test(path)));
 
 type Route = SearchFacts["routes"][number];
 /** How a found route can answer the need, or why it cannot. */
@@ -146,8 +151,11 @@ function fit(need: Need, route: Route, place: string | undefined): { way: Way; i
   if (!CALLABLE.includes(auth)) return "needs an account we have not connected";
   if (!schema || !method || !path) return "its description could not be read";
   if (!isReading(method, path)) return "it may change something, and we only read";
+  if (need.about && !need.about.words.test(path)) return `its address is not about ${need.about.what}`;
+  const address = URL.parse(`https://${host}`);
+  if (address?.username || address?.password) return "its address holds a login";
   let misfit = "";
-  const belongs = place !== undefined && !!host && isOnPlace(host, place);
+  const belongs = place !== undefined && !!address && isOnPlace(address.hostname, place);
   for (const way of need.ways) {
     // Of several reasons the one about a service of the place itself says most.
     const no = (why: string) => { misfit = way.own && belongs ? why : misfit || why; };

@@ -7,7 +7,7 @@
  * is a manufacturer, "a software paradigm" is a paradigm and holds no name.
  */
 import { type DefaultTreeAdapterMap, parse } from "parse5";
-import { fold, sameLegalName } from "./names.ts";
+import { fold, sameLegalName, withoutHidden } from "./names.ts";
 
 type Node = DefaultTreeAdapterMap["node"];
 type Element = DefaultTreeAdapterMap["element"];
@@ -238,7 +238,7 @@ function textOf(node: Node, skip: Set<string> = SILENT): string {
   if (isElement(node) && skip.has(node.tagName)) return "";
   return childrenOf(node).map((child) => textOf(child, skip)).join("");
 }
-const tidy = (text: string) => text.replace(/[\p{Cc}\p{Cf}]/gu, " ").replace(/\s+/g, " ").trim();
+const tidy = (text: string) => withoutHidden(text).replace(/\p{Cc}/gu, " ").replace(/\s+/g, " ").trim();
 
 /** The first link of an item, if it leads to an existing page of the encyclopedia. */
 function linkOf(item: Element): { url: string; text: string } | null {
@@ -268,6 +268,12 @@ export function movedTo(html: string): string | null {
   if (html.length > 2000) return null;
   walk(parse(html));
   return title === "Redirect" ? target : null;
+}
+
+/** The encyclopedia's software marks its own pages. A maintenance page that comes with status 200 has no such mark. */
+export function isEncyclopediaPage(html: string): boolean {
+  const marked = (node: Node): boolean => (isElement(node) && attribute(node, "property").startsWith("mw:")) || childrenOf(node).some(marked);
+  return marked(parse(html));
 }
 
 /** Every holder on the page, software and technology first. Null when the page is not such a list. */

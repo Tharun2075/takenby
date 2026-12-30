@@ -1,6 +1,6 @@
 /** Puts two to five judged names in order by plain rules, and says in one sentence why the first is first. */
 import type { CheckId, PlaceResult } from "./facts.ts";
-import { type Cell, NO_MATCH, type Verdict } from "./verdict.ts";
+import { type Cell, NO_MATCH, unconfirmed, type Verdict } from "./verdict.ts";
 
 export interface Judged { name: string; verdict: Verdict; places?: PlaceResult[] }
 export interface Ranked {
@@ -54,7 +54,7 @@ function why(first: Judged, second: Judged): string {
     case "Avoid":
       return `None of these is a good choice, and ${name} comes first${level} only because it has the least against it, the main point being "${against}"${open}.`;
     default:
-      return `${name} comes first${level} because no holder was found, but too little could be confirmed to say more.`;
+      return `${name} comes first${level} because no holder was found, but ${unconfirmed(verdict.missing)} could not be confirmed.`;
   }
 }
 
@@ -82,11 +82,15 @@ export interface Cost {
 
 const calls = (n: number) => `${n} paid ${n === 1 ? "call" : "calls"}`;
 
-/** `each` is the paid calls per name, in the order typed. */
-export function costOf(each: number[], left: number, why: string | null = null): Cost {
+/** `each` is the paid calls per name, in the order typed. `saved` says that every answer is saved. */
+export function costOf(each: number[], left: number, why: string | null, saved: boolean): Cost {
   const paid = each.reduce((a, b) => a + b, 0);
   const enough = paid <= left;
-  if (paid === 0) return { paid, left, enough, text: `Comparing ${each.length} names uses no paid calls: their answers are saved from earlier checks.` };
+  if (paid === 0) {
+    return { paid, left, enough, text: saved
+      ? `Comparing ${each.length} names uses no paid calls: their answers are saved from earlier checks.`
+      : `Comparing ${each.length} names needs no paid calls, unless a service fails and a paid one is asked instead.` };
+  }
   if (enough) {
     return { paid, left, enough, text: `Comparing ${each.length} names may use ${calls(paid)}, and more only if a service fails and is asked again. ${left} are left for today.` };
   }

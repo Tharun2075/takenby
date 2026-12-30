@@ -131,6 +131,15 @@ firm's own domain counts for that.
 - `repo.routeWords` in `src/needs.ts` keeps the shape "GET /repos/{owner}/{repo}". No plain phrase
   found that route among GitHub's hundreds. It names no service.
 - GitHub details came back live for the first time, in the checks of this session.
+- What `ready` costs is not said anywhere we looked on 30 December 2026: the text of the two router
+  tools, which gives it only as an access status, and the front, product and pricing pages of
+  agentic.tryproduck.com. We count it as unpaid by assumption. No recorded route carries that label.
+
+### Fifth session
+
+No paid calls. Ten points of an outside reader, each with a failing test first, on recorded and stand-in
+answers only. The changed search script (it now sends a route's host as written, and we read it) has
+not run against the live router.
 
 ## Meanings: how the rule was made
 

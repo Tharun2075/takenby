@@ -115,14 +115,14 @@ export function judge(answer: Answer): Verdict {
     } else add("note", "places", `A page on ${p.place} mentions the name, which does not count: "${p.page.title}"`, p.page.url);
   }
 
-  /** Set when an answer is too incomplete for the best verdict. */
-  let unsure = false;
+  /** Checks that answered, but not in full: they may hide a holder, so they do not count as done. */
+  const partly: Partial<Record<CheckId, string>> = {};
 
   const domains = facts("domains")?.domains;
   if (domains) {
     const com = domains.find((d) => d.domain.endsWith(".com"));
     if (com?.state === "held") add("clash", "domains", `${com.domain} cannot be registered`, com.url);
-    if (!com || com.state === "unknown") unsure = true;
+    if (!com || com.state === "unknown") partly.domains = `the registrar's answer about ${com?.domain ?? ".com"} says nothing`;
     const others = domains.filter((d) => d !== com && d.state === "held");
     if (others.length > 0) {
       const list = others.map((d) => d.domain).join(", ");
@@ -140,7 +140,7 @@ export function judge(answer: Answer): Verdict {
       add(shown.active ? "clash" : "note", "legal", text, shown.url);
     }
     if (legal.total > legal.read) {
-      if (!shown) unsure = true;
+      if (!shown) partly.legal = `only the first ${legal.read} of ${legal.total} registered names containing the word were read`;
       add("note", "legal", `Only the first ${legal.read} of ${legal.total} registered names containing the word were read`, "https://search.gleif.org/", false);
     }
   }
@@ -164,8 +164,9 @@ export function judge(answer: Answer): Verdict {
     add("note", "encyclopedia", `${entry.exact ? "Already a word or subject" : `Leads to the subject ${entry.title}`}${entry.description && `: ${entry.description}`}`, entry.url, false);
   }
   const { meanings } = followUps;
-  // Unread meanings may hide a holder, so the best verdict is not allowed.
-  if (meanings?.state === "failed") unsure = true;
+  if (meanings?.state === "failed") partly.encyclopedia = `the list of meanings could not be read: ${meanings.why}`;
+  // Its stars may make it a strong holder.
+  if (followUps.repo?.state === "failed") partly.code = `a project was found; ${followUps.repo.why}`;
   const webEntry = facts("web")?.entry?.url;
   /** The entry the web search found is also in the list, which says what it is. */
   let webEntryListed = false;
@@ -253,28 +254,33 @@ export function judge(answer: Answer): Verdict {
     .map(({ place: _place, ...reason }) => reason);
   const missing = CHECK_IDS.flatMap((id) => {
     const result = checks[id];
-    if (result.state === "failed") return [{ check: id, why: result.why }];
-    if (id === "encyclopedia" && meanings?.state === "failed") return [{ check: id, why: `the list of meanings could not be read: ${meanings.why}` }];
-    return [];
+    const why = result.state === "failed" ? result.why : partly[id];
+    return why ? [{ check: id, why }] : [];
   });
   const restsOn = CHECK_IDS.length - missing.length;
   const strong = reasons.filter((r) => r.level === "strong").length;
   const clashes = reasons.filter((r) => r.level === "clash");
-  // A failed check may hide a holder, so the best verdict needs every one of them.
-  const enough = !unsure && missing.length === 0;
 
   // Many weak holders make a name crowded. Only a strong one makes it one to avoid.
-  const label = strong > 0 ? "Avoid" : clashes.length > 0 ? "Crowded" : enough ? NO_MATCH : null;
+  // A failed check may hide a holder, so the best verdict needs every one of them.
+  const label = strong > 0 ? "Avoid" : clashes.length > 0 ? "Crowded" : missing.length === 0 ? NO_MATCH : null;
   const rests = `rests on ${restsOn} of ${CHECK_IDS.length} checks`;
   const crowded = missing.length > 0 ? "At least Crowded" : "Crowded";
   const line =
-    label === null ? `No verdict: too little could be confirmed (${rests})`
+    label === null ? `No verdict: ${unconfirmed(missing)} could not be confirmed (${rests})`
     : label !== "Crowded" ? `${label}, ${rests}`
     : clashes.every((r) => r.check === "places") ? `${crowded} because of the site you added: ${clashes[0]!.text.replace(/^[^:]*: /, "")} (${rests})`
     : `${crowded}, ${rests}`;
   const cells = Object.fromEntries(CHECK_IDS.map((id) => [id, { ...cellOf(id, answer, reasons, missing), ...answeredBy(id, answer) }])) as Verdict["cells"];
   return { label, line, caution: CAUTION, trademarks: TRADEMARK_SEARCHES, restsOn, of: CHECK_IDS.length, reasons, missing, cells, notChecked: NOT_CHECKED };
 }
+
+const SPOKEN: Record<CheckId, string> = {
+  domains: "domains", legal: "registered firms", encyclopedia: "the encyclopedia", companies: "companies", code: "code projects", web: "web pages",
+};
+/** "domains, companies and web pages" */
+export const unconfirmed = (missing: Verdict["missing"]): string =>
+  missing.map((m) => SPOKEN[m.check]).join(", ").replace(/, ([^,]*)$/, " and $1");
 
 /** Read from the record of the run, never assumed. */
 function answeredBy(id: CheckId, { checks, ran }: Answer): Pick<Cell, "service" | "insteadOf"> {

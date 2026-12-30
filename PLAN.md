@@ -26,7 +26,9 @@ wordings, decides which service is tried first. The next one it returned is used
 A route fits when (`src/needs.ts`, `src/planner.ts`):
 
 - we may call it, and it only reads: a GET, or a POST whose address ends in search, scrape, query,
-  lookup or autocomplete;
+  lookup or autocomplete, and in both cases without delete, remove, create, update or send as a word;
+- its address holds no login, and for companies its path speaks of companies, organisations, businesses
+  or firms, because the fields "name" and "domain" are common to many things;
 - it takes what we can say (a search text, a website to stay on, a title …) and requires nothing else;
 - the answer it describes has the content type and the fields we look for.
 
@@ -151,7 +153,11 @@ about a name that is a common word.
 - **Crowded**: at least one clash. If only chosen places clash, it says "because of the site you added".
 - **No exact match found**: no clash, and all 6 checks answered in full. A failed check may hide a
   holder, so with one missing there is no verdict. It never says that a name is clear or free to use.
-- Otherwise **no verdict**: too little answered to say anything.
+- Otherwise **no verdict**, and the line names the checks that could not be confirmed.
+
+A check that answered only in part does not count as done and is named with its reason: the .com of
+which the registrar says nothing, a register read only in part without a match, an unread list of
+meanings, and a project whose details failed, because its stars could make it a strong holder.
 
 If a check is missing, Crowded reads "at least Crowded". The trade of a holder is said, or that
 the source does not say it. Beside every verdict stands that similar names and trademark registers

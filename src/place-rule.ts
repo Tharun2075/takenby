@@ -10,6 +10,7 @@
 import type { PlaceResult, ReadBackFacts } from "./facts.ts";
 import { mentions, type Name, sameName } from "./names.ts";
 import { isOnPlace } from "./places.ts";
+import { CallError } from "./reliability.ts";
 
 export function countsForVerdict(result: PlaceResult): boolean {
   return result.state === "answered" && result.page !== null && result.exact && result.readBack?.state === "answered" && result.readBack.works;
@@ -55,6 +56,7 @@ export function isExactPage(title: string, url: URL, name: Name, place: string):
  */
 export function judgeReadBack(page: { status: number; url: string; title: string; heading: string }, name: Name, place: string, named: boolean): ReadBackFacts {
   if (page.status < 200 || page.status > 299) return { works: false, why: `the link answers ${page.status}` };
+  if (!page.url) throw new CallError("unreadable", "the service did not say where the link ends, so the page could not be confirmed", { layer: "inner" });
   if (!isOnPlace(URL.parse(page.url)?.hostname ?? "", place)) return { works: false, why: "the link now leads to another site" };
   const carries = (text: string) => titleIs(text, name.display) || (named && mentions(text, name.display));
   if (!carries(page.title) && !carries(page.heading)) return { works: false, why: "the page itself does not carry exactly this name" };

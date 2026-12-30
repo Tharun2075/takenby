@@ -106,6 +106,19 @@ Each has an id used in the test names. A step is done when its checks pass.
 - N9 .in is not asked, and is said to be not checked.
 - N10 Beside the link it is said that India's trademark search asks for a one-time code.
 
+## Found by an outside reader (`tests/review.test.ts`)
+- X1 When a project's details fail, the check does not count as done, the reason is named, and the
+  verdict reads "At least".
+- X2 A maintenance page with status 200 is a failed check, not an empty list of meanings.
+- X3 The cost says "saved from earlier checks" only when every answer is saved.
+- X4 The host of a route is the one that is called. An address with a login is refused.
+- X5 A path with delete, remove, create, update or send as a whole word is refused, also with GET.
+- X6 A page read again without its final address could not be confirmed, so it does not count.
+- X7 Signs that nobody can see are taken out of a name and out of what is found.
+- X8 A route whose address does not speak of companies is not asked for companies.
+- X9 "No verdict" names what could not be confirmed, and such a check does not count as done.
+- X10 The README says that `ready` routes are counted as unpaid by assumption.
+
 ## First screen and sentences
 - T1 Pages that use a name are not said to be "by others", and a site named after the product is left out.
 - T2 A project under the account's name is not said to have the name itself.

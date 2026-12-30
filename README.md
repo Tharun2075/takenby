@@ -17,7 +17,7 @@ labelled with their date and "not live". It checks no new name until you add a k
 
 Three numbers from the saved test output, [docs/test-output.txt](docs/test-output.txt):
 
-- **226** automatic tests, and none fails
+- **236** automatic tests, and none fails
 - **1 of 1** failed searches in the saved run was answered by another service (a refusal that we did
   not cause)
 - **5** paid calls for that whole check, four chosen websites included
@@ -44,23 +44,23 @@ both tools, `search` and `execute`. Everything below is in the code at the line 
 ### Search: which service, which route
 
 There are ten needs, each written as a goal in words and never with the name of a service
-([src/needs.ts:125](src/needs.ts#L125)). A website that you choose gets the goal of its kind: "find a public code
+([src/needs.ts:127](src/needs.ts#L127)). A website that you choose gets the goal of its kind: "find a public code
 repository by name" for a code host, "encyclopedia page by title" for an encyclopedia. For each goal one
 `search` call does three things:
 
 1. It asks `produck.search` for services, with the goal in two wordings ([src/planner.ts:75](src/planner.ts#L75)).
-2. It asks for the routes of each returned service that is open to us ([src/planner.ts:122](src/planner.ts#L122)).
+2. It asks for the routes of each returned service that is open to us ([src/planner.ts:123](src/planner.ts#L123)).
 3. It reads the full description of each route we may call with `produck.getRoute` ([src/planner.ts:82](src/planner.ts#L82)).
 
-A route is chosen by its description, never by the name of its service ([src/planner.ts:144](src/planner.ts#L144)): we may
+A route is chosen by its description, never by the name of its service ([src/planner.ts:149](src/planner.ts#L149)): we may
 call it, it only reads, it takes what we can say ([src/needs.ts:34](src/needs.ts#L34)), and its answer has the fields
 we look for. Lists are read by their shape, a name and a link ([src/items.ts:43](src/items.ts#L43)), so a service that
 is nowhere in our code can be used. `tests/discovery.test.ts` shows it: another search answer gives another
 call, with no change in the code.
 
 For a website, a service that belongs to it by its address comes first. Otherwise the router's ranking decides
-([src/planner.ts:185](src/planner.ts#L185)). Routes written in the code are tried last, when the found ones fail, and are
-shown as such ([src/planner.ts:227](src/planner.ts#L227)). The searches run when the server starts
+([src/planner.ts:193](src/planner.ts#L193)). Routes written in the code are tried last, when the found ones fail, and are
+shown as such ([src/planner.ts:235](src/planner.ts#L235)). The searches run when the server starts
 ([src/checker.ts:142](src/checker.ts#L142)) and are kept for 10 minutes.
 
 **What the router allows today** (recorded in `tests/fixtures/plans.json`): for github.com and wikipedia.org the
@@ -82,7 +82,7 @@ domains, registered firms, encyclopedia, companies, code projects, web mentions.
 | a code project has exactly the name | its stars, last change and archived state ([src/checker.ts:108](src/checker.ts#L108)) |
 | a page for exactly the name on a chosen website | that page is read again, to see that the link works ([src/checker.ts:174](src/checker.ts#L174)) |
 
-Only a page that passes the last step may move the verdict ([src/place-rule.ts:14](src/place-rule.ts#L14)).
+Only a page that passes the last step may move the verdict ([src/place-rule.ts:15](src/place-rule.ts#L15)).
 
 ### Errors, sign-in and retries
 
@@ -98,6 +98,8 @@ Only a page that passes the last step may move the verdict ([src/place-rule.ts:1
   ([src/checker.ts:283](src/checker.ts#L283)). Web, code and website searches have two or three; the other needs
   have one.
 - **Paid calls.** Each try is counted before it is sent, a second try too ([src/router.ts:79](src/router.ts#L79)).
+  Routes labelled `instant`, and all of a service we know to cost money, count as paid. We found nothing from
+  Produck on what a `ready` route costs, so we count `public` and `ready` routes as unpaid by assumption.
 - **Nothing hidden.** A failed check is named with its reason and never reads as "nothing found".
 
 ### One saved real run
