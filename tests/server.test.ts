@@ -73,7 +73,7 @@ test("simultaneous checks of one name ask each service once", async () => {
 
 test("A4 the page and its files hold no key, and nothing else is served", async () => {
   const { base, port } = await start();
-  for (const path of ["/", "/app.js", "/app.css", "/tokens.css"]) {
+  for (const path of ["/", "/app.js", "/app.css", "/tokens.css", "/logo/logo-tile.svg", "/fonts/archivo.woff2"]) {
     const response = await fetch(base + path);
     assert.equal(response.status, 200, path);
     assert.match(response.headers.get("content-security-policy") ?? "", /default-src 'self'/);

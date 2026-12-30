@@ -5,7 +5,12 @@ import type { FullAnswer, StreamLine } from "../src/server.ts";
 const TITLES: Record<CheckId, string> = {
   domains: "Domains", legal: "Registered firms", encyclopedia: "Encyclopedia", companies: "Companies", code: "Code projects", web: "Web mentions",
 };
-const LEVELS = { strong: "Strong clash", clash: "Clash", note: "Note" };
+/** A state is always a word; its colour only repeats the word. */
+type State = "strong" | "weak" | "free" | "unknown" | "plain";
+const LEVELS: Record<"strong" | "clash" | "note", [string, State]> = {
+  strong: ["Strong holder", "strong"], clash: ["Weak holder", "weak"], note: ["Note", "plain"],
+};
+const VERDICTS: Record<string, State> = { Avoid: "strong", Crowded: "weak", Clear: "free" };
 const MOST_SHOWN = 5;
 
 const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -26,6 +31,7 @@ function link(text: string, url: string): Node {
   return el("a", { href: url, target: "_blank", rel: "noopener noreferrer" }, text);
 }
 const item = (...children: (Node | string)[]) => el("li", {}, ...children);
+const word = (text: string, state: State) => el("span", { class: `word is-${state}` }, text);
 const quiet = (text: string) => el("p", { class: "quiet" }, text);
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 
@@ -39,15 +45,18 @@ function list<T>(all: T[], row: (one: T) => Node): Node[] {
 function price(d: DomainFact): string {
   const years = d.years === 1 ? "a year" : `for ${d.years} years`;
   const renewal = d.renewal !== d.price ? `, then $${d.renewal?.toFixed(2)}` : "";
-  return `free, $${d.price?.toFixed(2)} ${years}${renewal}${d.premium ? ", premium" : ""}`;
+  return `, $${d.price?.toFixed(2)} ${years}${renewal}${d.premium ? ", premium" : ""}`;
 }
+const domainRow = (d: DomainFact) => item(link(d.domain, d.url), ": ", ...(
+  d.state === "free" ? [word("free", "free"), price(d)]
+  : d.state === "held" ? [word("taken or not confirmed", "weak")]
+  : [word("could not check", "unknown")]));
 const nearNames = (n: number) => (n > 0 ? [quiet(n === 1 ? "1 result with another name was left out." : `${n} results with other names were left out.`)] : []);
 const linkRow = (l: Link) => item(link(l.title, l.url));
 
 /** What each tile shows when its check was answered. */
 const BODIES: { [Id in CheckId]: (facts: FactsOf[Id]) => Node[] } = {
-  domains: ({ domains }) => [el("ul", {}, ...domains.map((d) =>
-    item(link(d.domain, d.url), `: ${d.state === "free" ? price(d) : d.state === "held" ? "taken or not confirmed" : "cannot tell"}`)))],
+  domains: ({ domains }) => [el("ul", {}, ...domains.map(domainRow))],
   legal: ({ entities, total, read }) => [
     ...(entities.length ? list(entities, (e) => item(link(e.name, e.url), ` ${e.country}, ${e.active ? "active" : "inactive"}`)) : [el("p", {}, "No firm with exactly this name.")]),
     ...(total > entities.length ? [quiet(`${total} registered names contain it${read < total ? `; the first ${read} were read` : ""}.`)] : []),
@@ -79,7 +88,8 @@ function showCheck(result: CheckResult): void {
   node.querySelector(".time")!.textContent = result.cached ? "saved answer" : seconds(result.ms);
   node.querySelector(".body")!.replaceChildren(...(answered
     ? (BODIES[result.id] as (facts: unknown) => Node[])(result.facts)
-    : [el("p", {}, `Not checked: ${result.why}.`)]));
+    : [el("p", {}, `Reason: ${result.why}.`)]));
+  node.querySelector(".state")!.replaceChildren(answered ? word("Answered", "plain") : word("Could not check", "unknown"));
   const waiting = tiles.querySelectorAll('[data-state="waiting"]').length;
   if (waiting > 0) get("verdict").textContent = `Checking, ${6 - waiting} of 6 done`;
 }
@@ -94,7 +104,7 @@ function showRepo(repo: RepoFollowUp): void {
 const free = new Map<string, DomainFact>();
 function showFree(domains: DomainFact[], none = ""): void {
   for (const d of domains) if (d.state === "free") free.set(d.domain, d);
-  const rows = [...free.values()].map((d) => item(link(d.domain, d.url), `: ${price(d)}`));
+  const rows = [...free.values()].map(domainRow);
   if (none) rows.push(item(none));
   get("free").hidden = rows.length === 0;
   get("free-list").replaceChildren(...rows);
@@ -166,16 +176,30 @@ function showRan(row: RanRow): void {
   get("ran-rows").append(el("tr", {}, ...cells.map(([head, content]) => el("td", { "data-head": head }, ...content))));
 }
 
-function showAnswer({ verdict }: FullAnswer): void {
-  const line = get("verdict");
-  line.textContent = verdict.line;
-  line.dataset.label = verdict.label ?? "none";
+/** Once all is judged, each tile says the strongest thing found in it. */
+function showStates({ verdict, checks }: FullAnswer): void {
+  for (const id of Object.keys(TITLES) as CheckId[]) {
+    if (checks[id].state === "failed") continue;
+    const levels = verdict.reasons.filter((r) => r.check === id).map((r) => r.level);
+    const level = (["strong", "clash", "note"] as const).find((l) => levels.includes(l));
+    const result = checks.domains;
+    const comFree = result.state === "answered" && result.facts.domains.some((d) => d.domain.endsWith(".com") && d.state === "free");
+    const none: [string, State] = id !== "domains" ? ["No holder found", "free"] : comFree ? ["Free", "free"] : ["Could not check", "unknown"];
+    tile(id).querySelector(".state")!.replaceChildren(word(...(level ? LEVELS[level] : none)));
+  }
+}
+
+function showAnswer(answer: FullAnswer): void {
+  const { verdict } = answer;
+  showStates(answer);
+  get("verdict").textContent = verdict.line;
+  get("verdict").className = `verdict is-${verdict.label ? VERDICTS[verdict.label] : "unknown"}`;
   get("reasons").replaceChildren(...verdict.reasons.map((r) =>
-    item(el("span", { class: `level level-${r.level}` }, LEVELS[r.level]), `: ${r.text}. `, link("Source", r.source))));
+    item(word(...LEVELS[r.level]), `: ${r.text}. `, link("Source", r.source))));
   const missing = get("missing");
   missing.hidden = verdict.missing.length === 0;
   missing.replaceChildren(
-    el("p", {}, "This part is missing, so the verdict may change:"),
+    el("p", {}, word("Could not check", "unknown"), ", so the verdict may change:"),
     el("ul", {}, ...verdict.missing.map((m) => item(`${TITLES[m.check]}: ${m.why}`))),
   );
   get("not-checked").hidden = false;
@@ -202,12 +226,13 @@ function reset(): void {
   for (const id of ["reasons", "ran-rows", "free-list"]) get(id).replaceChildren();
   get("outcome").hidden = false;
   get("verdict").textContent = "Checking, 0 of 6 done";
-  delete get("verdict").dataset.label;
+  get("verdict").className = "verdict";
   tiles.replaceChildren(...(Object.keys(TITLES) as CheckId[]).map((id) =>
     el("article", { class: "tile", "data-check": id, "data-state": "waiting" },
       el("header", {}, el("h3", {}, TITLES[id]), el("span", { class: "time quiet" })),
-      el("div", { class: "body" }, quiet("Waiting for an answer")),
-      el("h4", {}, "How it was found"), el("ol", { class: "trail" }))));
+      el("p", { class: "state" }, word("Waiting", "plain")),
+      el("div", { class: "body" }),
+      el("div", { class: "found" }, el("h4", {}, "How it was found"), el("ol", { class: "trail" })))));
 }
 
 async function check(name: string): Promise<void> {

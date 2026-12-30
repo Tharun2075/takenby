@@ -44,6 +44,12 @@ Each has an id used in the test names. A step is done when its checks pass.
 - V3 Every clash has a source link.
 - V4 "Not checked" is always present.
 
+## Brand
+- B1 The tokens are exactly those of `brand/BRAND.lock`, light and dark.
+- B2 No colour is written outside the tokens file.
+- B3 The highlight is only a fill, never text or a border.
+- B4 Every text colour has a contrast of at least 4.5 on its grounds.
+
 ## 6 API and page
 - A1 `/api/check?name=` gives the whole answer as JSON.
 - A2 A bad name gets 400; too many checks get 429 with Retry-After.

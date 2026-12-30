@@ -5,14 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TakenBy: who already holds this name?</title>
   <meta name="description" content="Type a product name and see who already holds it, how strong they are, and the evidence.">
-  <link rel="icon" href="data:,">
+  <link rel="icon" type="image/svg+xml" href="/logo/logo-tile.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/logo/logo-tile-32.png">
+  <link rel="apple-touch-icon" href="/logo/logo-tile-180.png">
   <link rel="stylesheet" href="/tokens.css">
   <link rel="stylesheet" href="/app.css">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
 <main>
-  <h1>TakenBy</h1>
+  <div class="brand">
+    <img src="/logo/logo-tile.svg" width="48" height="48" alt="">
+    <h1>TakenBy</h1>
+  </div>
   <p class="intro">See who already holds a name, how strong they are, and the evidence.</p>
   <form id="form">
     <label for="name">Product name</label>
@@ -20,13 +25,13 @@
     <button id="go">Check name</button>
   </form>
 
-  <section id="outcome" hidden>
+  <section id="outcome" class="plate" hidden>
     <p id="verdict" class="verdict" role="status"></p>
     <ul id="reasons" class="reasons"></ul>
     <div id="missing" class="missing" hidden></div>
   </section>
   <section id="free" hidden>
-    <h2>Free names you could take</h2>
+    <h2>Free domains you could take</h2>
     <ul id="free-list"></ul>
   </section>
   <div id="tiles" class="tiles"></div>

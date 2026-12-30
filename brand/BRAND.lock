@@ -1,0 +1,55 @@
+{
+  "app": "takenby",
+  "kind": "SELL",
+  "status": "approved",
+  "version": 1,
+  "approved_by": "",
+  "approved_at": "",
+  "method_run": "live/brand/METHOD.md",
+  "lane": {
+    "accent": "#0457A9",
+    "highlight": "#D9A21B"
+  },
+  "light": {
+    "bg": "#F4F6F4",
+    "surface": "#FFFFFF",
+    "ink": "#14191F",
+    "muted": "#56606B",
+    "line": "#C9D0D3",
+    "accent": "#0457A9",
+    "tint": "#E3ECF5",
+    "highlight": "#D9A21B",
+    "success": "#1F6B45",
+    "warn": "#865700",
+    "error": "#A62B1F"
+  },
+  "dark": {
+    "bg": "#10151A",
+    "surface": "#192027",
+    "ink": "#EEF2F3",
+    "muted": "#A3AEB8",
+    "line": "#36414B",
+    "accent": "#6FB1F2",
+    "tint": "#1B2C3E",
+    "highlight": "#E8BC4E",
+    "success": "#6CC596",
+    "warn": "#E0B04C",
+    "error": "#F08A7C"
+  },
+  "chart": [
+    "#0457A9",
+    "#A62B1F",
+    "#865700",
+    "#1F6B45",
+    "#56606B"
+  ],
+  "type": {
+    "display": "Archivo (OFL-1.1)",
+    "body": "IBM Plex Sans (OFL-1.1)",
+    "mono": "IBM Plex Mono (OFL-1.1)"
+  },
+  "motion": {},
+  "print": {},
+  "allow_external": [],
+  "tolerance_de00": 1.0
+}

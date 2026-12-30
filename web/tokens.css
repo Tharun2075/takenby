@@ -1,19 +1,29 @@
-/* All colours and sizes of the page. The final palette replaces this file. */
+/* The locked palette and fonts, from brand/BRAND.lock. Change them there first. */
+@font-face { font-family: "Archivo"; src: url("/fonts/archivo.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "IBM Plex Sans"; src: url("/fonts/plex-sans-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "IBM Plex Sans"; src: url("/fonts/plex-sans-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "IBM Plex Mono"; src: url("/fonts/plex-mono-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+
 :root {
   color-scheme: light dark;
-  --page: light-dark(#fafafa, #161616);
-  --surface: light-dark(#ffffff, #202020);
-  --line: light-dark(#d4d4d4, #3d3d3d);
-  --text: light-dark(#1a1a1a, #ededed);
-  --quiet: light-dark(#5c5c5c, #a8a8a8);
-  --link: light-dark(#1a4fa3, #9dbff5);
-  --action: light-dark(#1a1a1a, #ededed);
-  --on-action: light-dark(#ffffff, #161616);
-  --strong: light-dark(#9c1c1c, #f2a0a0);
-  --clash: light-dark(#7a4b00, #ecc27a);
-  --clear: light-dark(#1c6434, #93d3a6);
+  --bg: light-dark(#F4F6F4, #10151A);
+  --surface: light-dark(#FFFFFF, #192027);
+  --ink: light-dark(#14191F, #EEF2F3);
+  --muted: light-dark(#56606B, #A3AEB8);
+  --line: light-dark(#C9D0D3, #36414B);
+  --accent: light-dark(#0457A9, #6FB1F2);
+  --tint: light-dark(#E3ECF5, #1B2C3E);
+  /* Fills and decoration only: never text, never the only sign of a state. */
+  --highlight: light-dark(#D9A21B, #E8BC4E);
+  /* States. Each one also has a word: free, weak holder, strong holder, could not check. */
+  --success: light-dark(#1F6B45, #6CC596);
+  --warn: light-dark(#865700, #E0B04C);
+  --error: light-dark(#A62B1F, #F08A7C);
+  --on-accent: light-dark(var(--surface), var(--bg));
 
-  --font: system-ui, sans-serif;
-  --radius: 6px;
+  --display: "Archivo", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+  --radius: 8px;
   --gap: 16px;
 }

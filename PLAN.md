@@ -74,6 +74,10 @@ about a name that is a common word.
 
 If a check is missing, Crowded reads "at least Crowded".
 
+On the page a strong clash is called "Strong holder" and a clash "Weak holder". Every
+state is a word first, and its colour only repeats the word: strong holder, weak
+holder, free, could not check.
+
 ## Decisions
 
 - Node 22 runs the TypeScript directly, and the server takes the types out of the
