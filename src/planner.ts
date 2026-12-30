@@ -13,6 +13,8 @@ const schemaFacts = z.object({
   /** "path:title", "query:page[size]", "body:query" */
   accepts: z.array(z.string()),
   requires: z.array(z.string()),
+  /** Content types of a good answer. */
+  gives: z.array(z.string()).default([]),
 });
 const searchFacts = z.object({
   services: z.array(z.string()),
@@ -73,6 +75,7 @@ async function gather(produck: any, words: string[], routeWords: string, readabl
         ...parameters.filter((p: any) => p.required).map((p: any) => p.in + ":" + p.name),
         ...names("body", parts.flatMap((p: any) => p.required ?? [])),
       ],
+      gives: Object.keys(follow((schema.responses ?? {})["200"])?.content ?? {}),
     };
   };
   const perService = await Promise.all(services.filter((s) => readable.includes(s)).map(async (service) => {
@@ -113,7 +116,9 @@ export function choose(need: Need, facts: SearchFacts): Pick<Plan, "routes" | "s
       const ours = filled(reader);
       const missing = ours.filter((p) => !schema.accepts.includes(p));
       const unmet = schema.requires.filter((p) => !ours.includes(p));
-      if (missing.length) skip(`does not accept ${missing.join(", ")}`);
+      const { gives } = reader;
+      if (gives && !schema.gives.some((type) => type.startsWith(gives))) skip(`does not answer with ${gives}`);
+      else if (missing.length) skip(`does not accept ${missing.join(", ")}`);
       else if (unmet.length) skip(`also requires ${unmet.join(", ")}`);
       else {
         const own = facts.routes.filter((r) => r.service === service);

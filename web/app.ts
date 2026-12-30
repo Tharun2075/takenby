@@ -1,5 +1,5 @@
 import type {
-  CallRow, CheckId, CheckResult, DomainFact, FactsOf, Link, Part, PlaceResult, RanRow, RepoFollowUp, SearchRow, VariantsFollowUp,
+  CallRow, CheckId, CheckResult, DomainFact, FactsOf, Link, MeaningsFollowUp, Part, PlaceResult, RanRow, RepoFollowUp, SearchRow, VariantsFollowUp,
 } from "../src/facts.ts";
 import { parsePlaces, PlacesError, READY_SETS } from "../src/places.ts";
 import type { Attempt } from "../src/reliability.ts";
@@ -54,7 +54,7 @@ function price(d: DomainFact): string {
 }
 const domainRow = (d: DomainFact) => item(link(d.domain, d.url), ": ", ...(
   d.state === "free" ? [word("free", "free"), price(d)]
-  : d.state === "held" ? [word("taken or not confirmed", "weak")]
+  : d.state === "held" ? [word("cannot be registered", "weak")]
   : [word("could not check", "unknown")]));
 const nearNames = (n: number) => (n > 0 ? [quiet(n === 1 ? "1 result with another name was left out." : `${n} results with other names were left out.`)] : []);
 const linkRow = (l: Link) => item(link(l.title, l.url));
@@ -127,6 +127,22 @@ function showCheck(result: CheckResult): void {
   if (waiting > 0) get("verdict").textContent = `Checking, ${6 - waiting} of 6 done`;
 }
 
+function showMeanings(result: MeaningsFollowUp): void {
+  const body = tile("encyclopedia").querySelector(".body")!;
+  if (result.state === "failed") return void body.append(el("p", {}, word("Could not check", "unknown"), `: the list of meanings could not be read. Reason: ${result.why}.`));
+  if (!result.page) return;
+  if (result.shown.length === 0) return void body.append(quiet("No company or product is listed there."));
+  body.append(
+    el("h4", {}, "Who is listed with this name"),
+    el("ul", {}, ...result.shown.map((m) => item(
+      m.url ? link(m.title, m.url) : m.title,
+      m.description && `${m.description.startsWith("(") ? " " : ", "}${m.description}`,
+      m.past ? el("span", { class: "quiet" }, " (former or dated)") : "",
+    ))),
+  );
+  if (result.more > 0) body.append(el("p", { class: "quiet" }, `and ${result.more} more on `, link(result.page.title, result.page.url)));
+}
+
 function showRepo(repo: RepoFollowUp): void {
   const text = repo.state === "answered"
     ? `${repo.path}: ${repo.stars.toLocaleString("en")} stars, last changed ${repo.pushedAt.slice(0, 10)}, ${repo.archived ? "archived" : repo.life}`
@@ -149,9 +165,13 @@ function showVariants(result: VariantsFollowUp): void {
 
 /** The tile that tells the story of a part. */
 const TILE_OF: Record<Exclude<Part, "places">, CheckId> = {
-  domains: "domains", variants: "domains", legal: "legal", encyclopedia: "encyclopedia", companies: "companies", code: "code", repo: "code", web: "web",
+  domains: "domains", variants: "domains", legal: "legal", encyclopedia: "encyclopedia", meanings: "encyclopedia", companies: "companies", code: "code", repo: "code", web: "web",
 };
-const FOLLOW_UPS: Partial<Record<Part, string>> = { variants: "Follow-up, because .com is taken", repo: "Follow-up, details of the top project" };
+const FOLLOW_UPS: Partial<Record<Part, string>> = {
+  variants: "Follow-up, because .com cannot be registered",
+  meanings: "Follow-up, the page that lists what the name means",
+  repo: "Follow-up, details of the top project",
+};
 
 const plain = (outcome: string) => outcome.replaceAll("_", " ");
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB");
@@ -210,7 +230,7 @@ function showRan(row: RanRow): void {
 }
 
 /** Once all is judged, each tile says the strongest thing found in it. */
-function showStates({ verdict, checks }: FullAnswer): void {
+function showStates({ verdict, checks, followUps }: FullAnswer): void {
   for (const id of Object.keys(TITLES) as CheckId[]) {
     if (checks[id].state === "failed") continue;
     const levels = verdict.reasons.filter((r) => r.check === id).map((r) => r.level);
@@ -218,7 +238,10 @@ function showStates({ verdict, checks }: FullAnswer): void {
     const result = checks.domains;
     const comFree = result.state === "answered" && result.facts.domains.some((d) => d.domain.endsWith(".com") && d.state === "free");
     const none: [string, State] = id !== "domains" ? ["No holder found", "free"] : comFree ? ["Free", "free"] : ["Could not check", "unknown"];
-    tile(id).querySelector(".state")!.replaceChildren(word(...(level ? LEVELS[level] : none)));
+    // Unread meanings may hide a holder, so the tile must not sound sure.
+    const unread = id === "encyclopedia" && followUps.meanings?.state === "failed" && level !== "strong" && level !== "clash";
+    const shown: [string, State] = unread ? ["Could not check all", "unknown"] : level ? LEVELS[level] : none;
+    tile(id).querySelector(".state")!.replaceChildren(word(...shown));
   }
 }
 
@@ -245,6 +268,7 @@ function showLine(line: StreamLine): void {
       showCheck(line.result);
       if (line.result.id === "domains" && line.result.state === "answered") showFree((line.result.facts as FactsOf["domains"]).domains);
       break;
+    case "meanings": return showMeanings(line.result);
     case "repo": return showRepo(line.result);
     case "variants": return showVariants(line.result);
     case "place": return showPlace(line.result);

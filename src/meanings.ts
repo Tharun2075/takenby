@@ -1,0 +1,268 @@
+/**
+ * Reads an encyclopedia page that lists the meanings of a name, and keeps those that
+ * are a company, software, product, service or brand. The page is written by
+ * strangers: only its text is used, and links only when they stay in the encyclopedia.
+ *
+ * What an item is, is read from the noun it calls itself: "a hard disk manufacturer"
+ * is a manufacturer, "a software paradigm" is a paradigm and holds no name.
+ */
+import { type DefaultTreeAdapterMap, parse } from "parse5";
+import { fold, sameLegalName } from "./names.ts";
+
+type Node = DefaultTreeAdapterMap["node"];
+type Element = DefaultTreeAdapterMap["element"];
+
+export interface Meaning {
+  title: string;
+  description: string;
+  /** Null when the item has no link of its own to an encyclopedia page. */
+  url: string | null;
+  /** Software, internet or technology. */
+  tech: boolean;
+  /** Its title is the name itself, not a longer one such as "Name Motors". */
+  exact: boolean;
+  /** The text says it is former or gives it a date. False does not mean it is active. */
+  past: boolean;
+}
+
+const WIKI = "https://en.wikipedia.org/wiki/";
+const MOST_TEXT = 160;
+
+const words = (list: string) => list.trim().split(/\s*\n\s*|\s*,\s*/).join("|");
+const endsWith = (list: string) => new RegExp(`(?:^|[\\s/-])(?:${words(list)})$`, "i");
+
+/** Always software or technology. */
+const TECH_KIND = endsWith(`
+  software, apps?, applications?, websites?, web ?sites?, web portal, browsers?, search engines?, operating systems?,
+  (?:programming|scripting|query|markup|modell?ing) languages?, databases?, (?:video|computer|mobile|browser|arcade|online) ?games?,
+  social network, social media, (?:web|online|internet|cloud|streaming|messaging|email|hosting) (?:service|platform)s?, instant messengers?,
+  chatbots?, compilers?, (?:text|code|image|video|audio) editors?, plug-?ins?, microprocessors?, smartphones?, computers?, supercomputers?,
+  laptops?, chipsets?, semiconductors?, microarchitectures?, video game consoles?, computing platforms?, web frameworks?, software librar(?:y|ies),
+  e-?readers?, smart ?watch(?:es)?, smart speakers?`);
+
+/** A company, product, service or brand of any trade. */
+const HOLDER_KIND = endsWith(`
+  compan(?:y|ies), corporations?, firms?, business(?:es)?, enterprises?, start-?ups?, conglomerates?, manufacturers?, makers?, vendors?,
+  suppliers?, providers?, publishers?, developers?, retailers?, discounters?, distributors?, wholesalers?, insurers?, subsidiar(?:y|ies),
+  (?:store|shop|retail|hotel|restaurant|supermarket|pharmacy|grocery|food|cinema|clothing) chains?, (?:department|online|book|web) stores?,
+  supermarkets?, banks?, airlines?, breweries, brewery, consultanc(?:y|ies), marketplaces?, record labels?, brands?, brand names?, trademarks?, marques?,
+  products?, services?, phones?, tablets?, cameras?, printers?, cars?, automobiles?, motorcycles?, (?:animation|game|design|software) studios?,
+  (?:telecommunications|network|telephone|mobile|satellite|cable) (?:operator|carrier)s?, (?:insurance|financial|commercial) organi[sz]ations?`);
+
+/** Only a holder when something else says it is about technology: "a carpentry tool" is not. */
+const MAYBE_KIND = endsWith(`
+  tools?, toolkits?, systems?, frameworks?, librar(?:y|ies), platforms?, engines?, servers?, clients?, languages?, packages?, modules?,
+  networks?, environments?, assistants?, kernels?, distributions?, suites?, projects?, programs?, utilit(?:y|ies), games?, processors?, chips?, consoles?`);
+
+/** People, places and works. They end the search for a better reading. */
+const NOT_KIND = endsWith(`
+  characters?, superhero(?:es)?, films?, movies?, songs?, singles?, albums?, eps?, bands?, musicians?, singers?, rappers?, duo, trio, orchestra,
+  (?:music|musical|rock|pop|vocal|girl|boy|folk) groups?, (?:record|film|music|television|tv) producers?, novels?, books?, poems?, plays?, operas?, comics?,
+  magazines?, newspapers?, journals?, episodes?, series, telenovela, soundtracks?, people, persons?, surnames?, given names?, names?, actors?, actress(?:es)?,
+  writers?, politicians?, footballers?, players?, artists?, wrestlers?, towns?, villages?, cit(?:y|ies), count(?:y|ies), communit(?:y|ies), localit(?:y|ies),
+  suburbs?, rivers?, lakes?, mountains?, islands?, stations?, ships?, schools?, teams?, clubs?, gods?, goddess(?:es)?, deit(?:y|ies), planets?, moons?, asteroids?,
+  (?:radio|tv|television|game|talk|stage) (?:shows?|programs?|programmes?), shows?, theatres?, theaters?, venues?, museums?, shopping (?:centre|center|mall)s?,
+  (?:court|law|legal) cases?, lawsuits?, decisions?, entit(?:y|ies), (?<!(?:insurance|financial|commercial) )organi[sz]ations?, think tanks?, charit(?:y|ies),
+  foundations?, associations?, universit(?:y|ies), political part(?:y|ies), paradigms?, concepts?, techniques?, methods?`);
+
+const TECH_WORDS =
+  /\b(?:software|comput(?:er|ing)|internet|online|web(?:-based)?|digital|apps?|mobile|smartphone|cloud|databases?|data|programming|open[- ]source|(?:information )?technolog(?:y|ies)|tech|semiconductors?|microprocessors?|(?:hard|solid-state) (?:disk|drive)|electronics?|telecom(?:munications?)?|e-?commerce|messaging|texting|messenger|video games?|search engine|operating system|browser|networking|cyber\w*|artificial intelligence|machine learning|robotics?|fintech|streaming|hosting|e-?mail|javascript|developer tools?|blockchain|cryptocurrency|hardware|virtual (?:reality|machine)|graphical)\b/i;
+const TECH_HEADING = /\b(?:comput|software|internet|web|electronics|information technology|video games?|programming)/i;
+const HOLDER_HEADING = /\b(?:compan(?:y|ies)|business(?:es)?|brands?|enterprises?|corporations?|commerc(?:e|ial)|products?)\b/i;
+/** A firm's own name says what it is: "… Corporation". */
+const COMPANY_NAME = endsWith("company, corporation, corp\\.?, inc\\.?, incorporated, ltd\\.?, limited, llc, gmbh, plc, industries, technologies, software, electronics, motors, airlines, bank");
+const TECH_NAME = endsWith("technologies, software, electronics");
+/** Often listed under one heading with firms. */
+const SCHOOL = /\b(?:schools?|colleges?|academ(?:y|ies)|universit(?:y|ies)|institut(?:e|ion)|cent(?:er|re)|prison|hospital)\b/i;
+const INVENTED = /\bfictional\b|\bin the (?:[\w'-]+ ){0,3}(?:video games?|comics?|novels?|films?|anime|manga|television|tv)\b/i;
+const LEGAL_ENDING =/^(?:inc|ltd|llc|corp|co|gmbh|plc|limited|incorporated|l\.?l\.?c|s\.?a|ag)\.?$/i;
+
+/** "a line of phones" is about phones. */
+const LIGHT = /\b(?:line|family|series|range|suite|brand|version|collection|make|set) of (.+)$/i;
+const ENDS_PHRASE =
+  /[;:]\s|(?<=\p{Ll}{2})\.\s|\s(?:set up|first|now|originally|currently|initially|previously|primarily|mainly|mostly|active|responsible|specialized|specialised|co-founded|of|for|in|on|at|by|from|with|within|that|which|who|whose|where|to|under|and formerly|used|based|developed|made|owned|released|created|published|built|designed|written|produced|manufactured|headquartered|founded|established|launched|located|operated|operating|specializing|specialising|providing|offering|formerly|known|headed|acquired)\s/iu;
+
+const START = "since|founded|established|formed|started|launched|created|set up|introduced|released|incorporated|founded and based";
+const YEAR = "(?:1[5-9]|20)\\d\\ds?";
+/** A date of birth is not a date of death. */
+const BEGINNINGS = new RegExp(`\\b(?:${START})\\b[^,;()]{0,40}?\\b${YEAR}|\\b${YEAR}\\s*(?:to|until|-|–|—)\\s*(?:the )?(?:present|today|now)\\b`, "gi");
+const ANY_YEAR = new RegExp(`\\b${YEAR}\\b`);
+const GONE =
+  /(?<!\b(?:by|of|for|two|three|several|with) )\bformer\b|\bhistorical (?!\w+ (?:video )?game)|\b(?:defunct|discontinued|dissolved|bankrupt|obsolete|merged|ceased|no longer|shut ?down|closed (?:down|in)|(?:later|since|was) renamed|now (?:called|known as|named|part of))\b/i;
+
+function isPast(text: string): boolean {
+  return GONE.test(text) || ANY_YEAR.test(text.replace(BEGINNINGS, ""));
+}
+
+type Kind = "tech" | "holder" | "maybe" | "not" | undefined;
+
+/** Reads the noun at the end of "a former hard disk manufacturer in …". */
+function kindOf(phrase: string): Kind {
+  const bare = phrase.replace(/\([^()]*\)/g, " ").replace(/\s+/g, " ").trim();
+  const light = LIGHT.exec(bare.split(/[;:]/)[0]!);
+  const words = (light ? light[1]! : bare).replace(/^(?:an?|the) /i, "");
+  const head = `${words} `.split(ENDS_PHRASE)[0]!.replace(/["“”()]|\.$/g, "").trim();
+  if (NOT_KIND.test(head) || /^(?:type|kind|form|style|variety|genus|species|class) of /i.test(words)) return "not";
+  if (TECH_KIND.test(head)) return "tech";
+  // What a firm trades in may come after the noun: "provider of … software".
+  if (HOLDER_KIND.test(head)) return TECH_WORDS.test(words.split(/\s(?:that|which|who|whose|where|by|in|at|from)\s/i)[0]!) ? "tech" : "holder";
+  if (MAYBE_KIND.test(head)) return TECH_WORDS.test(head) ? "tech" : "maybe";
+  return light && /\b(?:brand|make) of\b/i.test(phrase) ? "holder" : undefined;
+}
+
+/** Where the name ends when the text begins with it as whole words, or -1. */
+function endOfName(text: string, name: string): number {
+  const wanted = fold(name);
+  for (let end = 1; end <= text.length && end <= name.length * 2 + 4; end++) {
+    if (fold(text.slice(0, end)) !== wanted) continue;
+    return /^(?:[\p{L}\p{M}\p{N}]|[-‐‑–/][\p{L}\p{N}])/u.test(text.slice(end)) ? -1 : end;
+  }
+  return -1;
+}
+
+/** Splits at commas that are not inside brackets. */
+function segments(text: string): string[] {
+  const parts = [""];
+  let depth = 0;
+  for (const char of text) {
+    if (char === "(") depth++;
+    if (char === ")") depth = Math.max(0, depth - 1);
+    if (char === "," && depth === 0) parts.push("");
+    else parts[parts.length - 1] += char;
+  }
+  return parts.map((p) => p.trim()).filter(Boolean);
+}
+
+/**
+ * The meaning in one list item, or null when it is not a holder of the name.
+ * `linked` is the text of the item's link, which often is the exact title.
+ */
+export function readItem(text: string, heading: string, name: string, linked = ""): Omit<Meaning, "url"> | null {
+  const end = endOfName(text, name);
+  if (end < 0 || INVENTED.test(text) || /\bfiction/i.test(heading) || /\svs?\.\s/.test(text)) return null;
+  // The label runs to the first comma, bracket, colon or dash after the name.
+  const stop = /,|\s\(|:\s|\s[-–—]\s|;/.exec(text.slice(end));
+  const label = stop ? text.slice(0, end + stop.index) : text;
+  let rest = text.slice(label.length).trim();
+  const bracket = /^\(([^()]*)\)/.exec(rest);
+  const qualifier = bracket?.[1] ?? "";
+  if (/\bdisambiguation\b/i.test(qualifier)) return null;
+  // "(1901–1902)" and "(also known as …)" stay in the text; "(software)" belongs to the title.
+  const inTitle = bracket !== null && /\p{L}{3}/u.test(qualifier) && !/\b(?:aka|known as|previously|formerly|to present|until)\b/i.test(qualifier);
+  if (inTitle) rest = rest.slice(bracket[0].length);
+  let title = inTitle ? `${label} (${qualifier})` : label;
+  let about = rest.replace(/^[\s,:;–—-]+/, "");
+
+  let kind: Kind;
+  let legalForm = false;
+  for (const part of [...(inTitle ? segments(qualifier) : []), ...segments(about)]) {
+    if (LEGAL_ENDING.test(part)) { legalForm = true; continue; }
+    const found = kindOf(part);
+    // A clear word wins over a vague one, and a trade over none: "(company), a messaging app".
+    if (kind === undefined || (kind === "maybe" && found)) kind = found;
+    else if (kind === "holder" && found === "tech") kind = "tech";
+    if (kind === "not" || kind === "tech") break;
+  }
+  // "a type of dairy product" is a kind of thing, whatever the bracket says.
+  if (kind === "not" || (kind !== "tech" && /^(?:an? )?(?:type|kind|form|variety) of /i.test(about))) return null;
+  const technical = TECH_HEADING.test(heading);
+  const labelHead = label.split(ENDS_PHRASE)[0]!;
+  if (kind === "maybe") kind = technical || TECH_WORDS.test(qualifier) ? "tech" : undefined;
+  if (kind === undefined && (legalForm || COMPANY_NAME.test(labelHead))) kind = "holder";
+  if (kind === undefined && HOLDER_HEADING.test(heading) && !NOT_KIND.test(labelHead) && !SCHOOL.test(labelHead)) kind = "holder";
+  if (kind === undefined) return null;
+  const past = isPast(`${qualifier} ${about}`);
+
+  // "Name Company of Town" is titled "Name Company"; "Name, Inc." keeps its ending.
+  const longer = linked.startsWith(title) && text.startsWith(linked);
+  if (longer || (title.startsWith(linked) && /^ (?:of|in|at|an?) /i.test(title.slice(linked.length)) && endOfName(linked, name) >= 0)) {
+    title = linked;
+    about = text.slice(linked.length).replace(/^[\s,:;–—-]+/, "");
+  }
+  const [first = "", ...others] = segments(about);
+  if (LEGAL_ENDING.test(first)) {
+    title = `${title}, ${first}`;
+    about = others.join(", ");
+  }
+  return {
+    title,
+    description: about.length > MOST_TEXT ? `${about.slice(0, MOST_TEXT).replace(/\s+\S*$/, "")}…` : about,
+    tech: kind === "tech" || technical || TECH_NAME.test(labelHead),
+    exact: sameLegalName(title.replace(/ \([^()]*\)$/, ""), name),
+    past,
+  };
+}
+
+const isElement = (node: Node): node is Element => "tagName" in node;
+const childrenOf = (node: Node): Node[] => ("childNodes" in node ? node.childNodes : []);
+const attribute = (node: Element, name: string) => node.attrs.find((a) => a.name === name)?.value ?? "";
+const SILENT = new Set(["script", "style", "sup", "template", "noscript", "link", "meta"]);
+const LISTS = new Set(["ul", "ol", "dl"]);
+
+function textOf(node: Node, skip: Set<string> = SILENT): string {
+  if (node.nodeName === "#text") return (node as DefaultTreeAdapterMap["textNode"]).value;
+  if (isElement(node) && skip.has(node.tagName)) return "";
+  return childrenOf(node).map((child) => textOf(child, skip)).join("");
+}
+const tidy = (text: string) => text.replace(/[\p{Cc}\p{Cf}]/gu, " ").replace(/\s+/g, " ").trim();
+
+/** The first link of an item, if it leads to an existing page of the encyclopedia. */
+function linkOf(item: Element): { url: string; text: string } | null {
+  for (const child of childrenOf(item)) {
+    if (!isElement(child) || LISTS.has(child.tagName)) continue;
+    if (child.tagName === "a") {
+      const target = /^\.\/([^?]+)$/.exec(attribute(child, "href"));
+      const url = target && attribute(child, "rel").split(/\s+/).includes("mw:WikiLink") ? URL.parse(target[1]!.replace(/^\/+/, ""), WIKI) : null;
+      return url?.href.startsWith(WIKI) ? { url: url.href, text: tidy(textOf(child)) } : null;
+    }
+    const inside = linkOf(child);
+    if (inside) return inside;
+  }
+  return null;
+}
+
+/** The title a "moved" page points to, or null when the page is not one. */
+export function movedTo(html: string): string | null {
+  let title = "";
+  let target: string | null = null;
+  const walk = (node: Node): void => {
+    if (isElement(node) && node.tagName === "title") title = textOf(node);
+    if (isElement(node) && node.tagName === "a") target ??= /\/page\/(?:html\/)?([^/?]+)/.exec(attribute(node, "href"))?.[1] ?? null;
+    childrenOf(node).forEach(walk);
+  };
+  // A real page is far longer than this notice.
+  if (html.length > 2000) return null;
+  walk(parse(html));
+  return title === "Redirect" ? target : null;
+}
+
+/** Every holder on the page, software and technology first. Null when the page is not such a list. */
+export function readMeanings(html: string, name: string): Meaning[] | null {
+  const found: Meaning[] = [];
+  const headings: string[] = [];
+  let isList = false;
+  const walk = (node: Node): void => {
+    if (isElement(node)) {
+      if (attribute(node, "property") === "mw:PageProp/disambiguation") isList = true;
+      const level = /^h([2-6])$/.exec(node.tagName)?.[1];
+      if (level) {
+        headings.length = Math.min(headings.length, Number(level) - 2);
+        headings[Number(level) - 2] = tidy(textOf(node));
+      }
+      if (node.tagName === "li") {
+        const text = tidy(textOf(node, new Set([...SILENT, ...LISTS])));
+        const link = linkOf(node);
+        const meaning = readItem(text, headings.filter(Boolean).join(", "), name, link?.text);
+        const url = link && endOfName(link.text, name) >= 0 ? link.url : null;
+        if (meaning && !found.some((f) => (url ? f.url === url : f.title === meaning.title))) {
+          found.push({ ...meaning, url });
+        }
+      }
+    }
+    childrenOf(node).forEach(walk);
+  };
+  walk(parse(html));
+  if (!isList) return null;
+  const rank = (m: Meaning) => (m.tech ? 0 : 4) + (m.past ? 2 : 0) + (m.exact ? 0 : 1);
+  return found.sort((a, b) => rank(a) - rank(b));
+}

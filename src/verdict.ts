@@ -1,5 +1,6 @@
 /** Plain written rules. The same rules are in PLAN.md, in words. */
 import { type Answer, CHECK_IDS, type CheckId, type FactsOf } from "./facts.ts";
+import { fold } from "./names.ts";
 
 export interface Reason {
   level: "strong" | "clash" | "note";
@@ -32,11 +33,18 @@ const ENDINGS_FOR_CLASH = 3;
 const PAGES_FOR_CLASH = 5;
 const CHECKS_FOR_CLEAR = 5;
 const LEVELS = ["strong", "clash", "note"];
+/** Who holds the name comes first, in this order; then domains, then everything else. */
+const HOLDERS: Reason["check"][] = ["companies", "legal", "encyclopedia", "code", "web"];
+const samePage = (a: string, b: string | undefined) => b !== undefined && fold(decodeURI(a)) === fold(decodeURI(b));
 
 export function judge(answer: Answer): Verdict {
   const { checks, followUps } = answer;
-  const reasons: Reason[] = [];
-  const add = (level: Reason["level"], check: Reason["check"], text: string, source: string) => reasons.push({ level, check, text, source });
+  const found: (Reason & { place: number })[] = [];
+  /** `holder` is false for remarks that name nobody. */
+  const add = (level: Reason["level"], check: Reason["check"], text: string, source: string, holder = true) => {
+    const place = check === "domains" ? HOLDERS.length : holder && HOLDERS.includes(check) ? HOLDERS.indexOf(check) : HOLDERS.length + 1;
+    found.push({ level, check, text, source, place });
+  };
   const facts = <Id extends CheckId>(id: Id): FactsOf[Id] | null => {
     const result = checks[id];
     return result.state === "answered" ? (result.facts as FactsOf[Id]) : null;
@@ -47,12 +55,12 @@ export function judge(answer: Answer): Verdict {
   const domains = facts("domains")?.domains;
   if (domains) {
     const com = domains.find((d) => d.domain.endsWith(".com"));
-    if (com?.state === "held") add("clash", "domains", `${com.domain} is taken or not confirmed`, com.url);
+    if (com?.state === "held") add("clash", "domains", `${com.domain} cannot be registered`, com.url);
     if (!com || com.state === "unknown") unsure = true;
     const others = domains.filter((d) => d !== com && d.state === "held");
     if (others.length > 0) {
       const list = others.map((d) => d.domain).join(", ");
-      add(others.length >= ENDINGS_FOR_CLASH ? "clash" : "note", "domains", `Also taken or not confirmed: ${list}`, others[0]!.url);
+      add(others.length >= ENDINGS_FOR_CLASH ? "clash" : "note", "domains", `${list} cannot be registered`, others[0]!.url);
     }
   }
 
@@ -67,7 +75,7 @@ export function judge(answer: Answer): Verdict {
     }
     if (legal.total > legal.read) {
       if (!shown) unsure = true;
-      add("note", "legal", `Only the first ${legal.read} of ${legal.total} registered names containing the word were read`, "https://search.gleif.org/");
+      add("note", "legal", `Only the first ${legal.read} of ${legal.total} registered names containing the word were read`, "https://search.gleif.org/", false);
     }
   }
 
@@ -76,9 +84,30 @@ export function judge(answer: Answer): Verdict {
     if (entry.exact) add("strong", "encyclopedia", `${entry.title} has an encyclopedia entry: ${entry.description || "an organisation or product"}`, entry.url);
     else add("clash", "encyclopedia", `The name leads to the encyclopedia entry ${entry.title}: ${entry.description}`, entry.url);
   } else if (entry?.kind === "common") {
-    add("note", "encyclopedia", "A common word with several meanings, so it is hard to own", entry.url);
+    add("note", "encyclopedia", "A common word with several meanings, so it is hard to own", entry.url, false);
   } else if (entry) {
-    add("note", "encyclopedia", `${entry.exact ? "Already a word or subject" : `Leads to the subject ${entry.title}`}${entry.description && `: ${entry.description}`}`, entry.url);
+    add("note", "encyclopedia", `${entry.exact ? "Already a word or subject" : `Leads to the subject ${entry.title}`}${entry.description && `: ${entry.description}`}`, entry.url, false);
+  }
+  const { meanings } = followUps;
+  // Unread meanings may hide a holder, so the word Clear is not allowed.
+  if (meanings?.state === "failed") unsure = true;
+  if (meanings?.state === "answered" && meanings.page) {
+    const webEntry = facts("web")?.entry?.url;
+    let { more } = meanings;
+    for (const m of meanings.shown) {
+      // Another trade under a longer name matters little: it stays in the tile and is counted here.
+      if (!m.tech && !m.exact) {
+        more++;
+        continue;
+      }
+      const url = m.url ?? meanings.page.url;
+      // One holder counts once: this page may already be named by another check.
+      if (m.url && (samePage(m.url, entry?.url) || samePage(m.url, webEntry))) continue;
+      const text = `${m.title}${m.description && `${m.description.startsWith("(") ? " " : ", "}${m.description}`}`;
+      if (m.past) add("note", "encyclopedia", `Listed as former or dated: ${text}`, url);
+      else add("clash", "encyclopedia", text, url);
+    }
+    if (more > 0) add("note", "encyclopedia", `The encyclopedia lists ${more} more ${more === 1 ? "holder whose name begins" : "holders whose names begin"} with this one`, meanings.page.url, false);
   }
 
   const companies = facts("companies")?.companies ?? [];
@@ -94,7 +123,7 @@ export function judge(answer: Answer): Verdict {
   if (repo) {
     const details = followUps.repo?.state === "answered" ? followUps.repo : null;
     if (!details) {
-      add("clash", "code", `The code project ${repo.path} exists; details not available right now`, repo.url);
+      add("clash", "code", `The code project ${repo.path} has this name`, repo.url);
     } else {
       const text = `The code project ${repo.path} is ${details.life}, with ${details.stars.toLocaleString("en")} stars, last changed ${details.pushedAt.slice(0, 10)}`;
       const strong = details.stars >= STRONG_STARS && repo.sameRepoName && details.life === "alive";
@@ -122,13 +151,18 @@ export function judge(answer: Answer): Verdict {
   if (byOthers.length >= PAGES_FOR_CLASH) {
     // Pages about a common word say little about who holds it.
     const everyday = entry?.kind === "word" || entry?.kind === "common";
-    add(everyday ? "note" : "clash", "web", `${byOthers.length} web pages by others use the name, for example "${byOthers[0]!.title}"`, byOthers[0]!.url);
+    add(everyday ? "note" : "clash", "web", `${byOthers.length} web pages by others use the name, for example "${byOthers[0]!.title}"`, byOthers[0]!.url, !everyday);
   }
 
-  reasons.sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level));
+  const group = (r: { place: number }) => Math.max(0, r.place - HOLDERS.length + 1);
+  const reasons: Reason[] = found
+    .sort((a, b) => group(a) - group(b) || LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level) || a.place - b.place)
+    .map(({ place: _place, ...reason }) => reason);
   const missing = CHECK_IDS.flatMap((id) => {
     const result = checks[id];
-    return result.state === "failed" ? [{ check: id, why: result.why }] : [];
+    if (result.state === "failed") return [{ check: id, why: result.why }];
+    if (id === "encyclopedia" && meanings?.state === "failed") return [{ check: id, why: `the list of meanings could not be read: ${meanings.why}` }];
+    return [];
   });
   const restsOn = CHECK_IDS.length - missing.length;
   const strong = reasons.filter((r) => r.level === "strong").length;

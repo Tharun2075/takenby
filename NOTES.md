@@ -23,6 +23,27 @@ no service and are counted separately.
 The 40 calls are used up. At our assumed price of 1 credit per paid call that is 19
 credits; the real price is not published, so compare it with the Produck account.
 
+### Second session
+
+Limit: 25 paid calls. Free calls are listed too.
+
+| # | What | Free calls | Paid (`instant`) | Router searches |
+| --- | --- | --- | --- | --- |
+| 1 | Trying the Wikipedia HTML route by hand | 2 | 0 | 2 |
+| 2 | 33 Wikipedia titles to write the rule on and to test it on unseen names | 35 | 0 | 0 |
+| 3 | Recording four of those pages and all searches for the tests | 4 | 0 | 9 |
+| 4 | Real server in a real browser, "Hudson" | 6 | 3 | 9 |
+
+## Meanings: how the rule was made
+
+The rule was written while looking at 10 list pages, then tried on 10 list pages not seen
+before (the other 13 titles were plain articles, redirects or missing). Those showed faults that were fixed as general rules, not for one name: schools under
+a heading for firms, firms inside a game, and "a type of …". Wikipedia answered 429 to our very
+first pair of requests (Retry-After 12 s) and twice more at one page every two seconds
+(20 s and 4 s). We wait 3 s at most, so such a check says that the list could not be read.
+A saved list lasts 24 hours. `tests/fixtures/meanings.json` holds text from Wikipedia,
+licence CC BY-SA 4.0.
+
 ## Places: why one search per place
 
 One search for "Duolingo" limited to five places, with 25 results asked for, gave 16

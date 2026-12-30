@@ -1,13 +1,14 @@
 import type { AnswerCache } from "./cache.ts";
 import {
   type Answer, type CallRow, type CheckEvent, type CheckId, type CheckResult, type DomainFact, type FactsOf,
-  type Part, type PlaceFact, type PlaceResult, type RanRow, type RepoFacts, type RepoFollowUp, type VariantsFollowUp,
+  type MeaningsFacts, type MeaningsFollowUp, type Part, type PlaceFact, type PlaceResult, type RanRow, type RepoFacts, type RepoFollowUp, type VariantsFollowUp,
 } from "./facts.ts";
 import type { Name } from "./names.ts";
 import { NEED_IDS, NEEDS, type NeedId } from "./needs.ts";
 import type { Planner } from "./planner.ts";
 import {
   ENDINGS, companyenrich, exaCode, exaPlace, exaWeb, github, gleif, type PlaceInput, type Reader, tavilyPlace, tavilyWeb, vercel, wikipedia,
+  type MeaningsInput, wikipediaMeanings,
 } from "./readers.ts";
 import { CallError } from "./reliability.ts";
 import type { RouterClient } from "./router.ts";
@@ -46,7 +47,7 @@ export class Checker {
   /** Runs the six checks and the chosen places side by side, and the follow-ups as soon as they can start. */
   async check(name: Name, listen: Report = () => {}, chosen: string[] = []): Promise<Answer> {
     const ran: RanRow[] = [];
-    const followUps: Answer["followUps"] = { repo: null, variants: null };
+    const followUps: Answer["followUps"] = { meanings: null, repo: null, variants: null };
     const report: Report = (event) => {
       if (event.type === "ran") ran.push(event.row);
       listen(event);
@@ -81,7 +82,14 @@ export class Checker {
         return result;
       }),
       run("legal"),
-      run("encyclopedia"),
+      run("encyclopedia").then(async (result) => {
+        const entry = result.state === "answered" ? result.facts.entry : null;
+        if (entry) {
+          followUps.meanings = await this.#meanings({ name, plain: entry.title, listed: entry.kind === "common" }, report);
+          report({ type: "meanings", result: followUps.meanings });
+        }
+        return result;
+      }),
       run("companies", noLabel),
       run("code").then(async (result) => {
         const top = result.state === "answered" ? result.facts.repos[0] : undefined;
@@ -134,6 +142,19 @@ export class Checker {
     }
     report({ type: "place", result });
     return result;
+  }
+
+  /** The page that lists what the name means: the plain page itself, or a second one that may not exist. */
+  async #meanings(input: MeaningsInput, report: Report): Promise<MeaningsFollowUp> {
+    const job: Job<MeaningsInput, MeaningsFacts> = {
+      need: "meanings", cacheKey: input.name.key, cacheHours: 24, input, readers: { wikipedia: wikipediaMeanings },
+      ...(!input.listed && { nothing: { page: null, shown: [], more: 0 } }),
+    };
+    try {
+      return { state: "answered", ...(await this.#run(job, report)).facts };
+    } catch (error) {
+      return { state: "failed", why: reason(error) };
+    }
   }
 
   async #repo(path: string, report: Report): Promise<RepoFollowUp> {
@@ -219,7 +240,7 @@ export class Checker {
         report({ type: "ran", row: { ...row, ms: Math.round(performance.now() - started), ...rest } });
       try {
         const answer = await this.#router.call({
-          service, routeId, paid: route.paid, timeoutMs: NEEDS[job.need].timeoutMs, args: reader.ask(job.input),
+          service, routeId, paid: route.paid, timeoutMs: NEEDS[job.need].timeoutMs, retries: NEEDS[job.need].retries, args: reader.ask(job.input),
         });
         let facts: Facts;
         try {

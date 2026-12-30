@@ -18,6 +18,9 @@ Open http://localhost:3000. Other settings are in `.env.example`.
 For agents: `GET /api/check?name=Linear` gives the whole answer as JSON. With
 `Accept: application/x-ndjson` each result is sent as a line as soon as it lands.
 
+Reasons name the holders first, for example "Hudson (software), a continuous integration
+tool", each with its source. If a check fails, the page says which one and why.
+
 ### Places that matter to you
 
 Add up to 5 websites to look at, for example `etsy.com, pypi.org`, on the page or as

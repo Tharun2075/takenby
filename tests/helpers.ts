@@ -10,6 +10,8 @@ const load = (file: string) => JSON.parse(readFileSync(new URL(`fixtures/${file}
 export const plans = load("plans.json");
 export const answers = load("answers.json");
 export const places = load("places.json");
+/** Encyclopedia pages by title, as HTML. */
+export const pages: Record<string, string> = load("meanings.json");
 
 export interface Sent { route_id: string; path_params?: any; query?: any; body?: any }
 export const reply = (status: number, body: unknown) =>
@@ -29,6 +31,10 @@ function recordedFor(sent: Sent): unknown {
   if (sites && sites[0] !== "github.com") return places[JSON.stringify(sent).toLowerCase().includes("raycast") ? "raycast" : "zuvaqen"];
   if (sent.route_id.startsWith("vercel")) return sent.body.domains[0].startsWith("get") ? from.variants : from.domains;
   if (sent.route_id.startsWith("gleif")) return from.legal;
+  if (sent.route_id.includes("/page/html/")) {
+    const page = pages[sent.path_params.title];
+    return page ? reply(200, page) : reply(404, { title: "rest-nonexistent-title" });
+  }
   if (sent.route_id.startsWith("wikipedia")) return from.encyclopedia;
   if (sent.route_id.startsWith("companyenrich")) return from.companies;
   if (sent.route_id.startsWith("github")) return from.repo;

@@ -21,7 +21,7 @@ function answer(facts: Partial<FactsOf> = {}, failed: CheckId[] = [], followUps:
   const checks = Object.fromEntries((Object.keys(free) as CheckId[]).map((id) => [id, {
     id, service: "s", ms: 1, cached: false, ...(failed.includes(id) ? { state: "failed", why: "no answer" } : { state: "answered", facts: all[id] }),
   }])) as Answer["checks"];
-  return { name: "Acme", checks, followUps: { repo: null, variants: null, ...followUps }, ran: [] };
+  return { name: "Acme", checks, followUps: { meanings: null, repo: null, variants: null, ...followUps }, ran: [] };
 }
 const held = (...endings: string[]): FactsOf["domains"] =>
   ({ domains: free.domains.domains.map((d) => (endings.includes(d.domain.slice(5)) ? { domain: d.domain, state: "held", url: URL_ } : d)) });

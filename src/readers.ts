@@ -4,7 +4,8 @@
  * "nothing found".
  */
 import { z } from "zod";
-import type { DomainFact, FactsOf, Link, PlaceFact, RepoFacts } from "./facts.ts";
+import type { DomainFact, FactsOf, Link, MeaningsFacts, PlaceFact, RepoFacts } from "./facts.ts";
+import { movedTo, readMeanings } from "./meanings.ts";
 import { domainLabel, mentions, type Name, sameLegalName, sameName, webLink } from "./names.ts";
 import { isOnPlace } from "./places.ts";
 import { CallError } from "./reliability.ts";
@@ -111,6 +112,37 @@ export const wikipedia: Reader<Name, FactsOf["encyclopedia"]> = {
         description,
         exact: sameName(page.title.replace(/ \(.*\)$/, ""), name.display),
       },
+    };
+  },
+};
+
+// ---- The encyclopedia's list of meanings -----------------------------------
+
+const MOST_MEANINGS = 5;
+/** `plain` is the title of the page already read; `listed` says that page is itself the list. */
+export interface MeaningsInput { name: Name; plain: string; listed: boolean }
+
+export const wikipediaMeanings: Reader<MeaningsInput, MeaningsFacts> = {
+  ask: ({ name, plain, listed }) => ({ path_params: { title: (listed ? plain : `${name.display}_(disambiguation)`).replaceAll(" ", "_") } }),
+  read: (body, { name, plain, listed }) => {
+    if (typeof body !== "string" || !body) throw new CallError("unreadable", "the service's answer had an unexpected shape", { layer: "inner" });
+    const none = { page: null, shown: [], more: 0 };
+    const moved = movedTo(body);
+    if (moved !== null) {
+      // It leads back to the page we have read, so there is no separate list.
+      if (sameName(decodeURIComponent(moved), plain)) return none;
+      throw new CallError("unreadable", "the list is under another title", { layer: "inner" });
+    }
+    const meanings = readMeanings(body, name.display);
+    if (!meanings) {
+      if (!listed) return none;
+      throw new CallError("unreadable", "the page is not a list of meanings", { layer: "inner" });
+    }
+    const title = listed ? plain : `${name.display} (disambiguation)`;
+    return {
+      page: { title, url: `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replaceAll(" ", "_"))}` },
+      shown: meanings.slice(0, MOST_MEANINGS),
+      more: Math.max(0, meanings.length - MOST_MEANINGS),
     };
   },
 };

@@ -29,6 +29,7 @@ name -> planner (search) -> 6 checks at once (execute) -> follow-ups (execute) -
 | code | exa `POST /search`, github.com only | 8 s |
 | web | exa `POST /search`, on failure tavily `POST /search` | 8 s |
 | places (optional) | exa `POST /search` per website, on failure tavily | 8 s |
+| meanings (follow-up) | wikipedia `GET /page/html/{title}` | 6 s |
 | repo (follow-up) | github `GET /repos/{owner}/{repo}` | 4 s |
 
 A discovered route is used only if we have a *reader* for it: code that fills its
@@ -41,8 +42,9 @@ record of that run, so a kept plan or a saved answer is named as one.
 ## What we learned from the router
 
 - An answer has an outer `error` and an inner `status`. Both are checked.
-- Vercel's `available: false` also covers "could not be confirmed". We say
-  "taken or not confirmed", never just "taken".
+- Vercel's `available: false` means the registrar will not register the domain now. We
+  say "cannot be registered", never "taken": its schema says that `false` also covers
+  "its availability could not be confirmed".
 - CompanyEnrich autocomplete matches the start of a **domain**, not a company
   name, so results are kept only when the name or domain label is equal.
 - An invented .in name also comes back as not available, so .in is always shown as
@@ -53,6 +55,28 @@ record of that run, so a kept plan or a saved answer is named as one.
   itself, so its limit is 6 s: a limit of 2.5 s would often cut off a paid call.
 - GLEIF's name filter finds names *containing* the word. Only equal names, after
   removing legal endings such as Inc or GmbH, count as holders.
+
+## Meanings: who the encyclopedia lists
+
+If the plain page is a list of meanings, that list is read. If it is about one subject,
+`{name}_(disambiguation)` is tried once; "not found" there is normal.
+
+- The page is parsed with parse5 (MIT). Only its text is used. A link is kept only if it
+  is the item's own link to a page of the encyclopedia. We never open it.
+- An item counts if it begins with the exact name and calls itself a company, software,
+  product, service or brand. We read the noun it uses: "a hard disk manufacturer" is a
+  manufacturer; "a software paradigm" is a paradigm and holds no name. The heading
+  above it only helps where the item does not say. No product name is in the code.
+- Software, internet and technology come first, then exact names. The tile shows five
+  and says how many more there are.
+- Clash: a technology holder, or any company or product with exactly this name, unless
+  the text calls it former or gives it a date. Those are notes. A founding or release
+  year ("founded in 2009") is not such a date. We never claim that a holder is active.
+- Other trades under a longer name ("Name Foods") are in the tile, and only counted in
+  the verdict.
+- Wikipedia limits requests, so one check asks it twice at most, with one retry on the
+  second. If the list cannot be read, the check counts as missing and Clear is not given.
+- A redirect is not followed, as that would be a third request.
 
 ## Places that matter to you
 
@@ -79,8 +103,8 @@ Strong clash: an encyclopedia entry about an organisation or product with this
 exact name (found directly, or as "Name (company)" by the web search); a living repository with this exact name and 1,000+ stars; a company
 with this exact name on name.com.
 
-Clash: .com taken; an active legal entity with this exact name; another company
-with this name; a repository with this name that is not known to be abandoned; a
+Clash: .com cannot be registered; an active legal entity with this exact name; another
+company with this name; a holder listed by the encyclopedia (see Meanings); a repository with this name that is not known to be abandoned; a
 website whose domain is this name, unless that domain is already counted; 5 or
 more web pages by others that use the name; 3 or more of .dev .io .app .ai taken.
 
@@ -95,6 +119,9 @@ about a name that is a common word.
 
 If a check is missing, Crowded reads "at least Crowded".
 
+Order of reasons: who holds the name (strongest first, then company, registered firm,
+encyclopedia, code project, web), then domains, then remarks that name nobody.
+
 On the page a strong clash is called "Strong holder" and a clash "Weak holder". Every
 state is a word first, and its colour only repeats the word: strong holder, weak
 holder, free, could not check.
@@ -103,7 +130,7 @@ holder, free, could not check.
 
 - Node 22 runs the TypeScript directly, and the server takes the types out of the
   page script when it starts. There is no build step.
-- `node:http`, no web framework. Direct packages: the MCP SDK and zod (both MIT).
+- `node:http`, no web framework. Direct packages: the MCP SDK, zod and parse5 (all MIT).
 - A timeout is **not** retried: only 429, 5xx and network faults are, and a
   second try of a paid call that may have gone through costs a credit.
 - The credit price of a route is not published. We count 1 per try of an
@@ -120,5 +147,7 @@ holder, free, could not check.
 
 7. Product name, locked colours and fonts, and the discovery record in each tile
 8. Places that matter to you
+9. Meanings, order and wording of the reasons
+10. Shortlist view
 
-Later: shortlist view, limits per visitor, README film parts.
+Later: limits per visitor, README film parts.

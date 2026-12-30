@@ -1,162 +1,15 @@
 {
- "domains": {
-  "result": {
-   "services": [
-    "cal-com",
-    "resend",
-    "vercel",
-    "twelve-data",
-    "coingecko",
-    "companyenrich",
-    "gleif",
-    "firecrawl"
-   ],
-   "routes": [
-    {
-     "routeId": "vercel:post:/v1/registrar/domains/search",
-     "service": "vercel",
-     "auth": "public",
-     "schema": {
-      "accepts": [
-       "query:teamId",
-       "body:domains"
-      ],
-      "requires": [
-       "body:domains"
-      ]
-     }
-    },
-    {
-     "routeId": "vercel:get:/v1/registrar/domains/{domain}/price",
-     "service": "vercel",
-     "auth": "public",
-     "schema": {
-      "accepts": [
-       "path:domain",
-       "query:years",
-       "query:teamId"
-      ],
-      "requires": [
-       "path:domain"
-      ]
-     }
-    },
-    {
-     "routeId": "vercel:post:/v1/registrar/domains/price",
-     "service": "vercel",
-     "auth": "public",
-     "schema": {
-      "accepts": [
-       "query:teamId",
-       "body:years",
-       "body:domains"
-      ],
-      "requires": [
-       "body:domains"
-      ]
-     }
-    },
-    {
-     "routeId": "vercel:get:/v1/registrar/domains/{domain}/availability",
-     "service": "vercel",
-     "auth": "public",
-     "schema": {
-      "accepts": [
-       "path:domain",
-       "query:teamId"
-      ],
-      "requires": [
-       "path:domain"
-      ]
-     }
-    },
-    {
-     "routeId": "vercel:post:/v1/registrar/domains/availability",
-     "service": "vercel",
-     "auth": "public",
-     "schema": {
-      "accepts": [
-       "query:teamId",
-       "body:domains"
-      ],
-      "requires": [
-       "body:domains"
-      ]
-     }
-    }
-   ]
-  },
-  "error": null,
-  "logs": [],
-  "latency_ms": 1503
- },
- "encyclopedia": {
-  "result": {
-   "services": [
-    "wikipedia",
-    "notion",
-    "exa",
-    "firecrawl",
-    "parallel"
-   ],
-   "routes": [
-    {
-     "routeId": "wikipedia:get:/page/summary/{title}",
-     "service": "wikipedia",
-     "auth": "public",
-     "schema": {
-      "accepts": [
-       "path:title",
-       "query:redirect",
-       "header:Accept-Language"
-      ],
-      "requires": [
-       "path:title"
-      ]
-     }
-    },
-    {
-     "routeId": "wikipedia:get:/page/talk/{title}",
-     "service": "wikipedia",
-     "auth": "connect_required",
-     "schema": null
-    },
-    {
-     "routeId": "wikipedia:get:/page/talk/{title}/{revision}",
-     "service": "wikipedia",
-     "auth": "connect_required",
-     "schema": null
-    },
-    {
-     "routeId": "wikipedia:get:/page/",
-     "service": "wikipedia",
-     "auth": "connect_required",
-     "schema": null
-    },
-    {
-     "routeId": "wikipedia:get:/page/mobile-html-offline-resources/{title}",
-     "service": "wikipedia",
-     "auth": "connect_required",
-     "schema": null
-    }
-   ]
-  },
-  "error": null,
-  "logs": [],
-  "latency_ms": 1454
- },
  "legal": {
   "result": {
    "services": [
     "gleif",
     "tavily",
     "firecrawl",
-    "perplexity",
     "spotify",
+    "exa",
     "companyenrich",
     "openalex",
-    "apollo",
-    "exa"
+    "apollo"
    ],
    "routes": [
     {
@@ -176,7 +29,10 @@
        "query:filter[registration.managingLou]",
        "query:sort"
       ],
-      "requires": []
+      "requires": [],
+      "gives": [
+       "application/vnd.api+json"
+      ]
      }
     },
     {
@@ -201,6 +57,9 @@
       ],
       "requires": [
        "path:lei"
+      ],
+      "gives": [
+       "application/vnd.api+json"
       ]
      }
     },
@@ -214,7 +73,141 @@
   },
   "error": null,
   "logs": [],
-  "latency_ms": 1586
+  "latency_ms": 1125
+ },
+ "meanings": {
+  "result": {
+   "services": [
+    "wikipedia",
+    "notion",
+    "tavily",
+    "firecrawl",
+    "exa",
+    "finnhub",
+    "open-meteo"
+   ],
+   "routes": [
+    {
+     "routeId": "wikipedia:get:/page/html/{title}",
+     "service": "wikipedia",
+     "auth": "public",
+     "schema": {
+      "accepts": [
+       "path:title",
+       "query:redirect",
+       "query:stash",
+       "header:Accept-Language"
+      ],
+      "requires": [
+       "path:title"
+      ],
+      "gives": [
+       "application/json",
+       "text/html; charset=utf-8; profile=\"https://www.mediawiki.org/wiki/Specs/HTML/2.1.0\""
+      ]
+     }
+    },
+    {
+     "routeId": "wikipedia:get:/page/mobile-html-offline-resources/{title}",
+     "service": "wikipedia",
+     "auth": "connect_required",
+     "schema": null
+    },
+    {
+     "routeId": "wikipedia:get:/page/mobile-html-offline-resources/{title}/{revision}",
+     "service": "wikipedia",
+     "auth": "connect_required",
+     "schema": null
+    },
+    {
+     "routeId": "wikipedia:get:/page/mobile-html/{title}",
+     "service": "wikipedia",
+     "auth": "connect_required",
+     "schema": null
+    },
+    {
+     "routeId": "wikipedia:get:/page/mobile-html/{title}/{revision}",
+     "service": "wikipedia",
+     "auth": "connect_required",
+     "schema": null
+    }
+   ]
+  },
+  "error": null,
+  "logs": [],
+  "latency_ms": 1097
+ },
+ "encyclopedia": {
+  "result": {
+   "services": [
+    "wikipedia",
+    "notion",
+    "exa",
+    "firecrawl",
+    "parallel"
+   ],
+   "routes": [
+    {
+     "routeId": "wikipedia:get:/page/summary/{title}",
+     "service": "wikipedia",
+     "auth": "public",
+     "schema": {
+      "accepts": [
+       "path:title",
+       "query:redirect",
+       "header:Accept-Language"
+      ],
+      "requires": [
+       "path:title"
+      ],
+      "gives": [
+       "application/json; charset=utf-8; profile=\"https://www.mediawiki.org/wiki/Specs/Summary/1.4.2\""
+      ]
+     }
+    },
+    {
+     "routeId": "wikipedia:get:/page/talk/{title}",
+     "service": "wikipedia",
+     "auth": "connect_required",
+     "schema": null
+    },
+    {
+     "routeId": "wikipedia:get:/page/html/{title}",
+     "service": "wikipedia",
+     "auth": "public",
+     "schema": {
+      "accepts": [
+       "path:title",
+       "query:redirect",
+       "query:stash",
+       "header:Accept-Language"
+      ],
+      "requires": [
+       "path:title"
+      ],
+      "gives": [
+       "application/json",
+       "text/html; charset=utf-8; profile=\"https://www.mediawiki.org/wiki/Specs/HTML/2.1.0\""
+      ]
+     }
+    },
+    {
+     "routeId": "wikipedia:get:/page/talk/{title}/{revision}",
+     "service": "wikipedia",
+     "auth": "connect_required",
+     "schema": null
+    },
+    {
+     "routeId": "wikipedia:get:/page/",
+     "service": "wikipedia",
+     "auth": "connect_required",
+     "schema": null
+    }
+   ]
+  },
+  "error": null,
+  "logs": [],
+  "latency_ms": 1247
  },
  "repo": {
   "result": {
@@ -238,6 +231,9 @@
       "requires": [
        "path:owner",
        "path:repo"
+      ],
+      "gives": [
+       "application/json"
       ]
      }
     }
@@ -245,84 +241,113 @@
   },
   "error": null,
   "logs": [],
-  "latency_ms": 1709
+  "latency_ms": 995
  },
- "code": {
+ "domains": {
   "result": {
    "services": [
-    "spotify",
-    "firecrawl",
-    "tavily",
-    "exa",
-    "parallel",
-    "perplexity"
+    "cal-com",
+    "resend",
+    "vercel",
+    "twelve-data",
+    "coingecko",
+    "companyenrich",
+    "gleif",
+    "open-meteo-geocoding"
    ],
    "routes": [
     {
-     "routeId": "exa:post:/search",
-     "service": "exa",
-     "auth": "instant",
+     "routeId": "vercel:post:/v1/registrar/domains/search",
+     "service": "vercel",
+     "auth": "public",
      "schema": {
       "accepts": [
-       "body:type",
-       "body:query",
-       "body:stream",
-       "body:context",
-       "body:category",
-       "body:contents",
-       "body:decisions",
-       "body:objective",
-       "body:compliance",
-       "body:moderation",
-       "body:numResults",
-       "body:excludeText",
-       "body:includeText",
-       "body:endCrawlDate",
-       "body:outputSchema",
-       "body:systemPrompt",
-       "body:userLocation",
-       "body:excludeDomains",
-       "body:includeDomains",
-       "body:startCrawlDate",
-       "body:userIdentifier",
-       "body:endPublishedDate",
-       "body:additionalQueries",
-       "body:startPublishedDate"
+       "query:teamId",
+       "body:domains"
       ],
       "requires": [
-       "body:query"
+       "body:domains"
+      ],
+      "gives": [
+       "application/json"
       ]
      }
     },
     {
-     "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
-     "service": "exa",
-     "auth": "connect_required",
-     "schema": null
+     "routeId": "vercel:get:/v1/registrar/domains/{domain}/price",
+     "service": "vercel",
+     "auth": "public",
+     "schema": {
+      "accepts": [
+       "path:domain",
+       "query:years",
+       "query:teamId"
+      ],
+      "requires": [
+       "path:domain"
+      ],
+      "gives": [
+       "application/json"
+      ]
+     }
     },
     {
-     "routeId": "exa:post:/v0/websets/{webset}/searches",
-     "service": "exa",
-     "auth": "connect_required",
-     "schema": null
+     "routeId": "vercel:post:/v1/registrar/domains/price",
+     "service": "vercel",
+     "auth": "public",
+     "schema": {
+      "accepts": [
+       "query:teamId",
+       "body:years",
+       "body:domains"
+      ],
+      "requires": [
+       "body:domains"
+      ],
+      "gives": [
+       "application/json"
+      ]
+     }
     },
     {
-     "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
-     "service": "exa",
-     "auth": "connect_required",
-     "schema": null
+     "routeId": "vercel:get:/v1/registrar/domains/{domain}/availability",
+     "service": "vercel",
+     "auth": "public",
+     "schema": {
+      "accepts": [
+       "path:domain",
+       "query:teamId"
+      ],
+      "requires": [
+       "path:domain"
+      ],
+      "gives": [
+       "application/json"
+      ]
+     }
     },
     {
-     "routeId": "exa:get:/v0/websets/{id}",
-     "service": "exa",
-     "auth": "connect_required",
-     "schema": null
+     "routeId": "vercel:post:/v1/registrar/domains/availability",
+     "service": "vercel",
+     "auth": "public",
+     "schema": {
+      "accepts": [
+       "query:teamId",
+       "body:domains"
+      ],
+      "requires": [
+       "body:domains"
+      ],
+      "gives": [
+       "application/json"
+      ]
+     }
     }
    ]
   },
   "error": null,
   "logs": [],
-  "latency_ms": 3840
+  "latency_ms": 1862
  },
  "companies": {
   "result": {
@@ -345,6 +370,9 @@
       ],
       "requires": [
        "query:query"
+      ],
+      "gives": [
+       "application/json"
       ]
      }
     },
@@ -376,7 +404,7 @@
   },
   "error": null,
   "logs": [],
-  "latency_ms": 3458
+  "latency_ms": 3162
  },
  "places": {
   "result": {
@@ -424,6 +452,9 @@
       ],
       "requires": [
        "body:query"
+      ],
+      "gives": [
+       "application/json"
       ]
      }
     },
@@ -484,6 +515,10 @@
       ],
       "requires": [
        "body:query"
+      ],
+      "gives": [
+       "application/json",
+       "text/event-stream"
       ]
      }
     },
@@ -515,7 +550,7 @@
   },
   "error": null,
   "logs": [],
-  "latency_ms": 4501
+  "latency_ms": 3623
  },
  "web": {
   "result": {
@@ -562,6 +597,9 @@
       ],
       "requires": [
        "body:query"
+      ],
+      "gives": [
+       "application/json"
       ]
      }
     },
@@ -622,6 +660,10 @@
       ],
       "requires": [
        "body:query"
+      ],
+      "gives": [
+       "application/json",
+       "text/event-stream"
       ]
      }
     },
@@ -653,6 +695,87 @@
   },
   "error": null,
   "logs": [],
-  "latency_ms": 5409
+  "latency_ms": 4350
+ },
+ "code": {
+  "result": {
+   "services": [
+    "spotify",
+    "firecrawl",
+    "tavily",
+    "exa",
+    "parallel",
+    "perplexity"
+   ],
+   "routes": [
+    {
+     "routeId": "exa:post:/search",
+     "service": "exa",
+     "auth": "instant",
+     "schema": {
+      "accepts": [
+       "body:type",
+       "body:query",
+       "body:stream",
+       "body:context",
+       "body:category",
+       "body:contents",
+       "body:decisions",
+       "body:objective",
+       "body:compliance",
+       "body:moderation",
+       "body:numResults",
+       "body:excludeText",
+       "body:includeText",
+       "body:endCrawlDate",
+       "body:outputSchema",
+       "body:systemPrompt",
+       "body:userLocation",
+       "body:excludeDomains",
+       "body:includeDomains",
+       "body:startCrawlDate",
+       "body:userIdentifier",
+       "body:endPublishedDate",
+       "body:additionalQueries",
+       "body:startPublishedDate"
+      ],
+      "requires": [
+       "body:query"
+      ],
+      "gives": [
+       "application/json",
+       "text/event-stream"
+      ]
+     }
+    },
+    {
+     "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
+     "service": "exa",
+     "auth": "connect_required",
+     "schema": null
+    },
+    {
+     "routeId": "exa:post:/v0/websets/{webset}/searches",
+     "service": "exa",
+     "auth": "connect_required",
+     "schema": null
+    },
+    {
+     "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
+     "service": "exa",
+     "auth": "connect_required",
+     "schema": null
+    },
+    {
+     "routeId": "exa:get:/v0/websets/{id}",
+     "service": "exa",
+     "auth": "connect_required",
+     "schema": null
+    }
+   ]
+  },
+  "error": null,
+  "logs": [],
+  "latency_ms": 5105
  }
 }

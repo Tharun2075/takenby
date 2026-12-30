@@ -3,7 +3,7 @@
  * routes at run time; `pinned` is only used when that fails.
  */
 
-export const NEED_IDS = ["domains", "legal", "encyclopedia", "companies", "code", "web", "repo", "places"] as const;
+export const NEED_IDS = ["domains", "legal", "encyclopedia", "companies", "code", "web", "meanings", "repo", "places"] as const;
 export type NeedId = (typeof NEED_IDS)[number];
 
 export interface ServiceReader {
@@ -14,6 +14,8 @@ export interface ServiceReader {
   paid: boolean;
   /** The parameters our reader fills. A route must accept all of them. */
   fills: { path?: string[]; query?: string[]; body?: string[] };
+  /** The content type our reader understands, where a service has routes that differ only in that. */
+  gives?: string;
 }
 
 export interface Need {
@@ -23,6 +25,8 @@ export interface Need {
   /** Sent to the router to find routes within a service. */
   routeWords: string;
   timeoutMs: number;
+  /** Extra tries after the first; the usual number when left out. */
+  retries?: number;
   /** Services we have a reader for, the preferred one first. */
   readers: ServiceReader[];
 }
@@ -78,6 +82,14 @@ export const NEEDS: Record<NeedId, Need> = {
     routeWords: "web search",
     timeoutMs: 8000,
     readers: [exa, { service: "tavily", pinned: "tavily:post:/search", paid: true, fills: { body: ["query", "max_results"] } }],
+  },
+  meanings: {
+    id: "meanings",
+    words: ["Wikipedia page content as HTML by title", "get the full HTML of an encyclopedia article"],
+    routeWords: "page as HTML by title",
+    timeoutMs: 6000,
+    retries: 1, // Wikipedia limits requests, so we ask it little
+    readers: [{ service: "wikipedia", pinned: "wikipedia:get:/page/html/{title}", paid: false, fills: { path: ["title"] }, gives: "text/html" }],
   },
   repo: {
     id: "repo",

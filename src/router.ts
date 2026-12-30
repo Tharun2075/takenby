@@ -13,6 +13,8 @@ export interface RouteCall {
   routeId: string;
   args?: { path_params?: object; query?: object; body?: object };
   timeoutMs: number;
+  /** Extra tries after the first; the usual number when left out. */
+  retries?: number | undefined;
   /** True for `instant` routes, which cost credits. */
   paid?: boolean;
 }
@@ -73,7 +75,7 @@ export class RouterClient {
       if (faked) return this.#readAnswer(faked);
       if (call.paid) this.#options.credits?.spend();
       return this.#readAnswer(unwrap(await this.#options.tools.run("execute", code, signal)));
-    }, { ...this.#options.policy, timeoutMs: call.timeoutMs });
+    }, { ...this.#options.policy, timeoutMs: call.timeoutMs, ...(call.retries !== undefined && { retries: call.retries }) });
     return { ...value, attempts };
   }
 

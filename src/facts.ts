@@ -1,4 +1,5 @@
 /** The facts each check brings back, in our own shapes. */
+import type { Meaning } from "./meanings.ts";
 import type { Attempt, FailKind } from "./reliability.ts";
 import type { NeedId } from "./needs.ts";
 
@@ -7,7 +8,7 @@ export type CheckId = (typeof CHECK_IDS)[number];
 
 export interface DomainFact {
   domain: string;
-  /** "held" means taken or not confirmed; "unknown" means this service cannot tell. */
+  /** "held" means the registrar will not register it; "unknown" means its answer says nothing. */
   state: "free" | "held" | "unknown";
   price?: number;
   renewal?: number;
@@ -53,7 +54,10 @@ export interface RepoFacts {
   /** Alive: a push within a year. Abandoned: archived, or no push for two years. */
   life: "alive" | "quiet" | "abandoned";
 }
-export type RepoFollowUp = ({ state: "answered" } & RepoFacts) | { state: "failed"; path: string; why: string };
+/** Holders of the name listed on the encyclopedia's page of meanings. No page means there is no such list. */
+export interface MeaningsFacts { page: Link | null; shown: Meaning[]; more: number }
+export type MeaningsFollowUp = ({ state: "answered" } & MeaningsFacts) | { state: "failed"; why: string };
+export type RepoFollowUp =({ state: "answered" } & RepoFacts) | { state: "failed"; path: string; why: string };
 export type VariantsFollowUp = { state: "answered"; tried: string[]; free: DomainFact[] } | { state: "failed"; why: string };
 
 /** No page means "no page found" in a search index. It never means "free". */
@@ -107,7 +111,7 @@ export type RanRow = SearchRow | CallRow;
 export interface Answer {
   name: string;
   checks: { [Id in CheckId]: CheckResult<Id> };
-  followUps: { repo: RepoFollowUp | null; variants: VariantsFollowUp | null };
+  followUps: { meanings: MeaningsFollowUp | null; repo: RepoFollowUp | null; variants: VariantsFollowUp | null };
   /** Only there when the visitor chose places. */
   places?: PlaceResult[];
   ran: RanRow[];
@@ -115,6 +119,7 @@ export interface Answer {
 
 export type CheckEvent =
   | { type: "check"; result: CheckResult }
+  | { type: "meanings"; result: MeaningsFollowUp }
   | { type: "repo"; result: RepoFollowUp }
   | { type: "variants"; result: VariantsFollowUp }
   | { type: "place"; result: PlaceResult }

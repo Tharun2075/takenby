@@ -49,6 +49,7 @@ test("S1 the script asks for services, then routes, then schemas, and follows re
       return { schema: {
         parameters: [{ in: "query", name: "q", required: true }],
         requestBody: { content: { "application/json": { schema: { $ref: "#/x" } } } },
+        responses: { 200: { content: { "text/html": {} } } },
         references: { "#/x": { required: ["query"], properties: { query: {}, numResults: {} } } },
       } };
     },
@@ -57,10 +58,18 @@ test("S1 the script asks for services, then routes, then schemas, and follows re
   const facts = await run(produck);
   assert.deepEqual(asked, [...NEEDS.code.words, "routes of exa", "schema of exa:a"]);
   assert.deepEqual(facts.services, ["other", "exa"]);
-  assert.deepEqual(facts.routes[0].schema, { accepts: ["query:q", "body:query", "body:numResults"], requires: ["query:q", "body:query"] });
+  assert.deepEqual(facts.routes[0].schema, { accepts: ["query:q", "body:query", "body:numResults"], requires: ["query:q", "body:query"], gives: ["text/html"] });
 });
 
-const route = (over: object) => ({ routeId: "vercel:x", service: "vercel", auth: "public", schema: { accepts: ["body:domains"], requires: [] as string[] }, ...over });
+const route = (over: object) =>
+  ({ routeId: "vercel:x", service: "vercel", auth: "public", schema: { accepts: ["body:domains"], requires: [] as string[], gives: [] as string[] }, ...over });
+
+test("S3 of two routes that take the same input, the one with the content we read is used", () => {
+  const wikipedia = (routeId: string, gives: string) => route({ routeId, service: "wikipedia", schema: { accepts: ["path:title"], requires: ["path:title"], gives: [gives] } });
+  const got = choose(NEEDS.meanings, { services: ["wikipedia"], routes: [wikipedia("summary", "application/json"), wikipedia("html", "text/html; charset=utf-8")] });
+  assert.deepEqual(got.routes.map((r) => r.routeId), ["html"]);
+  assert.match(got.skipped[0]!.why, /does not answer with text\/html/);
+});
 
 test("S2 routes that need an account are dropped", () => {
   const got = choose(NEEDS.domains, { services: [], routes: [route({ auth: "connect_required" }), route({ auth: "managed" })] });
@@ -70,8 +79,8 @@ test("S2 routes that need an account are dropped", () => {
 
 test("S3 routes whose parameters do not fit are dropped, with why", () => {
   const got = choose(NEEDS.domains, { services: ["stranger", "vercel"], routes: [
-    route({ routeId: "a", schema: { accepts: ["path:domain"], requires: ["path:domain"] } }),
-    route({ routeId: "b", schema: { accepts: ["body:domains", "query:teamId"], requires: ["query:teamId"] } }),
+    route({ routeId: "a", schema: { accepts: ["path:domain"], requires: ["path:domain"], gives: [] } }),
+    route({ routeId: "b", schema: { accepts: ["body:domains", "query:teamId"], requires: ["query:teamId"], gives: [] } }),
     route({ routeId: "d" }),
     route({ routeId: "e" }),
   ] });

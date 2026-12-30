@@ -59,6 +59,18 @@ Each has an id used in the test names. A step is done when its checks pass.
 - P8 One live run with three places, in a real browser at 375 px, light and dark:
   nothing overflows. Credits used are written in NOTES.md.
 
+## Meanings: who the encyclopedia lists
+- M1 A recorded Hudson page gives the software and the companies, not the people or places.
+- M2 A "former" or dated meaning is a note. One that does not say is a clash, and we
+  never call it active.
+- M3 A page with no company or product meaning adds nothing.
+- M4 404 on {name}_(disambiguation) is quiet.
+- M5 429 twice, then the honest message, and the verdict does not pretend otherwise.
+- M6 A hostile list item with a script tag and a javascript: link is plain text without a link.
+- M7 Reasons order: named holders, then domains, then remarks.
+- M8 No "taken or not confirmed" when the answer is clear.
+- M9 A failed look at GitHub is shown in the tile, not in the verdict's reason.
+
 ## Brand
 - B1 The tokens are exactly those of `brand/BRAND.lock`, light and dark.
 - B2 No colour is written outside the tokens file.
