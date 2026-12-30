@@ -192,6 +192,9 @@ The local count for 2026-12-30 says 96. The answers of 1 and 2, cut down, are in
 - The last commit and the present rules judged the same free answers for Procreate, Lantern, Marble, Harvest, Pebble,
   River and Meadow, without the company and web checks. Only Procreate changed, from Crowded to Avoid.
 - Exa finding no page at an address does not prove that the link is dead, so the page says that we do not know.
+- Afterwards two verdict rules were changed without any paid or live call, on invented names only: the three facts
+  together also count for an entry in the list of meanings, and a name of which only domains are gone is "A few exact
+  uses". Judged again, no saved record changed its verdict.
 - No answer with used-up credits was ever recorded. Those in `tests/resting.test.ts` are written by hand, after
   the words we were told: 402, `out_of_credits`.
 

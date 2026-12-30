@@ -7,7 +7,7 @@ import { z } from "zod";
 import type { DomainFact, FactsOf, Link, MeaningsFacts, PlaceFact, ReadBackFacts, RepoFacts } from "./facts.ts";
 import { type Item, itemsOf } from "./items.ts";
 import { PAGE_START, readEntries, type Searched, WIKI } from "./entry-search.ts";
-import { ENTRY_TAGS, isEncyclopediaPage, kindOfPage, type Meaning, movedTo, namesHolder, type OrdinaryPage, phraseOf, readItem, readMeanings, readOrdinaryPage } from "./meanings.ts";
+import { ENTRY_TAGS, isEncyclopediaPage, isGame, kindOfPage, type Meaning, movedTo, namesHolder, type OrdinaryPage, phraseOf, readItem, readMeanings, readOrdinaryPage } from "./meanings.ts";
 import { domainLabel, mentions, type Name, sameLegalName, sameName, webLink, withoutHidden, wordsOf } from "./names.ts";
 import { CODE_PLACE, type Said, type Way } from "./needs.ts";
 import { isAccount, isExactPage, isSearchPage, judgeReadBack, projectAt, readableAddress } from "./place-rule.ts";
@@ -169,7 +169,14 @@ export const encyclopediaPage: Reader<Name, FactsOf["encyclopedia"]> = {
 const MOST_MEANINGS = 5;
 /** `plain` is the title of the page already read; `listed` says that page is itself the list; `at` is where it links to one. */
 export interface MeaningsInput { name: Name; plain: string; listed: boolean; at?: string | undefined }
-const shownOf = (page: Link | null, all: Meaning[]): MeaningsFacts => ({ page, shown: all.slice(0, MOST_MEANINGS), more: Math.max(0, all.length - MOST_MEANINGS) });
+/** The first holder of exactly this name is always among them, because the verdict looks for it. */
+function shownOf(page: Link | null, all: Meaning[]): MeaningsFacts {
+  const shown = all.slice(0, MOST_MEANINGS);
+  const isHolder = (m: Meaning) => m.exact && !m.past && !m.loose && !isGame(m);
+  const holder = all.find(isHolder);
+  if (holder && !shown.includes(holder)) shown[MOST_MEANINGS - 1] = holder;
+  return { page, shown, more: all.length - shown.length };
+}
 /** A search may miss an entry, and gives only the start of a long list. */
 const searchedList = (list: Searched["list"], all: Meaning[]): MeaningsFacts =>
   ({ ...shownOf(list && { title: list.title, url: list.url }, all), ...((!list || list.cut) && { partly: true as const }) });

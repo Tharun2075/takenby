@@ -160,6 +160,11 @@ Strong clash, each with exactly this name:
   subject and there is no list of meanings, "Name (software)", "Name (company)" and "Name (app)" are looked up, one
   after the other, until one is found. "(service)" and "(brand)" are not asked, to spare the encyclopedia's shared
   limit. In a list of several meanings only software and technology are strong, as before.
+- Three facts together: the encyclopedia has an entry of exactly this name about something that somebody makes or runs,
+  an active registered firm has exactly this name, and the .com cannot be registered. The entry may be the main one, or
+  one in the list of meanings about a current company, service or product in any trade. A word, a place, a person, a
+  game, a former holder, or a thing that only stands under a heading such as "Business" does not count. The three make
+  one holder at most, and the page says that we do not know whether they belong to the same owner.
 - The web search found an encyclopedia entry whose title says software, such as "Name (app)", or "Name (company)"
   when a company is also on the name's own .com. A copy of the encyclopedia on another host counts the same.
 - A company on the name's own .com, and at least 3 separate websites with a product or company page for the name, one
@@ -180,7 +185,11 @@ account with this name, web pages when the encyclopedia did not answer, web page
 about a name that is a common word.
 
 - **Avoid**: at least one strong clash. Many weak ones never add up to it.
-- **Crowded**: at least one clash. If only chosen places clash, it says so and names the site.
+- **Crowded**: at least one clash, and not only domains that are gone (see below). If only chosen places clash, it says so and names the site.
+- **A few exact uses, when only domains are gone**: all 6 checks answered, and there is no company, no active
+  firm, no encyclopedia entry, no counted code project, no website of this name and no counted page. The line then says
+  that the domain cannot be registered and that no user of the name was found, or names the few uses. With a check
+  missing it stays "at least Crowded", because the missing one may hide a holder.
 - **A few exact uses**: no clash, all 6 checks answered, and at least one remark names an exact use: an
   inactive firm, an account, an abandoned project, a former meaning, an entry or a word in the encyclopedia,
   or one to four web pages. The line gives their number, and the links stand beside it.
@@ -231,7 +240,7 @@ side: one row per check, one column per name. On a phone the names stand under e
 check, and each cell says its name. Each name leads to its full answer, which is then
 saved and costs nothing. Rules in `src/shortlist.ts`:
 
-- Order: No exact match found, Crowded, no verdict, Avoid. Then fewer strong holders, then fewer
+- Order: No exact match found, a few exact uses, Crowded, no verdict, Avoid. Then fewer strong holders, then fewer
   clashes, then a free .com. A failed check counts as a possible clash, so a name never
   comes first because something broke. Equal names keep the order they were typed in.
 - The headline says first whether any name is without an exact match. If none is: "None of these is clear.

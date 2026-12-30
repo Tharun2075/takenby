@@ -161,6 +161,14 @@ Each has an id used in the test names. A step is done when its checks pass.
 - R4 A website that could not be checked is named beside the six checks.
 - R5 A route that needs an account is not said of the whole service.
 
+## Names shared with a word, and names of which only the domain is gone (`tests/shared-names.test.ts`)
+- U1 A current holder in the list of meanings, in any trade, with the exact active firm and the held .com is one strong
+  holder, and the text names the three facts. Two of them are not enough. A word, a place, a person, a game, a former
+  holder and a longer name stay as they were. It is found behind five software firms too.
+- U2 When only domains are gone, the verdict is "A few exact uses" and says that no user was found. Any holder in
+  another check, or a website of this name, keeps it Crowded. A failed check keeps it "at least Crowded".
+- U3 In a comparison it stands between "No exact match found" and Crowded, and the summary fits.
+
 ## When paid calls are used up (`tests/resting.test.ts`)
 - N1 Each stop says when it ends, or that nobody knows.
 - N2 `out_of_credits` (answers written by hand) is not tried again and not counted, and free checks still answer.
@@ -187,7 +195,7 @@ Each has an id used in the test names. A step is done when its checks pass.
 ## Shortlist
 - L1 Two to five names. Six, or a bad name, are refused by page and API before any call.
   A name typed twice counts once.
-- L2 Order: No exact match found, Crowded, no verdict, Avoid; then the least against it. A failed check
+- L2 Order: No exact match found, a few exact uses, Crowded, no verdict, Avoid; then the least against it. A failed check
   counts as a possible clash, so a name never wins because a check failed.
 - L3 The headline says whether any name is without an exact match, or that none is clear and which is the
   least taken.

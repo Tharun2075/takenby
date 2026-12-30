@@ -23,6 +23,8 @@ export interface Meaning {
   exact: boolean;
   /** The text says it is former or gives it a date. False does not mean it is active. */
   past: boolean;
+  /** Only a heading such as "Business" suggests a holder; the item itself does not say what it is. */
+  loose?: true;
 }
 
 const WIKI = "https://en.wikipedia.org/wiki/";
@@ -69,6 +71,8 @@ export const TECH_WORDS =
   /\b(?:software|comput(?:er|ing)|internet|online|web(?:-based)?|digital|apps?|mobile|smartphone|cloud|databases?|data|programming|open[- ]source|(?:information )?technolog(?:y|ies)|tech|semiconductors?|microprocessors?|(?:hard|solid-state) (?:disk|drive)|electronics?|telecom(?:munications?)?|e-?commerce|messaging|texting|messenger|video games?|search engine|operating system|browser|networking|cyber\w*|artificial intelligence|machine learning|robotics?|fintech|streaming|hosting|e-?mail|javascript|developer tools?|blockchain|cryptocurrency|hardware|virtual (?:reality|machine)|graphical)\b/i;
 const TECH_HEADING = /\b(?:comput|software|internet|web|electronics|information technology|video games?|programming)/i;
 const HOLDER_HEADING = /\b(?:compan(?:y|ies)|business(?:es)?|brands?|enterprises?|corporations?|commerc(?:e|ial)|products?)\b/i;
+/** What stands under "Business" or "Commerce" may also be an idea. Under these it is a holder. */
+const SURE_HEADING = /\b(?:compan(?:y|ies)|brands?|enterprises?|corporations?|products?)\b/i;
 /** A firm's own name says what it is: "… Corporation". */
 const COMPANY_NAME = endsWith("company, corporation, corp\\.?, inc\\.?, incorporated, ltd\\.?, limited, llc, gmbh, plc, industries, technologies, software, electronics, motors, airlines, bank");
 const TECH_NAME = endsWith("technologies, software, electronics");
@@ -211,7 +215,11 @@ export function readItem(text: string, heading: string, name: string, linked = "
   const labelHead = label.split(ENDS_PHRASE)[0]!;
   if (kind === "maybe") kind = technical || TECH_WORDS.test(qualifier) ? "tech" : undefined;
   if (kind === undefined && (legalForm || COMPANY_NAME.test(labelHead))) kind = "holder";
-  if (kind === undefined && HOLDER_HEADING.test(heading) && !NOT_KIND.test(labelHead) && !SCHOOL.test(labelHead)) kind = "holder";
+  let loose = false;
+  if (kind === undefined && HOLDER_HEADING.test(heading) && !NOT_KIND.test(labelHead) && !SCHOOL.test(labelHead)) {
+    kind = "holder";
+    loose = !SURE_HEADING.test(heading);
+  }
   if (kind === undefined) return null;
   const past = isPast(`${qualifier} ${about}`);
 
@@ -232,6 +240,7 @@ export function readItem(text: string, heading: string, name: string, linked = "
     tech: kind === "tech" || technical || TECH_NAME.test(labelHead),
     exact: sameLegalName(title.replace(/ \([^()]*\)$/, ""), name),
     past,
+    ...(loose && { loose }),
   };
 }
 
@@ -352,6 +361,10 @@ export function readMeanings(html: string, name: string): Meaning[] | null {
   if (!isList) return null;
   return byWeight(found);
 }
+const GAME = /\bgame\)$|\bgames?\b(?! (?:developer|publisher|studio|engine|compan|platform|console|maker))/i;
+/** A game is another trade than software for work, even if both are programs. */
+export const isGame = ({ title, description }: Meaning): boolean => GAME.test(title) || GAME.test(description);
+
 /** Software and technology first, then what is not former, then exact names. */
 export function byWeight(meanings: Meaning[]): Meaning[] {
   const rank = (m: Meaning) => (m.tech ? 0 : 4) + (m.past ? 2 : 0) + (m.exact ? 0 : 1);

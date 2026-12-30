@@ -91,9 +91,7 @@ test("V1 the trade of a holder is said, or that the source does not say it", () 
 
 test("V1 each ordinary clash alone gives Crowded", () => {
   const cases: Answer[] = [
-    answer({ domains: held("com") }),
-    answer({ domains: held("dev", "io", "app") }),
-    answer({ legal: entity(true) }),
+    answer({ legal: entity(true) }), // domains alone: see U2
     answer({ companies: company("acme.io") }),
     answer({ code: repos }, [], details({ stars: 999 })),
     answer({ code: repos }, [], { repo: { state: "failed", path: "acme/acme", why: "x" } }),

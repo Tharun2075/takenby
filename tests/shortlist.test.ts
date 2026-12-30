@@ -31,6 +31,9 @@ async function judged(name: string, options: Parameters<typeof setup>[0] = {}, c
 const taken = (a: Answer) => {
   if (a.checks.domains.state === "answered") a.checks.domains.facts.domains[0] = { domain: "zuvaqen.com", state: "held", url: "https://x.example/" };
 };
+const firm = (a: Answer) => {
+  if (a.checks.legal.state === "answered") a.checks.legal.facts.entities.push({ name: "ZUVAQEN LTD", lei: "X", active: true, country: "GB", url: "https://x.example/" });
+};
 const strong = (a: Answer) => {
   if (a.checks.web.state === "answered") a.checks.web.facts.entry = { title: "Zuvaqen (software)", url: "https://en.wikipedia.org/wiki/Zuvaqen_(software)" };
 };
@@ -56,7 +59,7 @@ test("L1 the API refuses bad shortlists before any call", async () => {
 
 test("L2 the order is no exact match, Crowded, no verdict, Avoid", async () => {
   const [clear, crowded, none, avoid] = await Promise.all([
-    judged("clear"), judged("crowded", {}, taken), judged("none", { fail: "gleif:500" }), judged("avoid", {}, strong),
+    judged("clear"), judged("crowded", {}, firm), judged("none", { fail: "gleif:500" }), judged("avoid", {}, strong),
   ]);
   assert.deepEqual([clear, crowded, none, avoid].map((j) => j.verdict.label), [NO_MATCH, "Crowded", null, "Avoid"]);
   assert.deepEqual(order([avoid, none, crowded, clear]), ["clear", "crowded", "none", "avoid"]);

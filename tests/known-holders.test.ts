@@ -123,7 +123,7 @@ test("K4 a project with almost no stars is a note that says so, and never makes 
 test("K4 it leaves the other findings as they are", async () => {
   const { override } = project(0);
   const verdict = judge(await setup({ override: (s) => override(s) ?? (s.route_id.startsWith("vercel") ? reply(200, { results: s.body.domains.map((domain: string) => ({ domain, available: false })) }) : undefined) }).checker.check(parseName("Zuvaqen")));
-  assert.equal(verdict.label, "Crowded", "the .com cannot be registered");
+  assert.equal(verdict.line, "1 exact use found, too few for Crowded, and zuvaqen.com cannot be registered. All 6 checks answered.");
   assert.ok(verdict.reasons.filter((r) => r.level === "clash").every((r) => r.check === "domains"));
 });
 

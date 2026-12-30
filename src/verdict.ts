@@ -1,7 +1,7 @@
 /** Plain written rules. The same rules are in PLAN.md, in words. */
 import { type Answer, CHECK_IDS, type CheckId, type FactsOf, type Link } from "./facts.ts";
 import { madeFor } from "./code-project.ts";
-import { TECH_WORDS } from "./meanings.ts";
+import { isGame, TECH_WORDS } from "./meanings.ts";
 import { domainLabel, projectName, sameName } from "./names.ts";
 import { CODE_PLACE } from "./needs.ts";
 import { countsForVerdict, projectAt } from "./place-rule.ts";
@@ -85,8 +85,6 @@ const PAGES_FOR_CLASH = 5;
 const LEVELS = ["strong", "clash", "note"];
 /** Who holds the name comes first, in this order; then domains, then everything else. */
 const HOLDERS: Reason["check"][] = ["places", "companies", "legal", "encyclopedia", "code", "web"];
-/** A game is another trade than software for work, even if both are programs. */
-const GAME = /\bgame\)$|\bgames?\b(?! (?:developer|publisher|studio|engine|compan|platform|console|maker))/i;
 const TECH_TITLE = /\((?:[^()]*\b)?(?:software|apps?|application|website|web|search engine|internet|online|platform|operating system|programming|database|computing|technology)\b[^()]*\)$/i;
 
 /** Only firms that make software have such pages. */
@@ -184,6 +182,17 @@ export function judge(answer: Answer): Verdict {
     }
   }
 
+  const heldCom = domains?.find((d) => d.domain.endsWith(".com") && d.state === "held");
+  const activeFirm = legal?.entities.find((e) => e.active);
+  /**
+   * An encyclopedia entry about a thing that somebody makes or runs, an active registered firm and the .com that
+   * cannot be registered, all with exactly this name. Each of the three alone is weak. Together they are one strong holder.
+   */
+  const together = activeFirm && heldCom && {
+    text: `${activeFirm.name} is an active registered firm and ${heldCom.domain} cannot be registered`,
+    aside: "The sources do not say whether the entry, the firm and the domain belong to the same owner.",
+  };
+
   const entry = facts("encyclopedia")?.entry;
   if (entry?.kind === "organisation") {
     // The encyclopedia's main article under the bare name: known widely, so strong in any trade.
@@ -193,11 +202,8 @@ export function judge(answer: Answer): Verdict {
     addUse("encyclopedia", "A common word with several meanings, so it is hard to own", entry.url, `${entry.title}, a word with several meanings`, { holder: false });
   } else if (entry && entry.kind !== "word") {
     const text = `${entry.exact ? "" : "The name leads to: "}${entry.title} is listed in the encyclopedia${entry.description && `: ${entry.description}`}`;
-    const com = domains?.find((d) => d.domain.endsWith(".com") && d.state === "held");
-    const firm = legal?.entities.find((e) => e.active);
-    // Each of the three alone is weak. Together, about a thing that somebody makes or runs, they are one strong holder.
-    if (entry.kind === "made" && entry.exact && firm && com) {
-      add("strong", "encyclopedia", `${text}. ${firm.name} is an active registered firm and ${com.domain} cannot be registered`, entry.url, { lead: 0 });
+    if (entry.kind === "made" && entry.exact && together) {
+      add("strong", "encyclopedia", `${text}. ${together.text}`, entry.url, { lead: 0, aside: together.aside });
     } else if (entry.kind === "made" || !entry.exact) add(entry.kind === "made" ? "clash" : "note", "encyclopedia", text, entry.url);
     else addUse("encyclopedia", text, entry.url, entry.title);
   } else if (entry) {
@@ -239,7 +245,12 @@ export function judge(answer: Answer): Verdict {
       // Software known well enough for the encyclopedia, with exactly this name. Where the bare name is another subject
       // and there is no list, the one entry titled "Name (company)" is the holder in any trade.
       const only = !meanings.page && !meanings.partly;
-      if ((m.tech || only) && exact && !m.past && !GAME.test(m.title) && !GAME.test(m.description)) add("strong", "encyclopedia", text, url);
+      const holds = exact && !m.past && !isGame(m);
+      if ((m.tech || only) && holds) add("strong", "encyclopedia", text, url);
+      // One firm and one domain can speak for one holder only, so not when a strong one is named already.
+      else if (holds && !m.loose && together && !found.some((r) => r.check === "encyclopedia" && r.level === "strong")) {
+        add("strong", "encyclopedia", `${text}. ${together.text}`, url, { aside: together.aside });
+      }
       else if (m.past && exact) addUse("encyclopedia", `Listed as former or dated: ${text}`, url, m.title);
       else if (m.past) add("note", "encyclopedia", `Listed as former or dated: ${text}`, url);
       else add("clash", "encyclopedia", text, url, exact ? {} : { word: LONGER_NAME });
@@ -362,16 +373,21 @@ export function judge(answer: Answer): Verdict {
   const restsOn = CHECK_IDS.length - missing.length;
   const strong = reasons.filter((r) => r.level === "strong").length;
   const clashes = reasons.filter((r) => r.level === "clash");
+  // A domain that is gone, and nobody known who uses the name, is no crowd. An entry in the encyclopedia and a website
+  // of this name are findings too, even where they are only remarks. A failed check may hide a holder.
+  const ownWebsite = web?.site || web?.entry || web?.mentions.some((m) => sameName(domainLabel(new URL(m.url).hostname), answer.name));
+  const onlyDomains = missing.length === 0 && clashes.length > 0 && clashes.every((r) => r.check === "domains") && !entry && companies.length === 0 && !ownWebsite;
 
   // Many weak holders make a name crowded. Only a strong one makes it one to avoid.
   // A failed check may hide a holder, so the best verdict needs every one of them.
-  const label = strong > 0 ? "Avoid" : clashes.length > 0 ? "Crowded" : missing.length > 0 ? null : uses.length > 0 ? FEW_USES : NO_MATCH;
+  const label = strong > 0 ? "Avoid" : onlyDomains ? FEW_USES : clashes.length > 0 ? "Crowded" : missing.length > 0 ? null : uses.length > 0 ? FEW_USES : NO_MATCH;
   const usesFound = `${uses.length} exact ${uses.length === 1 ? "use" : "uses"}`;
   const answered = missing.length === 0 ? `All ${CHECK_IDS.length} checks answered.` : `${restsOn} of ${CHECK_IDS.length} checks answered in full.`;
   const crowded = missing.length > 0 ? "At least Crowded" : "Crowded";
   const said =
     label === null ? `No verdict: ${unconfirmed(missing)} could not be confirmed${uses.length > 0 ? `, but ${usesFound} ${uses.length === 1 ? "was" : "were"} found` : ""}`
-    : label === FEW_USES ? `${usesFound} found, too few for Crowded`
+    : onlyDomains && uses.length === 0 ? `${FEW_USES}: ${clashes[0]!.text}, and no user of the name was found${answer.places?.some((p) => p.state === "answered" && p.page) ? " by the six checks" : ""}`
+    : label === FEW_USES ? `${usesFound} found, too few for Crowded${onlyDomains ? `, and ${clashes[0]!.text}` : ""}`
     : label !== "Crowded" ? label
     : clashes.every((r) => r.check === "places") ? `${crowded}, because ${clashes[0]!.text}`
     : crowded;

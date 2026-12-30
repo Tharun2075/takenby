@@ -53,8 +53,8 @@ function why(sorted: Judged[]): string {
   const n = verdict.label === FEW_USES ? verdict.uses.length : verdict.reasons.filter((r) => r.level !== "note" && r.check !== "domains").length;
   const domainsGone = verdict.reasons.some((r) => r.level === "clash" && r.check === "domains");
   const uses = `${n} ${verdict.label === FEW_USES ? "exact " : ""}${n === 1 ? "use" : "uses"}`;
-  const found = verdict.label === FEW_USES ? `${uses} ${n === 1 ? "was" : "were"} found, too few to call it crowded`
-    : n === 0 ? "no use was found, only domains that are not available"
+  const found = n === 0 ? "no use was found, only domains that are not available"
+    : verdict.label === FEW_USES ? `${uses} ${n === 1 ? "was" : "were"} found, too few to call it crowded${domainsGone ? ", and domains are not available" : ""}`
     : `${uses} of the name ${n === 1 ? "was" : "were"} found${domainsGone ? ", and domains are not available" : ""}`;
   return `None of these is clear${verdict.label === "Avoid" ? ", and each is clearly in use" : ""}. ${name} is the least taken${level}: ${found}. ${capital(mainPoint(verdict) ?? "")}.${open}`;
 }

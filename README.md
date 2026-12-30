@@ -18,7 +18,7 @@ labelled with their date and "not live". It checks no new name until you add a k
 
 Three numbers from the saved test output, [docs/test-output.txt](docs/test-output.txt):
 
-- **302** automatic tests, and none fails
+- **314** automatic tests, and none fails
 - **1 of 1** failed searches in the saved run was answered by another service (a refusal that we did
   not cause)
 - **4** paid calls for that whole check, three chosen websites included
