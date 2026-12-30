@@ -293,8 +293,8 @@ saved and costs nothing. Rules in `src/shortlist.ts`:
 - Before the start the page says how many paid calls it may use: up to 2 per name and 2
   per name and place, less what is saved and what a site's own free search answers. A failed call that is tried again costs more, and
   a web search that fails moves to a second paid service; the page says so.
-- If today's credits do not cover it, it is refused before any call, and the page says how
-  many names would fit. The API answers 429 with Retry-After until midnight UTC.
+- If the calls that are left do not cover it, only the free checks run, for every name alike, so that no name is
+  checked more than another. The page says so before the result, and how many names would fit in full.
 - API: `/api/shortlist?names=a,b` and `/api/shortlist/cost?names=a,b`, both with `places` or `kind`.
 - With `kind` the websites are looked for once, and every name is searched on the same two.
 
@@ -306,8 +306,12 @@ saved and costs nothing. Rules in `src/shortlist.ts`:
 - **Per visitor** (`src/visitors.ts`): counted in paid calls per UTC day, under a keyed hash of the address
   with the day in it, forgotten at midnight. Behind a
   proxy the address comes from the one header named in `ADDRESS_HEADER`, never from
-  X-Forwarded-For, which a visitor can write. One IPv6 /64 is one visitor. The most a check may
-  cost is reserved first, and what was not used is given back.
+  X-Forwarded-For, which a visitor can write. One IPv6 /64 is one visitor. Each paid call is counted
+  for the visitor and for the day just before it is made (`src/purse.ts`), so checks at the same moment cannot pass
+  the limit together. New names have a limit of their own, because the free services are shared by all.
+- **A part for plain names**: `PLAIN_CREDITS` of the day and of the event, and `VISITOR_PLAIN_CREDITS` of a visitor's
+  share. There is one count. Larger work (a comparison, or finding and searching websites) stops that much earlier.
+  When the count is lost, the 3 calls of that day are for plain names only.
 - **Per day and for the event** (`src/credits.ts`): each call is counted before it is made. The file is
   written to a temporary file and renamed. A file that exists but cannot be read, or cannot be
   written, stops paid calls.

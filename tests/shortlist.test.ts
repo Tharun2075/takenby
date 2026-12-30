@@ -155,7 +155,7 @@ test("L5 the cost is said before the start, and saved answers cost nothing", asy
   const cost = async (query: string) => JSON.parse((await get(`/api/shortlist/cost?${query}`)).text);
   const before = await cost("names=Linear,Zuvaqen");
   assert.deepEqual([before.paid, before.left, before.enough], [4, 48, true]);
-  assert.match(before.text, /^Comparing 2 names may use 4 paid calls, and more only if a service fails.* 48 are left for today\.$/);
+  assert.match(before.text, /^Comparing 2 names may use 4 limited lookups, and more only if a service fails.* 48 are left for comparisons\.$/);
   // Each place: one search, and one more call if the page found is read again.
   assert.equal((await cost("names=Linear,Zuvaqen&places=producthunt.com,etsy.com")).paid, 12);
   // The site's own search is free, but the page it finds may be read again, which is not.
@@ -164,7 +164,7 @@ test("L5 the cost is said before the start, and saved answers cost nothing", asy
   await get("/api/check?name=Linear");
   assert.equal((await cost("names=Linear,Zuvaqen")).paid, 2);
   await get("/api/check?name=Zuvaqen");
-  assert.match((await cost("names=Linear,Zuvaqen")).text, /uses no paid calls/);
+  assert.match((await cost("names=Linear,Zuvaqen")).text, /asks nothing new/);
 });
 
 test("L5 the cost said is the cost of a run where nothing fails", async () => {
@@ -174,15 +174,23 @@ test("L5 the cost said is the cost of a run where nothing fails", async () => {
   assert.equal(sent.filter((s) => /^(exa|tavily|companyenrich):/.test(s.route_id)).length, paid);
 });
 
-test("L6 too few credits: refused politely before any call, with what would fit", async () => {
+test("L6 too few lookups left: every name gets the free checks alike, and none of them a paid one", async () => {
   const { get, sent } = await start({ left: 5 });
-  const { status, headers, text } = await get("/api/shortlist?names=Linear,Zuvaqen,Third");
-  assert.equal(status, 429);
-  assert.ok(Number(headers.get("retry-after")) > 0);
-  assert.equal(JSON.parse(text).error, "Sorry, comparing 3 names may use 6 paid calls, and only 5 are left for today. The first 2 names would fit. The count starts again at midnight UTC.");
-  assert.equal(sent.length, 0);
-  assert.match(costOf([3, 3], 5, null, false).text, /The first name on its own would fit/);
-  assert.match(costOf([3, 3], 2, null, false).text, /No new name fits today/);
+  const { status, text } = await get("/api/shortlist?names=Linear,Zuvaqen,Third");
+  assert.equal(status, 200);
+  const list = JSON.parse(text);
+  assert.equal(list.cost.text, "Comparing 3 names in full needs 6 limited lookups, and 5 are left for comparisons. So only the free checks run, and the result says what is missing. The first 2 names would fit in full.");
+  for (const n of list.names) assert.deepEqual(n.missing.filter((m: any) => m.resting).map((m: any) => m.check), ["companies", "web"], n.name);
+  assert.equal(sent.filter((s) => /^(exa|tavily|companyenrich|firecrawl):/.test(s.route_id)).length, 0);
+  assert.doesNotMatch(costOf([3, 3], 5, null, false).text, /would fit/);
+});
+
+test("L6 no wording on the page or in the API speaks of paid calls", async () => {
+  const { get } = await start({ left: 0 });
+  for (const path of ["/", "/app.js", "/api/shortlist/cost?names=Linear,Zuvaqen", "/api/shortlist?names=Linear,Zuvaqen"]) {
+    assert.doesNotMatch((await get(path)).text.replace(/^\s*(\/\*|\*|\/\/).*$/gm, ""), /paid (call|search|one)/i, path);
+  }
+  assert.match((await get("/")).text, /the free checks keep working/);
 });
 
 test("L7 the API gives the names in order, each with its cells and the address of its whole answer", async () => {
@@ -208,7 +216,8 @@ test("the stream tells of each name as it is done, then the whole shortlist", as
 
 test("H2 a shortlist counts by the paid calls of all its names", async () => {
   const { get } = await start({ visitor: 4 });
-  assert.equal((await get("/api/shortlist?names=Linear,Zuvaqen")).status, 200);
-  assert.equal((await get("/api/shortlist?names=Linear,Other")).status, 429);
-  assert.equal((await get("/api/shortlist?names=Linear,Zuvaqen")).status, 200, "saved names still pass");
+  const missing = async (names: string) => JSON.parse((await get(`/api/shortlist?names=${names}`)).text).names.flatMap((n: any) => n.missing.filter((m: any) => m.resting).map((m: any) => `${n.name} ${m.check}`));
+  assert.deepEqual(await missing("Linear,Zuvaqen"), []);
+  assert.deepEqual(await missing("Linear,Other"), ["Other companies", "Other web"]);
+  assert.deepEqual(await missing("Linear,Zuvaqen"), [], "saved names still pass");
 });

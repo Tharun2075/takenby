@@ -16,10 +16,10 @@ import { creditsFor, setup } from "./helpers.ts";
 const open: { close(): void }[] = [];
 after(() => open.forEach((s) => s.close()));
 
-async function start(options: Parameters<typeof setup>[0] & { visitor?: number } = {}) {
+async function start(options: Parameters<typeof setup>[0] & { visitor?: number; visitorPlain?: number; visitorChecks?: number } = {}) {
   const { checker, sent } = setup(options);
   const server = createApp({
-    checker, visitorCredits: options.visitor ?? 1000, addressHeader: "cf-connecting-ip", ...(options.credits && { credits: options.credits }),
+    checker, visitorCredits: options.visitor ?? 1000, visitorPlainCredits: options.visitorPlain, visitorChecks: options.visitorChecks, addressHeader: "cf-connecting-ip", ...(options.credits && { credits: options.credits }),
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   open.push(server);
@@ -35,44 +35,88 @@ const folder = () => mkdtempSync(join(tmpdir(), "takenby-"));
 const isPaid = (s: { route_id: string }) => /^(exa|tavily|companyenrich|firecrawl):/.test(s.route_id);
 const from = (address: string) => ({ "cf-connecting-ip": address });
 
-test("H1 the eleventh check from one visitor is refused, and another visitor is served", async () => {
+/** The parts of an answer that rest because no limited lookup is left for them. */
+const restingIn = (body: any): string[] => [...Object.entries<any>(body.checks), ...(body.places ?? []).map((p: any) => [p.place, p])].filter(([, r]) => r.resting).map(([id]) => id);
+
+test("H1 the eleventh check from one visitor still gets its free checks, and another visitor gets all", async () => {
   const { get, sent } = await start({ visitor: 20 }); // companies and web are paid, the rest is free
-  for (let i = 1; i <= 10; i++) assert.equal((await get(`/api/check?name=Made${i}`, from("203.0.113.7"))).status, 200, `check ${i}`);
-  const before = sent.length;
+  for (let i = 1; i <= 10; i++) assert.deepEqual(restingIn((await get(`/api/check?name=Made${i}`, from("203.0.113.7"))).body), [], `check ${i}`);
   const eleventh = await get("/api/check?name=Made11", from("203.0.113.7"));
-  assert.equal(eleventh.status, 429);
-  assert.ok(Number(eleventh.headers.get("retry-after")) > 0);
-  assert.match(eleventh.body.error, /20 paid calls/);
-  assert.equal(sent.length, before, "nothing is asked for a refused check");
-  assert.equal((await get("/api/check?name=Made11", from("203.0.113.8"))).status, 200);
+  assert.equal(eleventh.status, 200);
+  assert.deepEqual(restingIn(eleventh.body), ["companies", "web"]);
+  for (const id of ["domains", "legal", "encyclopedia", "code"]) assert.equal(eleventh.body.checks[id].state, "answered", id);
+  assert.match(eleventh.body.checks.web.why, /^you have used your share of today's limited lookups/);
+  assert.equal(eleventh.body.verdict.advice, "Look closer", "what did not run never reads as free");
+  assert.equal(sent.filter(isPaid).length, 20);
+  assert.deepEqual(restingIn((await get("/api/check?name=Made12", from("203.0.113.8"))).body), []);
 });
 
-test("H2 a check counts by its paid calls: up to 12 with five places, and what was not used is given back", async () => {
+test("H1 the free checks are shared by all, so one visitor may have only so many new names checked", async () => {
+  const { get, sent } = await start({ visitorChecks: 2 });
+  for (const name of ["One", "Two", "One", "Two"]) assert.equal((await get(`/api/check?name=${name}`)).status, 200, "a saved name does not count");
+  const before = sent.length;
+  const third = await get("/api/check?name=Three");
+  assert.equal(third.status, 429);
+  assert.ok(Number(third.headers.get("retry-after")) > 0);
+  assert.match(third.body.error, /2 new names a day/);
+  assert.equal(sent.length, before, "nothing is asked for a refused check");
+});
+
+test("H2 each paid call is counted when it is made, so eight checks at once cannot pass a visitor's limit", async () => {
   const one = await start({ visitor: 14 });
   assert.equal((await one.get("/api/check?name=Made&places=a.com,b.com,c.com,d.com,e.com")).status, 200);
   assert.equal(one.sent.filter(isPaid).length, 7, "nothing was found, so no page was read again");
-  assert.equal((await one.get("/api/check?name=Four&places=a.com")).status, 200, "7 of 14 are used, not 12");
+  assert.deepEqual(restingIn((await one.get("/api/check?name=Four&places=a.com")).body), [], "7 of 14 are used, not 12");
 
   const { get, sent } = await start({ visitor: 30 });
   const places = "&places=a.com,b.com,c.com,d.com,e.com";
   const all = await Promise.all([1, 2, 3, 4, 5, 6, 7, 8].map((i) => get(`/api/check?name=Made${i}${places}`)));
-  assert.ok(all.some((r) => r.status === 429), "eight at once do not slip through together");
-  assert.ok(sent.filter(isPaid).length <= 30);
+  assert.ok(all.every((r) => r.status === 200) && all.some((r) => restingIn(r.body).length > 0));
+  assert.equal(sent.filter(isPaid).length, 30);
 });
 
 test("H2 a paid call that is tried again, or moves to a second service, counts too", async () => {
   const { get, sent } = await start({ visitor: 9, override: (s) => (s.route_id.startsWith("tavily") ? { result: null, error: { status: 500 } } : undefined) });
   // companies 1, web 2 tries and 1 at the second service: 4, while 2 were expected.
-  assert.equal((await get("/api/check?name=One")).status, 200);
+  assert.deepEqual(restingIn((await get("/api/check?name=One")).body), []);
   assert.equal(sent.filter(isPaid).length, 4);
-  assert.equal((await get("/api/check?name=Two")).status, 200);
-  assert.equal((await get("/api/check?name=Three")).status, 429);
+  assert.deepEqual(restingIn((await get("/api/check?name=Two")).body), []);
+  assert.ok(restingIn((await get("/api/check?name=Three")).body).length > 0);
+  assert.equal(sent.filter(isPaid).length, 9);
+});
+
+test("H12 one visitor's comparisons and website searches leave a part of their share for plain names", async () => {
+  const { get, sent } = await start({ visitor: 6, visitorPlain: 4 });
+  const larger = (await get("/api/check?name=Made&places=a.com,b.com,c.com")).body;
+  assert.equal(restingIn(larger).length, 1, "3 places want 3 lookups, and 2 are for larger work");
+  assert.match(larger.places.find((p: any) => p.resting).why, /your share .* for comparisons and website searches/);
+  assert.equal(larger.checks.web.state, "answered");
+  assert.deepEqual(restingIn((await get("/api/check?name=Plain")).body), [], "a plain name is still checked in full");
+  assert.equal(sent.filter(isPaid).length, 6);
+});
+
+test("H12 the day keeps a part for plain names, whoever used up the rest", async () => {
+  const day = new Credits(new MemoryCounts(), { daily: 10, event: 100, atStart: 3, plain: 4, firstDay: new Date().toISOString().slice(0, 10) });
+  const { get, sent } = await start({ credits: day });
+  for (const [i, address] of ["203.0.113.1", "203.0.113.2"].entries()) await get(`/api/shortlist?names=A${i},B${i},C${i}`, from(address));
+  assert.equal(sent.filter(isPaid).length, 6, "the second comparison gets free checks only");
+  assert.deepEqual([(await day.left(true)).left, (await day.left()).left], [0, 4]);
+  for (const name of ["Plain One", "Plain Two"]) assert.deepEqual(restingIn((await get(`/api/check?name=${name}`, from("203.0.113.3"))).body), [], name);
+  assert.equal(sent.filter(isPaid).length, 10);
+});
+
+test("H12 a visitor whose share is used up does not take the answer from another one who asks for the same name at that moment", async () => {
+  const { get } = await start({ visitor: 2 });
+  await get("/api/check?name=First", from("203.0.113.1"));
+  const [poor, rich] = await Promise.all(["203.0.113.1", "203.0.113.2"].map((address) => get("/api/check?name=Same", from(address))));
+  assert.deepEqual(restingIn(rich!.body), []);
+  assert.equal(poor!.status, 200);
 });
 
 test("H3 a name with saved answers passes at the limit and makes no paid call", async () => {
   const { get, sent } = await start({ visitor: 3 });
-  assert.equal((await get("/api/check?name=Zuvaqen")).status, 200);
-  assert.equal((await get("/api/check?name=Other")).status, 429);
+  assert.deepEqual(restingIn((await get("/api/check?name=Zuvaqen")).body), []);
+  assert.equal(restingIn((await get("/api/check?name=Other")).body).length, 1);
   const before = sent.length;
   const again = await get("/api/check?name=zuvaqen");
   assert.equal(again.status, 200);
@@ -99,8 +143,11 @@ test("H4 requests that another website makes are refused before any call; agents
 
 test("H5 a limit of 0 means none at all, never unlimited", async () => {
   const nobody = await start({ visitor: 0 });
-  assert.equal((await nobody.get("/api/check?name=Zuvaqen")).status, 429);
-  assert.equal(nobody.sent.length, 0);
+  assert.equal((await nobody.get("/api/check?name=Zuvaqen")).status, 200);
+  assert.equal(nobody.sent.filter(isPaid).length, 0);
+  const none = await start({ visitorChecks: 0 });
+  assert.equal((await none.get("/api/check?name=Zuvaqen")).status, 429);
+  assert.equal(none.sent.length, 0);
   const free = await start({ credits: creditsFor(0) });
   assert.equal((await free.get("/api/check?name=Zuvaqen")).status, 200);
   assert.equal(free.sent.filter(isPaid).length, 0);
@@ -129,7 +176,7 @@ test("H8 at the daily stop the free checks still run, and the answer says which 
   for (const id of ["domains", "legal", "encyclopedia", "code"]) assert.equal(body.checks[id].state, "answered", id);
   const resting = [...Object.values(body.checks), ...body.places].filter((c: any) => c.resting) as any[];
   assert.equal(resting.length, 2, "of companies, web and the place, one took the last call");
-  for (const c of resting) assert.match(c.why, /rest until midnight UTC/);
+  for (const c of resting) assert.match(c.why, /used up; they start again at midnight UTC/);
   assert.equal(body.verdict.label, null, "resting checks never read as nothing found");
 });
 

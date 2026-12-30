@@ -35,17 +35,22 @@ test("N1 at the daily stop one name still gets its free checks, and the time at 
   assert.match(body.verdict.rest, /etsy\.com could not be checked\.$/);
 });
 
-test("N1 a comparison that does not fit says when it would, and so does a visitor's own limit", async () => {
+test("N1 a comparison that does not fit runs its free checks, says what is missing and when it would fit; so does a visitor's own limit", async () => {
   const none = creditsFor(0);
   const base = await start(setup({ credits: none }), none);
   const cost = await json(`${base}/api/shortlist/cost?names=Zuvaqen,Zuvaqen%20Two`);
   assert.deepEqual([cost.body.enough, cost.body.startsAgain], [false, midnight()]);
-  const refused = await json(`${base}/api/shortlist?names=Zuvaqen,Zuvaqen%20Two`);
-  assert.deepEqual([refused.status, refused.body.startsAgain], [429, midnight()]);
+  const list = await json(`${base}/api/shortlist?names=Zuvaqen,Zuvaqen%20Two`);
+  assert.equal(list.status, 200);
+  for (const n of list.body.names) {
+    assert.deepEqual(n.missing.filter((m: any) => m.resting).map((m: any) => [m.check, m.startsAgain]), [["companies", midnight()], ["web", midnight()]]);
+    assert.equal(n.cells.legal.state, "none", "a free check still answers");
+  }
+  assert.doesNotMatch(list.body.why, /Take /);
 
   const enough = creditsFor(50);
-  const visitor = await json(`${await start(setup({ credits: enough }), enough, 1)}/api/check?name=Zuvaqen`);
-  assert.deepEqual([visitor.status, visitor.body.startsAgain], [429, midnight()]);
+  const visitor = await json(`${await start(setup({ credits: enough }), enough, 1)}/api/shortlist/cost?names=Zuvaqen,Zuvaqen%20Two`);
+  assert.deepEqual([visitor.body.enough, visitor.body.left, visitor.body.startsAgain], [false, 1, midnight()]);
 });
 
 test("N1 no time is promised when the limit of the event is reached or the count cannot be used", async () => {

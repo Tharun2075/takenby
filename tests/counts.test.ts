@@ -147,7 +147,7 @@ test("Q4 a store that is away or silent allows 3 calls and no more, and the reas
   const silent = await (await standIn(true)).connect();
   for (const down of [store, silent]) {
     const credits = new Credits(down, LIMITS);
-    assert.deepEqual(await credits.left(), { left: 3, why: "the store that counts paid calls does not answer, so only 3 may be made; paid searches rest until it does" });
+    assert.deepEqual(await credits.left(), { left: 3, why: "the store that counts limited lookups does not answer, so only 3 may be made for this until it does" });
     assert.equal(await spendAll(credits), 3);
     assert.equal((await credits.left()).left, 0);
     await assert.rejects(credits.spend(), (e: CallError) => /does not answer, so only 3/.test(e.message));
@@ -174,7 +174,7 @@ test("Q6 the event has a limit of its own, over all days", async () => {
   let spent = 0;
   for (let day = 0; day < 8; day++, now += 86_400_000) spent += await spendAll(new Credits(store, LIMITS, () => now));
   assert.equal(spent, 300);
-  await assert.rejects(new Credits(store, LIMITS, () => now).spend(), (e: CallError) => /300 paid calls for the whole event/.test(e.message));
+  await assert.rejects(new Credits(store, LIMITS, () => now).spend(), (e: CallError) => /lookups in this event are used up/.test(e.message));
 });
 
 test("Q7 the file of an earlier version is read on, and a damaged one is left alone and stops paid calls", async () => {

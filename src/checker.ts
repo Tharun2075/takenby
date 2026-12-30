@@ -9,6 +9,7 @@ import { inTitleCase, lostInDomain, mentions, type Name, sameName, titleKey } fr
 import { anyWords, commonSites, EXAMPLE_WORDS, MOST_FOUND, wholeSite, WORDS_ASKED } from "./sites.ts";
 import { argsFor, CODE_PLACE, NEED_IDS, needOf, type NeedId } from "./needs.ts";
 import type { PlannedRoute, Planner } from "./planner.ts";
+import type { Purse } from "./purse.ts";
 import {
   codeProjects, companiesByName, domainPrices, encyclopediaPage, ENDINGS, ENTRY_KINDS, exampleHosts, type KindInput, kindPage, legalRegister, loadedPage, type MeaningsInput, meaningsPage,
   type PlaceInput, placePages, type ReadBackInput, type Reader, repoDetails, webMentions,
@@ -41,7 +42,9 @@ interface Outcome<Facts> { facts: Facts; service: string; routeId: string; cache
 /** Where a check tells its steps. */
 type Listen = (event: CheckEvent) => void;
 /** The same inside a check, with the calls it has made. */
-type Report = Listen & { asked: Asked };
+type Report = Listen & { asked: Asked; purse?: Purse | undefined };
+/** What has to do with websites is larger work. All else belongs to the six checks. */
+const ON_WEBSITES: Part[] = ["sites", "places", "readback"];
 
 /** More at once make the router's search so slow that it gives up. */
 const SEARCHES_AT_ONCE = 5;
@@ -51,7 +54,11 @@ const SPACING_MS = 250;
 const NO_LIST: MeaningsFacts = { page: null, shown: [], more: 0 };
 /** What the visitor is naming, and at most how many of the sites found for it are searched. Or the search for them that is under way. */
 export interface Naming { kind: string; most?: number; sites?: Promise<SitesResult> }
-interface SitesOptions { most: number; /** Names that must not be asked as example words. */ not: Name[]; pick?: (pool: string[]) => string[] }
+/** What reading the found page again adds to a place. */
+type Seen = Pick<Extract<PlaceResult, { state: "answered" }>, "readBack" | "titled">;
+/** The site whose page was read again and is about this name, and the reading that is under way. */
+interface Settled { by: string | null; turn: Promise<unknown> }
+interface SitesOptions { most: number; purse?: Purse | undefined; /** Names that must not be asked as example words. */ not: Name[]; pick?: (pool: string[]) => string[] }
 interface KeptSites { words: string[]; service: string; routeId: string; sites: FoundSite[] }
 /** The calls of one check that are made or under way, so the same question is not sent twice. */
 type Asked = Map<string, Promise<RouteAnswer>>;
@@ -84,13 +91,13 @@ export class Checker {
   }
 
   /** Runs the six checks and the chosen places side by side, and the follow-ups as soon as they can start. */
-  async check(name: Name, listen: Listen = () => {}, chosen: string[] = [], naming?: Naming): Promise<Answer> {
+  async check(name: Name, listen: Listen = () => {}, chosen: string[] = [], naming?: Naming, purse?: Purse): Promise<Answer> {
     const ran: RanRow[] = [];
     const followUps: Answer["followUps"] = { meanings: null, repo: null, variants: null };
     const report: Report = Object.assign((event: CheckEvent) => {
       if (event.type === "ran") ran.push(event.row);
       listen(event);
-    }, { asked: new Map() as Asked });
+    }, { asked: new Map() as Asked, purse });
     const jobs = this.#jobs(name);
     const noLabel = (what: string) => (name.slug ? undefined : `a domain cannot hold "${lostInDomain(name.display)}", so no ${what} was checked`);
 
@@ -117,9 +124,11 @@ export class Checker {
     };
 
     // Sites chosen by hand win. Otherwise they are looked for beside the six checks, and searched as soon as they are known.
-    const finding = chosen.length === 0 && naming?.kind ? (naming.sites ?? this.sites(naming.kind, { most: naming.most ?? MOST_FOUND, not: [name] }, report)) : undefined;
+    const finding = chosen.length === 0 && naming?.kind ? (naming.sites ?? this.sites(naming.kind, { most: naming.most ?? MOST_FOUND, not: [name], purse }, report)) : undefined;
+    // One page that works settles it, so the pages on found sites are read again one after the other, until one does.
+    const settled: Settled = { by: null, turn: Promise.resolve() };
     const lookedAt = finding
-      ? finding.then((found) => Promise.all((found.state === "answered" ? found.sites : []).map(({ site }) => this.#place(name, site, report, found.kind))))
+      ? finding.then((found) => Promise.all((found.state === "answered" ? found.sites : []).map(({ site }) => this.#place(name, site, report, found.kind, settled))))
       : Promise.all(chosen.map((place) => this.#place(name, place, report)));
     const web = run("web");
     /** A project with exactly this name that only the web search found, on the host whose details we can ask for. */
@@ -176,9 +185,9 @@ export class Checker {
    * The sites where things of this kind are listed, found by three example searches side by side. Kept for a day,
    * unless a search failed or nothing was found. Never rejects.
    */
-  async sites(kind: string, { most, not, pick = anyWords }: SitesOptions, listen: Listen = () => {}): Promise<SitesResult> {
+  async sites(kind: string, { most, not, purse, pick = anyWords }: SitesOptions, listen: Listen = () => {}): Promise<SitesResult> {
     const started = performance.now();
-    const report: Report = Object.assign((event: CheckEvent) => listen(event), { asked: new Map() as Asked });
+    const report: Report = Object.assign((event: CheckEvent) => listen(event), { asked: new Map() as Asked, purse });
     const done = (words: string[], service: string, cached: boolean, rest: { all: FoundSite[]; of: number } | Failed): SitesResult => {
       const savedAt = cached ? this.#cache.savedAt(sitesKey(kind)) : undefined;
       const result: SitesResult = { kind, words, service, ms: Math.round(performance.now() - started), cached, ...(savedAt && { savedAt }),
@@ -289,7 +298,7 @@ export class Checker {
   }
 
   /** `kind` when the place was found for what the visitor is naming. */
-  async #place(name: Name, place: string, report: Report, kind?: string): Promise<PlaceResult> {
+  async #place(name: Name, place: string, report: Report, kind?: string, settled?: Settled): Promise<PlaceResult> {
     const started = performance.now();
     const took = () => Math.round(performance.now() - started);
     const job: Job<PlaceInput, PlaceFact> = {
@@ -303,17 +312,32 @@ export class Checker {
     const told: Report = Object.assign((event: CheckEvent) => {
       if (event.type === "ran") rows.push(event.row);
       report(event);
-    }, { asked: report.asked });
+    }, { asked: report.asked, purse: report.purse });
     try {
       const { facts, service, cached, savedAt } = await this.#run(job, told);
-      const readBack = this.#placesCount && facts.exact && facts.page
-        ? await this.#readBack({ name, place, url: facts.page.url, named: facts.own || facts.titled?.exact === true, kind }, told) : null;
-      result = { place, ...forKind, service, ms: took(), cached, ...(savedAt && { savedAt }), how: how(), state: "answered", ...facts, readBack };
-      if (kind && facts.page && facts.titled && readBack?.state === "answered" && readBack.works) {
+      const { page, titled } = facts;
+      const read = async (): Promise<Seen> => {
+        const readBack = await this.#readBack({ name, place, url: page!.url, named: facts.own || titled?.exact === true, kind }, told);
+        if (!kind || !titled || readBack.state !== "answered" || !readBack.works) return { readBack, ...(titled && { titled }) };
         // The page's own title and heading may say more than the search result did.
-        const again = whatPageSays(readBack.titles ?? [], new URL(facts.page.url), { name: name.display, kind, place });
-        result.titled = { exact: facts.titled.exact || again.exact, kind: facts.titled.kind || again.kind };
+        const again = whatPageSays(readBack.titles ?? [], new URL(page!.url), { name: name.display, kind, place });
+        return { readBack, titled: { exact: titled.exact || again.exact, kind: titled.kind || again.kind } };
+      };
+      let seen: Seen = { readBack: null };
+      if (this.#placesCount && facts.exact && page) {
+        if (!settled) seen = await read();
+        else {
+          const mine = settled.turn.then(async (): Promise<Seen> => {
+            if (settled.by) return { readBack: { state: "spared", by: settled.by }, ...(titled && { titled }) };
+            const now = await read();
+            if (now.readBack?.state === "answered" && now.readBack.works && now.titled?.exact) settled.by = place;
+            return now;
+          });
+          settled.turn = mine;
+          seen = await mine;
+        }
       }
+      result = { place, ...forKind, service, ms: took(), cached, ...(savedAt && { savedAt }), how: how(), state: "answered", ...facts, ...seen };
     } catch (error) {
       result = { place, ...forKind, service: "", ms: took(), cached: false, how: how(), ...failed(error) };
     }
@@ -403,6 +427,8 @@ export class Checker {
         row({ service: done.service, routeId: done.routeId, outcome: "ok", status: null });
         return done;
       } catch (error) {
+        // The other visitor may make no more calls. This one still may.
+        if (error instanceof CallError && error.kind === "budget") return this.#run(job, report);
         const known = error instanceof CallError ? error : new CallError("network", "");
         row({ service: "", routeId: "", outcome: known.kind, status: known.status ?? null });
         throw error;
@@ -465,7 +491,7 @@ export class Checker {
       const done = (rest: Pick<CallRow, "outcome" | "status" | "attempts" | "paid" | "note">) =>
         report({ type: "ran", row: { ...row, ms: Math.round(performance.now() - started), ...rest, ...(first && { attempts: [], paid: 0 }) } });
       try {
-        const call = first ?? this.#router.call({ service, routeId, paid: route.paid, timeoutMs: route.way.timeoutMs ?? need.timeoutMs, args });
+        const call = first ?? this.#router.call({ service, routeId, paid: route.paid, timeoutMs: route.way.timeoutMs ?? need.timeoutMs, args, spender: report.purse?.[ON_WEBSITES.includes(part) ? "sites" : "checks"] });
         asked.set(sameCall, call);
         const answer = await call;
         let facts: Facts;

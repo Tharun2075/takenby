@@ -1,5 +1,6 @@
 import type { Credits } from "./credits.ts";
 import type { Faults } from "./faults.ts";
+import type { Spender } from "./purse.ts";
 import { type Attempt, CallError, errorFromStatus, outOfCredits, type Policy, reliably, saysOutOfCredits } from "./reliability.ts";
 
 /** Runs one of the router's two tools and gives back its parsed payload. */
@@ -15,6 +16,8 @@ export interface RouteCall {
   timeoutMs: number;
   /** True for `instant` routes, which cost credits. */
   paid?: boolean;
+  /** Whose share it is counted in. Without one it only counts in the server's own limit. */
+  spender?: Spender | undefined;
 }
 
 export interface RouteAnswer {
@@ -72,12 +75,13 @@ export class RouterClient {
     // JSON is valid JavaScript, so visitor text can only ever be a string here.
     const code = `async () => produck.call(${JSON.stringify({ route_id: call.routeId, ...call.args })})`;
     let paid = 0;
+    const spender = call.spender ?? this.#options.credits;
     try {
       const { value, attempts } = await reliably(async (signal) => {
         const faked = await this.#fault(call.service);
         if (faked) return this.#readAnswer(faked, call.service);
         if (call.paid) {
-          await this.#options.credits?.spend(); // counted before it is made
+          await spender?.spend(); // counted before it is made
           paid++;
         }
         try {
@@ -85,7 +89,7 @@ export class RouterClient {
         } catch (error) {
           // The router refused it, so nothing was paid.
           if (call.paid && error instanceof CallError && error.kind === "out_of_credits") {
-            await this.#options.credits?.giveBack?.();
+            await spender?.giveBack?.();
             paid--;
           }
           throw error;

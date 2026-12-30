@@ -126,6 +126,7 @@ function placeWeight({ exact, readBack, kind, titled }: Looked): string {
   }
   if (!exact) return "It mentions the name but is not about exactly this name, so it does not move the verdict.";
   if (!readBack) return "Pages on your places do not move the verdict on this server.";
+  if (readBack.state === "spared") return `This page was not opened, because the one on ${readBack.by} is enough.`;
   if (readBack.state === "failed") return `It could not be read again, so it does not move the verdict. Reason: ${readBack.why}.`;
   return readBack.works ? "The link works and the page has exactly this name, so it counts in the verdict." : `It does not move the verdict, because ${readBack.why}.`;
 }
@@ -198,7 +199,7 @@ function showSites(result: SitesResult, name: string, others: KindSeen[]): void 
 }
 
 const HINT = get("kind-hint").textContent;
-const hintResting = () => { get("kind-hint").textContent = "To look for sites takes paid calls, and none can be made now. Sites that were found for the same words in the last day are still used."; };
+const hintResting = () => { get("kind-hint").textContent = "Looking for new websites rests for now. Websites found for the same words in the last day are still used, and the free checks keep working."; };
 
 /** The verdict was said before the last answer. */
 let early = false;
@@ -361,7 +362,7 @@ function showRan(row: RanRow): void {
     ["Result", result],
     ["Time", [seconds(row.ms)]],
     ["Tries", [String(row.attempts.length)]],
-    ["Paid calls", [String(row.step === "call" ? row.paid : 0)]],
+    ["Limited lookups", [String(row.step === "call" ? row.paid : 0)]],
   ];
   get("ran").hidden = false;
   get("ran-rows").append(el("tr", {}, ...cells.map(([head, content]) => el("td", { "data-head": head }, ...content))));
@@ -381,7 +382,7 @@ const refusalOf = ({ error, startsAgain }: { error?: string; startsAgain?: strin
 /** When it goes on, in the visitor's own time, and what can be opened until then. */
 async function restNodes(startsAgain: string | null): Promise<Node[]> {
   const time = startsAgain && new Date(startsAgain).toLocaleString("en-GB", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZoneName: "short" });
-  const nodes = [el("p", {}, time ? `Full live checks start again on ${time}, your time.` : "We do not know when full live checks start again.")];
+  const nodes = [el("p", {}, `The free checks keep working. ${time ? `Full live checks start again on ${time}, your time.` : "We do not know when full live checks start again."}`)];
   const response = await fetch("/saved.json").catch(() => null);
   if (!response?.ok) return nodes;
   const { comparison, run } = (await response.json()) as SavedRecords;
@@ -446,7 +447,7 @@ function showAnswer(answer: FullAnswer): void {
       el("p", {}, word("Could not check", "unknown"), ", so the verdict may change:"),
       el("ul", {}, ...broken.map((m) => item(`${TITLES[m.check]}: ${m.why}`))),
     ] : []),
-    ...(resting.length ? [el("p", {}, word("Resting", "unknown"), `: ${resting.join(", ")}. The reason: ${restingWhy}. The free checks still ran, and the verdict may change.`)] : []),
+    ...(resting.length ? [el("p", {}, word("Resting", "unknown"), `: ${resting.join(", ")}. The reason: ${restingWhy}. The free checks still ran, and the advice may change.`)] : []),
   );
   if (resting.length > 0) {
     const [rests] = asked.filter((r) => r.state === "failed" && r.resting);
@@ -628,9 +629,10 @@ async function showHero(): Promise<void> {
   get("hero").hidden = false;
 }
 
-async function compare(names: string[], wish: Wish): Promise<void> {
+async function compare(names: string[], wish: Wish, notice = ""): Promise<void> {
   button.disabled = true;
   clear();
+  get("notice").textContent = notice;
   get("shortlist").hidden = false;
   get("why").textContent = `Checking ${names.length} names, 0 done`;
   bringUp("shortlist");
@@ -638,7 +640,8 @@ async function compare(names: string[], wish: Wish): Promise<void> {
     await readStream<ShortlistLine>(`/api/shortlist?${listQuery(names, wish)}`, (line) => {
       if (line.type === "error") throw new Error(line.error);
       if (line.type === "done") {
-        const rests = line.shortlist.names.flatMap((n) => n.missing).find((m) => m.resting);
+        const { names: done, sites } = line.shortlist;
+        const rests = [...done.flatMap((n) => [...n.missing, ...(n.places ?? []).flatMap((p) => (p.state === "failed" ? [p] : []))]), ...(sites?.state === "failed" ? [sites] : [])].find((m) => m.resting);
         if (rests) void showRest(rests.startsAgain ?? null);
         return showShortlist(line.shortlist, wish);
       }
@@ -663,8 +666,8 @@ async function offer(names: string[], wish: Wish): Promise<void> {
     const response = await fetch(`/api/shortlist/cost?${listQuery(names, wish)}`);
     const cost = (await response.json()) as Cost & { error?: string };
     if (!response.ok) throw new Error(cost.error);
-    if (!cost.enough) throw new Refusal(cost.text, cost.startsAgain ?? null);
-    if (cost.paid === 0) return await compare(names, wish);
+    // What is free still runs, and the result names what is missing.
+    if (cost.paid === 0 || !cost.enough) return await compare(names, wish, cost.enough ? "" : cost.text);
     get("cost-text").textContent = cost.text;
     start.hidden = false;
     start.onclick = () => void compare(names, wish);
@@ -768,7 +771,7 @@ async function showSavedRun(): Promise<void> {
     saved.hidden = false;
     saved.replaceChildren(el("strong", {}, "Saved run, not live."), ` ${dated(run.recordedAt)}. `, el("a", { href: "/" }, "Check a name live"));
     get("saved-about").hidden = false;
-    get("saved-about").replaceChildren(`A real check of the name ${run.name}${run.kind ? ` as “${run.kind}”` : ""}, with ${run.paidCalls} paid calls. `, ...(run.kind
+    get("saved-about").replaceChildren(`A real check of the name ${run.name}${run.kind ? ` as “${run.kind}”` : ""}, with ${run.paidCalls} limited lookups. `, ...(run.kind
       ? ["Nothing in it was made to fail. ", ...(run.lines.every((l) => l.type !== "check" || l.result.cached) ? ["Its six checks were saved from an earlier check of the name; the sites were looked for and searched in this run. "] : []), ...others.map((k) => el("a", { href: k.path }, `See the same name as “${k.kind}”`))]
       : run.failureSwitch ? [`We made ${run.failureSwitch.split(":")[0]} fail on purpose, to show the switch to another service. Everything else is what the services answered.`]
       : ["Nothing in it was made to fail: a service that refused did so by itself, and the next one took over. ", el("a", { href: "/caused-failure" }, "See a run where we made a service fail on purpose")]));

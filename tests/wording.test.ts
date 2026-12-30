@@ -84,7 +84,7 @@ test("T6 markup is refused with a plain sentence and never turned into another n
 /** What the first screen gets, with or without a key. */
 async function firstScreen(withKey = true) {
   const { checker, sent } = setup();
-  const server = createApp({ checker: withKey ? checker : undefined, visitorCredits: 0 });
+  const server = createApp({ checker: withKey ? checker : undefined, visitorCredits: 0, visitorChecks: 0 });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   try {

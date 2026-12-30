@@ -1,0 +1,54 @@
+/**
+ * Who pays for a call. Every call that costs something is counted just before it is made, for the
+ * visitor and for the day. The six checks of a single name may use all that is left. Larger work,
+ * which is a comparison, or finding and searching websites, must leave a part for plain names.
+ */
+import type { Credits } from "./credits.ts";
+import { CallError } from "./reliability.ts";
+import type { VisitorLimit } from "./visitors.ts";
+
+export interface Spender {
+  /** Counts one call, or throws when no more may be made. */
+  spend(): Promise<void>;
+  /** The router refused a call that was already counted. */
+  giveBack(): Promise<void>;
+}
+/** `checks` pays for the six checks and their follow-ups, `sites` for all that has to do with websites. */
+export interface Purse { checks: Spender; sites: Spender }
+
+type SomeCredits = Partial<Pick<Credits, "spend" | "giveBack">>;
+
+function spender(visitor: string, limit: VisitorLimit, credits: SomeCredits | undefined, larger: boolean): Spender {
+  return {
+    async spend() {
+      const wait = await limit.take(visitor, 1, larger);
+      if (wait > 0) throw Object.assign(new CallError("budget", limit.why(larger)), { startsAgain: limit.startsAgain() });
+      try {
+        await credits?.spend?.(larger);
+      } catch (error) {
+        await limit.add(visitor, -1);
+        throw error;
+      }
+    },
+    async giveBack() {
+      await limit.add(visitor, -1);
+      await credits?.giveBack?.();
+    },
+  };
+}
+
+export function purseOf(visitor: string, limit: VisitorLimit, credits: SomeCredits | undefined, comparing: boolean): Purse {
+  const larger = spender(visitor, limit, credits, true);
+  return { checks: comparing ? larger : spender(visitor, limit, credits, false), sites: larger };
+}
+
+/** Pays for nothing. So all names of a comparison miss the same checks, and none of them more than another. */
+export function closedPurse(why: string, startsAgain: string | null): Purse {
+  const closed: Spender = {
+    async spend() {
+      throw Object.assign(new CallError("budget", why), { startsAgain });
+    },
+    async giveBack() {},
+  };
+  return { checks: closed, sites: closed };
+}

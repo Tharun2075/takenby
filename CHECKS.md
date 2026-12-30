@@ -229,7 +229,8 @@ Each has an id used in the test names. A step is done when its checks pass.
   least taken.
 - L4 A failed check is in its cell with the reason, and never reads as free or no holder.
 - L5 The cost in paid calls is said before the start. Saved answers cost nothing.
-- L6 If today's credits do not cover it, it is refused before any call, and says what would fit.
+- L6 If the calls left do not cover it, every name gets the free checks alike, and it says what is missing and what
+  would fit. Nothing on the page or in the API speaks of paid calls.
 - L7 Each name leads to its full answer.
 - L8 At 375 px, light and dark, the page does not scroll sideways, and each cell says
   which name it is about.
@@ -256,9 +257,11 @@ Each has an id used in the test names. A step is done when its checks pass.
 - W4 `THIRD-PARTY.md` is up to date, and every package has an allowed licence.
 
 ## Limits and hosting
-- H1 The eleventh check from one visitor is refused with 429 and Retry-After, before any
-  call. Another visitor is served.
-- H2 A visitor's limit counts paid calls, second tries and second services included.
+- H1 At a visitor's limit the free checks still run and the others say that they rest. Another visitor gets all. A
+  visitor may have only so many new names checked; after that 429 with Retry-After, before any call.
+- H2 A visitor's limit counts paid calls, second tries and second services included. Eight checks at once cannot pass it.
+- H12 Comparisons and website searches leave a part of the day and of a visitor's share for plain names. A visitor without
+  a share left takes no answer from another one who asks for the same name.
 - H3 A name with saved answers always passes and makes no paid call.
 - H4 Requests made by another website are refused. An agent and our own page pass.
 - H5 A limit of 0 means none at all.

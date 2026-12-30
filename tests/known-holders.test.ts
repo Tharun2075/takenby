@@ -170,7 +170,7 @@ test("R2 only the same address with the name on it counts, and finding nothing p
   ] as const) {
     const { place } = await lookedAt(again([...results]));
     const back = place.state === "answered" ? place.readBack! : null;
-    assert.equal(back!.state === "failed" ? "failed" : back!.works ? "yes" : "no", wanted, JSON.stringify(results));
+    assert.equal(back!.state !== "answered" ? back!.state : back!.works ? "yes" : "no", wanted, JSON.stringify(results));
   }
 });
 

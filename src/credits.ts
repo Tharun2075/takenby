@@ -9,6 +9,8 @@ export interface CreditLimits {
   /** Paid calls in one UTC day, and in the whole event. */
   daily: number;
   event: number;
+  /** The part of them that only the six checks of a single name may use. Comparisons and website searches stop before it. */
+  plain?: number | undefined;
   /** Paid calls when the count is lost or cannot be reached. At most 3, whatever is set. */
   atStart: number;
   /** The UTC day, such as "2026-12-30", on which an empty store is known to be new and not a lost one. */
@@ -39,36 +41,37 @@ export class Credits {
     this.#now = now;
   }
 
-  async left(): Promise<Allowance> {
+  /** `larger` asks for a comparison or a website search, which must leave a part for plain names. */
+  async left(larger = false): Promise<Allowance> {
     try {
-      const { left, why } = await this.#least();
-      return { left, why: left === 0 || why === this.#lost() ? why : null };
+      const { left, why } = await this.#least(larger);
+      return { left, why: left === 0 || why === this.#lost(larger) ? why : null };
     } catch (error) {
       if (error instanceof DamagedCount) return { left: 0, why: DAMAGED };
-      return { left: Math.max(0, this.#atMost() - this.#unseen), why: this.#away() };
+      return { left: Math.max(0, this.#atMost(larger) - this.#unseen), why: this.#away(larger) };
     }
   }
 
   /** When the limit that is nearest gives room again, as an ISO time. Null when nobody knows. */
-  async startsAgain(): Promise<string | null> {
-    return this.#least().then(({ until }) => timeOf(until), () => null);
+  async startsAgain(larger = false): Promise<string | null> {
+    return this.#least(larger).then(({ until }) => timeOf(until), () => null);
   }
 
   /** The limit with the least room. */
-  async #least(): Promise<Limit & { left: number }> {
-    const room = await Promise.all((await this.#counters()).map(async (c) => ({ ...c, left: Math.max(0, c.most - ((await this.#store.read(c.key)) ?? 0)) })));
+  async #least(larger: boolean): Promise<Limit & { left: number }> {
+    const room = await Promise.all((await this.#counters(larger)).map(async (c) => ({ ...c, left: Math.max(0, c.most - ((await this.#store.read(c.key)) ?? 0)) })));
     // Of two that are full the one that ends later decides.
     return room.reduce((a, b) => (b.left < a.left || (b.left === a.left && b.until === null) ? b : a));
   }
 
   /** Counts one credit, or throws when no more may be spent. */
-  async spend(): Promise<void> {
+  async spend(larger = false): Promise<void> {
     let full: Limit | null;
     try {
-      full = (await takeFrom(this.#store, await this.#counters(), 1)) as Limit | null;
+      full = (await takeFrom(this.#store, await this.#counters(larger), 1)) as Limit | null;
     } catch (error) {
       if (error instanceof DamagedCount) throw stop(DAMAGED);
-      if (this.#unseen >= this.#atMost()) throw stop(this.#away());
+      if (this.#unseen >= this.#atMost(larger)) throw stop(this.#away(larger));
       this.#unseen++;
       return;
     }
@@ -78,29 +81,36 @@ export class Credits {
   /** The router refused a call that was already counted. When the store is away, the call stays counted. */
   async giveBack(): Promise<void> {
     try {
-      for (const { key, until } of await this.#counters()) await this.#store.add(key, -1, until);
+      for (const { key, until } of await this.#counters(false)) await this.#store.add(key, -1, until);
     } catch {
       // Too high a count is safe.
     }
   }
 
-  async #counters(): Promise<Limit[]> {
+  /** One count for all. Larger work only stops earlier in it, so what is kept for plain names is always there. */
+  async #counters(larger: boolean): Promise<Limit[]> {
     const now = this.#now();
     const day = new Date(now).toISOString().slice(0, 10);
     const today = Math.floor(now / DAY);
     const until = (today + 1) * DAY;
     const since = await this.#store.first("takenby:since", day === this.#limits.firstDay ? today - 1 : today);
+    const { daily, event } = this.#limits;
+    const why = (all: string, end = "") => `${larger && this.#kept > 0 ? `the limited lookups that comparisons and website searches may use ${all} are used up` : `the limited lookups ${all} are used up`}${end}`;
     return [
-      ...(since >= today ? [{ key: `takenby:start:${day}`, most: this.#limits.atStart, until, why: this.#lost() }] : []),
-      { key: `takenby:day:${day}`, most: this.#limits.daily, until, why: `our limit of ${this.#limits.daily} paid calls a day is reached; paid searches rest until midnight UTC` },
-      { key: "takenby:event", most: this.#limits.event, until: null, why: `our limit of ${this.#limits.event} paid calls for the whole event is reached; paid searches rest` },
+      ...(since >= today ? [{ key: `takenby:start:${day}`, most: this.#room(this.#limits.atStart, larger), until, why: this.#lost(larger) }] : []),
+      { key: `takenby:day:${day}`, most: this.#room(daily, larger), until, why: why("today", "; they start again at midnight UTC") },
+      { key: "takenby:event", most: this.#room(event, larger), until: null, why: why("in this event") },
     ];
   }
 
-  #atMost = () => Math.min(this.#limits.atStart, this.#limits.daily, this.#limits.event);
-  #lost = () => `the count of paid calls is new or was lost in a restart, so only ${this.#limits.atStart} may be made; paid searches rest until midnight UTC`;
-  #away = () => `the store that counts paid calls does not answer, so only ${this.#atMost()} may be made; paid searches rest until it does`;
+  get #kept() {
+    return this.#limits.plain ?? 0;
+  }
+  #room = (most: number, larger: boolean) => (larger ? Math.max(0, most - this.#kept) : most);
+  #atMost = (larger: boolean) => this.#room(Math.min(this.#limits.atStart, this.#limits.daily, this.#limits.event), larger);
+  #lost = (larger: boolean) => `our count of limited lookups is new or was lost in a restart, so only ${this.#room(this.#limits.atStart, larger)} may be made for this until midnight UTC`;
+  #away = (larger: boolean) => `the store that counts limited lookups does not answer, so only ${this.#atMost(larger)} may be made for this until it does`;
 }
 
-const DAMAGED = "the count of paid calls cannot be read or written; paid searches rest until somebody has looked at it";
+const DAMAGED = "our count of limited lookups cannot be read or written, so none is made until somebody has looked at it";
 const stop = (why: string, startsAgain: string | null = null) => Object.assign(new CallError("budget", why), { startsAgain });

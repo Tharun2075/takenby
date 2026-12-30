@@ -88,9 +88,11 @@ export interface Cost {
   text: string;
   /** Only when it is not enough: the time at which there is more, or null when nobody knows. */
   startsAgain?: string | null;
+  /** The same: why there is not more. */
+  why?: string;
 }
 
-const calls = (n: number) => `${n} paid ${n === 1 ? "call" : "calls"}`;
+const lookups = (n: number) => `${n} limited ${n === 1 ? "lookup" : "lookups"}`;
 
 /** `each` is the paid calls per name, in the order typed. `saved` says that every answer is saved. */
 export function costOf(each: number[], left: number, why: string | null, saved: boolean): Cost {
@@ -98,14 +100,15 @@ export function costOf(each: number[], left: number, why: string | null, saved: 
   const enough = paid <= left;
   if (paid === 0) {
     return { paid, left, enough, text: saved
-      ? `Comparing ${each.length} names uses no paid calls: their answers are saved from earlier checks.`
-      : `Comparing ${each.length} names needs no paid calls, unless a service fails and a paid one is asked instead.` };
+      ? `Comparing ${each.length} names asks nothing new: their answers are saved from earlier checks.`
+      : `Comparing ${each.length} names needs free checks only, unless a service fails and another one is asked instead.` };
   }
   if (enough) {
-    return { paid, left, enough, text: `Comparing ${each.length} names may use ${calls(paid)}, and more only if a service fails and is asked again. ${left} are left for today.` };
+    return { paid, left, enough, text: `Comparing ${each.length} names may use ${lookups(paid)}, and more only if a service fails and is asked again. ${left} are left for comparisons.` };
   }
   let fit = 0;
   for (let sum = 0; fit < each.length && sum + each[fit]! <= left; fit++) sum += each[fit]!;
-  const instead = fit >= 2 ? `The first ${fit} names would fit` : fit === 1 ? "The first name on its own would fit" : "No new name fits today";
-  return { paid, left, enough, text: `Sorry, comparing ${each.length} names may use ${calls(paid)}, and only ${left} are left for today. ${instead}. ${why ? `The reason: ${why}.` : "The count starts again at midnight UTC."}` };
+  const instead = fit >= 2 ? ` The first ${fit} names would fit in full.` : "";
+  return { paid, left, enough, why: why ?? `comparing these names in full needs ${lookups(paid)}, and ${left} are left`,
+    text: `Comparing ${each.length} names in full needs ${lookups(paid)}, and ${left} are left for comparisons. So only the free checks run, and the result says what is missing.${instead}${why ? ` The reason: ${why}.` : ""}` };
 }

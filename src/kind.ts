@@ -102,9 +102,11 @@ export function sitesSaid(result: SitesResult, name: string, places: PlaceResult
   const none = sitesOf(places, hasNoPage);
   const failed = sitesOf(places, (p) => p.state === "failed");
   const listed = sitesOf(places, (p) => p.state === "answered" && p.titled?.exact === true && p.readBack?.state === "answered" && p.readBack.works);
+  const spared = sitesOf(places, (p) => p.state === "answered" && p.readBack?.state === "spared");
   return [first, second, [
     `Then ${name} was searched on each of them.`,
     ...(listed.length > 0 ? [`A page with exactly this name was found on ${spoken(listed)}.`] : []),
+    ...(spared.length > 0 ? [`A page was found on ${spoken(spared)} too, but not opened, because one that works is enough.`] : []),
     ...(none.length > 0 ? [`No page with exactly this name was found on ${spoken(none)}.`] : []),
     ...(failed.length > 0 ? [`${spoken(failed)} could not be checked.`] : []),
   ].join(" ")];

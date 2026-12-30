@@ -63,7 +63,7 @@ test("X3 saved answers are named only when there are saved answers", () => {
   assert.match(costOf([0, 0], 60, null, true).text, /saved from earlier checks/);
   const unsaved = costOf([0, 0], 60, null, false);
   assert.doesNotMatch(unsaved.text, /saved/);
-  assert.equal(unsaved.text, "Comparing 2 names needs no paid calls, unless a service fails and a paid one is asked instead.");
+  assert.equal(unsaved.text, "Comparing 2 names needs free checks only, unless a service fails and another one is asked instead.");
 });
 
 test("X4 the host of a route is the host that is called, and an address with a user part is refused", async () => {

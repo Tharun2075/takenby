@@ -347,12 +347,25 @@ test("I8 the API refuses bad words before any call, and hand-chosen sites win th
   });
 });
 
-test("I8 a visitor's limit counts the searches for sites, and what was not used is given back", async () => {
+test("I8 a visitor's limit counts the searches for sites, and without any left the free checks still answer", async () => {
   const w = world();
-  await served(w, 10, async (get) => {
-    assert.equal((await get("/api/check?name=Zuvaqen&kind=zindle")).status, 429, "1 + 1 + 3 + 3 times 2 is more than 10");
-    assert.equal(w.sent.length, 0);
+  await served(w, 2, async (get) => {
+    const { status, body } = await get("/api/check?name=Zuvaqen&kind=zindle");
+    assert.equal(status, 200);
+    assert.equal(body.ran.reduce((sum: number, r: any) => sum + (r.paid ?? 0), 0), 2);
+    assert.equal(body.sites.state === "failed" ? body.sites.resting : body.sites.of < 3, true, "three searches did not fit");
+    assert.notEqual(body.checks.web.resting && body.sites.resting, true, "two lookups were made");
   });
+});
+
+test("I8 one page that works settles it, so the pages found on the other sites are not opened", async () => {
+  const w = world({ onSite: (site) => [{ title: "Zuvaqen", url: `https://${site}/zuvaqen` }] });
+  const answer = await check(w, "zindle");
+  const states = answer.places!.map((p) => (p.state === "answered" ? p.readBack?.state : p.state)).sort();
+  assert.deepEqual(states, ["answered", "spared"]);
+  assert.equal(answer.ran.filter((r) => r.step === "call" && r.part === "readback").length, 1);
+  assert.match(sitesSaid(answer.sites!, "Zuvaqen", answer.places!).join(" "), /found on \S+ too, but not opened, because one that works is enough/);
+  assert.equal(judge(answer).advice, "Avoid");
 });
 
 test("I8 with no paid calls left the sites rest and say so, and the free checks still answer", async () => {

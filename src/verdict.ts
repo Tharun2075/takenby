@@ -165,6 +165,7 @@ export function judge(answer: Answer): Verdict {
       if (p.titled.exact) add("strong", "places", p.titled.kind ? `${p.place} already lists ${oneKind(p.kind)} called ${answer.name}` : `${p.place} has a page titled ${answer.name}`, p.page.url, { lead: -1 });
       else add("note", "places", `A page on ${p.place} has a longer or unclear title, so it does not count: "${p.page.title}"`, p.page.url, { tileOnly: true });
     } else if (countsForVerdict(p)) add("clash", "places", `${p.place}, which you added, has a page for exactly this name, "${p.page.title}"`, p.page.url);
+    else if (p.readBack?.state === "spared") add("note", "places", `${p.place} has a page "${p.page.title}" too, which was not opened, because the one on ${p.readBack.by} is enough`, p.page.url);
     else if (p.exact && p.readBack) {
       const why = p.readBack.state === "failed" ? `it could not be read again (${p.readBack.why})` : p.readBack.works ? "" : p.readBack.why;
       add("note", "places", `${p.place} was found to have a page "${p.page.title}", but it does not count, because ${why}`, p.page.url);

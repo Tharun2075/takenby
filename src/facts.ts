@@ -90,7 +90,8 @@ export interface PlaceFact {
 }
 /** What came back when the found page was read again. `titles` only for a found site. */
 export type ReadBackFacts = { works: true; titles?: string[] } | { works: false; why: string };
-export type ReadBack = ({ state: "answered" } & ReadBackFacts) | Failed;
+/** `spared`: not read, because the page found on the site `by` works and settles it already. */
+export type ReadBack = ({ state: "answered" } & ReadBackFacts) | { state: "spared"; by: string } | Failed;
 /** One website the visitor chose. `readBack` is null when there was no exact page to read, or the rule is off. */
 export type PlaceResult = {
   place: string; service: string; ms: number; cached: boolean; savedAt?: string; /** What the search offered and what was taken, in a sentence. */ how: string;

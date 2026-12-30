@@ -25,7 +25,7 @@ const storeAddress = setting("COUNT_STORE_URL");
 const counts = storeAddress ? new RedisCounts(storeAddress) : new FileCounts(`${cacheFolder}credits.json`);
 if (counts instanceof FileCounts && counts.problem) console.error(counts.problem);
 const credits = new Credits(counts, {
-  daily: whole("DAILY_CREDITS", 60), event: whole("EVENT_CREDITS", 300), atStart: whole("START_CREDITS", 3), firstDay: setting("FIRST_DAY"),
+  daily: whole("DAILY_CREDITS", 60), event: whole("EVENT_CREDITS", 300), plain: whole("PLAIN_CREDITS", 20), atStart: whole("START_CREDITS", 3),firstDay: setting("FIRST_DAY"),
 });
 
 const key = setting("PRODUCK_API_KEY");
@@ -39,7 +39,8 @@ if (key) {
 
 const port = whole("PORT", 3000);
 const server = createApp({
-  checker, credits, counts, visitorSecret: setting("VISITOR_SECRET"), visitorCredits: whole("VISITOR_CREDITS", 30), addressHeader: setting("ADDRESS_HEADER"),
+  checker, credits, counts, visitorSecret: setting("VISITOR_SECRET"), visitorCredits: whole("VISITOR_CREDITS", 30), visitorPlainCredits: whole("VISITOR_PLAIN_CREDITS", 10), visitorChecks: whole("VISITOR_CHECKS", 100),
+addressHeader: setting("ADDRESS_HEADER"),
 });
 server.listen(port, async () => {
   console.log(`TakenBy is on http://localhost:${port}`);

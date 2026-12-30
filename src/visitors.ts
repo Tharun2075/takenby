@@ -2,9 +2,16 @@
 import { createHmac, randomBytes } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 import { isIP } from "node:net";
-import { type CountStore, MemoryCounts, takeFrom } from "./counts.ts";
+import { type Counter, type CountStore, MemoryCounts, takeFrom } from "./counts.ts";
 
 const DAY = 86_400_000;
+
+export interface VisitorOptions {
+  /** The part of a visitor's calls that only the six checks of a single name may use. */
+  plain?: number | undefined;
+  /** New names one visitor may have checked in a day, also when nothing is paid: the free services are shared by all. */
+  checks?: number | undefined;
+}
 
 /**
  * The visitor's address. Behind a host's proxy it is in a header, and `header` must name
@@ -33,30 +40,53 @@ export function visitorOf(request: Pick<IncomingMessage, "headers" | "socket">, 
  */
 export class VisitorLimit {
   readonly most: number;
+  readonly #options: VisitorOptions;
   readonly #store: CountStore;
   readonly #secret: string;
   readonly #now: () => number;
   readonly #own: CountStore;
 
   /** Without a secret of your own, one is made at each start, and the counts start again with it. */
-  constructor(most: number, store: CountStore = new MemoryCounts(), secret: string = randomBytes(32).toString("hex"), now: () => number = Date.now) {
+  constructor(most: number, store: CountStore = new MemoryCounts(), secret: string = randomBytes(32).toString("hex"), now: () => number = Date.now, options: VisitorOptions = {}) {
     this.most = most;
+    this.#options = options;
     this.#store = store;
     this.#secret = secret;
     this.#now = now;
     this.#own = new MemoryCounts(now);
   }
 
-  async left(visitor: string): Promise<number> {
-    return Math.max(0, this.most - ((await this.#ask((store) => store.read(this.#counter(visitor).key))) ?? 0));
+  /** `larger` asks for a comparison or a website search, which must leave a part for plain names. */
+  async left(visitor: string, larger = false): Promise<number> {
+    const { key, most } = this.#counter(visitor, larger);
+    return Math.max(0, most - ((await this.#ask((store) => store.read(key))) ?? 0));
   }
 
   /** Counts `n` and gives 0 when they fit; otherwise counts nothing and gives the seconds to wait. */
-  async take(visitor: string, n: number): Promise<number> {
+  async take(visitor: string, n: number, larger = false): Promise<number> {
+    return this.#take(this.#counter(visitor, larger), n);
+  }
+  /** The same for new names. */
+  async takeChecks(visitor: string, n: number): Promise<number> {
+    return this.#take({ ...this.#counter(`checks of ${visitor}`), most: this.mostChecks }, n);
+  }
+  get mostChecks(): number {
+    return this.#options.checks ?? Infinity;
+  }
+  async #take(counter: Counter & { until: number }, n: number): Promise<number> {
     if (n === 0) return 0;
-    const counter = this.#counter(visitor);
-    if (n <= this.most && (await this.#ask((store) => takeFrom(store, [counter], n))) === null) return 0;
+    if (n <= counter.most && (await this.#ask((store) => takeFrom(store, [counter], n))) === null) return 0;
     return Math.max(1, Math.ceil((counter.until - this.#now()) / 1000));
+  }
+
+  /** A sentence for the visitor who has none left. */
+  why(larger: boolean): string {
+    return larger && (this.#options.plain ?? 0) > 0
+      ? "you have used your share of today's limited lookups for comparisons and website searches; it starts again at midnight UTC"
+      : "you have used your share of today's limited lookups; it starts again at midnight UTC";
+  }
+  startsAgain(): string {
+    return new Date((Math.floor(this.#now() / DAY) + 1) * DAY).toISOString();
   }
 
   /** Counts calls that were not expected, such as a second try, or gives back those not made. */
@@ -65,10 +95,10 @@ export class VisitorLimit {
     if (n !== 0) await this.#ask((store) => store.add(key, n, until));
   }
 
-  #counter(visitor: string) {
+  #counter(visitor: string, larger = false) {
     const day = Math.floor(this.#now() / DAY);
     const hash = createHmac("sha256", this.#secret).update(`${day} ${visitor}`).digest("base64url").slice(0, 22);
-    return { key: `takenby:visitor:${hash}`, most: this.most, until: (day + 1) * DAY };
+    return { key: `takenby:visitor:${hash}`, most: larger ? Math.max(0, this.most - (this.#options.plain ?? 0)) : this.most, until: (day + 1) * DAY };
   }
 
   async #ask<T>(question: (store: CountStore) => Promise<T>): Promise<T> {
