@@ -296,6 +296,18 @@ hosting"). Render's own pages say that a free store "might restart at any time" 
 free web service has no shell, so the opening command runs on one's own computer. Whether a free store takes
 connections from outside once an address is allowed is not said there, and we have not tried it.
 
+An outside reader then broke five things around it: a mark without its number, two people opening at once, the reason that
+was told, a slow `/healthz`, and a connection that goes silent. Measured with the client `@redis/client` 6.4.0:
+
+- `pingInterval` sends a PING when that time has passed. Alone it finds nothing, because nobody waits for the answer.
+- `socketTimeout` is Node's `socket.setTimeout`: it closes a connection on which nothing was sent or received. With a ping
+  every 4 s and a limit of 6 s, a silent connection was replaced after 10.0 s while nobody asked, and not within 20 s
+  with one question a second, because each question starts the time again.
+- With our own rule beside it (a late answer means a new connection) it counts again after 1.7 s while visitors ask.
+
+The counting ran in a real store too, Valkey 7.2.14 on our own computer (`tests/real-store.ts`). Render says that new ones
+run Valkey 8, and says nothing about forbidden commands. If its store refused scripts, no paid call would be made.
+
 ## Router error shapes seen
 
 - `{"result":null,"error":"text"}`: the script failed.

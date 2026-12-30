@@ -1,4 +1,4 @@
-import { ClosedCount, type Counter, type CountStore, takeFrom } from "./counts.ts";
+import { ClosedCount, type Counter, type CountStore, notOpen, takeFrom } from "./counts.ts";
 import { type Ended, Gate, type GateLimits } from "./gate.ts";
 import { CallError } from "./reliability.ts";
 
@@ -44,43 +44,36 @@ export class Credits {
     this.#now = now;
   }
 
-  /** Throws when no person has opened this count, or when it was lost since. */
+  /** Throws unless a person has opened this count and its number is still there. The mark alone proves nothing. */
   async #mustBeOpen(): Promise<void> {
-    if ((await this.#store.read(OPEN)) !== undefined) return;
-    const { howToOpen } = this.#store;
-    throw new ClosedCount("The count is not open.", howToOpen
-      ? `no count of limited lookups is open on this computer, so none is made. To open it, run ${howToOpen}`
-      : "our count of limited lookups is empty, so none is made until we have opened it again");
+    const mark = await this.#store.read(OPEN);
+    if (mark === undefined || !isCount(await this.#store.read(EVENT))) throw notOpen(this.#store);
   }
 
   /** `larger` asks for a comparison or a website search, which must leave a part for plain names. */
   async left(larger = false): Promise<Allowance> {
-    try {
-      await this.#mustBeOpen();
-      const rest = await this.#gate?.resting();
-      if (rest) return { left: 0, why: rest.why };
-      const { left, why } = await this.#least(larger);
-      return { left, why: left === 0 ? why : null };
-    } catch (error) {
-      return { left: 0, why: whyClosed(error) };
-    }
+    const { left, why } = await this.#nearest(larger);
+    return { left, why: left === 0 ? why : null };
   }
 
   /** When the limit that is nearest gives room again, as an ISO time. Null when nobody knows. */
   async startsAgain(larger = false): Promise<string | null> {
-    try {
-      await this.#mustBeOpen();
-      return timeOf(((await this.#gate?.resting()) ?? (await this.#least(larger))).until);
-    } catch {
-      return null;
-    }
+    return timeOf((await this.#nearest(larger)).until);
+  }
+
+  /** Why no paid call may be made now, whoever asks, and when that ends. Null when one may. */
+  async resting(larger = false): Promise<{ why: string; startsAgain: string | null } | null> {
+    const { left, why, until } = await this.#nearest(larger);
+    return left === 0 ? { why, startsAgain: timeOf(until) } : null;
   }
 
   /** Waits for a turn, for `waitMs` at most, and counts one call. Throws when none may be made, and then nothing is counted. */
   async begin(larger = false, waitMs = 0): Promise<PaidCall> {
     let slot: number | null = null;
+    // First, so that nobody waits for a turn that cannot come, and the reason is the one that ends last.
+    const rest = await this.resting(larger);
+    if (rest) throw stop(rest.why, rest.startsAgain);
     try {
-      await this.#mustBeOpen();
       slot = (await this.#gate?.enter(waitMs)) ?? null;
     } catch (error) {
       throw error instanceof CallError ? error : stop(whyClosed(error));
@@ -110,11 +103,19 @@ export class Credits {
     return (await this.#gate?.mayTryAgain().catch(() => false)) ?? true;
   }
 
-  /** The limit with the least room. */
-  async #least(larger: boolean): Promise<Limit & { left: number }> {
-    const room = await Promise.all(this.#counters(larger).map(async (c) => ({ ...c, left: Math.max(0, c.most - ((await this.#store.read(c.key)) ?? 0)) })));
-    // Of two that are full the one that ends later decides.
-    return room.reduce((a, b) => (b.left < a.left || (b.left === a.left && b.until === null) ? b : a));
+  /** What leaves the least room. Of several the one that ends last, because nothing is made before that. Never throws. */
+  async #nearest(larger: boolean): Promise<{ left: number; why: string; until: number | null }> {
+    try {
+      await this.#mustBeOpen();
+      const [day, event] = this.#counters(larger);
+      const room = async (c: Limit) => ({ ...c, left: Math.max(0, c.most - ((await this.#store.read(c.key)) ?? 0)) });
+      const [ofEvent, rest, ofDay] = await Promise.all([room(event), this.#gate?.resting(), room(day)]);
+      const all = [ofEvent, ...(rest ? [{ ...rest, left: 0 }] : []), ofDay];
+      if (all.some(({ left }) => Number.isNaN(left))) throw notOpen(this.#store);
+      return all.reduce((a, b) => (b.left < a.left || (b.left === a.left && (b.until ?? Infinity) > (a.until ?? Infinity)) ? b : a));
+    } catch (error) {
+      return { left: 0, why: whyClosed(error), until: null };
+    }
   }
 
   /** Counts one call, or throws when no more may be made. */
@@ -130,26 +131,28 @@ export class Credits {
     } catch (error) {
       throw stop(whyClosed(error));
     }
-    if (full) throw stop(full.why, timeOf(full.until));
+    if (!full) return;
+    const rest = await this.resting(larger);
+    throw rest ? stop(rest.why, rest.startsAgain) : stop(full.why, timeOf(full.until));
   }
 
   /** The router refused a call that was already counted. Without a working count nothing is given back. */
   async giveBack(): Promise<void> {
     try {
       await this.#mustBeOpen();
-      for (const { key, until } of this.#counters(false)) await this.#store.add(key, -1, until);
+      for (const { key, until } of this.#counters(false)) await this.#store.add(key, -1, until, true);
     } catch {
       // Too high a count is safe.
     }
   }
 
   /** One count for all. Larger work only stops earlier in it, so what is kept for plain names is always there. */
-  #counters(larger: boolean): Limit[] {
+  #counters(larger: boolean): [day: Limit, event: Limit] {
     const { daily, event } = this.#limits;
     const why = (all: string, end = "") => `${larger && this.#kept > 0 ? `the limited lookups that comparisons and website searches may use ${all} are used up` : `the limited lookups ${all} are used up`}${end}`;
     return [
       { ...dayCount(this.#now()), most: this.#room(daily, larger), why: why("today", "; they start again at midnight UTC") },
-      { key: EVENT, most: this.#room(event, larger), until: null, why: why("in this event") },
+      { key: EVENT, most: this.#room(event, larger), until: null, opened: true, why: why("in this event") },
     ];
   }
 
@@ -159,5 +162,7 @@ export class Credits {
   #room = (most: number, larger: boolean) => (larger ? Math.max(0, most - this.#kept) : most);
 }
 
-const whyClosed = (error: unknown) => (error instanceof ClosedCount ? error.said : "the store that counts limited lookups does not answer, so none is made until it does");
+const isCount = (n: number | undefined) => n !== undefined && Number.isSafeInteger(n) && n >= 0;
+export const NO_ANSWER = "the store that counts limited lookups does not answer, so none is made until it does";
+const whyClosed = (error: unknown) => (error instanceof ClosedCount ? error.said : NO_ANSWER);
 const stop = (why: string, startsAgain: string | null = null) => Object.assign(new CallError("budget", why), { startsAgain });

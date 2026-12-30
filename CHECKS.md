@@ -371,6 +371,19 @@ Each has an id used in the test names. A step is done when its checks pass.
 - Q14 With `NODE_ENV=production` a file is no store. An address that cannot be read stops only paid calls.
 - Q15 On one's own computer a missing, lost or damaged file closes paid calls, and the page says how to open them.
 - Q16 `/healthz` stays a 200 and says in one field whether paid lookups rest. The saved runs open in every such state.
+- Q17 The mark opens nothing without a whole number of 0 or more beside it, also when only the numbers are lost, at any
+  step on the way to a call. Giving back never makes a number that was not there.
+- Q18 A store that is emptied at any step of the opening never ends up open with too low a number. A lost number is
+  reported, and the count is closed.
+- Q19 Two people open at the same moment: the higher number stands and both are told it, in a store, a file and memory.
+- Q20 The reason that ends last wins: event before day before visitor, on the page, in `/healthz` and in the API.
+- Q21 `/healthz` answers within about a second with a slow or silent store, with a 200.
+- Q22 A connection that goes silent without closing is replaced, while visitors ask and while nobody does. One that
+  answers is kept.
+- Q23 A folder that cannot be written closes paid calls, and `/healthz` says so.
+- Q24 When the answer to the opening is late, the command says that it does not know. The store's address can be typed
+  unseen and is never printed.
+- By hand, `node tests/real-store.ts <path of valkey-server>`: the scripts, Q13, Q17 and Q19 in a real store.
 - Q8 A visitor's address is never in the store, and the count is forgotten within a day.
 - Q9 When one counter is full, nothing is added to the others.
 - H8 At the daily stop the free checks still run and the answer says which ones rest.

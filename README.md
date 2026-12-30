@@ -269,11 +269,14 @@ deploys by itself, and we have not deployed it.
 1. Create a Blueprint from this repository. When asked, type in `PRODUCK_API_KEY`.
 2. Open the count of paid calls. A new store is empty, and an empty store is closed: the app cannot tell a new one
    from one that lost its count. In the store's settings let your own address in, copy its external URL, and run on
-   your computer `COUNT_STORE_URL=rediss://... npm run open-count -- --used 0`, with the number of paid calls made so
-   far in place of 0. If you know how many of them were made today, add `--today` and that number; otherwise all count
-   for today. Then take your address out again. It refuses when a count is open, unless the number is higher.
-3. Open `/healthz`; it answers `{"ok":true,"paidLookups":"open"}` without asking any service. While paid lookups rest
-   it stays a 200, and the field says `resting:` and why.
+   your computer `npm run open-count -- --used 0 --store`, with the number of paid calls made so far in place of 0.
+   Paste the URL when it asks: it holds a password, so it is not shown and does not stay in the shell's history. If you
+   know how many of the calls were made today, add `--today` and that number; otherwise all count for today. Then take
+   your address out again. It refuses when a count is open, unless the number is higher.
+   **Render may restart a free store at any time, and then everything in it is lost.** Paid calls then rest until a
+   person does this step again.
+3. Open `/healthz`; it answers `{"ok":true,"paidLookups":"open"}`. It asks only the store of counts, for one second at
+   most. While paid lookups rest, or the store is slow, it stays a 200, and the field says `resting:` and why.
 4. Check the visitor's address. `ADDRESS_HEADER` is `cf-connecting-ip`, which Cloudflare sets in
    front of Render. Render does not document it and **we have not tried it there**. Do one new check
    from a computer and one from a phone on mobile data with `VISITOR_CREDITS=2`: both must be complete. If
@@ -287,9 +290,8 @@ first seconds after that also waits for the route searches.
 again. The counts are kept outside, in the store at `COUNT_STORE_URL`, so ten restarts in a day stay inside the
 daily limit. The router does not tell the real balance (we looked for a route, a tool and a header). So when
 the store is empty or does not answer, no paid call is made, not one, and the page says why. The free checks and
-the saved runs go on. A free store on Render loses its counts when it is restarted; then paid calls rest until
-a person opens the count again, as in step 2. We tested this with the real client against a small stand-in, not
-against a real store.
+the saved runs go on. We tested this with the real client against a small stand-in, and the counting against a real
+Valkey store on our own computer, not on Render.
 
 On your own computer the count is the file `.cache/credits.json`, for one server at a time. When it is lost or cannot be
 read, no paid call is made. Look at it, move it away, and open the count again with the number already made. With

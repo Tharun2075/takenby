@@ -357,9 +357,14 @@ saved and costs nothing. Rules in `src/shortlist.ts`:
 
 ## Limits and hosting
 
-- **Where counts are** (`src/counts.ts`): one small interface, `add`, `read`, `claim` and `release`. A file locally, a
-  Redis compatible store at `COUNT_STORE_URL` on a host, and with `NODE_ENV=production` never a file. `add` is one step in both. We add first, look at
-  the new total, and take it back when it is over the limit, so two at once cannot both take the last one.
+- **Where counts are** (`src/counts.ts`): one small interface, `add`, `read`, `claim`, `release` and `replace`. A file
+  locally, a Redis compatible store at `COUNT_STORE_URL` on a host, and with `NODE_ENV=production` never a file. `add` and
+  `replace` are one step in each: a small script in the store, and a lock file beside the local file. We add first, look
+  at the new total, and take it back when it is over the limit, so two at once cannot both take the last one. Taking back
+  never makes a count that is missing, and never leads below 0.
+- **A silent connection** to the store is replaced. The client pings every 4 s and closes a connection on which nothing
+  moved for 6 s. That alone does not help while visitors ask, because each question sent starts the 6 s again. So an
+  answer that is later than 1.5 s also makes us connect anew.
 - **Per visitor** (`src/visitors.ts`): counted in paid calls per UTC day, under a keyed hash of the address
   with the day in it, forgotten at midnight. Behind a
   proxy the address comes from the one header named in `ADDRESS_HEADER`, never from
@@ -379,13 +384,19 @@ saved and costs nothing. Rules in `src/shortlist.ts`:
   were told on 30 December 2026 about another team's account; we have not seen it on ours.
 - **What did not run** (`notRun` in the verdict) stands above the result, with the reason. Such a gap never gives
   "No exact match found" or "Take it".
-- **No working count, no paid call** (`src/credits.ts`): a store counts only with the mark `takenby:open`, which only a
-  person writes, with `scripts/open-count.ts`. The app cannot tell an emptied store from a new one, so it does not
-  guess. The mark is looked at before a call, and again after the call is counted, so a store that is emptied in
-  between gives nothing away. A store that is empty, away, damaged or not set up closes paid calls, on every later day
-  too, and the page says which of these it is. The command never sets a lower number than the store holds, and writes
-  the mark last.
-- **`/healthz`** is always a 200. `paidLookups` is `open`, or `resting:` with the reason.
+- **No working count, no paid call** (`src/credits.ts`): a store counts only with the mark `takenby:open` and beside it a
+  whole number of 0 or more in `takenby:event`. Only a person writes them, with `scripts/open-count.ts`. The app cannot
+  tell an emptied store from a new one, so it does not guess. Both are looked at before a call, and again after the call
+  is counted, so a store that is emptied in between gives nothing away. A store that is empty, away, damaged or not set
+  up closes paid calls, on every later day too, and the page says which of these it is.
+- **Opening** writes both numbers and the mark in one step, and only if none of them changed since it was read;
+  otherwise it reads again. So the highest number given stands. It reads the number once more half a second later and
+  tells that one. When it is lower than asked, the mark is taken away again and the command reports an error. A call that
+  was on its way at that moment and is not made may still take its 1 off again.
+- **Of several reasons to rest the one that ends last is told**: the event and the router's credits have no known end,
+  then the failures of 24 hours or the day, whichever ends later, then the visitor's share.
+- **`/healthz`** is always a 200. `paidLookups` is `open`, or `resting:` with the reason. The store has 1 second for all
+  its answers together. Render gives a health check 5 seconds.
 - **Without a key** the server starts, shows what is saved, and answers a new check with 503 and one
   sentence that says how to add a key.
 - **At the stop** the four free checks still run, and the page says which ones rest. Beside it stand the saved

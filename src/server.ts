@@ -10,7 +10,7 @@ import { MOST_COMPARED, MOST_FOUND } from "./sites.ts";
 import { type Cost, costOf, type Judged, rank, type Shortlist } from "./shortlist.ts";
 import { judge, type Verdict } from "./verdict.ts";
 import type { CountStore } from "./counts.ts";
-import type { Credits } from "./credits.ts";
+import { type Allowance, type Credits, NO_ANSWER } from "./credits.ts";
 import { closedPurse, type Purse, purseOf } from "./purse.ts";
 import { fromAnotherSite, VisitorLimit, visitorOf } from "./visitors.ts";
 
@@ -48,6 +48,14 @@ export type ShortlistLine =
   | { type: "name"; name: string; /** Left out while one more lookup is to come, after those of all names. */ line?: string; done: number; of: number }
   | { type: "done"; shortlist: FullShortlist }
   | { type: "error"; error: string };
+
+/** How long /healthz waits for the store of counts, for all its answers together. */
+const HEALTH_MS = 1000;
+async function soon(asked: Allowance | Promise<Allowance>): Promise<Allowance> {
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<Allowance>((resolve) => { timer = setTimeout(() => resolve({ left: 0, why: NO_ANSWER }), HEALTH_MS); });
+  return Promise.race([asked, late]).finally(() => clearTimeout(timer));
+}
 
 /** Names of a shortlist checked at the same time. Some services limit requests, so not all at once. */
 const AT_ONCE = 2;
@@ -176,7 +184,7 @@ export interface AppOptions {
   visitorSecret?: string | undefined;
   /** The header in which the host gives the visitor's address. Left out when there is no proxy. */
   addressHeader?: string | undefined;
-  credits?: Pick<Credits, "left"> & Partial<Pick<Credits, "startsAgain" | "begin" | "broke" | "mayTryAgain">>;
+  credits?: Pick<Credits, "left"> & Partial<Pick<Credits, "startsAgain" | "begin" | "broke" | "mayTryAgain" | "resting">>;
 }
 
 export function createApp(options: AppOptions): Server {
@@ -258,9 +266,10 @@ export function createApp(options: AppOptions): Server {
         response.writeHead(200, { ...HEADERS, "content-type": file.type, "cache-control": kept });
         return void response.end(file.body);
       }
-      // For the host to see that the server is up, and for a watcher to see that paid lookups rest. Asks no service.
+      // For the host to see that the server is up, and for a watcher to see that paid lookups rest.
+      // Only the store of counts is asked, and never for longer than HEALTH_MS: a slow one must not get a healthy server restarted.
       if (path === "/healthz") {
-        const { left, why } = options.checker ? ((await options.credits?.left()) ?? { left: Infinity, why: null }) : { left: 0, why: "this copy has no Produck key" };
+        const { left, why } = options.checker ? await soon(options.credits?.left() ?? { left: Infinity, why: null }) : { left: 0, why: "this copy has no Produck key" };
         return sendJson(response, 200, { ok: true, paidLookups: left > 0 ? "open" : `resting: ${why}` });
       }
       if (!["/api/check", "/api/shortlist", "/api/shortlist/cost"].includes(path)) return sendJson(response, 404, { error: "There is nothing at this address." });

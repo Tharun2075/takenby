@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { AnswerCache } from "../src/cache.ts";
 import { Checker } from "../src/checker.ts";
 import { type CountStore, MemoryCounts } from "../src/counts.ts";
-import { Credits, OPEN } from "../src/credits.ts";
+import { Credits, EVENT, OPEN } from "../src/credits.ts";
 import { type Faults, parseFaults } from "../src/faults.ts";
 import { CHECK_IDS } from "../src/facts.ts";
 import { ANY_PLACE, CODE_PLACE, missingFact, NEED_IDS, needOf, searchKey } from "../src/needs.ts";
@@ -76,7 +76,7 @@ function recordedFor(sent: Sent): unknown {
 
 /** A count that somebody has opened, as scripts/open-count.ts does it. Memory and files do so at once. */
 export function opened<Store extends CountStore>(store: Store): Store {
-  void store.claim(OPEN, null).catch(() => {});
+  void store.replace([{ key: EVENT, from: undefined, to: 0, until: null }, { key: OPEN, from: undefined, to: 1, until: null }]).catch(() => {});
   return store;
 }
 /** Credits whose count is open, so that only the limit of the day matters. */

@@ -57,7 +57,7 @@ test("N1 no time is promised when the limit of the event is reached or the count
   const event = new Credits(opened(new MemoryCounts()), { daily: 60, event: 0 });
   assert.equal(await event.startsAgain(), null);
   const no = async () => { throw new Error(); };
-  const away = new Credits({ add: no, read: no, claim: no, release: no }, { daily: 60, event: 300 });
+  const away = new Credits({ add: no, read: no, claim: no, release: no, replace: no }, { daily: 60, event: 300 });
   assert.equal(await away.startsAgain(), null);
   const { body } = await json(`${await start(setup({ credits: event }), event)}/api/check?name=Zuvaqen`);
   assert.deepEqual([body.checks.web.resting, body.checks.web.startsAgain], [true, null]);

@@ -17,7 +17,7 @@ export interface Spender {
 /** `checks` pays for the six checks and their follow-ups, `sites` for all that has to do with websites. */
 export interface Purse { checks: Spender; sites: Spender }
 
-type SomeCredits = Partial<Pick<Credits, "begin" | "broke" | "mayTryAgain">>;
+type SomeCredits = Partial<Pick<Credits, "begin" | "broke" | "mayTryAgain" | "resting">>;
 
 /** Counts only in the server's own limit. */
 export const spenderOf = (credits: SomeCredits | undefined, larger = false): Spender => ({
@@ -32,7 +32,11 @@ function forVisitor(visitor: string, limit: VisitorLimit, credits: SomeCredits |
     ...all,
     async begin(waitMs) {
       const wait = await limit.take(visitor, 1, larger);
-      if (wait > 0) throw Object.assign(new CallError("budget", limit.why(larger)), { startsAgain: limit.startsAgain() });
+      if (wait > 0) {
+        // When paid calls rest for everybody, a new share at midnight would not help, so that is what is said.
+        const rest = (await credits?.resting?.(larger)) ?? { why: limit.why(larger), startsAgain: limit.startsAgain() };
+        throw Object.assign(new CallError("budget", rest.why), { startsAgain: rest.startsAgain });
+      }
       let call: PaidCall;
       try {
         call = await all.begin(waitMs);

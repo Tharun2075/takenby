@@ -3,21 +3,30 @@
  * on a computer of your own, a Redis compatible store outside the web process on a host whose disk
  * is lost, and plain memory for tests.
  *
- * `add` is one step in each of them. So counting first and looking at the new total afterwards means
- * that two visitors at the same moment can never both take the last one.
+ * `add` and `replace` are one step in each of them. So counting first and looking at the new total
+ * afterwards means that two visitors at the same moment can never both take the last one.
  */
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { accessSync, closeSync, constants, mkdirSync, openSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { createClient } from "@redis/client";
 
+/** A number that is set only if nobody changed it since it was read. */
+export interface Change { key: string; from: number | undefined; to: number; until: number | null }
+
 export interface CountStore {
-  /** Adds `n` and gives the new total. The count is forgotten at `until`, or never. */
-  add(key: string, n: number, until: number | null): Promise<number>;
+  /**
+   * Adds `n` and gives the new total. A new count is forgotten at `until`, or never. Taking away never leads below 0.
+   * With `onlyIfThere` a count that is missing stays missing, and the answer is undefined.
+   */
+  add(key: string, n: number, until: number | null, onlyIfThere?: boolean): Promise<number | undefined>;
+  /** NaN when something else than a whole number is there. */
   read(key: string): Promise<number | undefined>;
   /** Takes a mark that only one can have, in one step. True when it was free. It ends by itself at `until`. */
   claim(key: string, until: number | null): Promise<boolean>;
   /** Gives the mark back. */
   release(key: string): Promise<void>;
+  /** Makes all the changes in one step, or none and gives false when one of the numbers is no longer as it was read. */
+  replace(changes: Change[]): Promise<boolean>;
   /** What a person types to open the count, where the visitor is that person. */
   readonly howToOpen?: string;
   /** Why it cannot be used, for the log at the start. */
@@ -34,20 +43,32 @@ export class ClosedCount extends Error {
   }
 }
 export class DamagedCount extends ClosedCount {}
+/** No person has opened this count, or its mark or its number was lost since. */
+export const notOpen = ({ howToOpen }: CountStore) => new ClosedCount("The count is not open.", howToOpen
+  ? `no count of limited lookups is open on this computer, so none is made. To open it, run ${howToOpen}`
+  : "our count of limited lookups is empty, so none is made until we have opened it again");
 
 /** Typed by a person, and never run by the app. */
 const COMMAND = "npm run open-count -- --used";
 
-export interface Counter { key: string; most: number; until: number | null }
+/** `opened`: only a person starts this count, so when it is missing nothing may be taken from it. */
+export interface Counter { key: string; most: number; until: number | null; opened?: boolean }
 
 /** Adds `n` to all the counters or to none. Gives the first one that has no room, or null. */
 export async function takeFrom(store: CountStore, counters: Counter[], n: number): Promise<Counter | null> {
   const added: Counter[] = [];
+  const undo = async () => {
+    for (const { key, until } of added) await store.add(key, -n, until, true);
+  };
   for (const counter of counters) {
-    const total = await store.add(counter.key, n, counter.until);
+    const total = await store.add(counter.key, n, counter.until, counter.opened);
+    if (total === undefined) {
+      await undo();
+      throw notOpen(store);
+    }
     added.push(counter);
     if (total > counter.most) {
-      for (const { key, until } of added) await store.add(key, -n, until);
+      await undo();
       return counter;
     }
   }
@@ -70,25 +91,46 @@ export class MemoryCounts implements CountStore {
   protected save(kept: Kept): void {
     this.#kept = kept;
   }
+  /** Reading and writing back with nobody in between. In one process nobody can be. */
+  protected alone<T>(work: () => T): T {
+    return work();
+  }
 
-  async add(key: string, n: number, until: number | null): Promise<number> {
-    const kept = this.#fresh();
-    const total = (kept[key]?.n ?? 0) + n;
-    this.save({ ...kept, [key]: { n: total, until } });
-    return total;
+  async add(key: string, n: number, until: number | null, onlyIfThere = false): Promise<number | undefined> {
+    return this.alone(() => {
+      const kept = this.#fresh();
+      const old = kept[key];
+      if (!old && onlyIfThere) return undefined;
+      const sum = (old?.n ?? 0) + n;
+      const total = n < 0 ? Math.max(0, sum) : sum;
+      this.save({ ...kept, [key]: { n: total, until: old ? old.until : until } });
+      return total;
+    });
   }
   async read(key: string): Promise<number | undefined> {
     return this.#fresh()[key]?.n;
   }
   async claim(key: string, until: number | null): Promise<boolean> {
-    const kept = this.#fresh();
-    if (kept[key]) return false;
-    this.save({ ...kept, [key]: { n: 1, until } });
-    return true;
+    return this.alone(() => {
+      const kept = this.#fresh();
+      if (kept[key]) return false;
+      this.save({ ...kept, [key]: { n: 1, until } });
+      return true;
+    });
   }
   async release(key: string): Promise<void> {
-    const { [key]: held, ...rest } = this.#fresh();
-    if (held) this.save(rest);
+    this.alone(() => {
+      const { [key]: held, ...rest } = this.#fresh();
+      if (held) this.save(rest);
+    });
+  }
+  async replace(changes: Change[]): Promise<boolean> {
+    return this.alone(() => {
+      const kept = this.#fresh();
+      if (changes.some(({ key, from }) => kept[key]?.n !== from)) return false;
+      this.save({ ...kept, ...Object.fromEntries(changes.map(({ key, to, until }) => [key, { n: to, until }])) });
+      return true;
+    });
   }
 
   #fresh(): Kept {
@@ -97,7 +139,10 @@ export class MemoryCounts implements CountStore {
   }
 }
 
-/** For one server on a computer of your own. */
+/** How long one program waits for another that is writing the file. Writing takes about a millisecond. */
+const LOCK_MS = 2000;
+
+/** For one server on a computer of your own, and the command that opens its count. */
 export class FileCounts extends MemoryCounts {
   readonly file: string;
   readonly howToOpen = `"${COMMAND} 0", with the number already made in place of 0`;
@@ -109,11 +154,18 @@ export class FileCounts extends MemoryCounts {
 
   get problem(): string | null {
     try {
+      this.#mustBeWritable();
       this.load();
       return null;
     } catch (error) {
       return (error as Error).message;
     }
+  }
+
+  /** What cannot be written cannot count, so a look at it says so too. */
+  override async read(key: string): Promise<number | undefined> {
+    this.#mustBeWritable();
+    return super.read(key);
   }
 
   protected override load(): Kept {
@@ -135,15 +187,48 @@ export class FileCounts extends MemoryCounts {
 
   protected override save(kept: Kept): void {
     try {
-      mkdirSync(dirname(this.file), { recursive: true });
       // Renaming is one step, so a crash never leaves half a file.
       writeFileSync(`${this.file}.tmp`, JSON.stringify(kept));
       renameSync(`${this.file}.tmp`, this.file);
     } catch {
-      throw new DamagedCount(`${this.file} cannot be written, so no paid call is made.`, UNUSABLE);
+      throw this.#unwritable();
     }
   }
 
+  /** The server and the opening command are two programs, so a second file says that one of them is writing. */
+  protected override alone<T>(work: () => T): T {
+    const lock = `${this.file}.lock`;
+    for (;;) {
+      try {
+        mkdirSync(dirname(this.file), { recursive: true });
+        closeSync(openSync(lock, "wx"));
+        break;
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw this.#unwritable();
+      }
+      // Never taken over: a program that died while writing leaves a closed count, for a person to look at.
+      const since = statSync(lock, { throwIfNoEntry: false })?.mtimeMs;
+      if (since !== undefined && Date.now() - since > LOCK_MS) throw new DamagedCount(`${lock} was left behind by a program that stopped while writing, so no paid call is made. Delete that file if no TakenBy is running.`, UNUSABLE);
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 2);
+    }
+    try {
+      return work();
+    } finally {
+      rmSync(lock, { force: true });
+    }
+  }
+
+  #mustBeWritable(): void {
+    try {
+      accessSync(dirname(this.file), constants.W_OK);
+    } catch (error) {
+      // A folder that is not there yet is made with the first count.
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw this.#unwritable();
+    }
+  }
+  #unwritable(): DamagedCount {
+    return new DamagedCount(`${this.file} cannot be written, so no paid call is made.`, UNUSABLE);
+  }
   #damaged(): DamagedCount {
     return new DamagedCount(`${this.file} exists but cannot be read, so no paid call is made. Look at it and move it away, then run ${this.howToOpen}.`, UNUSABLE);
   }
@@ -164,6 +249,7 @@ class NoCounts implements CountStore {
   read = this.#none;
   claim = this.#none;
   release = this.#none;
+  replace = this.#none;
 }
 
 /** Where the counts are kept, from the settings. A host throws its disk away, so there a file is no store. */
@@ -177,60 +263,106 @@ export function countStore(env: Record<string, string | undefined>, file: string
 
 /** A store that does not answer in this time is treated as down. */
 const ANSWER_MS = 1500;
+/** While nobody asks, a connection that has gone silent is found by a ping, and closed when nothing comes back. */
+const PING_MS = 4000;
+const SILENT_MS = 6000;
 
-/** Any Redis compatible store, by its address. Uses only SET NX, INCRBY, GET and DEL. */
+/** The end is set in the same step as a new count, so that none can stay for ever by accident. */
+export const ADD_SCRIPT = `local there = redis.call('EXISTS', KEYS[1]) == 1
+if not there and ARGV[3] == '1' then return false end
+local now = redis.call('INCRBY', KEYS[1], ARGV[1])
+if now < 0 and tonumber(ARGV[1]) < 0 then now = redis.call('INCRBY', KEYS[1], -now) end
+if not there and ARGV[2] ~= '' then redis.call('PEXPIREAT', KEYS[1], ARGV[2]) end
+return now`;
+/** For each key: what was read ('' for nothing), what to write, and when it ends ('' for never). */
+export const REPLACE_SCRIPT = `for i, key in ipairs(KEYS) do
+  if (redis.call('GET', key) or '') ~= ARGV[3 * i - 2] then return 0 end
+end
+for i, key in ipairs(KEYS) do
+  redis.call('SET', key, ARGV[3 * i - 1])
+  if ARGV[3 * i] ~= '' then redis.call('PEXPIREAT', key, ARGV[3 * i]) end
+end
+return 1`;
+
+const clientFor = (url: string) => createClient({
+  url, RESP: 2, disableOfflineQueue: true, // a call while it is away fails at once
+  pingInterval: PING_MS,
+  socket: { connectTimeout: ANSWER_MS, socketTimeout: SILENT_MS, reconnectStrategy: (tries) => Math.min(tries * 500, 10_000) },
+});
+type Client = ReturnType<typeof clientFor>;
+
+/** Any Redis compatible store, by its address. Uses only EVAL, SET NX, GET, DEL and PING, and in the scripts EXISTS, INCRBY and PEXPIREAT. */
 export class RedisCounts implements CountStore {
-  readonly #client;
+  readonly #url: string;
   readonly #now: () => number;
+  #client: Client;
+  #told = false;
+  #closed = false;
 
   constructor(url: string, now: () => number = Date.now) {
+    this.#url = url;
     this.#now = now;
-    this.#client = createClient({
-      url, RESP: 2, disableOfflineQueue: true, // a call while it is away fails at once
-      socket: { connectTimeout: ANSWER_MS, reconnectStrategy: (tries) => Math.min(tries * 500, 10_000) },
-    });
-    let told = false;
-    this.#client.on("error", () => {
-      // Its message may hold the address, so it is not written to the log.
-      if (!told) console.error("The store of counts does not answer. No paid call is made until it does.");
-      told = true;
-    });
-    this.#client.on("ready", () => { told = false; });
-    void this.#client.connect().catch(() => {});
+    this.#client = this.#connect();
   }
 
-  add(key: string, n: number, until: number | null): Promise<number> {
-    return this.#inTime(async () => {
-      // The end is set first, so that no count can stay for ever by accident.
-      if (until !== null) await this.#client.set(key, "0", { condition: "NX", expiration: { type: "PXAT", value: Math.max(until, this.#now() + 1000) } });
-      return this.#client.incrBy(key, n);
+  #connect(): Client {
+    const client = clientFor(this.#url);
+    client.on("error", () => {
+      // Its message may hold the address, so it is not written to the log.
+      if (!this.#told) console.error("The store of counts does not answer. No paid call is made until it does.");
+      this.#told = true;
     });
+    client.on("ready", () => { this.#told = false; });
+    void client.connect().catch(() => {});
+    return client;
   }
-  read(key: string): Promise<number | undefined> {
-    return this.#inTime(async () => {
-      const text = await this.#client.get(key);
-      return text === null ? undefined : Number(text);
-    });
+
+  async add(key: string, n: number, until: number | null, onlyIfThere = false): Promise<number | undefined> {
+    const total = await this.#inTime((client) => client.eval(ADD_SCRIPT, { keys: [key], arguments: [String(n), until === null ? "" : String(Math.max(until, this.#now() + 1000)), onlyIfThere ? "1" : "0"] }));
+    return total === null ? undefined : Number(total);
   }
-  claim(key: string, until: number | null): Promise<boolean> {
-    return this.#inTime(async () => (await this.#client.set(key, "1", { condition: "NX", ...(until !== null && { expiration: { type: "PXAT" as const, value: until } }) })) !== null);
+  async read(key: string): Promise<number | undefined> {
+    const text = await this.#inTime((client) => client.get(key));
+    return text === null ? undefined : /^-?\d+$/.test(text) ? Number(text) : NaN;
   }
-  release(key: string): Promise<void> {
-    return this.#inTime(async () => void (await this.#client.del(key)));
+  async claim(key: string, until: number | null): Promise<boolean> {
+    return (await this.#inTime((client) => client.set(key, "1", { condition: "NX", ...(until !== null && { expiration: { type: "PXAT" as const, value: until } }) }))) !== null;
+  }
+  async release(key: string): Promise<void> {
+    await this.#inTime((client) => client.del(key));
+  }
+  async replace(changes: Change[]): Promise<boolean> {
+    const said = changes.flatMap(({ from, to, until }) => [from === undefined ? "" : String(from), String(to), until === null ? "" : String(until)]);
+    return Number(await this.#inTime((client) => client.eval(REPLACE_SCRIPT, { keys: changes.map(({ key }) => key), arguments: said }))) === 1;
   }
   /** Resolves when the connection stands, or after a short time without one. */
   async ready(): Promise<void> {
     for (const end = Date.now() + 2 * ANSWER_MS; !this.#client.isReady && Date.now() < end;) await new Promise((resolve) => setTimeout(resolve, 20));
   }
   close(): void {
-    this.#client.destroy();
+    this.#closed = true;
+    if (this.#client.isOpen) this.#client.destroy();
   }
 
-  async #inTime<T>(work: () => Promise<T>): Promise<T> {
+  /**
+   * An answer that is late means a new connection. The client's own `socketTimeout` does not see this case: each
+   * question that is sent starts its time again, so while visitors ask it never ends.
+   */
+  #renew(silent: Client): void {
+    if (this.#closed || silent !== this.#client) return;
+    this.#client = this.#connect();
+    if (silent.isOpen) silent.destroy();
+  }
+
+  async #inTime<T>(ask: (client: Client) => Promise<T>): Promise<T> {
+    const client = this.#client;
     let timer: NodeJS.Timeout | undefined;
-    const late = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("the store of counts did not answer in time")), ANSWER_MS); });
+    const late = new Promise<never>((_, reject) => { timer = setTimeout(() => {
+      reject(new Error("the store of counts did not answer in time"));
+      this.#renew(client);
+    }, ANSWER_MS); });
     try {
-      return await Promise.race([work(), late]);
+      return await Promise.race([ask(client), late]);
     } finally {
       clearTimeout(timer);
     }

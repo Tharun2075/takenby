@@ -92,7 +92,7 @@ export class VisitorLimit {
   /** Counts calls that were not expected, such as a second try, or gives back those not made. */
   async add(visitor: string, n: number): Promise<void> {
     const { key, until } = this.#counter(visitor);
-    if (n !== 0) await this.#ask((store) => store.add(key, n, until));
+    if (n !== 0) await this.#ask((store) => store.add(key, n, until, n < 0));
   }
 
   #counter(visitor: string, larger = false) {

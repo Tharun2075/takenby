@@ -86,8 +86,8 @@ test("Q2 wiped at any step on the way to a call: that call is not made, and the 
       return store;
     };
     const wiped: CountStore = {
-      add: async (key, n, until) => next(key, true).add(key, n, until), read: async (key) => next(key).read(key),
-      claim: async (key, until) => next(key).claim(key, until), release: async (key) => next(key).release(key),
+      add: async (key, ...rest) => next(key, true).add(key, ...rest), read: async (key) => next(key).read(key),
+      claim: async (key, until) => next(key).claim(key, until), release: async (key) => next(key).release(key), replace: async (changes) => next("").replace(changes),
     };
     const credits = process_(wiped);
     const passed = await credits.begin().then(() => true, () => false);
