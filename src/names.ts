@@ -43,6 +43,21 @@ export function parseName(input: string): Name {
 /** The first letter or sign that a domain cannot hold. */
 export const lostInDomain = (display: string): string | undefined => /[^a-z0-9]/.exec(fold(display))?.[0] ?? /&/.exec(display)?.[0];
 
+/** The longest label a domain may have. */
+const LONGEST_LABEL = 63;
+/**
+ * How a domain may spell the name. Only "&" has two ways, "and" or nothing: "A & B" is aandb and ab. Empty when a letter
+ * or another sign would be lost, because that makes another name.
+ */
+export function spellingsOf(display: string): string[] {
+  const bare = fold(display);
+  if (/[^a-z0-9]/.test(bare)) return [];
+  const joined = fold(display.replace(/^[\s&]+|[\s&]+$/g, "").replace(/&+/g, " and "));
+  return [...new Set([joined, bare])].filter((label) => label !== "" && label.length <= LONGEST_LABEL);
+}
+/** The same name with "and" for "&", as others may write it. */
+export const withAnd = (display: string): string => display.replace(/\s*&+\s*/g, " and ");
+
 /** What an encyclopedia title keeps of the way a name was typed: all capitals but the first, which it sets itself. */
 export const titleKey = (display: string): string => display.charAt(0).toUpperCase() + display.slice(1);
 

@@ -7,6 +7,7 @@ import { parsePlaces, PlacesError } from "../src/places.ts";
 import type { Attempt } from "../src/reliability.ts";
 import type { FullAnswer, FullShortlist, SavedRecords, SavedRun, ShortlistLine, ShownComparison, StreamLine } from "../src/server.ts";
 import type { Cost } from "../src/shortlist.ts";
+import { gapLines, withoutTold } from "../src/told.ts";
 import type { Cell, Reason } from "../src/verdict.ts";
 
 const TITLES: Record<CheckId, string> = {
@@ -86,7 +87,7 @@ const linkRow = (l: Link) => item(link(l.title, l.url));
 
 /** What each tile shows when its check was answered. */
 const BODIES: { [Id in CheckId]: (facts: FactsOf[Id]) => Node[] } = {
-  domains: ({ domains }) => [el("div", { class: "domain-list" }, ...domainNodes(domains))],
+  domains: ({ domains, spelled }) => [...(spelled ? [quiet(spelled)] : []), el("div", { class: "domain-list" }, ...domainNodes(domains))],
   legal: ({ entities, total, read }) => [
     ...(entities.length ? list(entities, (e) => item(link(e.name, e.url), e.country && `, ${country(e.country)}`, e.active ? "" : ", no longer active")) : [el("p", {}, "No registered company with exactly this name.")]),
     ...(total > entities.length ? [quiet(`${total} registered names contain it${read < total ? `; the first ${read} were read` : ""}.`)] : []),
@@ -148,7 +149,7 @@ function showPlace(result: PlaceResult): void {
     // Good answers are saved, so this only asks again for what failed.
     again.addEventListener("click", () => form.requestSubmit());
     state.replaceChildren(word(...(result.resting ? RESTING : UNKNOWN)));
-    body.replaceChildren(el("p", {}, `Reason: ${result.why}.`), quiet(result.how), ...(result.resting ? [] : [again]));
+    body.replaceChildren(el("p", { class: "why" }, `Reason: ${result.why}.`), quiet(result.how), ...(result.resting ? [] : [again]));
   } else {
     state.replaceChildren(word(...placeState(result)));
     body.replaceChildren(
@@ -228,7 +229,7 @@ function showCheck(result: CheckResult): void {
   node.querySelector(".time")!.textContent = timeOf(result);
   node.querySelector(".body")!.replaceChildren(...(answered
     ? (BODIES[result.id] as (facts: unknown) => Node[])(result.facts)
-    : [el("p", {}, `Reason: ${result.why}.`)]));
+    : [el("p", { class: "why" }, `Reason: ${result.why}.`)]));
   node.querySelector(".state")!.replaceChildren(word(...(answered ? ["Answered", "plain"] as [string, State] : result.resting ? RESTING : UNKNOWN)));
   const waiting = tiles.querySelectorAll('[data-state="waiting"]').length;
   // A verdict that is already known stays in place.
@@ -468,15 +469,21 @@ function showAnswer(answer: FullAnswer): void {
     ...(answer.sites?.state === "failed" && answer.sites.resting ? [`Sites for “${answer.sites.kind}”`] : []),
   ];
   const asked = [...Object.values(answer.checks), ...(answer.places ?? []), ...(answer.sites ? [answer.sites] : [])];
-  const restingWhy = asked.flatMap((r) => (r.state === "failed" && r.resting ? [r.why] : []))[0];
+  const restingWhys = [...new Set(asked.flatMap((r) => (r.state === "failed" && r.resting && !verdict.notRun?.includes(r.why) ? [r.why] : [])))];
+  // Now that the reasons stand together above, a tile that only repeats one points there.
+  const told = asked.flatMap((r) => (r.state === "failed" && verdict.notRun?.includes(r.why) ? [r.why] : []));
+  for (const [node, result] of [...Object.values(answer.checks).map((c) => [tile(c.id), c] as const), ...(answer.places ?? []).map((p) => [placeTile(p.place), p] as const)]) {
+    if (result.state === "failed" && ("id" in result || told.includes(result.why))) node.querySelector(".why")?.replaceChildren("The reason stands above.");
+  }
+  if (sitesNow && told.length > 0) get("sites-said").replaceChildren(...sitesSaid(sitesNow, answer.name, placesNow).map((text) => el("p", {}, withoutTold(text, told))));
   const broken = verdict.missing.filter((m) => !resting.includes(TITLES[m.check]));
   missing.hidden = broken.length + resting.length === 0;
   missing.replaceChildren(
     ...(broken.length ? [
       el("p", {}, word("Could not check", "unknown"), ", so the verdict may change:"),
-      el("ul", {}, ...broken.map((m) => item(`${TITLES[m.check]}: ${m.why}.${m.then ? ` ${m.then}.` : ""}`))),
+      el("ul", {}, ...gapLines(broken.map((m) => ({ what: TITLES[m.check], why: m.why, then: m.then })), verdict.notRun).map((text) => item(text))),
     ] : []),
-    ...(resting.length ? [el("p", {}, word("Resting", "unknown"), `: ${resting.join(", ")}. The reason: ${restingWhy}. The free checks still ran, and the advice may change.`)] : []),
+    ...(resting.length ? [el("p", {}, word("Resting", "unknown"), `: ${resting.join(", ")}.${restingWhys.length > 0 ? ` The reason: ${restingWhys.join("; ")}.` : ""} The free checks still ran, and the advice may change.`)] : []),
   );
   if (resting.length > 0) {
     const [rests] = asked.filter((r) => r.state === "failed" && r.resting);
@@ -620,9 +627,12 @@ function showShortlist(shortlist: Omit<FullShortlist, "cost" | "about">, wish: W
   if (sites) {
     get("shortlist").after(get("sites"));
     const [how, which, ...rest] = sitesSaid(sites, "", []);
-    showLines(sitesTitle(sites.kind), [how!, ...(which ? [which] : []), ...(rest.length > 0 ? [comparedSaid(names)] : [])]);
+    const told = [...(sites.state === "failed" ? [sites.why] : []), ...names.flatMap((n) => (n.places ?? []).flatMap((p) => (p.state === "failed" ? [p.why] : [])))].filter((why) => names.some((n) => n.notRun?.includes(why)));
+    showLines(sitesTitle(sites.kind), [how!, ...(which ? [which] : []), ...(rest.length > 0 ? [comparedSaid(names)] : [])].map((text) => withoutTold(text, told)));
     if (sites.state === "failed" && sites.resting) hintResting();
   }
+  /** A reason that stands above the table is not repeated in its cells. */
+  const untold = (n: (typeof names)[number], why: string) => (why && n.notRun?.includes(why) ? "" : why);
   const whole = (name: string) => el("a", { href: `/?${query(name, wish)}` }, name);
   get("why").textContent = why;
   // Names that miss the same checks share one sentence.
@@ -635,7 +645,8 @@ function showShortlist(shortlist: Omit<FullShortlist, "cost" | "about">, wish: W
   get("order").replaceChildren(...names.map((n) => item(
     whole(n.name), ": ", word(`${n.advice}.`, n.label ? VERDICTS[n.label]! : "unknown"), ` ${n.reason}`,
     el("p", { class: "quiet" }, n.rest),
-    ...n.missing.map((m) => el("p", { class: "quiet" }, `Could not check ${TITLES[m.check].toLowerCase()}: ${m.why}.${m.then ? ` ${m.then}.` : ""}`)),
+    // What asked nobody stands above for all names, with its reason.
+    ...gapLines(n.missing.filter((m) => !n.notRun?.includes(m.why)).map((m) => ({ what: TITLES[m.check].toLowerCase(), why: m.why, then: m.then })), null).map((text) => el("p", { class: "quiet" }, `Could not check ${text}`)),
   )));
   get("side-head").replaceChildren(el("tr", {}, el("th", { scope: "col" }, "Check"), ...names.map((n) => el("th", { scope: "col" }, whole(n.name)))));
   const row = (title: string, cells: HTMLElement[], by = "") => el("tr", {}, el("th", { scope: "row" }, title, ...(by ? [el("span", { class: "by" }, by)] : [])), ...cells);
@@ -648,10 +659,10 @@ function showShortlist(shortlist: Omit<FullShortlist, "cost" | "about">, wish: W
   get("side-rows").replaceChildren(
     ...places.map((place) => row(place, names.map((n) => {
       const found = n.places!.find((p) => p.place === place)!;
-      if (found.state === "failed") return cell(n.name, UNKNOWN, found.why, null);
+      if (found.state === "failed") return cell(n.name, UNKNOWN, untold(n, found.why), null);
       return cell(n.name, placeState(found), found.page?.title ?? "", found.page?.url ?? null);
     }))),
-    ...(Object.keys(TITLES) as CheckId[]).map((id) => row(TITLES[id], names.map((n) => cell(n.name, cellWord(n.cells[id]), n.cells[id].text, n.cells[id].source)), answeredBy(id))),
+    ...(Object.keys(TITLES) as CheckId[]).map((id) => row(TITLES[id], names.map((n) => cell(n.name, cellWord(n.cells[id]), untold(n, n.cells[id].text), n.cells[id].source)), answeredBy(id))),
   );
   get("side").hidden = false;
   get("not-checked").hidden = false;

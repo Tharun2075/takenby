@@ -162,6 +162,21 @@ The visitor's own words decide which websites are searched. Rules in `src/kind.t
   A saved answer is read again by today's rule.
 - A page that has the name in it, but of which we are not sure, is never told as "no page": the visitor is sent to it.
 
+- What is said about the search on these websites is what really ran: which name was searched where, and why not.
+- When the encyclopedia's article is not plainly one of the kind, its line says that it is an article about this or that,
+  so that it does not read as a finding about the kind. "Something else than a <kind>" is said only when the text proves
+  it: the encyclopedia has another page of its own for the name and the kind, or the description names the kind after
+  "from" or "about". The words "colloid" and "font" alone prove nothing, as two words may mean the same thing.
+
+## Names with "&", and reasons
+
+- A company's name may hold "&", so the company is asked for by its name as typed. A company written with "and" is the
+  same name. A domain cannot hold it, so two spellings are asked for in one call, with "and" and with nothing, and the
+  page names them. Either .com that is gone is a finding, and an ending counts once.
+- Any other lost letter or sign makes another name, so no domain and no company is looked up.
+- A reason is told once on the page (`src/told.ts`): everything that is missing for it stands beside it, and tiles and
+  table cells only point there.
+
 ## Or choose the websites yourself
 
 A visitor can choose up to 5 websites to look at, behind a fold. A user asked another name checker

@@ -214,6 +214,10 @@ Each has an id used in the test names. A step is done when its checks pass.
 - O35 For a chosen website, an answer for one kind is not used for another.
 - O40 to O44 What is said about the search on the found websites is what really ran: which name was searched where, and
   the reason once when nothing ran. The same for one name and for a comparison.
+- O50 to O53 A name with "&": the company by its name, the domain in both spellings, which are named; either .com that is
+  gone counts, and a website on either is the name's own.
+- O54 With the budget closed such a name makes no paid call either.
+- O55 to O57 Each reason is told once on the page.
 - I7 Two or three short lines tell how the websites were found, which words were asked and how often each came up.
 - I8 The cost holds these calls, in a comparison only once. The limits hold, and with none left the field says so.
 - I9 The field stands right after the names, and the websites chosen by hand are in a fold.

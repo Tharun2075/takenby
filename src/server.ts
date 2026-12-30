@@ -143,6 +143,7 @@ function loadPage(note: string | null): Map<string, { type: string; body: string
     ["/app.js", script("app.ts")],
     // The page reads names and places with the same code as the server, at the addresses app.ts imports.
     ["/src/names.ts", script("../src/names.ts")],
+    ["/src/told.ts", script("../src/told.ts")],
     ["/src/kind.ts", script("../src/kind.ts")],
     ["/src/places.ts", script("../src/places.ts")],
     ...asIs("text/css; charset=utf-8", "app.css", "tokens.css"),

@@ -3,7 +3,7 @@ import { type Answer, CHECK_IDS, type CheckId, type CheckResult, type DomainFact
 import { madeFor } from "./code-project.ts";
 import { hasNoPage, isUnopened, isUnsure, oneKind, saysItIs, unopenedSaid, unsureSaid } from "./kind.ts";
 import { isGame, TECH_WORDS } from "./meanings.ts";
-import { domainLabel, projectName, sameName } from "./names.ts";
+import { domainLabel, projectName, sameName, spellingsOf } from "./names.ts";
 import { CODE_PLACE } from "./needs.ts";
 import { countsForVerdict, projectAt, titleIs } from "./place-rule.ts";
 import { isOnPlace } from "./places.ts";
@@ -186,12 +186,15 @@ export function judge(answer: Answer): Verdict {
   const taken = (domains ?? []).filter((d) => d.state === "held" && (facts("companies")?.companies.some((c) => c.domain === d.domain) || facts("web")?.mentions.some((m) => isOnPlace(new URL(m.url).hostname, d.domain))
     || (facts("web")?.site && isOnPlace(new URL(facts("web")!.site!.url).hostname, d.domain)))).map((d) => d.domain);
   if (domains) {
-    const com = domains.find((d) => d.domain.endsWith(".com"));
+    const coms = comsOf(domains);
     const wordFor = (all: DomainFact[]) => (all.every((d) => taken.includes(d.domain)) ? TAKEN : NOT_AVAILABLE);
-    if (com?.state === "held") add("clash", "domains", heldText([com], taken), com.url, { word: wordFor([com]) });
-    if (!com || com.state === "unknown") partly.domains = `the registrar's answer about ${com?.domain ?? ".com"} says nothing`;
-    const others = domains.filter((d) => d !== com && d.state === "held");
-    if (others.length > 0) add(others.length >= ENDINGS_FOR_CLASH ? "clash" : "note", "domains", heldText(others, taken), others[0]!.url, { word: wordFor(others) });
+    const held = coms.filter((d) => d.state === "held");
+    if (held.length > 0) add("clash", "domains", heldText(held, taken), held[0]!.url, { word: wordFor(held) });
+    const silent = coms.find((d) => d.state === "unknown");
+    if (coms.length === 0 || silent) partly.domains = `the registrar's answer about ${silent?.domain ?? ".com"} says nothing`;
+    const others = domains.filter((d) => !coms.includes(d) && d.state === "held");
+    // An ending counts once, in however many spellings it was asked for.
+    if (others.length > 0) add(new Set(others.map((d) => d.domain.split(".").pop())).size >= ENDINGS_FOR_CLASH ? "clash" : "note", "domains", heldText(others, taken), others[0]!.url, { word: wordFor(others) });
   }
 
   const legal = facts("legal");
@@ -259,7 +262,7 @@ export function judge(answer: Answer): Verdict {
     add("note", "encyclopedia", isList ? `The title "${asKind.title}" leads to a list of meanings, so look there: it may name several of that kind` : `The title "${asKind.title}" leads to ${title}, which is not about ${what} of exactly this name`, url, { holder: false, tileOnly: !isList });
   }
   const companies = facts("companies")?.companies ?? [];
-  const onCom = companies.find((c) => c.domain.split(".").length === 2 && c.domain.endsWith(".com") && sameName(domainLabel(c.domain), answer.name));
+  const onCom = companies.find((c) => c.domain.split(".").length === 2 && c.domain.endsWith(".com") && (sameName(domainLabel(c.domain), answer.name) || spellingsOf(answer.name).includes(domainLabel(c.domain))));
   /** A company on the name's own domain, whatever its ending. */
   const onOwnName = companies.some((c) => sameName(domainLabel(c.domain), answer.name));
   const { meanings } = followUps;
@@ -392,7 +395,7 @@ export function judge(answer: Answer): Verdict {
   }
   const siteHost = web?.site && new URL(web.site.url).hostname;
   /** A website named after the product, such as its help pages, belongs to a holder counted above. */
-  const namedSite = (host: string) => host === siteHost || sameName(domainLabel(host), answer.name);
+  const namedSite = (host: string) => host === siteHost || sameName(domainLabel(host), answer.name) || spellingsOf(answer.name).includes(domainLabel(host));
   const elsewhere = (web?.mentions ?? []).filter((m) => !namedSite(new URL(m.url).hostname) && m.url !== web?.entry?.url && !samePage(m.url, entry?.url)
     && ![repo, ...helpers].some((r) => r && projectAt(new URL(m.url), answer.name)?.url.toLowerCase() === r.url.toLowerCase()));
   // Each website once. Pages alone may be about several holders; the company on the name's .com makes them one.
@@ -497,7 +500,7 @@ export function judge(answer: Answer): Verdict {
   const word = used.find((r) => r.check === "encyclopedia")?.text;
   const example = used[0]?.text.replace(/^The /, "the ") ?? "";
   const useFound = word ?? (uses.length === 1 ? `only one small use was found: ${example}` : `${uses.length} small uses were found, for example ${example}`);
-  const freeCom = domains?.find((d) => d.domain.endsWith(".com") && d.state === "free")?.domain;
+  const freeComs = comsOf(domains ?? []).filter((d) => d.state === "free").map((d) => d.domain);
   // A page on the visitor's own site that does not count is still not denied.
   const nobody = notRun ? "the checks that ran found nobody using exactly this name" : places.some((p) => p.state === "answered" && p.page) ? "the six checks found nobody using exactly this name" : "nobody was found using exactly this name";
   const reason = capital(
@@ -507,7 +510,7 @@ export function judge(answer: Answer): Verdict {
     : label === FEW_USES ? useFound
     : label === "Crowded" ? clashes[0]!.text
     : gaps.length > 0 ? `${nobody}, but ${spoken(gaps)} could not be checked`
-    : `${nobody}${freeCom ? `, and ${freeCom} is free` : ""}`);
+    : `${nobody}${freeComs.length > 0 ? `, and ${spoken(freeComs)} ${freeComs.length === 1 ? "is" : "are"} free` : ""}`);
   const rest = [
     answered,
     ...(open && label !== null ? [`${capital(open)}, ${settled ? "which can only add to this" : "so this may change"}.`] : []),
@@ -525,6 +528,8 @@ export function judge(answer: Answer): Verdict {
   };
 }
 
+/** One for each spelling of the name; most names have one. */
+const comsOf = (domains: DomainFact[]): DomainFact[] => domains.filter((d) => d.domain.endsWith(".com"));
 /** "a.com is taken; b.com and c.com cannot be registered". A domain is called taken only when a website is known there. */
 function heldText(held: DomainFact[], taken: string[]): string {
   const sure = held.filter((d) => taken.includes(d.domain)).map((d) => d.domain);
@@ -561,10 +566,11 @@ function cellOf(id: CheckId, { checks }: Answer, reasons: Reason[], missing: Ver
   if (failed && (!top || top.level === "note")) return unknown(failed);
   if (id === "domains" && checks.domains.state === "answered") {
     const { domains } = checks.domains.facts;
-    const com = domains.find((d) => d.domain.endsWith(".com"));
+    const coms = comsOf(domains);
     if (top?.level === "clash") return { state: "clash", word: top.word, text: heldText(domains.filter((d) => d.state === "held"), taken), source: top.source };
-    if (com?.state !== "free") return unknown("the registrar's answer about .com says nothing", com?.url ?? null);
-    return { state: "free", word: "Free", text: `${com.domain} is free`, source: com.url };
+    const silent = coms.find((d) => d.state !== "free");
+    if (silent || coms.length === 0) return unknown("the registrar's answer about .com says nothing", silent?.url ?? null);
+    return { state: "free", word: "Free", text: `${spoken(coms.map((d) => d.domain))} ${coms.length === 1 ? "is" : "are"} free`, source: coms[0]!.url };
   }
   if (!top) return { state: "none", word: "No holder found", text: "", source: null };
   const more = own.filter((r) => r.level !== "note").length - 1;

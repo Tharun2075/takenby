@@ -5,7 +5,7 @@ import {
 } from "./facts.ts";
 import { WIKI } from "./entry-search.ts";
 import { saysItIs, titleKinds, whatPageSays } from "./kind.ts";
-import { inTitleCase, lostInDomain, mentions, type Name, sameName, titleKey } from "./names.ts";
+import { inTitleCase, lostInDomain, mentions, type Name, sameName, spellingsOf, titleKey } from "./names.ts";
 import { anyWords, commonSites, EXAMPLE_WORDS, MOST_FOUND, wholeSite, WORDS_ASKED } from "./sites.ts";
 import { argsFor, CODE_PLACE, missingFact, NEED_IDS, needOf, type NeedId } from "./needs.ts";
 import type { PlannedRoute, Planner } from "./planner.ts";
@@ -109,7 +109,9 @@ export class Checker {
       listen(event);
     }, { asked: new Map() as Asked, purse, until: performance.now() + this.#checkMs });
     const jobs = this.#jobs(name);
-    const noLabel = (what: string) => (name.slug ? undefined : `a domain cannot hold "${lostInDomain(name.display)}", so no ${what} was checked`);
+    /** Domains tell the reason. Companies say only that they depend on it, so that it is told once. */
+    const noLabel = (id: "domains" | "companies") => (spellingsOf(name.display).length > 0 ? undefined
+      : id === "domains" ? `a domain cannot hold "${lostInDomain(name.display)}", so no domain was checked` : "they are looked up by their domain, so none was checked either");
 
     const run = async <Id extends CheckId>(id: Id, skip?: string): Promise<CheckResult<Id>> => {
       const started = performance.now();
@@ -153,10 +155,10 @@ export class Checker {
       return result.facts.mentions.map((m) => projectAt(new URL(m.url), name.display)).find((p) => p?.host === CODE_PLACE) ?? undefined;
     };
     const [domains, legal, encyclopedia, companies, code] = await Promise.all([
-      run("domains", noLabel("domain")).then(async (result) => {
-        const com = result.state === "answered" ? result.facts.domains.find((d) => d.domain.endsWith(".com")) : undefined;
-        if (com?.state === "held") {
-          followUps.variants = await this.#variants(name, report);
+      run("domains", noLabel("domains")).then(async (result) => {
+        const com = result.state === "answered" ? result.facts.domains.find((d) => d.domain.endsWith(".com") && d.state === "held") : undefined;
+        if (com) {
+          followUps.variants = await this.#variants(name, com.domain.slice(0, -".com".length), report);
           report({ type: "variants", result: followUps.variants });
         }
         return result;
@@ -184,7 +186,7 @@ export class Checker {
         await sameKind;
         return result;
       }),
-      run("companies", noLabel("company")),
+      run("companies", noLabel("companies")),
       run("code").then(async (result) => {
         const repos = result.state === "answered" ? result.facts.repos : [];
         const listed = repos.find((r) => !madeFor(r.details?.about, r.path, name.display)) ?? repos[0];
@@ -275,7 +277,7 @@ export class Checker {
    */
   async cost(name: Name, chosen: string[] = [], naming?: { kind: string; most: number }): Promise<{ paid: number; saved: boolean }> {
     const isSaved = (need: NeedId, key: string) => this.#cache.get(`${need}:${key}`) !== undefined;
-    const toAsk: [NeedId, string?][] = CHECK_IDS.filter((id) => !((id === "companies" || id === "domains") && !name.slug) && !isSaved(id, id === "encyclopedia" ? titleKey(name.display) : name.key))
+    const toAsk: [NeedId, string?][] = CHECK_IDS.filter((id) => !((id === "companies" || id === "domains") && spellingsOf(name.display).length === 0) &&!isSaved(id, id === "encyclopedia" ? titleKey(name.display) : name.key))
       .map((id) => (id === "code" ? [id, CODE_PLACE] : [id]));
     const kind = chosen.length === 0 ? naming?.kind : undefined;
     const known = kind ? this.#cache.get<KeptSites>(sitesKey(kind))?.sites.slice(0, naming!.most).map((s) => s.site) : chosen;
@@ -306,11 +308,13 @@ export class Checker {
 
   #jobs(name: Name): { [Id in CheckId]: Job<any, FactsOf[Id]> } {
     const base = (need: CheckId, cacheHours: number) => ({ need, cacheKey: name.key, cacheHours, input: name });
+    const labels = spellingsOf(name.display);
+    const spelled = `A domain cannot hold "${lostInDomain(name.display)}", so ${labels.length === 1 ? "this spelling was" : "these spellings were"} checked: ${labels.join(" and ")}.`;
     return {
       domains: {
         ...base("domains", 24),
-        input: ENDINGS.map((ending) => `${name.slug}.${ending}`),
-        reader: { say: domainPrices.say, read: (body, input, way) => ({ domains: domainPrices.read(body, input, way) }) },
+        input: ENDINGS.flatMap((ending) => labels.map((label) => `${label}.${ending}`)),
+        reader: { say: domainPrices.say, read: (body, input, way) => ({ domains: domainPrices.read(body, input, way), ...(!name.slug && { spelled }) }) },
       },
       legal: { ...base("legal", 24), reader: legalRegister },
       // As typed: capitals lead to other pages there.
@@ -463,8 +467,9 @@ export class Checker {
     }
   }
 
-  async #variants(name: Name, report: Report): Promise<VariantsFollowUp> {
-    const tried = [`get${name.slug}`, `try${name.slug}`, `${name.slug}hq`, `${name.slug}app`].map((label) => `${label}.com`);
+  /** `label` is the spelling whose .com is gone. */
+  async #variants(name: Name, label: string, report: Report): Promise<VariantsFollowUp> {
+    const tried = [`get${label}`, `try${label}`, `${label}hq`, `${label}app`].map((longer) => `${longer}.com`);
     const job: Job<string[], DomainFact[]> = {
       need: "domains", part: "variants", cacheKey: `variants of ${name.key}`, cacheHours: 24, input: tried, reader: domainPrices,
     };

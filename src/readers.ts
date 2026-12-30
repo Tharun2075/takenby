@@ -8,7 +8,7 @@ import type { CheckId, DomainFact, FactsOf, Link, MeaningsFacts, PlaceFact, Read
 import { type Item, itemsOf } from "./items.ts";
 import { PAGE_START, readEntries, type Searched, WIKI } from "./entry-search.ts";
 import { ENTRY_TAGS, isEncyclopediaPage, isGame, kindOfPage, type Meaning, movedTo, namesHolder, type OrdinaryPage, phraseOf, readItem, readMeanings, readOrdinaryPage, readStart } from "./meanings.ts";
-import { domainLabel, mentions, type Name, sameLegalName, sameName, titleKey, webLink, withoutHidden, wordsOf } from "./names.ts";
+import { domainLabel, mentions, type Name, sameLegalName, sameName, spellingsOf, titleKey, webLink, withAnd, withoutHidden, wordsOf } from "./names.ts";
 import { CODE_PLACE, type Said, type Way } from "./needs.ts";
 import { isNameAndKind, partsOf, saysItIs, whatPageSays } from "./kind.ts";
 import { isAccount, isExactPage, isSearchPage, judgeReadBack, mayHold, projectAt, readableAddress, titleIs } from "./place-rule.ts";
@@ -288,11 +288,13 @@ const companyBody = z.union([
 ]);
 
 export const companiesByName: Reader<Name, FactsOf["companies"]> = {
-  say: (name) => ({ text: name.slug }),
+  // A company's name may hold a sign that its domain cannot, so then it is asked for by its name as typed.
+  say: (name) => ({ text: name.slug || name.display }),
   read: (body, name) => {
     const all = parse(companyBody, body);
+    const [labels, joined] = [spellingsOf(name.display), withAnd(name.display)];
     // The service matches the start of the domain, so most results are other names.
-    const same = all.filter((c) => sameName(c.name ?? "", name.display) || domainLabel(c.domain) === name.slug);
+    const same = all.filter((c) => sameName(c.name ?? "", name.display) || sameName(c.name ?? "", joined) || labels.includes(domainLabel(c.domain)));
     return {
       companies: same.map((c) => ({ name: c.name ?? c.domain, domain: c.domain, url: `https://${c.domain}` })),
       nearNames: all.length - same.length,
@@ -394,12 +396,13 @@ export const webMentions: Reader<Name, FactsOf["web"]> = {
     const items = listOf(body);
     if (items.length >= ENOUGH_RESULTS && new Set(items.map((i) => new URL(i.url).hostname)).size === 1) throw somethingElse();
     const facts: FactsOf["web"] = { site: null, entry: null, mentions: [], nearNames: 0 };
+    const labels = spellingsOf(name.display);
     for (const item of items) {
       const url = new URL(item.url);
       const title = titleOf(item.title, url);
       const link = { title, url: url.href };
       // Not a part of it, such as a customer's page or the help pages.
-      const isSite = name.slug !== "" && domainLabel(url.hostname) === name.slug && url.hostname.replace(/^www\./, "").startsWith(`${name.slug}.`);
+      const isSite = labels.some((label) => domainLabel(url.hostname) === label && url.hostname.replace(/^www\./, "").startsWith(`${label}.`));
       // A copy of the encyclopedia at another host has the same addresses and titles.
       const page = readable(url.pathname).match(/^\/wiki\/(.+) \(([^()]+)\)$/);
       const isEntry = page !== null && (/(^|\.)wikipedia\.org$/.test(url.hostname) || title.startsWith(`${page[1]} (${page[2]})`));
@@ -420,7 +423,7 @@ const ASK_WEB: Record<CheckId, (quoted: string) => string> = {
 };
 export interface MissingInput { id: CheckId; name: Name }
 /** The address whose use is asked about, when the registrar did not answer. */
-const dotCom = (name: Name) => `${name.slug}.com`;
+const dotCom = (name: Name) => `${spellingsOf(name.display)[0] ?? ""}.com`;
 export const missingQuestion = ({ id, name }: MissingInput): string => (id === "domains" ? `pages on ${dotCom(name)}` : ASK_WEB[id](`"${name.display.replaceAll('"', "")}"`));
 
 /** Only a page on the name's own address, or one titled with exactly the name, is an answer. */

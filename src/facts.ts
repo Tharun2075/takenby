@@ -21,7 +21,8 @@ export interface DomainFact {
 export interface Link { title: string; url: string }
 
 export interface FactsOf {
-  domains: { domains: DomainFact[] };
+  /** `spelled` says which spellings were checked, when a domain cannot hold the name as typed. */
+  domains: { domains: DomainFact[]; spelled?: string };
   legal: {
     entities: { name: string; lei: string; active: boolean; country: string; url: string }[];
     /** Records whose name contains the word, and how many of them we read. */
