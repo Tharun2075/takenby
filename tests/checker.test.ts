@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { AnswerCache } from "../src/cache.ts";
 import type { Answer, CallRow, CheckId, FactsOf, Part, SearchRow } from "../src/facts.ts";
 import { parseName } from "../src/names.ts";
+import { wikipedia } from "../src/readers.ts";
 import { answers, reply, repoBody, setup } from "./helpers.ts";
 
 const LINEAR = parseName("Linear");
@@ -32,6 +33,15 @@ test("K1 recorded answers for a well-known name give holders with evidence links
   const web = facts(answer, "web");
   assert.equal(web.site?.url, "https://linear.app/");
   assert.equal(web.entry?.title, "Linear (company)");
+});
+
+test("K1 the encyclopedia's own description says whether its main entry is a holder of the name", () => {
+  const kind = (description: string) => wikipedia.read(
+    { type: "standard", title: "Acme", description, extract: "", content_urls: { desktop: { page: "https://en.wikipedia.org/wiki/Acme" } } }, parseName("Acme")).entry!.kind;
+  for (const text of ["Swedish audio streaming service", "American messaging app", "German car manufacturer", "Online marketplace", "Chain of coffee shops owned by a company"]) {
+    assert.equal(kind(text), "organisation", text);
+  }
+  for (const text of ["Soft tissue in bones", "Rocky pool on a seashore", "Type of online service", "River in Canada", "2010 film", "Topics referred to by the same term"]) assert.equal(kind(text), "word", text);
 });
 
 test("K2 K3 a made-up name: real nothing-found answers, and near names are never counted", async () => {

@@ -1,7 +1,9 @@
 /** Plain written rules. The same rules are in PLAN.md, in words. */
 import { type Answer, CHECK_IDS, type CheckId, type FactsOf, type Link } from "./facts.ts";
-import { sameName } from "./names.ts";
+import { TECH_WORDS } from "./meanings.ts";
+import { domainLabel, sameName } from "./names.ts";
 import { countsForVerdict } from "./place-rule.ts";
+import { isOnPlace } from "./places.ts";
 
 export interface Reason {
   level: "strong" | "clash" | "note";
@@ -62,6 +64,9 @@ const HOLDERS: Reason["check"][] = ["places", "companies", "legal", "encyclopedi
 const GAME = /\bgame\)$|\bgames?\b(?! (?:developer|publisher|studio|engine|compan|platform|console|maker))/i;
 const TECH_TITLE = /\((?:[^()]*\b)?(?:software|apps?|application|website|web|search engine|internet|online|platform|operating system|programming|database|computing|technology)\b[^()]*\)$/i;
 
+/** Only firms that make software have such pages. */
+const SOFTWARE_PATH = /\/(?:download|docs|api|sdk|changelog)(?:\/|$)/i;
+
 /** "…/wiki/Name_(company)" is about something called Name. */
 function pageTitle(url: string | null): string {
   try {
@@ -91,8 +96,11 @@ export function judge(answer: Answer): Verdict {
     const result = checks[id];
     return result.state === "answered" ? (result.facts as FactsOf[Id]) : null;
   };
-  /** A firm that also has a code account under its name works in software. No service tells us a firm's trade. */
-  const inCode = facts("code")?.account != null;
+  /** No service tells us a firm's trade, but a page of its own website may, by its title or its address. */
+  const softwarePage = (domain: string) => facts("web")?.mentions.find((m) => {
+    const url = new URL(m.url);
+    return isOnPlace(url.hostname, domain) && (TECH_WORDS.test(m.title) || SOFTWARE_PATH.test(url.pathname));
+  });
   const isNamed = (title: string) => sameName(title.replace(/ \([^()]*\)$/, ""), answer.name);
 
   for (const p of answer.places ?? []) {
@@ -176,11 +184,14 @@ export function judge(answer: Answer): Verdict {
   const companies = facts("companies")?.companies ?? [];
   if (companies.length > 0) {
     const onCom = companies.find((c) => c.domain === domains?.find((d) => d.domain.endsWith(".com"))?.domain);
-    const shown = onCom ?? companies[0]!;
+    // On the name's own domain, whatever its ending, with a page that speaks of software.
+    const inSoftware = companies.find((c) => sameName(domainLabel(c.domain), answer.name) && softwarePage(c.domain));
+    const shown = inSoftware ?? onCom ?? companies[0]!;
     const others = companies.length - 1;
     const more = others > 0 ? `, and ${others} more ${others === 1 ? "company uses" : "companies use"} the name` : "";
-    const trade = onCom && inCode ? "it has a code account too, so it works in software" : "the source does not say its trade";
-    add(onCom && inCode ? "strong" : "clash", "companies", `The company ${shown.name} is on ${shown.domain}${more}; ${trade}`, shown.url);
+    const page = softwarePage(shown.domain);
+    const trade = page ? `its own page "${page.title}" points to software` : "the source does not say its trade";
+    add(inSoftware ? "strong" : "clash", "companies", `The company ${shown.name} is on ${shown.domain}${more}; ${trade}`, shown.url);
   }
 
   const code = facts("code");
@@ -201,7 +212,7 @@ export function judge(answer: Answer): Verdict {
   const web = facts("web");
   if (web?.entry && !webEntryListed) {
     const title = pageTitle(web.entry.url);
-    const known = TECH_TITLE.test(title) || inCode;
+    const known = TECH_TITLE.test(title);
     add(known ? "strong" : "clash", "web", `The web search found the encyclopedia entry ${web.entry.title}${known ? "" : "; its trade is not stated"}`, web.entry.url);
   }
   if (web?.site) {

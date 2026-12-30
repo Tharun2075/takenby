@@ -52,7 +52,8 @@ test("V1 each strong clash alone gives Avoid", () => {
     answer({ encyclopedia: entry("common") }, [], listed({})),
     answer({ web: { ...free.web, entry: { title: "Acme - Wikipedia", url: "https://en.wikipedia.org/wiki/Acme_(software)" } } }),
     answer({ code: repos }, [], details({ stars: 1000 })),
-    answer({ companies: company("acme.com"), code: account }),
+    answer({ companies: company("acme.com"), web: { ...free.web, mentions: [{ title: "Acme: the chat app for teams", url: "https://www.acme.com/about" }] } }),
+    answer({ companies: company("acme.io"), web: { ...free.web, mentions: [{ title: "Acme: the chat app for teams", url: "https://acme.io/" }] } }),
   ];
   for (const a of cases) {
     assert.equal(judge(a).label, "Avoid");
@@ -63,6 +64,11 @@ test("V1 each strong clash alone gives Avoid", () => {
 test("V1 a holder in another trade, or whose trade nobody states, is a weak one", () => {
   const cases: Answer[] = [
     answer({ companies: company("acme.com") }),
+    // Not on the name's own domain, so it trades under a longer name.
+    answer({ companies: company("acmecloud.io"), web: { ...free.web, mentions: [{ title: "Acme cloud software", url: "https://acmecloud.io/" }] } }),
+    // An account with the same name, or a page elsewhere, may belong to anybody.
+    answer({ companies: company("acme.com"), code: account, web: { ...free.web, mentions: [{ title: "Acme app", url: "https://notacme.com/" }] } }),
+    answer({ companies: company("acme.com"), web: { ...free.web, mentions: [{ title: "Acme: boats since 1950", url: "https://acme.com/" }] } }),
     answer({ web: { ...free.web, entry: { title: "Acme", url: "https://en.wikipedia.org/wiki/Acme_(company)" } } }),
     answer({ encyclopedia: entry("common") }, [], listed({ title: "Acme (company)", description: "a maker of boats", tech: false })),
     answer({ encyclopedia: entry("common") }, [], listed({ title: "Acme (video game)", description: "a 3D puzzle" })),

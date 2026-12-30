@@ -1,13 +1,14 @@
 /**
  * Judges the names whose answers are saved, without any call: node scripts/judge-saved.ts Name …
- * Used to compare the verdicts before and after a change of the rules.
+ * CACHE names another file of saved answers. Used to compare the verdicts before and after
+ * a change of the rules.
  */
 import { readFileSync } from "node:fs";
 import { type Answer, CHECK_IDS, type CheckId, type CheckResult } from "../src/facts.ts";
 import { parseName } from "../src/names.ts";
 import { judge } from "../src/verdict.ts";
 
-const { entries } = JSON.parse(readFileSync(new URL("../.cache/answers.json", import.meta.url), "utf8")) as {
+const { entries } = JSON.parse(readFileSync(process.env.CACHE ?? new URL("../.cache/answers.json", import.meta.url), "utf8")) as {
   entries: [string, { value: { facts: any; service: string } }][];
 };
 const saved = new Map(entries.map(([key, { value }]) => [key, value]));

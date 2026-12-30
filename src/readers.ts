@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 import type { DomainFact, FactsOf, Link, MeaningsFacts, PlaceFact, ReadBackFacts, RepoFacts } from "./facts.ts";
-import { movedTo, readMeanings } from "./meanings.ts";
+import { kindOf, movedTo, readMeanings } from "./meanings.ts";
 import { domainLabel, mentions, type Name, sameLegalName, sameName, webLink } from "./names.ts";
 import { isExactPage, judgeReadBack, readableAddress } from "./place-rule.ts";
 import { isOnPlace } from "./places.ts";
@@ -104,7 +104,9 @@ export const wikipedia: Reader<Name, FactsOf["encyclopedia"]> = {
     const description = page.description ?? "";
     // The short description is the best sign; the first sentence is used when there is none.
     const about = description || (page.extract.split(". ")[0] ?? "");
-    const kind = page.type === "disambiguation" ? "common" : ORGANISATION.test(about) ? "organisation" : "word";
+    const noun = kindOf(about);
+    const holds = noun === "tech" || noun === "holder" || (noun !== "not" && ORGANISATION.test(about));
+    const kind = page.type === "disambiguation" ? "common" : holds ? "organisation" : "word";
     return {
       entry: {
         title: page.title,

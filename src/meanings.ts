@@ -65,7 +65,7 @@ const NOT_KIND = endsWith(`
   (?:court|law|legal) cases?, lawsuits?, decisions?, entit(?:y|ies), (?<!(?:insurance|financial|commercial) )organi[sz]ations?, think tanks?, charit(?:y|ies),
   foundations?, associations?, universit(?:y|ies), political part(?:y|ies), paradigms?, concepts?, techniques?, methods?`);
 
-const TECH_WORDS =
+export const TECH_WORDS =
   /\b(?:software|comput(?:er|ing)|internet|online|web(?:-based)?|digital|apps?|mobile|smartphone|cloud|databases?|data|programming|open[- ]source|(?:information )?technolog(?:y|ies)|tech|semiconductors?|microprocessors?|(?:hard|solid-state) (?:disk|drive)|electronics?|telecom(?:munications?)?|e-?commerce|messaging|texting|messenger|video games?|search engine|operating system|browser|networking|cyber\w*|artificial intelligence|machine learning|robotics?|fintech|streaming|hosting|e-?mail|javascript|developer tools?|blockchain|cryptocurrency|hardware|virtual (?:reality|machine)|graphical)\b/i;
 const TECH_HEADING = /\b(?:comput|software|internet|web|electronics|information technology|video games?|programming)/i;
 const HOLDER_HEADING = /\b(?:compan(?:y|ies)|business(?:es)?|brands?|enterprises?|corporations?|commerc(?:e|ial)|products?)\b/i;
@@ -97,7 +97,7 @@ function isPast(text: string): boolean {
 type Kind = "tech" | "holder" | "maybe" | "not" | undefined;
 
 /** Reads the noun at the end of "a former hard disk manufacturer in …". */
-function kindOf(phrase: string): Kind {
+export function kindOf(phrase: string): Kind {
   const bare = phrase.replace(/\([^()]*\)/g, " ").replace(/\s+/g, " ").trim();
   const light = LIGHT.exec(bare.split(/[;:]/)[0]!);
   const words = (light ? light[1]! : bare).replace(/^(?:an?|the) /i, "");

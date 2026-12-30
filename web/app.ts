@@ -4,7 +4,7 @@ import type {
 import { NameError, parseNames } from "../src/names.ts";
 import { parsePlaces, PlacesError, READY_SETS } from "../src/places.ts";
 import type { Attempt } from "../src/reliability.ts";
-import type { FullAnswer, FullShortlist, ShortlistLine, StreamLine } from "../src/server.ts";
+import type { FullAnswer, FullShortlist, SavedRun, ShortlistLine, StreamLine } from "../src/server.ts";
 import type { Cost } from "../src/shortlist.ts";
 import type { Cell } from "../src/verdict.ts";
 
@@ -20,7 +20,8 @@ const CELLS: Record<Cell["state"], [string, State]> = {
   ...LEVELS, free: ["Free", "free"], none: ["No holder found", "free"], unknown: ["Could not check", "unknown"],
 };
 const RESTING: [string, State] = ["Resting, not checked", "unknown"];
-const VERDICTS: Record<string, State> = { Avoid: "strong", Crowded: "weak", Clear: "free" };
+/** "No exact match found" stays without a colour: it does not say that a name is free to use. */
+const VERDICTS: Record<string, State> = { Avoid: "strong", Crowded: "weak", "No exact match found": "plain" };
 const MOST_SHOWN = 5;
 
 const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -68,7 +69,10 @@ const linkRow = (l: Link) => item(link(l.title, l.url));
 
 /** What each tile shows when its check was answered. */
 const BODIES: { [Id in CheckId]: (facts: FactsOf[Id]) => Node[] } = {
-  domains: ({ domains }) => [el("ul", {}, ...domains.map(domainRow))],
+  domains: ({ domains }) => [
+    el("ul", {}, ...domains.map(domainRow)),
+    ...(domains.some((d) => d.state === "held") ? [quiet("\"Cannot be registered\" is the registrar's answer. It can also mean that the registrar could not confirm the domain just then.")] : []),
+  ],
   legal: ({ entities, total, read }) => [
     ...(entities.length ? list(entities, (e) => item(link(e.name, e.url), ` ${e.country}, ${e.active ? "active" : "inactive"}`)) : [el("p", {}, "No firm with exactly this name.")]),
     ...(total > entities.length ? [quiet(`${total} registered names contain it${read < total ? `; the first ${read} were read` : ""}.`)] : []),
@@ -103,6 +107,17 @@ function newTile(title: string, attributes: Record<string, string>): HTMLElement
     el("div", { class: "found" }, el("h4", {}, "How it was found"), el("ol", { class: "trail" })));
 }
 
+type Looked = Extract<PlaceResult, { state: "answered" }>;
+const counts = (p: Looked) => p.readBack?.state === "answered" && p.readBack.works;
+const placeState = (p: Looked): [string, State] => (!p.page ? ["No page found", "plain"] : counts(p) ? ["Exact name found", "weak"] : ["Page found", "plain"]);
+/** Whether the page moves the verdict, and why. */
+function placeWeight({ exact, readBack }: Looked): string {
+  if (!exact) return "It mentions the name but is not about exactly this name, so it does not move the verdict.";
+  if (!readBack) return "Pages on your places do not move the verdict on this server.";
+  if (readBack.state === "failed") return `It could not be read again, so it does not move the verdict. Reason: ${readBack.why}.`;
+  return readBack.works ? "The link works and the page has exactly this name, so it counts in the verdict." : `It does not move the verdict, because ${readBack.why}.`;
+}
+
 function showPlace(result: PlaceResult): void {
   const node = placeTile(result.place);
   node.dataset.state = result.state;
@@ -116,8 +131,8 @@ function showPlace(result: PlaceResult): void {
     state.replaceChildren(word(...(result.resting ? RESTING : CELLS.unknown)));
     body.replaceChildren(el("p", {}, `Reason: ${result.why}.`), ...(result.resting ? [] : [again]));
   } else {
-    state.replaceChildren(word(result.page ? "Page found" : "No page found", "plain"));
-    body.replaceChildren(...(result.page ? [el("p", {}, link(result.page.title, result.page.url))] : []));
+    state.replaceChildren(word(...placeState(result)));
+    body.replaceChildren(...(result.page ? [el("p", {}, link(result.page.title, result.page.url)), el("p", {}, placeWeight(result))] : []));
   }
 }
 
@@ -178,9 +193,10 @@ const FOLLOW_UPS: Partial<Record<Part, string>> = {
   variants: "Follow-up, because .com cannot be registered",
   meanings: "Follow-up, the page that lists what the name means",
   repo: "Follow-up, details of the top project",
+  readback: "Follow-up, because the page has exactly this name: is the link alive?",
 };
 
-const plain = (outcome: string) => outcome.replaceAll("_", " ");
+const plain = (outcome: string) => (outcome === "budget" ? "stopped by our own limit" : outcome.replaceAll("_", " "));
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB");
 const route = (routeId: string) => el("code", {}, routeId);
 
@@ -193,47 +209,68 @@ function tryLines(attempts: Attempt[]): Node[] {
   });
 }
 
+/** What was asked, what came back in which order, and why one of them was chosen. */
 function searchLines(row: SearchRow): Node[] {
-  const lines: Node[] = [];
-  if (row.source === "kept") lines.push(item(`Route kept from the router search at ${clock(row.searchedAt)}; plans last 10 minutes`));
-  if (row.servicesFound.length > 0) {
-    lines.push(item(`${row.source === "live" ? "Live router search" : "That search"} found ${row.servicesFound.length} services: ${row.servicesFound.join(", ")}`));
-  }
+  const goals = row.asked.map((goal) => `“${goal}”`).join(" and ");
+  const when = row.source === "live" ? "Asked the router's search in this run for" : `Asked the router's search at ${clock(row.searchedAt)} (kept for 10 minutes) for`;
+  const lines: Node[] = [item(`${when} ${goals}`)];
   if (row.attempts.some((a) => a.outcome !== "ok")) lines.push(...tryLines(row.attempts));
-  if (row.pinnedBecause) lines.push(item(`Not found by search (${row.pinnedBecause}), so our written-down route is used`));
-  row.picked.forEach((p, i) => lines.push(item(`${i === 0 ? "Picked" : "Second choice"} `, route(p.routeId), `: ${p.why}`)));
+  if (row.pinnedBecause) lines.push(item(`No route came from the search (${row.pinnedBecause})`));
+  else lines.push(item(`It returned, best first: ${row.servicesFound.join(", ")}`));
+  const [chosen] = row.picked;
+  if (chosen) lines.push(item(`Chose ${chosen.service}: ${chosen.why}`, route(chosen.routeId)));
+  const before = row.pinnedBecause || !chosen ? [] : row.servicesFound.slice(0, row.servicesFound.indexOf(chosen.service)).map((service) => {
+    const why = row.passedOver.find((p) => p.routeId === service || p.routeId.startsWith(`${service}:`))?.why;
+    return why ? `${service} (${why})` : service;
+  });
+  if (before.length > 0) lines.push(item(`Passed over before it: ${before.join(", ")}`));
   return lines;
 }
 
 function callLines(row: CallRow): Node[] {
-  if (row.source === "saved") return [item(`Saved answer from ${row.service}. Nothing was searched or called in this run`)];
+  if (row.source === "saved") return [item(`Saved answer from ${row.service}, at most a day old. Nothing was searched or called in this run`)];
   if (row.source === "shared") return [item(`Another check of this name was already asking${row.service && ` ${row.service}`}; its answer is used here`)];
+  const what = row.part === "places" ? ` to look for the name on ${row.place}` : row.part === "readback" ? " to read the page again" : "";
+  if (row.paid === 0 && row.outcome === "budget") return [item(`Nothing was called, because ${row.note}`)];
+  const [only, ...more] = row.attempts;
+  const smooth = only?.outcome === "ok" && more.length === 0;
   const last = row.note && row.attempts.at(-1)?.outcome === "ok" ? [item(row.note)] : [];
-  const found = row.outcome === "ok" && row.status === 404 ? [item("404 here is a real nothing found")] : [];
-  return [item(`Asked ${row.service}`), ...tryLines(row.attempts), ...last, ...found];
+  return [
+    ...(row.switchedFrom ? [item(word(`Switched from ${row.switchedFrom} to ${row.service}`, "plain"), `, because ${row.switchedFrom} failed`, route(row.routeId))] : []),
+    item(`Called ${row.service}${what}${smooth ? `: answered after ${seconds(only.ms)}` : ""}`),
+    ...(row.caused ? [item(word("We caused this failure ourselves", "unknown"), " with our failure switch, to show what happens")] : []),
+    ...(smooth ? [] : tryLines(row.attempts)), ...last,
+  ];
 }
 
 function showRan(row: RanRow): void {
-  const trail = (row.part === "places" ? placeTile(row.place!) : tile(TILE_OF[row.part])).querySelector(".trail")!;
+  const trail = (row.part === "places" || row.part === "readback" ? placeTile(row.place!) : tile(TILE_OF[row.part])).querySelector(".trail")!;
   const followUp = FOLLOW_UPS[row.part];
   if (followUp && !trail.querySelector(`[data-part="${row.part}"]`)) trail.append(el("li", { "data-part": row.part, class: "follow-up" }, followUp));
   trail.append(...(row.step === "search" ? searchLines(row) : callLines(row)));
 
   const result: (Node | string)[] = row.step === "call"
-    ? [[row.outcome === "ok" ? "ok" : plain(row.outcome), row.status, row.note && `(${row.note})`].filter(Boolean).join(" ")]
+    ? [[row.outcome === "ok" ? "ok" : plain(row.outcome), row.status, row.note && `(${row.note})`, row.caused && "caused by our failure switch"].filter(Boolean).join(" ")]
     : [`${row.servicesFound.length} services found. ${row.pinnedBecause ?? ""} Passed over:`,
       el("ul", {}, ...row.passedOver.map((p) => item(route(p.routeId), ` ${p.why}`)))];
   const cells: [string, (Node | string)[]][] = [
-    ["For", [row.place ?? row.part]],
+    ["For", [row.part === "readback" ? `reading the page on ${row.place} again` : row.place ?? row.part]],
     ["Step", [row.step === "search" ? "find a route" : "call it"]],
     ["Route", row.step === "search" ? row.picked.map((p) => el("div", {}, route(p.routeId))) : [route(row.routeId)]],
     ["Source", [row.step === "search" && row.pinnedBecause ? "pinned" : row.source]],
     ["Result", result],
     ["Time", [seconds(row.ms)]],
     ["Tries", [String(row.attempts.length)]],
+    ["Paid calls", [String(row.step === "call" ? row.paid : 0)]],
   ];
   get("ran").hidden = false;
   get("ran-rows").append(el("tr", {}, ...cells.map(([head, content]) => el("td", { "data-head": head }, ...content))));
+}
+
+/** Stands beside every verdict. */
+function showCaution(id: string, { caution, trademarks }: Pick<FullAnswer["verdict"], "caution" | "trademarks">): void {
+  const links = trademarks.flatMap((t, i) => [i === 0 ? "" : i === trademarks.length - 1 ? " and " : ", ", link(t.title, t.url)]);
+  get(id).replaceChildren(`${caution} Search trademarks yourself: `, ...links, ".");
 }
 
 /** Once all is judged, each tile says the strongest thing found in it. */
@@ -250,6 +287,7 @@ function showAnswer(answer: FullAnswer): void {
   showStates(answer);
   get("verdict").textContent = verdict.line;
   get("verdict").className = `verdict is-${verdict.label ? VERDICTS[verdict.label] : "unknown"}`;
+  showCaution("caution", verdict);
   get("reasons").replaceChildren(...verdict.reasons.map((r) =>
     item(word(...LEVELS[r.level]), `: ${r.text}. `, link("Source", r.source))));
   const missing = get("missing");
@@ -290,7 +328,7 @@ function showLine(line: StreamLine): void {
 function clear(): void {
   free.clear();
   for (const id of ["cost", "shortlist", "side", "outcome", "chosen", "free", "missing", "not-checked", "ran"]) get(id).hidden = true;
-  for (const node of [tiles, placeTiles, ...["order", "side-head", "side-rows", "reasons", "ran-rows", "free-list"].map((id) => get(id))]) node.replaceChildren();
+  for (const node of [tiles, placeTiles, ...["order", "side-head", "side-rows", "reasons", "caution", "list-caution", "ran-rows", "free-list"].map((id) => get(id))]) node.replaceChildren();
 }
 
 function reset(places: string[]): void {
@@ -329,9 +367,11 @@ function cell(name: string, [text, state]: [string, State], detail: string, sour
   return el("td", { "data-head": name }, word(text, state), detail, ...(source ? [detail ? ". " : "", link("Source", source)] : []));
 }
 
-function showShortlist({ names, why, notChecked }: FullShortlist, places: string[]): void {
+function showShortlist(shortlist: FullShortlist, places: string[]): void {
+  const { names, why, notChecked } = shortlist;
   const whole = (name: string) => el("a", { href: `/?${query(name, places)}` }, name);
   get("why").textContent = why;
+  showCaution("list-caution", shortlist);
   get("order").replaceChildren(...names.map((n) => item(
     whole(n.name), ": ", word(n.line, n.label ? VERDICTS[n.label]! : "unknown"),
     ...n.missing.map((m) => el("p", { class: "quiet" }, `Could not check ${TITLES[m.check].toLowerCase()}: ${m.why}`)),
@@ -339,12 +379,12 @@ function showShortlist({ names, why, notChecked }: FullShortlist, places: string
   get("side-head").replaceChildren(el("tr", {}, el("th", { scope: "col" }, "Check"), ...names.map((n) => el("th", { scope: "col" }, whole(n.name)))));
   const row = (title: string, cells: HTMLElement[]) => el("tr", {}, el("th", { scope: "row" }, title), ...cells);
   get("side-rows").replaceChildren(
-    ...(Object.keys(TITLES) as CheckId[]).map((id) => row(TITLES[id], names.map((n) => cell(n.name, CELLS[n.cells[id].state], n.cells[id].text, n.cells[id].source)))),
     ...places.map((place) => row(place, names.map((n) => {
       const found = n.places!.find((p) => p.place === place)!;
       if (found.state === "failed") return cell(n.name, CELLS.unknown, found.why, null);
-      return cell(n.name, [found.page ? "Page found" : "No page found", "plain"], found.page?.title ?? "", found.page?.url ?? null);
+      return cell(n.name, placeState(found), found.page?.title ?? "", found.page?.url ?? null);
     }))),
+    ...(Object.keys(TITLES) as CheckId[]).map((id) => row(TITLES[id], names.map((n) => cell(n.name, CELLS[n.cells[id].state], n.cells[id].text, n.cells[id].source)))),
   );
   get("side").hidden = false;
   get("not-checked").hidden = false;
@@ -453,7 +493,41 @@ for (const [title, sites] of Object.entries(READY_SETS)) {
   get("sets").append(add);
 }
 
-const asked = new URLSearchParams(location.search);
-input.value = asked.get("names")?.replaceAll(",", ", ") ?? asked.get("name") ?? "";
-placesInput.value = asked.get("places") ?? "";
-if (input.value) form.requestSubmit();
+/** A visitor's first check with one click. It is typed into the form and runs like any other. */
+const EXAMPLE = { name: "Marrow", places: ["producthunt.com", "npmjs.com"] };
+get("example").textContent = `Run an example: ${EXAMPLE.name} on ${EXAMPLE.places.join(" and ")}`;
+get("example").addEventListener("click", () => {
+  if (button.disabled) return;
+  input.value = EXAMPLE.name;
+  placesInput.value = EXAMPLE.places.join(", ");
+  form.requestSubmit();
+});
+
+/** Shows a run from a file, through the same code as a live one, and always says so. */
+async function showSavedRun(): Promise<void> {
+  form.hidden = true;
+  document.title = "Saved run, not live: TakenBy";
+  const saved = get("saved");
+  saved.hidden = false;
+  saved.textContent = "Saved run, not live.";
+  try {
+    const run = (await (await fetch("/saved-run.json")).json()) as SavedRun;
+    const date = new Date(run.recordedAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+    saved.replaceChildren(el("strong", {}, "Saved run, not live."), ` ${date}. `, el("a", { href: "/" }, "Check a name live"));
+    get("saved-about").hidden = false;
+    get("saved-about").textContent = `A real check of the name ${run.name}, with ${run.paidCalls} paid calls. ${run.failureSwitch
+      ? `We made ${run.failureSwitch.split(":")[0]} fail on purpose, to show the switch to another service. Everything else is what the services answered.` : "Nothing in it was made to fail."}`;
+    reset(run.places);
+    run.lines.forEach(showLine);
+  } catch {
+    saved.replaceChildren("The saved run could not be loaded. ", el("a", { href: "/" }, "Check a name live"));
+  }
+}
+
+if (location.pathname === "/saved-run") void showSavedRun();
+else {
+  const asked = new URLSearchParams(location.search);
+  input.value = asked.get("names")?.replaceAll(",", ", ") ?? asked.get("name") ?? "";
+  placesInput.value = asked.get("places") ?? "";
+  if (input.value) form.requestSubmit();
+}

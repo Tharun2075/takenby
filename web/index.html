@@ -19,15 +19,20 @@
     <h1>TakenBy</h1>
   </div>
   <p class="intro">See who already holds a name, how strong they are, and the evidence.</p>
+  <p id="saved" class="saved" hidden></p>
+  <p id="saved-about" class="caution" hidden></p>
   <form id="form">
     <label for="name">Product name, or up to 5 names separated by commas</label>
     <input id="name" name="name" maxlength="300" required autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="name-error">
     <p id="name-error" class="problem" role="alert"></p>
-    <label for="places">Places that matter to you (optional, up to 5 websites)</label>
-    <input id="places" name="places" placeholder="etsy.com, pypi.org" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="places-error">
-    <button id="go">Check</button>
-    <div id="sets" class="sets"><span class="quiet">Add a set:</span></div>
+    <label for="places">Places that matter to you (optional)</label>
+    <input id="places" name="places" placeholder="etsy.com, pypi.org" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="places-hint places-error">
+    <p id="places-hint" class="quiet hint">Name up to 5 websites, and each one is searched for a page with exactly your name.</p>
     <p id="places-error" class="problem" role="alert"></p>
+    <div id="sets" class="sets"><span class="quiet">Add a set:</span></div>
+    <button id="go">Check</button>
+    <button id="example" type="button" class="second"></button>
+    <p class="quiet hint">For each question the app asks the Produck router which service is best, tries it, and moves to the next when it fails. <a href="/saved-run">See a saved run</a></p>
   </form>
 
   <section id="cost" hidden>
@@ -36,6 +41,7 @@
   </section>
   <section id="shortlist" class="plate" hidden>
     <p id="why" class="verdict" role="status"></p>
+    <p id="list-caution" class="caution"></p>
     <ol id="order" class="reasons"></ol>
   </section>
   <section id="side" hidden>
@@ -46,19 +52,20 @@
     </table>
   </section>
 
+  <section id="chosen" hidden>
+    <h2>Places that matter to you</h2>
+    <p>These come from a web search index, not from each site's own list. "No page found" does not mean that nobody uses the name there.</p>
+    <div id="place-tiles" class="tiles"></div>
+  </section>
   <section id="outcome" class="plate" hidden>
     <p id="verdict" class="verdict" role="status"></p>
+    <p id="caution" class="caution"></p>
     <ul id="reasons" class="reasons"></ul>
     <div id="missing" class="missing" hidden></div>
   </section>
   <section id="free" hidden>
     <h2>Free domains you could take</h2>
     <ul id="free-list"></ul>
-  </section>
-  <section id="chosen" hidden>
-    <h2>Places that matter to you</h2>
-    <p>These come from a web search index, not from each site's own list. "No page found" does not mean that nobody uses the name there.</p>
-    <div id="place-tiles" class="tiles"></div>
   </section>
   <div id="tiles" class="tiles"></div>
   <section id="not-checked" hidden>
@@ -69,7 +76,7 @@
     <summary>What ran</summary>
     <div class="ran">
       <table>
-        <thead><tr><th>For</th><th>Step</th><th>Route</th><th>Source</th><th>Result</th><th>Time</th><th>Tries</th></tr></thead>
+        <thead><tr><th>For</th><th>Step</th><th>Route</th><th>Source</th><th>Result</th><th>Time</th><th>Tries</th><th>Paid calls</th></tr></thead>
         <tbody id="ran-rows"></tbody>
       </table>
     </div>

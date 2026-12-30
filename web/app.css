@@ -24,7 +24,13 @@ input { flex: 1 1 200px; min-width: 0; height: 48px; padding: 0 14px; font: inhe
 button { height: 48px; padding: 0 24px; font: inherit; font-weight: 600; color: var(--on-accent); background: var(--accent); border: 0; border-radius: var(--radius); cursor: pointer; }
 button:disabled { opacity: 0.6; cursor: default; }
 
-form #name { flex-basis: 100%; }
+form #name, form #places { flex-basis: 100%; }
+form label + input + p + label { margin-top: 8px; }
+.hint { flex-basis: 100%; }
+button.second { color: var(--accent); background: var(--surface); border: 1px solid var(--accent); height: auto; min-height: 48px; padding: 8px 16px; text-align: left; }
+.caution { margin-top: 8px; }
+/* A saved run says so wherever the visitor has scrolled to. */
+.saved { position: sticky; top: 0; z-index: 1; margin-top: 16px; padding: 12px 16px; background: var(--tint); border: 1px solid var(--muted); border-radius: var(--radius); }
 .sets { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex-basis: 100%; }
 button.small { height: 44px; padding: 0 16px; font-size: 0.875rem; color: var(--accent); background: var(--tint); }
 .problem { flex-basis: 100%; color: var(--error); font-weight: 600; }
@@ -61,7 +67,8 @@ section > h2 + * { margin-top: 8px; }
 .tile li + li { margin-top: 4px; }
 .found { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); }
 .trail { margin-top: 4px; font-size: 0.875rem; color: var(--muted); }
-.trail code { color: var(--ink); }
+.trail > li + li { margin-top: 4px; }
+.trail code { display: block; font-size: 0.75rem; color: var(--muted); }
 .trail .follow-up { margin-top: 12px; font-weight: 600; }
 
 details { margin-top: 32px; }
