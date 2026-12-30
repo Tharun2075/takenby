@@ -1,0 +1,30 @@
+# Settings for a free Node web service on Render. Nothing here deploys by itself.
+services:
+  - type: web
+    name: takenby
+    runtime: node
+    plan: free
+    region: oregon
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeployTrigger: "off"
+    envVars:
+      - key: NODE_VERSION
+        value: 22.24.0
+      - key: NODE_ENV
+        value: production
+      # Asked for once in the dashboard. Never write it here.
+      - key: PRODUCK_API_KEY
+        sync: false
+      - key: DAILY_CREDITS
+        value: "60"
+      # The free plan loses its disk at every restart, and with it the day's count.
+      - key: START_CREDITS
+        value: "15"
+      - key: VISITOR_CREDITS
+        value: "30"
+      # Set by Cloudflare, which stands before Render. Render does not document it, so check
+      # it after the first deploy: see "Host it" in README.md.
+      - key: ADDRESS_HEADER
+        value: cf-connecting-ip
