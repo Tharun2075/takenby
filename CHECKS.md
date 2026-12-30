@@ -1,0 +1,46 @@
+# Written checks
+
+Each has an id used in the test names. A step is done when its checks pass.
+
+## 2 Router client and reliability
+- R1 A call that takes too long ends with a timeout error, and is not retried.
+- R2 429, 5xx and network faults are retried with growing, jittered waits.
+- R3 400, 401, 403 and 404 are never retried.
+- R4 Retry-After is respected; if it is longer than we may wait, we stop at once.
+- R5 Outer errors and inner statuses are told apart; both are checked.
+- R6 `body_truncated` and `validation_warnings` reach the caller.
+- R7 Text typed by a visitor cannot break out of the script sent to `execute`.
+- R8 The API key never appears in an error or a log line.
+- R9 FAIL=<service>:<500|slow|429|empty|closed> works, and is off in production.
+- R10 The daily credit ceiling stops paid calls, survives a restart, and counts retries.
+
+## 3 Planner
+- P1 Each need is searched, then the routes of the services found.
+- P2 `managed` / `connect_required` routes are dropped.
+- P3 Routes whose parameters do not fit are dropped, with the reason kept.
+- P4 The plan is reused for 10 minutes, then searched again.
+- P5 If search fails, the written-down route is used and marked `pinned`.
+- P6 Simultaneous checks share one search.
+
+## 4 Checks and follow-ups
+- K1 Every reader turns its recorded answer into holders with an evidence link.
+- K2 Inner 404 is "nothing found"; an unreadable or empty body is a failure.
+- K3 Near names from the code and web searches are never counted.
+- K4 One failing service leaves the other checks intact and says why.
+- K5 Web mentions move to the second service when the first fails.
+- K6 GitHub's 403 "rate limit exceeded" gives "details not available right now".
+- K7 A taken .com gives at most 3 free variants, cheapest first.
+- K8 Good answers are cached; failures are not.
+
+## 5 Verdict
+- V1 Each rule in PLAN.md has a test.
+- V2 A failed check never gives Clear and is always named.
+- V3 Every clash has a source link.
+- V4 "Not checked" is always present.
+
+## 6 API and page
+- A1 `/api/check?name=` gives the whole answer as JSON.
+- A2 A bad name gets 400; too many checks get 429 with Retry-After.
+- A3 The page fills tile by tile and shows fetched text only as text.
+- A4 The key is in no response and no file sent to the browser.
+- A5 No sideways scrolling at 375 px.
