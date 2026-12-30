@@ -29,15 +29,15 @@ const NEAR = String.raw`(?:(?:about|around|at least|the|early|mid|late|end|of|sp
 const THE_END = "(?:closure|closing|demise|dissolution|demolition|bankruptcy|liquidation|collapse|discontinuation|merger|end)";
 const UNTIL = String.raw`\b(?:until|till)\s+(?:${NEAR}${YEAR}|(?:its|their|the) (?:\p{L}+ )?${THE_END}\b)`;
 const FROM_TO = String.raw`\bfrom\s+${NEAR}${YEAR}\s+(?:to|until|till|through)\s+${NEAR}${YEAR}|\bbetween\s+${NEAR}${YEAR}\s+and\s+${NEAR}${YEAR}`;
+/** "Closed on Sundays", "shut down for a week": it opened again. "Closed in winter 2012" is an end. */
+const FOR_A_WHILE = String.raw`(?!\s+(?:on|in|at|during|for|over)\s+(?:the\s+)?(?:\p{L}+days|weekends?|nights?|holidays|winters?|summers?|season|repairs?|renovations?|refurbishment|maintenance|(?:a|an|one|two|three|several|some|\d+) (?:\p{L}+ )?(?:days?|weeks?|months?|years?|while))\b(?!\s+(?:of\s+)?${YEAR}))`;
 /** After the verb no object, so "it closed its shop in Oslo" is not meant. */
-const NO_OBJECT = String.raw`(?=\s*(?:$|[,;.])|\s+(?:in|on|by|after|during|following|due|because|at|when|and|for|from|with|within|before|shortly|soon|later|only|as|owing|${YEAR})\b)`;
+const NO_OBJECT = String.raw`${FOR_A_WHILE}(?=\s*(?:$|[,;.])|\s+(?:in|on|by|after|during|following|due|because|at|when|and|for|from|with|within|before|shortly|soon|later|only|as|owing|${YEAR})\b)`;
 /** The thing itself came to an end. */
 const ENDED = String.raw`(?:(?:closed(?: down| permanently| for good| its doors)?|shut(?: ?down)?|shuttered|shut its doors|stopped (?:trading|operating|publishing)|dissolved|discontinued|disbanded|demolished|abolished|liquidated|wound up|defunct|went (?:bankrupt|out of business|defunct))${NO_OBJECT}|ceased(?! (?:\p{L}+ ){0,2}(?:of|its|their)\b)(?! (?:making|selling|producing|offering|using)\b)|no longer (?:exists?|operates?|active|available|sold|made|produced|published|supported|in (?:use|business|operation|production|print|service))\b)`;
 /** These end it only for what already "was" one: a living thing gets a new name too, and a series that ended can still be seen. */
-const ENDED_AS_IT_WAS = String.raw`(?:(?:cancell?ed|withdrawn|ended|folded)${NO_OBJECT}|renamed(?! from\b)|merged\b|absorbed\b|(?:replaced|succeeded|superseded) by\b)`;
+const ENDED_AS_IT_WAS = String.raw`(?:(?:cancell?ed|withdrawn|ended|(?<!\b(?:was|were) )folded|sold off|taken over|broken up|scrapped|axed|retired|torn down|wound down|taken off the market|replaced|superseded)${NO_OBJECT}|renamed(?! from\b)|merged (?:into|with|in|by)\b|absorbed (?:into|by)\b|succeeded by\b)`;
 const HARDLY = String.raw`(?<!\b(?:temporarily|briefly|partly|partially|nearly|almost|never|not|be|the|an?|of|for|by|some|many|several)\s)(?<!-)`;
-/** Of what only began, "that was …" tells no end. */
-const THAT_WAS = String.raw`\b(?:that|which) (?:was|were) (?!(?:an?|the|one|not|never|still|first|originally|founded|established|formed|started|launched|created|set up|introduced|released|incorporated|opened|built|developed|published)\b)`;
 const GONE_BEFORE = /(?:^formerly an?\s|(?:^|\s)(?:former|defunct|discontinued|dissolved|disbanded|demolished|abolished|ceased|bankrupt|obsolete|closed(?!-))(?=\s|$))/iu;
 /** "The largest shop until 2012", "the official supplier until 2012": it lost the title, and that is no end. */
 const A_TITLE = /^(?:(?:very|second|third|then|world['’]s|country['’]s)[- ])?(?:first|last|only|sole|most|best|main|leading|official|\p{L}+est)\b/iu;
@@ -52,17 +52,20 @@ const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** What something is called, without what follows it: "weekly magazine" of "weekly magazine until 2009". */
 const headOf = (phrase: string) => `${phrase} `.split(ENDS_PHRASE)[0]!.split(/[,;:]|\s(?:until|till|between|before|when|about|and|sold|closed)\s|\s\d/iu)[0]!.replace(/\.\s*$/, "").trim();
 /** "A musical about a man who ran a shop until 1990" tells the end of the shop. */
-const withoutStory = (text: string) => text.replace(/\s(?:about|depicting|telling|following|starring|featuring|based on|inspired by|set in)\s[^,;]*?\b(?:who|that|which|whose|when|where)\b[^,;]*/giu, "");
+const withoutStory = (text: string) => text
+  // "In a building that was demolished", "by a firm that was dissolved": that is the building and the firm.
+  .replace(/\s(?:by|in|from|at|near|for)\san?\s[^,;]*?\b(?:who|that|which|whose)\b[^,;]*/giu, "")
+  .replace(/\s(?:about|depicting|telling|following|starring|featuring|based on|inspired by|set in)\s[^,;]*?\b(?:who|that|which|whose|when|where)\b[^,;]*/giu, "");
 
 /** What is said of the thing after "was a", or in its description, tells that it ended. */
-function endedAsSaid(said: string): boolean {
+function endedAsSaid(said: string, itEnded: string): boolean {
   const text = withoutStory(said);
   if (GONE_BEFORE.test(headOf(text)) || /\bnow[- ](?:defunct|closed)\b/i.test(text)) return true;
-  // "Whose shops closed" and "its factory closed" are about something else.
-  const own = text.replace(/\b(?:whose|its|their)\b[^,;]*/giu, "");
-  if (new RegExp(`${HARDLY}\\b(?:${ENDED}|${ENDED_AS_IT_WAS})`, "iu").test(own)) return true;
+  // "Whose shops closed" and "its factory closed" are about something else. A sign stays, so that "sold off its lamps" keeps an object.
+  const own = text.replace(/\b(?:whose|its|their)\b(?! doors\b)[^,;]*/giu, "§");
+  if (new RegExp(`${HARDLY}\\b(?:${itEnded})`, "iu").test(own)) return true;
   if (/\bbefore (?:its|their|closing|ceasing|shutting|being (?:closed|discontinued|dissolved|renamed|demolished))\b/i.test(text)) return true;
-  return !A_TITLE.test(text) && (new RegExp(THAT_WAS, "iu").test(own) || (new RegExp(`${UNTIL}|${FROM_TO}`, "iu").test(text) && !/\b(?:not|never|\p{L}+n['’]t)\b[^,;]*\b(?:until|till)\b/iu.test(text)));
+  return !A_TITLE.test(text) && new RegExp(`${UNTIL}|${FROM_TO}`, "iu").test(text) && !/\b(?:not|never|\p{L}+n['’]t)\b[^,;]*\b(?:until|till)\b/iu.test(text);
 }
 
 /**
@@ -84,12 +87,14 @@ export function timeOf(extract: string, title: string, description = ""): Time |
   const noun = headOf(said).split(/\s+/).at(-1)!;
   const itself = String.raw`(?:it|they|${escaped(name)}|the (?:\p{L}+ )?(?:company|firm|business|brand|service|site|website|product|group|chain|project${noun ? `|${escaped(noun)}` : ""}))`;
   const helped = String.raw`(?:(?:was|were|has|have|had|been|is now|are now|is|later|then|since|finally|(?!temporar|brief|part|near)\p{L}+ly)\s+)*`;
-  const itEnded = new RegExp(String.raw`\b(?<!['’.-])${itself}\s+(?!is closed\b)${helped}(?:${ENDED}${was === undefined ? "" : `|(?!renamed (?:to |as )?${escaped(name)}\\b)${ENDED_AS_IT_WAS}`})|\b(?:discontinued|dissolved|shut down|demolished|abolished) (?:it|${escaped(name)})(?=\s*(?:$|[,;.])|\s+(?:in|on|by|after|for)\b)|\b(?:production|publication|operations|trading|sales) (?:was |were )?(?:ceased|ended|stopped|discontinued)\b`, "iu");
+  // A thing that got the name it has now did not end by that.
+  const anyEnd = String.raw`${ENDED}|(?!renamed (?:to |as )?${escaped(name)}\b)${ENDED_AS_IT_WAS}`;
+  const itEnded = new RegExp(String.raw`\b(?<!['’.-])${itself}\s+(?!is closed\b)${helped}(?:${was === undefined ? ENDED : anyEnd})|\b(?:discontinued|dissolved|shut down|demolished|abolished) (?:it|${escaped(name)})(?=\s*(?:$|[,;.])|\s+(?:in|on|by|after|for)\b)|\b(?:production|publication|operations|trading|sales) (?:was |were )?(?:ceased|ended|stopped|discontinued)\b`, "iu");
   // What opened and closed is the run of a show, as long as the text says that the show "is" one.
   const isRun = (sentence: string) => was === undefined && /\bclosed\b/i.test(sentence) && /\b(?:opened|premiered|ran|previews?|performances?)\b/i.test(sentence);
-  const saidOfIt = was !== undefined ? endedAsSaid(said)
+  const saidOfIt = was !== undefined ? endedAsSaid(said, anyEnd)
     : GONE_BEFORE.test(headOf(said)) || new RegExp(String.raw`\b(?:(?:that|which) (?:was|were|has been|have been) (?:\p{L}+ly )?${ENDED}|discontinued in ${YEAR}|(?:sold|produced|manufactured|made|available|published|operated|existed) ${UNTIL})`, "iu").test(withoutStory(said));
-  const ended = (description !== "" && endedAsSaid(description.replace(/[()]/g, ", "))) || saidOfIt || sentences.some((s) => itEnded.test(s) && !isRun(s));
+  const ended = (description !== "" && endedAsSaid(description.replace(/[()]/g, ", "), anyEnd)) || saidOfIt || sentences.some((s) => itEnded.test(s) && !isRun(s));
 
   const goesOn = [
     String.raw`\b(?:and|but|${itself})\s+(?:(?:is|are|has|have)\s+)?(?:still|to this day)\s+${NOT_ALIVE}\p{L}`,

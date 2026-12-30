@@ -139,7 +139,7 @@ const IS_GONE = [
   "was a messaging app until 2012.", "was a weekly magazine until 2009.", "was a British lamp maker until 2012.", "was a chain of cinemas that was renamed Odeon in 1999.", "was an e-reader sold until 2016.",
   "was the oldest pub in Leeds to brew its own beer; it closed in 2015.", "was a weekly magazine about lamps until the end of 2009.", "was a bank from 1990 to 2012.", "was a shop in Leeds. It closed down in May 2015.",
   "was a nightclub. The nightclub shut down in 2012.", "was an airline which ceased operations in 2003.", "was a record label. The company was dissolved in 1998.", "was a former brewery in Leeds.", "was a console. Production ended in 2006.",
-  "was a brand of lamps that were sold by Quill.", "was a television channel that existed between 1990 and 2001.", "was a startup until its closure in 2019.", "was a magazine, published until 2009.", "was one of the largest airlines of Norway; it went bankrupt in 2012.",
+  "was a television channel that existed between 1990 and 2001.", "was a startup until its closure in 2019.", "was a magazine, published until 2009.", "was one of the largest airlines of Norway; it went bankrupt in 2012.",
   "Ltd was a lamp maker. Zuvaqen was discontinued in 2012.", "or Zuvaqen Video was a shop until 2012.", "was a feed reader. Quill discontinued Zuvaqen in 2013.", "was a shop. The shop shut in 2012.", "was a shop. It stopped trading in 1999.", "is a defunct airline.", "is a discontinued e-reader by Quill.", "is an app that was shut down in 2016.", "is an e-reader that was sold until 2016.", "is a pub in Leeds. It closed in 2015.", "closed in 2015.",
 ];
 const NOT_GONE = [
@@ -150,6 +150,12 @@ const NOBODY_KNOWS = [
   "was a nightclub in Manchester.", "was the best app of 2020.", "was the official supplier of lamps in 2012.", "was the official supplier of lamps until 2012.", "was the largest shop in Leeds until 2012.", "was a nightclub in a former church in Manchester.", "was a lamp maker founded in 1990.",
   "was a rival of the defunct airline Quillair.", "was a shop whose owner closed in on a deal in 2012.", "was a musical about a man who ran a shop until 1990.", "was a company that was founded in 1990.", "was a nightclub that is still remembered.", "was a small company. Its lamps are still sold.",
   "was a musical that was not staged until 2012.", "was a finalist of the 2012 prize.", "was a pub. It closed its kitchen in 2012.", "was a closed-source app.", "was a secret project until it was launched in 2012.", "or Zuvaqen Video was an American brand.", "was a retail chain. It is now a museum.", "was a shop until 2012, and today it has 300 shops.", "was a pub. It closed in 2009 and reopened in 2011.", "was a temporarily closed shop.",
+];
+/** After "that was", "which was" and "and was" the next word decides. */
+const THEN_ENDED = ["closed in 2012", "renamed Odeon in 1999", "discontinued in 2012", "dissolved in 2012", "shut down by its owner", "sold off in 2012", "replaced by Quill", "replaced in 2012", "demolished in 2012", "withdrawn in 2012", "merged into Quill", "taken over by Quill in 2012", "later renamed Odeon", "closed in winter 2012", "scrapped after a year", "eventually absorbed by Quill"];
+const THEN_NO_END = [
+  "based on a novel", "founded in 2010", "made in Leeds", "sold by Quill", "known for its lamps", "a hit in Norway", "popular in Leeds", "released in 2010", "owned by Quill", "set in Leeds", "named after a river", "renamed Zuvaqen in 1999",
+  "never closed", "almost closed in 2012", "closed on Sundays", "closed for repairs in 2012", "shut down for two weeks in 2012", "closed to the public", "folded in half", "written by a firm that was dissolved in 2012", "based on an app that was discontinued in 2012",
 ];
 /** The text says nothing of "was a", so nothing takes away what the entry says today. */
 const NO_DOUBT = [
@@ -162,6 +168,18 @@ test("O83 former is only what is said to have ended, and of what only was one no
   for (const [extracts, time] of [[IS_GONE, "former"], [NOT_GONE, "living"], [NOBODY_KNOWS, "unclear"], [NO_DOUBT, null]] as const) {
     for (const extract of extracts) assert.equal(timeOf(`Zuvaqen${extract.startsWith(",") ? "" : " "}${extract}`, "Zuvaqen", "Lamps from Norway"), time, extract);
   }
+});
+
+test("O83 \"that was\", \"which was\" and \"and was\" tell an end only when the word behind them does", async () => {
+  for (const link of ["that was", ", which was", "and was"]) {
+    for (const [ends, time] of [[THEN_ENDED, "former"], [THEN_NO_END, "unclear"]] as const) {
+      for (const what of ends) assert.equal(timeOf(`Zuvaqen was a chain of cinemas ${link} ${what}.`.replace(" ,", ","), "Zuvaqen", "Chain of cinemas"), time, `${link} ${what}`);
+    }
+  }
+  for (const extract of ["was a brand of lamps that were made in Leeds.", "was a nightclub in a building that was demolished in 2012.", "was an app that replaced Quill in 2010.", "was a startup that succeeded in Norway.", "was a shop that sold off its lamps.", "was a shop and closed its kitchen in 2012."]) assert.equal(timeOf(`Zuvaqen ${extract}`, "Zuvaqen"), "unclear", extract);
+  for (const extract of ["was a brand of lamps that were withdrawn in 2012.", "was a shop that closed its doors in 2012.", "was a musical that was based on a novel and was cancelled in 2012.", "was a startup that was founded in 2010 and was dissolved in 2012."]) assert.equal(timeOf(`Zuvaqen ${extract}`, "Zuvaqen"), "former", extract);
+  assert.equal((await entry("Zuvaqen was a musical that was based on a novel.", "2010 musical", "musical")).line, "Look closer. The encyclopedia has “Zuvaqen (musical)”: 2010 musical. Its text says what it was, and not whether it still exists.");
+  assert.equal((await entry("Zuvaqen was a chain of cinemas that was renamed Odeon in 1999.", "British cinema chain", "cinema chain")).line, "Look closer. Former or dated: Zuvaqen (cinema chain): British cinema chain.");
 });
 
 test("O83 the description alone can say that it ended", () => {

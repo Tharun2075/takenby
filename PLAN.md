@@ -101,7 +101,8 @@ If the plain page is a list of meanings, that list is read. If it is about one s
 - An entry whose text we read is judged by two questions (`src/former.ts`). Does its description or text say that it ended
   ("until 2012", "it closed in 2015", "defunct", "renamed")? Then it is former. Does the text say only "Name was a …", with no
   word on an end and none that it is still there? Then nobody can tell: the advice is "Look closer", the description is
-  quoted, and it is called neither former nor "already" one. Signs of both leave it open too. Words count only when they are
+  quoted, and it is called neither former nor "already" one. Signs of both leave it open too. "That was …" is an end only
+  when the next word says so: "that was closed", and not "that was based on a novel". Words count only when they are
   about the thing itself, not about its shop, its rival or the story it tells. A title that was lost ("the largest shop until
   2012") is no end. Under the bare name a widely known firm stays one to avoid when it is gone, as "already well known".
 - A listed holder whose own page the web search found too is one strong holder, not two.
