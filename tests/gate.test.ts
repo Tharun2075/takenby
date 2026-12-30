@@ -13,7 +13,7 @@ import type { CallError } from "../src/reliability.ts";
 import { RouterClient } from "../src/router.ts";
 import { createApp } from "../src/server.ts";
 import { judge } from "../src/verdict.ts";
-import { recordedSearch, reply, type Sent, setup } from "./helpers.ts";
+import { opened, recordedSearch, reply, type Sent, setup } from "./helpers.ts";
 import { AnswerCache } from "../src/cache.ts";
 import { Checker } from "../src/checker.ts";
 import { Planner } from "../src/planner.ts";
@@ -21,14 +21,13 @@ import { Planner } from "../src/planner.ts";
 const PAID = /^(exa|tavily|firecrawl|companyenrich):/;
 const HOUR = 3_600_000;
 const NOON = Date.parse("2026-12-30T12:00:00Z");
-const LIMITS = { daily: 1000, event: 1000, atStart: 3 };
+const LIMITS = { daily: 1000, event: 1000 };
 const GATE = { atOnce: 5, balance: 200 };
 const { answerTo } = setup();
 
 /** Credits whose count is known, over a store that others may share. */
 async function gated(store: CountStore = new MemoryCounts(), gate = GATE, now: () => number = Date.now): Promise<Credits> {
-  await store.first("takenby:since", 0);
-  return new Credits(store, LIMITS, now, gate);
+  return new Credits(opened(store), LIMITS, now, gate);
 }
 /** The pipeline with services that take some time, and a count of the paid calls that are on their way together. */
 function timed(credits: Credits, ms: number, answer: (sent: Sent) => unknown = answerTo) {

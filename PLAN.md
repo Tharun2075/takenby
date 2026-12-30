@@ -345,8 +345,8 @@ saved and costs nothing. Rules in `src/shortlist.ts`:
 
 ## Limits and hosting
 
-- **Where counts are** (`src/counts.ts`): one small interface, `add`, `read` and `first`. A file locally, a
-  Redis compatible store at `COUNT_STORE_URL` on a host. `add` is one step in both. We add first, look at
+- **Where counts are** (`src/counts.ts`): one small interface, `add`, `read`, `claim` and `release`. A file locally, a
+  Redis compatible store at `COUNT_STORE_URL` on a host, and with `NODE_ENV=production` never a file. `add` is one step in both. We add first, look at
   the new total, and take it back when it is over the limit, so two at once cannot both take the last one.
 - **Per visitor** (`src/visitors.ts`): counted in paid calls per UTC day, under a keyed hash of the address
   with the day in it, forgotten at midnight. Behind a
@@ -355,9 +355,7 @@ saved and costs nothing. Rules in `src/shortlist.ts`:
   for the visitor and for the day just before it is made (`src/purse.ts`), so checks at the same moment cannot pass
   the limit together. New names have a limit of their own, because the free services are shared by all.
 - **A part for plain names**: `PLAIN_CREDITS` of the day and of the event, and `VISITOR_PLAIN_CREDITS` of a visitor's
-  share. There is one count. Larger work (a comparison, or finding and searching websites) stops that much earlier.
-  When the count is lost, the 3 calls of that day are for plain names only.
-- **Per day and for the event** (`src/credits.ts`): each call is counted before it is made. The file is
+  share. There is one count. Larger work (a comparison, or finding and searching websites) stops that much earlier.- **Per day and for the event** (`src/credits.ts`): each call is counted before it is made. The file is
   written to a temporary file and renamed. A file that exists but cannot be read, or cannot be
   written, stops paid calls.
 - **Time**: a check ends after 18.5 seconds at the latest. The page shows each step while it runs.
@@ -369,10 +367,13 @@ saved and costs nothing. Rules in `src/shortlist.ts`:
   were told on 30 December 2026 about another team's account; we have not seen it on ours.
 - **What did not run** (`notRun` in the verdict) stands above the result, with the reason. Such a gap never gives
   "No exact match found" or "Take it".
-- **A lost count**: a store remembers since which day it counts. If that is today, it is new or was
-  emptied, so only `START_CREDITS` (3 at most) may be spent today, and a restart gives no more.
-  `FIRST_DAY` names the one day on which an empty store is known to be new. If the store does not
-  answer, each process may spend `START_CREDITS`. The page says which of these it is.
+- **No working count, no paid call** (`src/credits.ts`): a store counts only with the mark `takenby:open`, which only a
+  person writes, with `scripts/open-count.ts`. The app cannot tell an emptied store from a new one, so it does not
+  guess. The mark is looked at before a call, and again after the call is counted, so a store that is emptied in
+  between gives nothing away. A store that is empty, away, damaged or not set up closes paid calls, on every later day
+  too, and the page says which of these it is. The command never sets a lower number than the store holds, and writes
+  the mark last.
+- **`/healthz`** is always a 200. `paidLookups` is `open`, or `resting:` with the reason.
 - **Without a key** the server starts, shows what is saved, and answers a new check with 503 and one
   sentence that says how to add a key.
 - **At the stop** the four free checks still run, and the page says which ones rest. Beside it stand the saved

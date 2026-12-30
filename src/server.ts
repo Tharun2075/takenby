@@ -253,8 +253,11 @@ export function createApp(options: AppOptions): Server {
         response.writeHead(200, { ...HEADERS, "content-type": file.type, "cache-control": kept });
         return void response.end(file.body);
       }
-      // For the host to see that the server is up. Asks no service.
-      if (path === "/healthz") return sendJson(response, 200, { ok: true });
+      // For the host to see that the server is up, and for a watcher to see that paid lookups rest. Asks no service.
+      if (path === "/healthz") {
+        const { left, why } = options.checker ? ((await options.credits?.left()) ?? { left: Infinity, why: null }) : { left: 0, why: "this copy has no Produck key" };
+        return sendJson(response, 200, { ok: true, paidLookups: left > 0 ? "open" : `resting: ${why}` });
+      }
       if (!["/api/check", "/api/shortlist", "/api/shortlist/cost"].includes(path)) return sendJson(response, 404, { error: "There is nothing at this address." });
       if (request.method !== "GET") return sendJson(response, 405, { error: "Only GET is allowed." }, { allow: "GET" });
       if (fromAnotherSite(request)) return sendJson(response, 403, { error: "This address does not answer requests made by another website. Open TakenBy itself, or call it from your own program." });

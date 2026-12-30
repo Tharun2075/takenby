@@ -340,12 +340,20 @@ Each has an id used in the test names. A step is done when its checks pass.
 - H6 The credit count is written to a temporary file and renamed. A file that exists but
   cannot be read, or a count that cannot be written, stops paid calls.
 - Q1 Ten restarts in one day stay inside the daily limit, with a file and with a store outside.
-- Q2 Ten restarts that each lose the count spend at most 3 each, whatever is set.
+- Q2 A store emptied while the app runs closes paid calls at once and on every later day, also when it is emptied in the
+  middle of a call. The app never writes the opening mark.
 - Q3 Two calls at the same moment, from one process or from two, cannot both take the last credit.
-- Q4 A store that is away or silent allows 3 calls and no more, and the reason is said.
-- Q5 An empty store allows 3 that day, and all from the next day on. `FIRST_DAY` lifts this for one day.
+- Q4 A store emptied and the app restarted: nothing is given. A person opens it with the number used, and it goes on.
+- Q5 With a store that is down at the start, or silent, the free checks run, no paid call is made, and the page says why.
 - Q6 The event has a limit of its own, over all days.
-- Q7 The file of an earlier version is read on. A damaged one is left alone and stops paid calls.
+- Q7 A damaged file is left alone and stops paid calls.
+- Q10 A store that goes down between two calls: the first is made, the second is not.
+- Q11 Ten restarts in a row with the store down make no paid call at all. The old start allowance is gone everywhere.
+- Q12 A count is opened once. After that only a higher number is taken. The command never prints the store's address.
+- Q13 Fifty requests at the same moment with 5 calls left make 5.
+- Q14 With `NODE_ENV=production` a file is no store. An address that cannot be read stops only paid calls.
+- Q15 On one's own computer a missing, lost or damaged file closes paid calls, and the page says how to open them.
+- Q16 `/healthz` stays a 200 and says in one field whether paid lookups rest. The saved runs open in every such state.
 - Q8 A visitor's address is never in the store, and the count is forgotten within a day.
 - Q9 When one counter is full, nothing is added to the others.
 - H8 At the daily stop the free checks still run and the answer says which ones rest.

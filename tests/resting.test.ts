@@ -9,7 +9,7 @@ import { Credits } from "../src/credits.ts";
 import type { CallRow, Failed } from "../src/facts.ts";
 import { parseName } from "../src/names.ts";
 import { createApp } from "../src/server.ts";
-import { creditsFor, reply, type Sent, setup } from "./helpers.ts";
+import { creditsFor, opened, reply, type Sent, setup } from "./helpers.ts";
 
 const open: { close(): void }[] = [];
 after(() => open.forEach((s) => s.close()));
@@ -54,10 +54,10 @@ test("N1 a comparison that does not fit runs its free checks, says what is missi
 });
 
 test("N1 no time is promised when the limit of the event is reached or the count cannot be used", async () => {
-  const event = new Credits(new MemoryCounts(), { daily: 60, event: 0, atStart: 3, firstDay: new Date().toISOString().slice(0, 10) });
+  const event = new Credits(opened(new MemoryCounts()), { daily: 60, event: 0 });
   assert.equal(await event.startsAgain(), null);
   const no = async () => { throw new Error(); };
-  const away = new Credits({ add: no, read: no, first: no, claim: no, release: no },{ daily: 60, event: 300, atStart: 0 });
+  const away = new Credits({ add: no, read: no, claim: no, release: no }, { daily: 60, event: 300 });
   assert.equal(await away.startsAgain(), null);
   const { body } = await json(`${await start(setup({ credits: event }), event)}/api/check?name=Zuvaqen`);
   assert.deepEqual([body.checks.web.resting, body.checks.web.startsAgain], [true, null]);

@@ -11,7 +11,7 @@ import { parseName } from "../src/names.ts";
 import { CallError } from "../src/reliability.ts";
 import { createApp } from "../src/server.ts";
 import { VisitorLimit, visitorOf } from "../src/visitors.ts";
-import { creditsFor, setup } from "./helpers.ts";
+import { creditsFor, opened, setup } from "./helpers.ts";
 
 const open: { close(): void }[] = [];
 after(() => open.forEach((s) => s.close()));
@@ -96,7 +96,7 @@ test("H12 one visitor's comparisons and website searches leave a part of their s
 });
 
 test("H12 the day keeps a part for plain names, whoever used up the rest", async () => {
-  const day = new Credits(new MemoryCounts(), { daily: 10, event: 100, atStart: 3, plain: 4, firstDay: new Date().toISOString().slice(0, 10) });
+  const day = new Credits(opened(new MemoryCounts()), { daily: 10, event: 100, plain: 4 });
   const { get, sent } = await start({ credits: day });
   for (const [i, address] of ["203.0.113.1", "203.0.113.2"].entries()) await get(`/api/shortlist?names=A${i},B${i},C${i}`, from(address));
   assert.equal(sent.filter(isPaid).length, 6, "the second comparison gets free checks only");
@@ -151,7 +151,6 @@ test("H5 a limit of 0 means none at all, never unlimited", async () => {
   const free = await start({ credits: creditsFor(0) });
   assert.equal((await free.get("/api/check?name=Zuvaqen")).status, 200);
   assert.equal(free.sent.filter(isPaid).length, 0);
-  assert.equal((await new Credits(new MemoryCounts(), { daily: 60, event: 300, atStart: 0 }).left()).left, 0);
 });
 
 test("H6 the count is written to a temporary file and renamed", async () => {
@@ -163,9 +162,11 @@ test("H6 the count is written to a temporary file and renamed", async () => {
 
 test("H6 a count that cannot be written stops paid calls", { skip: process.getuid?.() === 0 && "root may write anywhere" }, async () => {
   const at = folder();
+  const credits = creditsFor(60, new FileCounts(join(at, "credits.json")));
   chmodSync(at, 0o500);
-  await assert.rejects(creditsFor(60, new FileCounts(join(at, "credits.json"))).spend(), (e: CallError) => e.kind === "budget");
+  await assert.rejects(credits.spend(), (e: CallError) => e.kind === "budget" && /cannot be read or written/.test(e.message));
   chmodSync(at, 0o700);
+  await credits.spend();
 });
 
 test("H8 at the daily stop the free checks still run, and the answer says which ones rest", async () => {

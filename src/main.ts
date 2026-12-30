@@ -1,6 +1,6 @@
 import { AnswerCache } from "./cache.ts";
 import { Checker } from "./checker.ts";
-import { FileCounts, RedisCounts } from "./counts.ts";
+import { countStore } from "./counts.ts";
 import { Credits } from "./credits.ts";
 import { parseFaults } from "./faults.ts";
 import { GATE } from "./gate.ts";
@@ -22,12 +22,9 @@ function whole(name: string, fallback: number): number {
 
 const cacheFolder = new URL("../.cache/", import.meta.url).pathname;
 const faults = parseFaults(FAIL, NODE_ENV);
-const storeAddress = setting("COUNT_STORE_URL");
-const counts = storeAddress ? new RedisCounts(storeAddress) : new FileCounts(`${cacheFolder}credits.json`);
-if (counts instanceof FileCounts && counts.problem) console.error(counts.problem);
-const credits = new Credits(counts, {
-  daily: whole("DAILY_CREDITS", 60), event: whole("EVENT_CREDITS", 300), plain: whole("PLAIN_CREDITS", 20), atStart: whole("START_CREDITS", 3),firstDay: setting("FIRST_DAY"),
-}, undefined, { atOnce: whole("PAID_AT_ONCE", GATE.atOnce), balance: whole("HELD_BALANCE", GATE.balance) });
+const counts = countStore(process.env);
+if (counts.problem) console.error(counts.problem);
+const credits = new Credits(counts, { daily: whole("DAILY_CREDITS", 60), event: whole("EVENT_CREDITS", 300), plain: whole("PLAIN_CREDITS", 20) }, undefined, { atOnce: whole("PAID_AT_ONCE", GATE.atOnce), balance: whole("HELD_BALANCE", GATE.balance) });
 
 const key = setting("PRODUCK_API_KEY");
 let checker: Checker | undefined;

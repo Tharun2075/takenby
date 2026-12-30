@@ -10,7 +10,8 @@
   },
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning src/main.ts",
-    "typecheck": "tsc -p . && tsc -p web",
+    "open-count": "node --disable-warning=ExperimentalWarning scripts/open-count.ts",
+    "typecheck":"tsc -p . && tsc -p web",
     "test": "node --disable-warning=ExperimentalWarning --test 'tests/*.test.ts'",
     "check": "npm run typecheck && npm test"
   },

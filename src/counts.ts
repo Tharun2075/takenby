@@ -14,16 +14,29 @@ export interface CountStore {
   /** Adds `n` and gives the new total. The count is forgotten at `until`, or never. */
   add(key: string, n: number, until: number | null): Promise<number>;
   read(key: string): Promise<number | undefined>;
-  /** Keeps the value when there is none yet, and gives the one that is kept. */
-  first(key: string, value: number): Promise<number>;
   /** Takes a mark that only one can have, in one step. True when it was free. It ends by itself at `until`. */
   claim(key: string, until: number | null): Promise<boolean>;
   /** Gives the mark back. */
   release(key: string): Promise<void>;
+  /** What a person types to open the count, where the visitor is that person. */
+  readonly howToOpen?: string;
+  /** Why it cannot be used, for the log at the start. */
+  readonly problem?: string | null;
 }
 
-/** The count exists but cannot be used, so nothing may be spent until a person has looked at it. */
-export class DamagedCount extends Error {}
+/** There is no count to rest on, so nothing may be spent until a person has looked at it. */
+export class ClosedCount extends Error {
+  /** For the page. The message itself is for the log and the command. */
+  readonly said: string;
+  constructor(message: string, said: string) {
+    super(message);
+    this.said = said;
+  }
+}
+export class DamagedCount extends ClosedCount {}
+
+/** Typed by a person, and never run by the app. */
+const COMMAND = "npm run open-count -- --used";
 
 export interface Counter { key: string; most: number; until: number | null }
 
@@ -67,11 +80,6 @@ export class MemoryCounts implements CountStore {
   async read(key: string): Promise<number | undefined> {
     return this.#fresh()[key]?.n;
   }
-  async first(key: string, value: number): Promise<number> {
-    const kept = this.#fresh();
-    if (!kept[key]) this.save({ ...kept, [key]: { n: value, until: null } });
-    return kept[key]?.n ?? value;
-  }
   async claim(key: string, until: number | null): Promise<boolean> {
     const kept = this.#fresh();
     if (kept[key]) return false;
@@ -89,15 +97,16 @@ export class MemoryCounts implements CountStore {
   }
 }
 
+/** For one server on a computer of your own. */
 export class FileCounts extends MemoryCounts {
   readonly file: string;
+  readonly howToOpen = `"${COMMAND} 0", with the number already made in place of 0`;
 
   constructor(file: string, now?: () => number) {
     super(now);
     this.file = file;
   }
 
-  /** Why the file cannot be used, for the log at the start. */
   get problem(): string | null {
     try {
       this.load();
@@ -116,11 +125,7 @@ export class FileCounts extends MemoryCounts {
       throw this.#damaged();
     }
     try {
-      const read = JSON.parse(text) as Kept & { day?: unknown; used?: unknown };
-      // The file as earlier versions wrote it: one day and its count.
-      const kept: Kept = typeof read?.day === "string" && Number.isInteger(read.used)
-        ? { "takenby:since": { n: 0, until: null }, [`takenby:day:${read.day}`]: { n: read.used as number, until: Date.parse(read.day) + 86_400_000 }, "takenby:event": { n: read.used as number, until: null } }
-        : read;
+      const kept = JSON.parse(text) as Kept;
       const good = kept && typeof kept === "object" && !Array.isArray(kept)
         && Object.values(kept).every((c) => c && Number.isInteger(c.n) && c.n >= 0 && (c.until === null || Number.isFinite(c.until)));
       if (good) return kept;
@@ -135,13 +140,39 @@ export class FileCounts extends MemoryCounts {
       writeFileSync(`${this.file}.tmp`, JSON.stringify(kept));
       renameSync(`${this.file}.tmp`, this.file);
     } catch {
-      throw new DamagedCount(`${this.file} cannot be written, so no paid call is made.`);
+      throw new DamagedCount(`${this.file} cannot be written, so no paid call is made.`, UNUSABLE);
     }
   }
 
   #damaged(): DamagedCount {
-    return new DamagedCount(`${this.file} exists but cannot be read, so no paid call is made. Look at it, then delete it.`);
+    return new DamagedCount(`${this.file} exists but cannot be read, so no paid call is made. Look at it and move it away, then run ${this.howToOpen}.`, UNUSABLE);
   }
+}
+const UNUSABLE = `our count of limited lookups cannot be read or written, so none is made. To open it again, look at .cache/credits.json, move it away, and run "${COMMAND} 0" with the number already made in place of 0`;
+
+/** No store at all: whoever asks learns that nothing can be counted. */
+class NoCounts implements CountStore {
+  readonly problem: string;
+
+  constructor(problem: string) {
+    this.problem = problem;
+  }
+  #none = async (): Promise<never> => {
+    throw new ClosedCount(this.problem, "this server has no lasting store to count limited lookups in, so none is made");
+  };
+  add = this.#none;
+  read = this.#none;
+  claim = this.#none;
+  release = this.#none;
+}
+
+/** Where the counts are kept, from the settings. A host throws its disk away, so there a file is no store. */
+export function countStore(env: Record<string, string | undefined>, file: string = new URL("../.cache/credits.json", import.meta.url).pathname): CountStore {
+  const address = env.COUNT_STORE_URL?.trim();
+  if (address && !/^rediss?:$/.test(URL.parse(address)?.protocol ?? "")) return new NoCounts("COUNT_STORE_URL is not the address of a Redis compatible store (redis:// or rediss://), so no paid call is made.");
+  if (address) return new RedisCounts(address);
+  if (env.NODE_ENV === "production") return new NoCounts("COUNT_STORE_URL is not set, and a file on this host would not last, so no paid call is made.");
+  return new FileCounts(file);
 }
 
 /** A store that does not answer in this time is treated as down. */
@@ -161,7 +192,7 @@ export class RedisCounts implements CountStore {
     let told = false;
     this.#client.on("error", () => {
       // Its message may hold the address, so it is not written to the log.
-      if (!told) console.error("The store of counts does not answer. Paid calls are kept to the small start allowance until it does.");
+      if (!told) console.error("The store of counts does not answer. No paid call is made until it does.");
       told = true;
     });
     this.#client.on("ready", () => { told = false; });
@@ -181,17 +212,15 @@ export class RedisCounts implements CountStore {
       return text === null ? undefined : Number(text);
     });
   }
-  first(key: string, value: number): Promise<number> {
-    return this.#inTime(async () => {
-      await this.#client.set(key, String(value), { condition: "NX" });
-      return Number(await this.#client.get(key));
-    });
-  }
   claim(key: string, until: number | null): Promise<boolean> {
     return this.#inTime(async () => (await this.#client.set(key, "1", { condition: "NX", ...(until !== null && { expiration: { type: "PXAT" as const, value: until } }) })) !== null);
   }
   release(key: string): Promise<void> {
     return this.#inTime(async () => void (await this.#client.del(key)));
+  }
+  /** Resolves when the connection stands, or after a short time without one. */
+  async ready(): Promise<void> {
+    for (const end = Date.now() + 2 * ANSWER_MS; !this.#client.isReady && Date.now() < end;) await new Promise((resolve) => setTimeout(resolve, 20));
   }
   close(): void {
     this.#client.destroy();

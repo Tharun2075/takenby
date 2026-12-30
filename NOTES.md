@@ -126,7 +126,7 @@ firm's own domain counts for that.
 
 ## Router: found in the third session
 
-- No route, tool or header tells the balance of credits, so `START_CREDITS` limits each start.
+- No route, tool or header tells the balance of credits, so our own count is all we have.
 - For web, code and place searches the router ranks Tavily above Exa. It also returns services we
   have no reader for, such as Perplexity. The page names them as passed over.
 - `repo.routeWords` in `src/needs.ts` keeps the shape "GET /repos/{owner}/{repo}". No plain phrase
@@ -287,6 +287,14 @@ Only free Wikipedia calls, one name every 10 seconds; every other service was re
 - Wikipedia answered 429 three times, although only one name was asked in 10 seconds. The limit is shared with others.
 - A name typed in small letters lost its list, because "carousel (disambiguation)" only forwards (301). It is now asked for
   by its real title.
+
+## The count of paid calls, 30 December 2026
+
+A judge found that a restarted store began the event's total again, and that each start with the store away could make
+3 paid calls. Since then there is no allowance without a count that a person has opened (`PLAN.md`, "Limits and
+hosting"). Render's own pages say that a free store "might restart at any time" and then loses its data, and that a
+free web service has no shell, so the opening command runs on one's own computer. Whether a free store takes
+connections from outside once an address is allowed is not said there, and we have not tried it.
 
 ## Router error shapes seen
 

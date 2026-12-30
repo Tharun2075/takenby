@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { AnswerCache } from "../src/cache.ts";
 import { Checker } from "../src/checker.ts";
 import { type CountStore, MemoryCounts } from "../src/counts.ts";
-import { Credits } from "../src/credits.ts";
+import { Credits, OPEN } from "../src/credits.ts";
 import { type Faults, parseFaults } from "../src/faults.ts";
 import { CHECK_IDS } from "../src/facts.ts";
 import { ANY_PLACE, CODE_PLACE, missingFact, NEED_IDS, needOf, searchKey } from "../src/needs.ts";
@@ -74,9 +74,13 @@ function recordedFor(sent: Sent): unknown {
   return from.web;
 }
 
-/** Credits whose count is known, so that only the limit of the day matters. */
-export const creditsFor = (daily: number, store: CountStore = new MemoryCounts()) =>
-  new Credits(store, { daily, event: 1000, atStart: 3, firstDay: new Date().toISOString().slice(0, 10) });
+/** A count that somebody has opened, as scripts/open-count.ts does it. Memory and files do so at once. */
+export function opened<Store extends CountStore>(store: Store): Store {
+  void store.claim(OPEN, null).catch(() => {});
+  return store;
+}
+/** Credits whose count is open, so that only the limit of the day matters. */
+export const creditsFor = (daily: number, store: CountStore = new MemoryCounts()) => new Credits(opened(store), { daily, event: 1000 });
 
 /** The whole pipeline over recorded answers. `override` may replace any single answer. */
 export function setup(options: { override?: (sent: Sent) => unknown; fail?: string; cache?: AnswerCache; credits?: Credits; placesCount?: boolean; now?: () => number; spacingMs?: number } = {}) {
