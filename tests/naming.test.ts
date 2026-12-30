@@ -223,9 +223,9 @@ test("I6 what a title says: exactly the name, with nothing after it but the site
   const says = (title: string, url = "https://www.zindlebarn.example/x/zuvaqen", usual: string[] = []) => whatPageSays([title], new URL(url), { name: "Zuvaqen", kind: "wooden zindle", place: "zindlebarn.example", usual });
   assert.deepEqual(says("Zuvaqen"), { exact: true, kind: false });
   for (const title of ["Zuvaqen | Zindlebarn", "Zuvaqen - Zindle Barn", "Zuvaqen on ZindleBarn", "Zuvaqen · zindlebarn.example"]) assert.deepEqual(says(title), { exact: true, kind: false }, title);
-  for (const title of ["Zuvaqen - Wooden Zindle - Zindlebarn", "Zuvaqen | Wooden zindles on Zindlebarn", "Zuvaqen (wooden zindle)", "Zuvaqen (2018) Wooden Zindle – Zindle Barn"]) assert.deepEqual(says(title), { exact: true, kind: true }, title);
+  for (const title of ["Zuvaqen - Wooden Zindle - Zindlebarn", "Zuvaqen | A wooden zindle on Zindlebarn", "Zuvaqen (wooden zindle)", "Zuvaqen (2018) Wooden Zindle – Zindle Barn"]) assert.deepEqual(says(title), { exact: true, kind: true }, title);
   assert.deepEqual(says("Zuvaqen | Zindlebarn", "https://zindlebarn.example/wooden-zindles/zuvaqen"), { exact: true, kind: true }, "the site keeps it among them");
-  for (const title of ["Zuvaqen: the long way home", "Zuvaqen Zindle", "Zuvaqen Wooden", "Zuvaqen Wooden Zindle", "Zuvaqen by Somebody", "Zuvaqen, part two | Zindlebarn", "The Zuvaqen | Zindlebarn"]) assert.equal(says(title).exact, false, title);
+  for (const title of ["Zuvaqen: the long way home", "Zuvaqen Zindle", "Zuvaqen Wooden", "Zuvaqen Wooden Zindle", "Zuvaqen by Somebody", "Zuvaqen, part two | Zindlebarn", "The Zuvaqen | Zindlebarn", "Zuvaqen | Wooden zindles on Zindlebarn"]) assert.equal(says(title).exact, false, title);
   assert.equal(says("Zuvaqen - Fine Things Registry", undefined, ["Fine Things Registry"]).exact, true, "the site ends its other titles in the same way");
 });
 

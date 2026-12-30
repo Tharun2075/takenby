@@ -8,6 +8,7 @@
  */
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { createClient } from "@redis/client";
 import { NotOpened, openCount } from "../scripts/open-count.ts";
 import { RedisCounts } from "../src/counts.ts";
 import { Credits, dayCount, EVENT, OPEN } from "../src/credits.ts";
@@ -64,7 +65,7 @@ try {
   assert.equal(await one.read(EVENT), 60);
   console.log("50 at once from two connections with 5 left: 5");
 
-  const gated = new Credits(two, { daily: 100, event: 300 }, undefined, GATE);
+  const gated = new Credits(two, { daily: 300, event: 300 }, undefined, GATE);
   await (await gated.begin()).end("ok");
   await (await gated.begin()).end("not_run");
   assert.equal(await one.read(EVENT), 61);
@@ -74,6 +75,47 @@ try {
   await one.add(EVENT, 1, null);
   await assert.rejects(openCount(one, 0), NotOpened);
   console.log("the number lost and the mark not: closed");
+
+  // A person raises the number while a call is under way that is then not made.
+  await Promise.all([EVENT, OPEN, dayCount(Date.now()).key].map((key) => one.release(key)));
+  await openCount(one, 41, 0);
+  const back = await gated.begin();
+  const under = await gated.begin();
+  await back.end("not_run");
+  assert.equal(await one.read(EVENT), 42);
+  await openCount(one, 170);
+  await under.end("not_run");
+  assert.equal(await one.read(EVENT), 170);
+  console.log("a call given back after the number was raised: 170 stays");
+
+  // What the store itself says when it refuses to count.
+  const raw = createClient({ url });
+  await raw.connect();
+  const errors = console.error;
+  const said: string[] = [];
+  console.error = (line: string) => { said.push(line); };
+  const refused = async (what: string, word: string, spoil: string[], repair: string[]) => {
+    await raw.sendCommand(spoil);
+    said.length = 0;
+    const { left, why } = await gated.left();
+    assert.equal(left, 0, what);
+    assert.match(why!, /refuses to count, so none is made\. Waiting does not help/, `${what}: ${why}`);
+    await assert.rejects(gated.begin(), /refuses to count/, what);
+    assert.deepEqual([said.length, /\((\w+)\)/.exec(said[0] ?? "")?.[1]], [1, word], `${what}: ${said.join(" | ")}`);
+    await raw.sendCommand(repair);
+    assert.equal(await one.read(EVENT), 170, what);
+    assert.ok((await gated.left()).left > 0, `${what}: open again`);
+  };
+  const roomy = { daily: 1000, event: 1000 };
+  assert.equal((await new Credits(two, roomy).left()).why, null);
+  await refused("scripts forbidden", "NOPERM", ["ACL", "SETUSER", "default", "-eval"], ["ACL", "SETUSER", "default", "+eval"]);
+  await refused("no memory left", "OOM", ["CONFIG", "SET", "maxmemory", "1"], ["CONFIG", "SET", "maxmemory", "0"]);
+  await refused("007", "ERR", ["SET", EVENT, "007"], ["SET", EVENT, "170"]);
+  await raw.del(EVENT);
+  await refused("a list", "WRONGTYPE", ["RPUSH", EVENT, "a"], ["EVAL", `redis.call('DEL', KEYS[1]) redis.call('SET', KEYS[1], '170')`, "1", EVENT]);
+  console.error = errors;
+  raw.destroy();
+  console.log("scripts forbidden, no memory, 007, a list: each is told as a refusal with the store's own word, once, and opens again when repaired");
   console.log("all ok");
 } finally {
   stores.forEach((store) => store.close());

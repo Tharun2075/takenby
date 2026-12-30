@@ -1,9 +1,9 @@
-import { ClosedCount, type Counter, type CountStore, notOpen, takeFrom } from "./counts.ts";
+import { ClosedCount, type Counter, type CountStore, giveBackTo, type Guard, notOpen, takeFrom } from "./counts.ts";
 import { type Ended, Gate, type GateLimits } from "./gate.ts";
 import { CallError } from "./reliability.ts";
 
 const DAY = 86_400_000;
-/** The mark that a person has opened this count. Only scripts/open-count.ts writes it, never the app. */
+/** The mark that a person has opened this count, another one each time. Only scripts/open-count.ts writes it, never the app. */
 export const OPEN = "takenby:open";
 export const EVENT = "takenby:event";
 /** The count of a UTC day, and when it is forgotten. */
@@ -44,10 +44,14 @@ export class Credits {
     this.#now = now;
   }
 
-  /** Throws unless a person has opened this count and its number is still there. The mark alone proves nothing. */
-  async #mustBeOpen(): Promise<void> {
+  /**
+   * Throws unless a person has opened this count and its number is still there. The mark alone proves nothing. Adding 0
+   * shows in the same step that the store does count. Gives the mark.
+   */
+  async #mustBeOpen(): Promise<number> {
     const mark = await this.#store.read(OPEN);
-    if (mark === undefined || !isCount(await this.#store.read(EVENT))) throw notOpen(this.#store);
+    if (mark === undefined || !isCount(await this.#store.add(EVENT, 0, null, true))) throw notOpen(this.#store);
+    return mark;
   }
 
   /** `larger` asks for a comparison or a website search, which must leave a part for plain names. */
@@ -82,14 +86,15 @@ export class Credits {
       // When the store is away, the slot ends by itself.
       if (slot !== null) await this.#gate!.leave(slot, how).catch(() => {});
     };
+    let giveBack: () => Promise<void>;
     try {
-      await this.spend(larger);
+      giveBack = await this.spend(larger);
     } catch (error) {
       await leave("not_run");
       throw error;
     }
     return { end: async (how) => {
-      if (how === "not_run" || how === "empty") await this.giveBack();
+      if (how === "not_run" || how === "empty") await giveBack();
       await leave(how);
     } };
   }
@@ -108,7 +113,7 @@ export class Credits {
     try {
       await this.#mustBeOpen();
       const [day, event] = this.#counters(larger);
-      const room = async (c: Limit) => ({ ...c, left: Math.max(0, c.most - ((await this.#store.read(c.key)) ?? 0)) });
+      const room = async (c: Limit) => ({ ...c, left: Math.max(0, c.most - ((await this.#store.add(c.key, 0, null, true)) ?? 0)) });
       const [ofEvent, rest, ofDay] = await Promise.all([room(event), this.#gate?.resting(), room(day)]);
       const all = [ofEvent, ...(rest ? [{ ...rest, left: 0 }] : []), ofDay];
       if (all.some(({ left }) => Number.isNaN(left))) throw notOpen(this.#store);
@@ -118,32 +123,27 @@ export class Credits {
     }
   }
 
-  /** Counts one call, or throws when no more may be made. */
-  async spend(larger = false): Promise<void> {
+  /**
+   * Counts one call, or throws when no more may be made. What it gives takes the call off again, for one that the router
+   * refused. A person may have set a new number since, which holds all calls or more: then nothing is taken off, because
+   * too high a count is safe and too low a one is not.
+   */
+  async spend(larger = false): Promise<() => Promise<void>> {
     let full: Limit | null;
+    const counters = this.#counters(larger);
+    let guard: Guard;
     try {
-      await this.#mustBeOpen();
-      const counters = this.#counters(larger);
-      full = (await takeFrom(this.#store, counters, 1)) as Limit | null;
+      guard = { key: OPEN, is: await this.#mustBeOpen() };
+      full = (await takeFrom(this.#store, counters, 1, guard)) as Limit | null;
       // Looked at again once the call is counted. A store that was emptied before that has no mark now; one that
       // is emptied later had this call in its count. So no moment is left in which a wipe gives a call away.
       if (!full) await this.#mustBeOpen();
     } catch (error) {
       throw stop(whyClosed(error));
     }
-    if (!full) return;
+    if (!full) return () => giveBackTo(this.#store, counters, 1, guard).catch(() => {});
     const rest = await this.resting(larger);
     throw rest ? stop(rest.why, rest.startsAgain) : stop(full.why, timeOf(full.until));
-  }
-
-  /** The router refused a call that was already counted. Without a working count nothing is given back. */
-  async giveBack(): Promise<void> {
-    try {
-      await this.#mustBeOpen();
-      for (const { key, until } of this.#counters(false)) await this.#store.add(key, -1, until, true);
-    } catch {
-      // Too high a count is safe.
-    }
   }
 
   /** One count for all. Larger work only stops earlier in it, so what is kept for plain names is always there. */

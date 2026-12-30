@@ -8,7 +8,7 @@
  * All of it is kept in the store that every process shares. A call on its way holds a slot that ends by itself, so a
  * process that dies takes none with it.
  */
-import type { CountStore } from "./counts.ts";
+import { type CountStore, refusing } from "./counts.ts";
 import { CallError } from "./reliability.ts";
 
 export interface GateLimits {
@@ -64,7 +64,9 @@ export class Gate {
   async #failures(): Promise<{ hour: number; n: number }[]> {
     const now = Math.floor(this.#now() / HOUR);
     const hours = Array.from({ length: KEPT_HOURS + 1 }, (_, i) => now - KEPT_HOURS + i);
-    return Promise.all(hours.map(async (hour) => ({ hour, n: (await this.#store.read(failedKey(hour))) ?? 0 })));
+    const failures = await Promise.all(hours.map(async (hour) => ({ hour, n: (await this.#store.read(failedKey(hour))) ?? 0 })));
+    if (failures.some(({ n }) => Number.isNaN(n))) throw refusing("not a number");
+    return failures;
   }
   /** More failures that fit before paid calls rest. */
   async #failuresLeft(): Promise<number> {

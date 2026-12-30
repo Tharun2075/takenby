@@ -24,10 +24,15 @@ const KINDS: [string, string, string][] = [["font", "Font", "Fonts"], ["board ga
 /** Name, kind, and the title of a page that lists many things. */
 const LISTS: [string, string, string][] = [
   ["Paris", "hotel", "Paris Hotels - Book Online"], ["Vintage", "font", "Vintage Fonts - Free Download"], ["Broadway", "musical", "Broadway Musicals - Buy Tickets"], ["Weather", "app", "Weather Apps - Download"],
-  ["Garden", "lamps", "Garden Lamps | Buy Online"], ["Summer", "cocktail", "Summer Cocktails: Prices"], ["Family", "board game", "Family Board Games - Shop"], ["Winter", "story", "Winter Stories - Read Online"],
+  ["Garden", "lamp", "Garden Lamps - Buy Online"], ["Summer", "cocktail", "Summer Cocktails: Prices"], ["Family", "board game", "Family Board Games - Shop"], ["Winter", "story", "Winter Stories - Read Online"],
 ];
-/** The same for one of the kind. Whether it is the name or a plain word, nobody can tell from the title. */
+/**
+ * The same for one of the kind, or for the visitor's own word whatever it ends in. Whether it is the name or a plain
+ * word, nobody can tell from the title.
+ */
 const ONES: [string, string, string][] = [
+  ["Zuvaqen", "lens", "Zuvaqen Lens"], ["Zuvaqen", "lens", "Zuvaqen Lens - Buy"], ["Zuvaqen", "canvas", "ZUVAQEN CANVAS | Prices"], ["Zuvaqen", "Glasses", "Zuvaqen Glasses on Shelf"],
+  ["Zuvaqen", "news", "Zuvaqen News"], ["Zuvaqen", "contact lens", "Zuvaqen Contact Lens - Buy"], ["Garden", "lamps", "Garden Lamps | Buy Online"],
   ["Green", "tea", "Green Tea - Buy Online"], ["Quicksand", "font", "Quicksand Font"], ["Paris", "hotel", "Paris Hotel | Book Now"], ["Weather", "app", "Weather App - Free Download"],
   ["Garden", "lamps", "Garden Lamp"], ["Family", "board game", "Family Board Game on Shelf"], ["Winter", "story", "WINTER STORY: Read Online"],
 ];
@@ -35,7 +40,7 @@ const ONES: [string, string, string][] = [
 /** A check whose web search finds one page on the website, chosen by hand or found for the kind. Nothing else holds the name. */
 async function seen(name: string, kind: string, title: string, found = false) {
   const cache = new AnswerCache();
-  if (found) cache.set(`sites:${kind}`, { words: ["orchard", "ribbon", "kettle"], service: "exa", routeId: "exa:post:/search", sites: [{ site: "shelf.example", times: 3 }] }, 24);
+  if (found) cache.set(`sites:${kind.toLowerCase()}`, { words: ["orchard", "ribbon", "kettle"], service: "exa", routeId: "exa:post:/search", sites: [{ site: "shelf.example", times: 3 }] }, 24);
   const url = `https://shelf.example/x/${name.toLowerCase()}-1`;
   const { checker, sent } = setup({ cache, override: (s) => {
     if (siteOf(s) === "shelf.example") return reply(200, { results: [{ title, url }] });
@@ -72,7 +77,9 @@ test("O30 exact is only the name alone in the title, and no word for the kind ch
 test("O31 the name with one of the kind behind it is a class of its own, and with several it is a list", () => {
   for (const [kind, one, many] of KINDS) {
     for (const title of [`Zuvaqen ${one}`, `ZUVAQEN ${one.toLowerCase()} - Free Download`, `Zuvaqen ${one} | Buy Online`, `Zuvaqen ${one} on Shelf`, `Zuvaqen ${one} - Alternatives`]) assert.equal(isNameWithKind(title, "Zuvaqen", kind), true, `${kind}: ${title}`);
-    for (const title of [`Zuvaqen ${many}`, `Zuvaqen ${many} - Buy`, `Zuvaqen ${many} on Shelf`, "Zuvaqen", `Zuvaqen (${one})`, `Zuvaqen Pro ${one}`, `Best Zuvaqen ${one}`, `Zuvaqen ${one} Family`, `Zuvaqen & Tolvarin ${one}`, one, ""]) assert.equal(isNameWithKind(title, "Zuvaqen", kind), false, `${kind}: ${title}`);
+    // "Movies" for somebody who typed "movies" is their own word, and not a sign of a list.
+    for (const title of [`Zuvaqen ${many}`, `Zuvaqen ${many} - Buy`, `Zuvaqen ${many} on Shelf`]) assert.equal(isNameWithKind(title, "Zuvaqen", kind), many.toLowerCase() === kind, `${kind}: ${title}`);
+    for (const title of ["Zuvaqen", `Zuvaqen (${one})`, `Zuvaqen Pro ${one}`, `Best Zuvaqen ${one}`, `Zuvaqen ${one} Family`, `Zuvaqen & Tolvarin ${one}`, one, ""]) assert.equal(isNameWithKind(title, "Zuvaqen", kind), false, `${kind}: ${title}`);
   }
   for (const [name, kind, title] of LISTS) assert.equal(isNameWithKind(title, name, kind), false, title);
   for (const [name, kind, title] of ONES) assert.equal(isNameWithKind(title, name, kind), true, title);
@@ -177,6 +184,33 @@ test("O38 among pages that are not exact, the one with the kind behind the name 
   const { checker } = setup({ cache, override: (s) => (siteOf(s) === "etsy.com" ? reply(200, { results }) : undefined) });
   const [place] = (await checker.check(parseName("Zuvaqen"), undefined, [], { kind: "font" })).places!;
   assert.equal(place!.state === "answered" && place!.page?.title, "Zuvaqen Font");
+});
+
+/** Behind a separator several of the kind may be the part of a shop where the page stands. */
+const SHELVES: [string, string, string][] = [
+  ["Lisbon", "hotel", "Lisbon | Hotels"], ["History", "podcast", "History - Podcasts"], ["Lisbon", "hotels", "Lisbon | Hotels"], ["Vintage", "font", "Vintage (Fonts)"],
+  ["Weather", "app", "Weather | Apps for Shelf"], ["Family", "board game", "Family: Board Games - Shelf"], ["Winter", "story", "Winter (2018) | Stories"],
+];
+
+test("O80 a kind behind a separator, in the form for several, may be a shop's category: the title is quoted, not read as one of the kind", async () => {
+  for (const [name, kind, title] of SHELVES) {
+    assert.deepEqual([says(title, kind, name).exact, says(title, kind, name).kind], [false, false], title);
+    assert.equal(isNameWithKind(title, name, kind), true, title);
+    const { answer, sent } = await seen(name, kind, title, true);
+    assert.equal(judge(answer).line, `Look closer. shelf.example has a page titled "${title}". Look at it yourself.`);
+    assert.doesNotMatch(allText(answer), /already lists|exactly this name|clear holder|No page|mentions the name/, title);
+    assert.ok(!sent.some((s) => s.route_id.startsWith("firecrawl") && s.body.url.startsWith("https://shelf.example/")), "no paid second reading");
+  }
+  // One of the kind says that the thing is one, and so does the site's own name say nothing about it.
+  for (const [kind, title] of [["font", "Zuvaqen | Font"], ["podcast", "Zuvaqen - Podcast | Shelf"], ["font", "Zuvaqen | Font | Fonts"], ["TV series", "Zuvaqen | TV Series"], ["glass", "Zuvaqen - Glass"]] as const) {
+    assert.deepEqual(says(title, kind), { exact: true, kind: true }, title);
+  }
+  const shop = whatPageSays(["Zuvaqen | Lamps Direct"], new URL("https://lampsdirect.example/zuvaqen"), { name: "Zuvaqen", kind: "lamp", place: "lampsdirect.example" });
+  assert.deepEqual(shop, { exact: true, kind: false }, "the shop's own name is no category");
+});
+
+test("O80 a page read again whose title names such a category does not say that it is one of the kind", () => {
+  assert.deepEqual(whatPageSays(["Lisbon | Hotels", "Lisbon"], new URL("https://shelf.example/lisbon"), { name: "Lisbon", kind: "hotel", place: "shelf.example" }), { exact: true, kind: false });
 });
 
 test("O38 a page that is read again must carry the name alone too", () => {

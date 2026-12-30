@@ -159,9 +159,11 @@ Each has an id used in the test names. A step is done when its checks pass.
 - O73 With it no more paid calls than without it: one, two and five names, wherever the encyclopedia's limit is reached.
 - O74 It is asked for after every other lookup, in a comparison after those of every name.
 - O75 A 429 to it, or to asking once more for a cut page, sends no later lookup to a paid service.
-- O76 Only a sentence that says of the thing itself that it was one makes it a former one.
+- O76 Former only when "was a" is the first verb after the name, with no more between them than the rest of the name, a
+  bracket or another name for it. "Name Inc. was a" is former, "Name opened in 2003 and was a hit" is not.
 - O77 Words typed in capitals stand in small letters. "lens" and "news" are asked for as typed too.
 - O78 A name typed with its kind in brackets does not get the brackets twice.
+- O81 A cut list is asked for once more after everything else, in a comparison after every name, and costs no paid call.
 - O79 A list cut twice uses what both parts show. "Again" is said only when the second answer was cut too.
 
 ## Exact uses (`tests/exact-uses.test.ts`)
@@ -221,7 +223,9 @@ Each has an id used in the test names. A step is done when its checks pass.
 - O30 Exact is only the name alone in the title. No word for the kind changes that.
 - O31 The name with one of the kind behind it is a class of its own; with several of them it is a list. Seven kinds.
 - O32 A list page ("Paris Hotels - Book Online") is never "taken", never "avoid" and never "no page": it mentions the name.
-- O33 One of the kind ("Green Tea - Buy Online"): the title is quoted, and the advice is to look closer.
+- O33 One of the kind ("Green Tea - Buy Online"), or the visitor's own word whatever it ends in ("Name Lens"): the title is
+  quoted, and the advice is to look closer.
+- O80 "Lisbon | Hotels" may name a shop's category: quoted too, and never "already lists a hotel called Lisbon".
 - O34 Such a name does not come before one that was found nowhere.
 - O35 Neither starts the second paid reading, and a chosen website is not asked again because of other words for the kind.
 - O36 The saved visit of 30 December 2026 (Quicksand, a font): its page is quoted, and no paid call is made for it.
@@ -381,9 +385,14 @@ Each has an id used in the test names. A step is done when its checks pass.
 - Q22 A connection that goes silent without closing is replaced, while visitors ask and while nobody does. One that
   answers is kept.
 - Q23 A folder that cannot be written closes paid calls, and `/healthz` says so.
+- Q25 A call that is not made never lowers a number that a person has set since, nor today's count for one of yesterday.
+- Q26 A lock file left behind is told as the reason, by its name, on the page, in `/healthz`, at the start and by the
+  command. A lock of a moment is no fault.
+- Q27 A store that answers and refuses to count is told as that, and nobody is told to wait. Its own first word is in the
+  log once, and no address.
 - Q24 When the answer to the opening is late, the command says that it does not know. The store's address can be typed
   unseen and is never printed.
-- By hand, `node tests/real-store.ts <path of valkey-server>`: the scripts, Q13, Q17 and Q19 in a real store.
+- By hand, `node tests/real-store.ts <path of valkey-server>`: the scripts, Q13, Q17, Q19, Q25 and Q27 in a real store.
 - Q8 A visitor's address is never in the store, and the count is forgotten within a day.
 - Q9 When one counter is full, nothing is added to the others.
 - H8 At the daily stop the free checks still run and the answer says which ones rest.

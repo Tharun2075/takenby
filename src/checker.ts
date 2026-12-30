@@ -41,6 +41,17 @@ interface Job<Input, Facts> {
   freeByTitle?: true;
   /** A new question for the fact that this check could not get, not to be put to the services that failed. */
   missing?: { id: CheckId; not: string[] };
+  /** A cut answer is not asked for again at once: a CutShort is thrown, and given back here when the time has come. */
+  cut?: "later" | FirstPart;
+}
+/** A free answer that arrived in part. It waits until everything else was asked. */
+interface FirstPart { route: PlannedRoute; answer: RouteAnswer; ms: number; /** Another check asked for it. */ shared: boolean }
+class CutShort extends Error {
+  readonly part: FirstPart;
+  constructor(part: FirstPart) {
+    super("cut short");
+    this.part = part;
+  }
 }
 interface Outcome<Facts> { facts: Facts; service: string; routeId: string; cached: boolean; savedAt?: string | undefined }
 /** Where a check tells its steps. */
@@ -60,11 +71,12 @@ const SPACING_MS = 250;
 const NO_LIST: MeaningsFacts = { page: null, shown: [], more: 0 };
 /** What the visitor is naming, and at most how many of the sites found for it are searched. Or the search for them that is under way. */
 export interface Naming {
+  /** Empty when the visitor did not say. */
   kind: string; most?: number; sites?: Promise<SitesResult>;
-  /** Takes the one lookup that must come after those of every other name. The answer is whole only when it has run. */
+  /** Takes the lookups that must come after those of every other name. The answer is whole only when they have run. */
   last?: (ask: () => Promise<void>) => void;
 }
-/** The time for that lookup, when the other names have taken what this one had. */
+/** The time for those lookups, when the other names have taken what this one had. */
 const LAST_MS = 5000;
 /** What reading the found page again adds to a place. */
 type Seen = Pick<Extract<PlaceResult, { state: "answered" }>, "readBack" | "titled">;
@@ -156,6 +168,8 @@ export class Checker {
       ? finding.then((found) => Promise.all((found.state === "answered" ? found.sites : []).map(({ site }) => this.#place(name, site, report, found.kind, settled))))
       : Promise.all(chosen.map((place) => this.#place(name, place, report)));
     const web = run("web");
+    /** Free lookups that could use up what the encyclopedia allows, and so send another one to a paid service. */
+    const last: (() => Promise<void>)[] = [];
     /** A project with exactly this name that only the web search found, on the host whose details we can ask for. */
     const projectOnWeb = async () => {
       const result = await web;
@@ -176,14 +190,20 @@ export class Checker {
         const { entry = null, meanings } = result.state === "answered" ? result.facts : {};
         if (entry || meanings) {
           const listed = entry?.kind === "common";
-          followUps.meanings = meanings || !entry ? { state: "answered", ...(meanings ?? NO_LIST) } : !listed && entry.list === null
-            ? { state: "answered", ...NO_LIST } // the page itself says that there is none
-            : await this.#meanings({ name, plain: entry.title, listed, at: entry.list ?? undefined }, report);
-          // The bare name is another subject and no list names others, so a holder may stand under "Name (company)".
-          const { meanings: list } = followUps;
-          const elsewhere = entry && !meanings && (entry.kind === "word" || entry.kind === "unknown" || (entry.kind === "made" && !entry.exact));
-          if (elsewhere && list?.state === "answered" && !list.page && list.shown.length === 0) followUps.meanings = await this.#kinds(name, report);
-          report({ type: "meanings", result: followUps.meanings });
+          const tell = async (list: MeaningsFollowUp) => {
+            // The bare name is another subject and no list names others, so a holder may stand under "Name (company)".
+            const elsewhere = entry && !meanings && (entry.kind === "word" || entry.kind === "unknown" || (entry.kind === "made" && !entry.exact));
+            followUps.meanings = elsewhere && list.state === "answered" && !list.page && list.shown.length === 0 ? await this.#kinds(name, report) : list;
+            report({ type: "meanings", result: followUps.meanings });
+          };
+          if (meanings || !entry) await tell({ state: "answered", ...(meanings ?? NO_LIST) });
+          else if (!listed && entry.list === null) await tell({ state: "answered", ...NO_LIST }); // the page itself says that there is none
+          else {
+            const input = { name, plain: entry.title, listed, at: entry.list ?? undefined };
+            const list = await this.#meanings(input, report);
+            if (list instanceof CutShort) last.push(async () => tell((await this.#meanings(input, report, list.part)) as MeaningsFollowUp));
+            else await tell(list);
+          }
         }
         return result;
       }),
@@ -205,20 +225,24 @@ export class Checker {
     const checks = { domains, legal, encyclopedia, companies, code, web: await web };
     // The visitor's own words may name a page of their own: "Name (kind)". Not when the bare name is that thing already.
     // It is asked for after everything else, in a comparison after every name. The encyclopedia limits requests, so
-    // before another lookup it could use up what that one needs, and send it to a paid service.
+    // before another lookup it could use up what that one needs, and send it to a paid service. The same goes for the
+    // second try of a list that was cut short, which comes last of all.
     const kind = naming?.kind;
     const entry = encyclopedia.state === "answered" ? encyclopedia.facts.entry : null;
     if (kind && encyclopedia.state === "answered" && !(entry?.exact && saysItIs(entry.description, kind))) {
-      const ask = async () => {
+      last.unshift(async () => {
         followUps.sameKind = await this.#sameKind(name, kind, entry, report);
         report({ type: "sameKind", result: followUps.sameKind });
-      };
-      if (naming.last) naming.last(() => {
-        report.until = Math.max(report.until, performance.now() + LAST_MS);
-        return ask();
       });
-      else await ask();
     }
+    const askLast = async () => {
+      for (const ask of last) await ask();
+    };
+    if (last.length > 0 && naming?.last) naming.last(() => {
+      report.until = Math.max(report.until, performance.now() + LAST_MS);
+      return askLast();
+    });
+    else await askLast();
     return { name: name.display, ...(naming?.kind && { kind: naming.kind }), ...(places.length > 0 && { places }), ...(sites && { sites }), checks, followUps, ran };
   }
 
@@ -400,15 +424,19 @@ export class Checker {
     }
   }
 
-  /** The page that lists what the name means: the plain page itself, or a second one that may not exist. */
-  async #meanings(input: MeaningsInput, report: Report): Promise<MeaningsFollowUp> {
+  /**
+   * The page that lists what the name means: the plain page itself, or a second one that may not exist. Gives a CutShort
+   * when only a part of it arrived; with that part it asks once more, and uses what there is.
+   */
+  async #meanings(input: MeaningsInput, report: Report, part?: FirstPart): Promise<MeaningsFollowUp | CutShort> {
     const job: Job<MeaningsInput, MeaningsFacts> = {
-      need: "meanings", cacheKey: titleKey(input.name.display), cacheHours: 24, input, reader: meaningsPage,
+      need: "meanings", cacheKey: titleKey(input.name.display), cacheHours: 24, input, reader: meaningsPage, cut: part ?? "later", sameSearch: part !== undefined,
       ...(!input.listed && { nothing: NO_LIST }),
     };
     try {
       return { state: "answered", ...(await this.#run(job, report)).facts };
     } catch (error) {
+      if (error instanceof CutShort) return error;
       return { state: "failed", why: reason(error) };
     }
   }
@@ -516,6 +544,7 @@ export class Checker {
         row({ service: done.service, routeId: done.routeId, outcome: "ok", status: null });
         return done;
       } catch (error) {
+        if (error instanceof CutShort) throw new CutShort({ ...error.part, shared: true });
         // The other visitor may make no more calls. This one still may.
         if (error instanceof CallError && error.kind === "budget") return this.#run(job, report);
         const known = error instanceof CallError ? error : new CallError("network", "");
@@ -562,30 +591,41 @@ export class Checker {
     const { asked } = report;
     let last: unknown;
     let switchedFrom: string | undefined;
-    const left = plan.routes.filter((r) => !job.missing?.not.includes(r.service) && (!job.freeByTitle || (!r.paid && r.way.byTitle)));
+    let waiting = typeof job.cut === "object" ? job.cut : undefined;
+    const left = plan.routes.filter((r) => r.routeId !== waiting?.route.routeId &&!job.missing?.not.includes(r.service) && (!job.freeByTitle || (!r.paid && r.way.byTitle)));
     if (job.missing && left.length === 0) throw new CallError("bad_request", "the search found no other service that is open to us");
     if (job.freeByTitle && left.every((r) => this.#pausedUntil(r.service) ?? this.#pausedUntil(r.service, this.#pausedExtras))) throw new CallError("bad_request", left.length > 0 ? `${left[0]!.service} has asked us to wait` : "no free service for it is open to us");
-    while (left.length > 0) {
+    while (waiting || left.length > 0) {
       if (last && performance.now() >= report.until) break; // the first reason says more than "no time left"
-      const route = this.#next(left);
-      // While this call waited for its turn, the service may have told another one to stop.
-      if (need.spaced && !route.paid) await this.#turn(route.service);
-      if (this.#next(left) !== route) continue;
-      const passed = left.slice(0, left.indexOf(route)).find((r) => this.#pausedUntil(r.service));
-      left.splice(left.indexOf(route), 1);
-      // Our own limit, or no credits at the router, stops every paid service alike.
-      if (route.paid && last instanceof CallError && last.noMorePaid) continue;
+      /** The part that came earlier, until it is asked for again. */
+      let earlier = waiting;
+      const begun = waiting?.answer;
+      const route = waiting?.route ?? this.#next(left);
+      waiting = undefined;
+      let passed: PlannedRoute | undefined;
+      if (!begun) {
+        // While this call waited for its turn, the service may have told another one to stop.
+        if (need.spaced && !route.paid) await this.#turn(route.service);
+        if (this.#next(left) !== route) continue;
+        passed = left.slice(0, left.indexOf(route)).find((r) => this.#pausedUntil(r.service));
+        left.splice(left.indexOf(route), 1);
+        // Our own limit, or no credits at the router, stops every paid service alike.
+        if (route.paid && last instanceof CallError && last.noMorePaid) continue;
+      }
       let started = performance.now();
       const { service, routeId } = route;
       const args = argsFor(route.inputs, reader.say(job.input, route.way));
       let first: Promise<RouteAnswer> | undefined;
       // What the first asker has in the record is not counted twice.
-      const done = (rest: Pick<CallRow, "outcome" | "status" | "attempts" | "paid" | "note">) => report({ type: "ran", row: {
-        step: "call", part, place, ...(job.about && { about: job.about }), source: first ? "shared" : "live", service, routeId, ...(switchedFrom && { switchedFrom }),
-        ...(passed && !switchedFrom && { leftAlone: { service: passed.service, until: new Date(this.#pausedUntil(passed.service)!).toISOString() } }),
-        ...(this.#router.isFaulted(service) && { caused: true as const }),
-        ms: Math.round(performance.now() - started), ...rest, ...(first && { attempts: [], paid: 0 }),
-      } });
+      const done = (rest: Pick<CallRow, "outcome" | "status" | "attempts" | "paid" | "note">) => {
+        const shared = earlier ? earlier.shared : first !== undefined;
+        report({ type: "ran", row: {
+          step: "call", part, place, ...(job.about && { about: job.about }), source: shared ? "shared" : "live", service, routeId, ...(switchedFrom && { switchedFrom }),
+          ...(passed && !switchedFrom && { leftAlone: { service: passed.service, until: new Date(this.#pausedUntil(passed.service)!).toISOString() } }),
+          ...(this.#router.isFaulted(service) && { caused: true as const }),
+          ms: earlier?.ms ?? Math.round(performance.now() - started), ...rest, ...(shared && { attempts: [], paid: 0 }),
+        } });
+      };
       const failedWith = (error: CallError, extra = job.freeByTitle === true) => {
         if (error.status === 429 && error.layer === "inner") (extra ? this.#pausedExtras : this.#paused).set(service, this.#now() + (error.retryAfterMs ?? PAUSE_MS));
         return { outcome: error.kind, status: error.status ?? null, attempts: error.attempts, paid: error.paid, note: error.message };
@@ -593,16 +633,19 @@ export class Checker {
       const ask = (time: "" | "once more") => {
         const sameCall = JSON.stringify([routeId, args, time]);
         started = performance.now();
+        earlier = undefined;
         first = asked.get(sameCall);
         const call = first ?? this.#router.call({ service, routeId, paid: route.paid, timeoutMs: route.way.timeoutMs ?? need.timeoutMs, args, until: report.until, spender: report.purse?.[ON_WEBSITES.includes(part) ? "sites" : "checks"] });
         asked.set(sameCall, call);
         return wait(service, call);
       };
       try {
-        let answer = await ask("");
+        let answer = begun ?? await ask("");
         // A cut answer comes and goes, so the encyclopedia is asked once more. A paid answer is not paid for twice.
         const parts = [answer.body];
-        if (answer.truncated && need.spaced && !route.paid && !this.#pausedUntil(service, this.#pausedExtras) && performance.now() < report.until) {
+        const mayAgain = answer.truncated && need.spaced && !route.paid;
+        if (mayAgain && job.cut === "later") throw new CutShort({ route, answer, ms: Math.round(performance.now() - started), shared: first !== undefined });
+        if (mayAgain && !this.#pausedUntil(service) && !this.#pausedUntil(service, this.#pausedExtras) && performance.now() < report.until) {
           done({ outcome: "unreadable", status: 200, attempts: answer.attempts, paid: answer.paid, note: "the answer was cut short, so it was asked once more" });
           await this.#turn(service);
           try {

@@ -45,7 +45,8 @@ export async function openCount(store: CountStore, used: number, today?: number,
       const done = await store.replace([
         { key: EVENT, from: event, to: used, until: null },
         { key: day.key, from: ofDay, to: dayUsed, until: day.until },
-        { key: OPEN, from: mark, to: 1, until: null },
+        // Another mark each time, so that no call from before takes itself off the new number.
+        { key: OPEN, from: mark, to: Math.max(Date.now(), (mark ?? 0) + 1), until: null },
       ]);
       if (!done) {
         await pause(Math.random() * 10);
@@ -68,8 +69,9 @@ const number = (text: string | undefined) => (text === undefined ? undefined : /
 
 /** Reads one line without showing it. */
 async function askAddress(): Promise<string> {
-  process.stdout.write("Address of the store (nothing is shown while you paste it): ");
+  // From here on the terminal shows nothing that is typed. Only then is the address asked for.
   const lines = createInterface({ input: process.stdin, output: new Writable({ write: (_text, _encoding, done) => done() }), terminal: process.stdin.isTTY === true });
+  process.stdout.write("Address of the store (nothing is shown while you paste it): ");
   const address = await new Promise<string>((resolve) => {
     lines.once("line", resolve);
     lines.once("close", () => resolve(""));

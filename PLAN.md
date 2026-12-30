@@ -166,9 +166,12 @@ The visitor's own words decide which websites are searched. Rules in `src/kind.t
 - The name with **one** of the kind behind it ("Name Kind", "Name Kind - Buy") is a class of its own (`isNameWithKind`), for
   found websites and for those chosen by hand. "Quicksand Font" is a font of that name and "Green Tea" is not a tea called
   Green, and the title does not tell which. So the page quotes the title and asks the visitor to look. The advice is
-  then never "take it", and never "avoid" because of it.
-- The name with **several** of the kind behind it ("Paris Hotels") is a list. It is a page that mentions the name.
-- Neither of the two is exact, so neither starts the second, paid reading that an exact title starts.
+  then never "take it", and never "avoid" because of it. The visitor's own word counts letter for letter, whatever it
+  ends in: "Name Lens" for a lens, "Name News" for news.
+- The name, a separator, and the kind in the form for **several** ("Lisbon | Hotels") is quoted in the same way. It may be
+  the part of a shop where the page stands. One of the kind there ("Name | Font") still says that the thing is one.
+- The name with **several** of the kind behind it ("Paris Hotels" for a hotel) is a list. It is a page that mentions the name.
+- None of these is exact, so none starts the second, paid reading that an exact title starts.
 - A page that has the name in it, but of which we are not sure, is never told as "no page": the visitor is sent to it.
 
 - What is said about the search on these websites is what really ran: which name was searched where, and why not.
@@ -388,11 +391,14 @@ saved and costs nothing. Rules in `src/shortlist.ts`:
   whole number of 0 or more in `takenby:event`. Only a person writes them, with `scripts/open-count.ts`. The app cannot
   tell an emptied store from a new one, so it does not guess. Both are looked at before a call, and again after the call
   is counted, so a store that is emptied in between gives nothing away. A store that is empty, away, damaged or not set
-  up closes paid calls, on every later day too, and the page says which of these it is.
+  up, one that answers and refuses to count, and a lock file that was left behind close paid calls, on every later day
+  too, and the page says which of these it is. To see a refusal before a call, 0 is added to the numbers: that changes
+  nothing and fails where counting would fail. The log then has the first word of what the store said, and no more of it.
 - **Opening** writes both numbers and the mark in one step, and only if none of them changed since it was read;
   otherwise it reads again. So the highest number given stands. It reads the number once more half a second later and
-  tells that one. When it is lower than asked, the mark is taken away again and the command reports an error. A call that
-  was on its way at that moment and is not made may still take its 1 off again.
+  tells that one. When it is lower than asked, the mark is taken away again and the command reports an error. Each opening
+  writes another mark. A call that is not made takes its 1 off again only while the mark is still the one it was counted
+  under, in one step in the store. So it never lowers a number that a person has set since; that may then be a little high.
 - **Of several reasons to rest the one that ends last is told**: the event and the router's credits have no known end,
   then the failures of 24 hours or the day, whichever ends later, then the visitor's share.
 - **`/healthz`** is always a 200. `paidLookups` is `open`, or `resting:` with the reason. The store has 1 second for all

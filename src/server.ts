@@ -241,7 +241,7 @@ export function createApp(options: AppOptions): Server {
     const worker = async () => {
       for (const [i, name] of waiting) {
         const before = last.length;
-        const answer = await checker.check(name, steps(name.display), places, naming ? { kind: naming, ...(sites && { sites }), last: (ask) => last.push(ask) } : undefined, purse);
+        const answer = await checker.check(name, steps(name.display), places, { kind: naming, ...(sites && { sites }), last: (ask) => last.push(ask) }, purse);
         answers[i] = answer;
         line({ type: "name", name: answer.name, ...(last.length === before && { line: judge(answer).line }), done: ++done, of: names.length });
       }
