@@ -248,6 +248,13 @@ Each has an id used in the test names. A step is done when its checks pass.
 - F7 A first connection that hangs is given up in time, and the next call opens a new one.
 - F8 An expired router session (404) is opened again, once. That is no second try of the service.
 
+## An entry that is what the visitor is naming (`tests/same-kind.test.ts`)
+- K20 The entry's title is exactly the name and its description says it is what the visitor typed: a strong holder that
+  leads the advice, with its link. Plural, capital letters and a kind of two words count.
+- K21 The same when the websites were chosen by hand.
+- K22 A description that only mentions the kind ("Song from a musical") changes nothing.
+- K23 Another title, a list of meanings, no kind typed, and an entry that did not answer change nothing.
+
 ## Held credits (`tests/gate.test.ts`)
 - C1 Ten visitors at once have at most five paid calls on their way. A call without a turn is not checked, says why and
   is not counted. A slot is given back however a call ends, and when the process dies.

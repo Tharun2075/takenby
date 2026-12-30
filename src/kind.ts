@@ -43,6 +43,33 @@ const SMALL_WORDS = new Set(["a", "an", "and", "at", "for", "from", "in", "of", 
 const single = (word: string) => (word.length > 3 ? word.replace(/s$/, "") : word);
 const wordsIn = (text: string) => text.split(/[^\p{L}\p{M}\p{N}+#]+/u).map(fold).filter(Boolean);
 
+/** One of several, so that "stories" and "story" are one kind. Used on both sides and never shown, so it need not be good English. */
+const oneOf = (word: string) => (word.length < 4 ? word : (/(?:x|ch|sh|ss|zz)es$/.test(word) ? word.slice(0, -2) : word.replace(/([^su])s$/, "$1")).replace(/ie$/, "y"));
+/** With one of these begins what is said about the thing. What comes after it is no longer the thing itself. */
+const ABOUT_IT = /^(?:about|as|at|by|between|during|featuring|for|from|in|into|of|off|on|over|since|starring|that|to|under|where|which|who|whose|with)$/;
+/** So does a word like "written" or "published", but only before one of those or a year: "animated film" is a film. */
+const DONE = /^(?:built|made|run|set|shown|sung|written|\p{L}{2,}ed)$/u;
+/** A thing that is not, is no longer, or was never one of the kind. */
+const NOT_ONE = /^(?:anti|not|no|non|never|former|formerly|defunct|dissolved|extinct|cancelled|canceled|fictional|planned|proposed|unfinished|unreleased)$/;
+/**
+ * What a description says the thing is, when that is what the visitor is naming, and null otherwise: "2016 stage musical
+ * by …" is "a musical". "Song from a musical" and "musical theatre venue" are not. The words of the kind must end what
+ * the thing is called, so a description that only mentions them says nothing.
+ */
+export function saysItIs(description: string, kind: string): string | null {
+  const pieces = (text: string) => text.split(/[^\p{L}\p{M}\p{N}+#]+/u).filter(Boolean).map((as) => ({ as, word: fold(as), one: oneOf(fold(as)) }));
+  const wanted = pieces(kind);
+  // A full stop ends a sentence only after a word, not in "U.S.".
+  const words = pieces(description.split(/[,;:(]|(?<=\p{Ll}{2})\.(?=\s|$)|\s[-–—]\s/u)[0]!);
+  const end = words.findIndex(({ word }, i) => ABOUT_IT.test(word) || (DONE.test(word) && /^\d/.test(words[i + 1]?.word ?? "")) || (DONE.test(word) && ABOUT_IT.test(words[i + 1]?.word ?? "")));
+  const called = end < 0 ? words : words.slice(0, end);
+  const last = called.slice(-wanted.length);
+  if (wanted.length === 0 || last.length < wanted.length || last.some(({ one }, i) => one !== wanted[i]!.one) || called.some(({ word }) => NOT_ONE.test(word))) return null;
+  // The visitor's own words, but "musicals" as the description has it. Letters that are all large, as in "TV show", stay.
+  const said = wanted.map((w, i) => (w.word === last[i]!.word ? w.as : last[i]!.as)).map((as) => (/^\p{Lu}\p{Ll}+$/u.test(as) ? as.toLowerCase() : as)).join(" ");
+  return /(?:series|species)$/.test(said) ? `${/^[aeiou]/i.test(said) ? "an" : "a"} ${said}` : oneKind(said);
+}
+
 /** `usual` are parts that other titles on that site have too. */
 export interface TitleContext { name: string; kind: string; place: string; usual?: string[] }
 export interface TitleSays {

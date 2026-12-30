@@ -191,7 +191,7 @@ export class Checker {
     const places = await lookedAt;
     const sites = await finding;
     const checks = { domains, legal, encyclopedia, companies, code, web: await web };
-    return { name: name.display, ...(places.length > 0 && { places }), ...(sites && { sites }), checks, followUps, ran };
+    return { name: name.display, ...(naming?.kind && { kind: naming.kind }), ...(places.length > 0 && { places }), ...(sites && { sites }), checks, followUps, ran };
   }
 
   /**

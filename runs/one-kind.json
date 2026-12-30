@@ -6099,8 +6099,9 @@
     "verdict": {
      "label": "Avoid",
      "advice": "Avoid",
-     "reason": "boardgameguys.com already lists a board game called Everdell.",
-     "line": "Avoid. boardgameguys.com already lists a board game called Everdell.",
+     "notRun": null,
+     "reason": "Everdell is already a board game: 2018 board game.",
+     "line": "Avoid. Everdell is already a board game: 2018 board game.",
      "rest": "All 6 checks answered. No page with exactly this name was found on board-game-rules.com.",
      "taken": [],
      "uses": [],
@@ -6125,6 +6126,13 @@
      "reasons": [
       {
        "level": "strong",
+       "check": "encyclopedia",
+       "word": "Clearly in use",
+       "text": "Everdell is already a board game: 2018 board game",
+       "source": "https://en.wikipedia.org/wiki/Everdell"
+      },
+      {
+       "level": "strong",
        "check": "places",
        "word": "Clearly in use",
        "text": "boardgameguys.com already lists a board game called Everdell",
@@ -6144,13 +6152,6 @@
        "text": "The company Everdell is on everdell.co.uk",
        "source": "https://everdell.co.uk",
        "aside": "The source does not say a company's trade."
-      },
-      {
-       "level": "clash",
-       "check": "encyclopedia",
-       "word": "In use",
-       "text": "Everdell is in the encyclopedia: 2018 board game",
-       "source": "https://en.wikipedia.org/wiki/Everdell"
       },
       {
        "level": "clash",
@@ -6177,9 +6178,9 @@
        "service": "gleif"
       },
       "encyclopedia": {
-       "state": "clash",
-       "word": "In use",
-       "text": "Everdell is in the encyclopedia: 2018 board game",
+       "state": "strong",
+       "word": "Clearly in use",
+       "text": "Everdell is already a board game: 2018 board game",
        "source": "https://en.wikipedia.org/wiki/Everdell",
        "service": "wikipedia"
       },

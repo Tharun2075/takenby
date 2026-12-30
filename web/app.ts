@@ -685,7 +685,7 @@ async function showHero(): Promise<void> {
   const { by } = first;
   get("hero-label").replaceChildren(el("strong", {}, "Saved result, not live"), `, ${dated(first.recordedAt)}`);
   get("hero-asked").replaceChildren(`Is “${first.name}” free for a ${first.kind}? `, word(`${first.advice}.`, "strong"));
-  get("hero-found").textContent = first.reason;
+  get("hero-found").textContent = by.text;
   get("hero-how").replaceChildren(`Nobody told TakenBy about ${by.site}. We typed “${first.kind}”, and it asked a web search for a ${first.kind} called ${by.words.join(", ").replace(/, ([^,]*)$/, " or $1")}. `,
     `That site came up ${by.times} of ${by.of} times, so ${first.name} was looked up there. `, link("See the page it found", by.url), ".");
   get("hero-other").replaceChildren(...kinds.filter((k) => k !== first).flatMap((k) =>

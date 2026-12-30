@@ -264,6 +264,10 @@ its stars, and it points at the holder. "Name client" and "Name theme" decide no
 itself may be called that. A project under an account with the name is the holder's own. Without a clear
 description it is "a code project with this name".
 
+An encyclopedia entry titled exactly with the name, whose description says that it is what the visitor is naming, is a
+strong holder and leads everything: "Name is already a musical: Musical by …". The words of the kind must end what the
+description calls the thing, before "by", "from", "in" and the like, so "Song from a musical" does not count.
+
 Order of reasons: strongest first. Among the strong ones the encyclopedia's main entry leads, then the company
 on .com. Within a level: chosen places, companies, registered firms, encyclopedia, code projects, web, domains,
 remarks that name nobody. The page shows five and folds the rest under "N more", together with what the
@@ -315,6 +319,7 @@ saved and costs nothing. Rules in `src/shortlist.ts`:
 - **Per day and for the event** (`src/credits.ts`): each call is counted before it is made. The file is
   written to a temporary file and renamed. A file that exists but cannot be read, or cannot be
   written, stops paid calls.
+- **Time**: a check ends after 18.5 seconds at the latest. The page shows each step while it runs.
 - **The gate** (`src/gate.ts`), in the same store: a paid call takes one of `PAID_AT_ONCE` slots, or waits for one within
   the time of its check. A slot ends by itself after 30 s, so a process that dies keeps none. Each paid call that was
   sent and did not end in a usable answer counts for 24 hours, kept by the hour, so for up to 25. Paid calls rest when

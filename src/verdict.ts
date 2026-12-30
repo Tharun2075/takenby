@@ -1,7 +1,7 @@
 /** Plain written rules. The same rules are in PLAN.md, in words. */
 import { type Answer, CHECK_IDS, type CheckId, type CheckResult, type DomainFact, type FactsOf, type Failed, type Link, type PlaceResult, type SitesResult } from "./facts.ts";
 import { madeFor } from "./code-project.ts";
-import { hasNoPage, oneKind } from "./kind.ts";
+import { hasNoPage, oneKind, saysItIs } from "./kind.ts";
 import { isGame, TECH_WORDS } from "./meanings.ts";
 import { domainLabel, projectName, sameName } from "./names.ts";
 import { CODE_PLACE } from "./needs.ts";
@@ -136,7 +136,7 @@ export function judge(answer: Answer): Verdict {
   const { checks, followUps } = answer;
   const found: (Reason & { place: number; lead: number; tileOnly: boolean })[] = [];
   /**
-   * `holder` is false for remarks that name nobody. `lead` is -1 for a page on a site found for the visitor, 0 for the main entry, 1 for the company on the name's .com.
+   * `holder` is false for remarks that name nobody. `lead` is -2 for an entry that says the name is what the visitor is naming, -1 for a page on a site found for the visitor, 0 for the main entry, 1 for the company on the name's .com.
    * `tileOnly`: it helps nobody to decide, so it stands in the tile of its check and not among the reasons.
    */
   interface More { holder?: boolean; word?: string; aside?: string | undefined; lead?: number; tileOnly?: boolean }
@@ -219,7 +219,12 @@ export function judge(answer: Answer): Verdict {
   };
 
   const entry = facts("encyclopedia")?.entry;
-  if (entry?.kind === "organisation") {
+  const wanted = answer.kind ?? answer.sites?.kind;
+  const sameKind = entry?.exact && entry.kind !== "common" && wanted ? saysItIs(entry.description, wanted) : null;
+  if (entry && sameKind) {
+    // The encyclopedia says itself that the name is one of the very things the visitor is naming. Nothing says more.
+    add("strong", "encyclopedia", `${entry.title} is already ${sameKind}: ${entry.description}`, entry.url, { lead: -2 });
+  } else if (entry?.kind === "organisation") {
     // The encyclopedia's main article under the bare name: known widely, so strong in any trade.
     if (entry.exact) add("strong", "encyclopedia", `${entry.title} is already well known: ${entry.description || "an encyclopedia has an article about it"}`, entry.url, { lead: 0 });
     else add("clash", "encyclopedia", `In the encyclopedia this name leads to ${entry.title}: ${entry.description}`, entry.url);

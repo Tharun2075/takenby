@@ -40,8 +40,8 @@ export interface SavedComparison { recordedAt: string; seconds: number; paidCall
 /** What the first screen shows of it: the answers as they came, put in order by the present rules. */
 export interface ShownComparison { recordedAt: string; seconds: number; paidCalls: number; shortlist: Shortlist; /** Every service that answered in it. */ services: string[]; /** Why this copy checks no new name. */ note: string | null }
 export interface FullShortlist extends Shortlist { cost: Cost; about: string; /** The sites found for what is being named. */ sites?: SitesResult }
-/** What a visitor asks for beside the names. `kind` is empty when nothing was said or sites were chosen by hand. */
-interface Wish { places: string[]; kind: string }
+/** What a visitor asks for beside the names. `naming` is what was said. `kind` is the same, but empty when sites were chosen by hand: none are looked for then. */
+interface Wish { places: string[]; kind: string; naming: string }
 export type ShortlistLine =
   | ({ type: "asking"; name?: string } & Asking)
   | { type: "over"; id: number }
@@ -57,7 +57,7 @@ export const ABOUT ="Names, titles and descriptions here come from other sites. 
 /** One check with its verdict. `line` hears of each result, and of the first strong holder at once. */
 export async function runCheck(checker: Checker, name: Name, places: string[], line: (value: StreamLine) => void = () => {}, kind = "", purse?: Purse): Promise<FullAnswer> {
   const waiting = Object.fromEntries(CHECK_IDS.map((id) => [id, { id, service: "", ms: 0, cached: false, state: "failed", why: "still checking" }]));
-  const soFar: Answer = { name: name.display, checks: waiting as unknown as Answer["checks"], followUps: { meanings: null, repo: null, variants: null }, ran: [] };
+  const soFar: Answer = { name: name.display, ...(kind && { kind }), checks: waiting as unknown as Answer["checks"], followUps: { meanings: null, repo: null, variants: null }, ran: [] };
   let said = false;
   const answer = await checker.check(name, (event) => {
     line(event);
@@ -92,8 +92,8 @@ export interface SavedRecords {
   run: { recordedAt: string; name: string };
   /** One name as two kinds: which sites the words led to. */
   kinds: { path: string; recordedAt: string; name: string; kind: string; sites: string[]; advice: string; reason: string;
-    /** The site that decided, and in how many of the example searches it came up. */
-    by: { site: string; times: number; of: number; words: string[]; url: string } | null }[];
+    /** The site that holds the name most plainly, what it says, and in how many of the example searches it came up. */
+    by: { site: string; text: string;times: number; of: number; words: string[]; url: string } | null }[];
 }
 /** The runs of one name as two kinds, by the address of their page. */
 const KIND_RUNS = { "/saved-one-kind": "../runs/one-kind.json", "/saved-other-kind": "../runs/other-kind.json" };
@@ -103,11 +103,13 @@ const savedRecords = (comparison: SavedComparison, run: SavedRun, kinds: [string
     const { answer } = lines.at(-1) as Extract<StreamLine, { type: "done" }>;
     const { advice, reason, reasons } = judge(answer);
     const found = answer.sites?.state === "answered" ? answer.sites : null;
-    const page = reasons[0]?.check === "places" ? reasons[0].source : null;
+    // The best page on a found site, also when the encyclopedia says something stronger still.
+    const best = reasons.find((r) => r.check === "places" && r.level === "strong");
+    const page = best?.source;
     const site = page && found?.sites.find((s) => isOnPlace(new URL(page).hostname, s.site));
     return {
       path, recordedAt, name, kind, advice, reason, sites: found?.sites.map((s) => s.site) ?? [],
-      by: page && site && found ?{ site: site.site, times: site.times, of: found.of, words: found.words, url: page } : null,
+      by: page && site && found ? { site: site.site, text: `${best.text}.`,times: site.times, of: found.of, words: found.words, url: page } : null,
     };
   }),
 });
@@ -215,7 +217,7 @@ export function createApp(options: AppOptions): Server {
   };
 
   /** Checks the names, a few at a time, and puts them in order. */
-  async function compare(checker: Checker, names: Name[], { places, kind }: Wish, price: Cost, purse: Purse, line: (value: ShortlistLine) => void = () => {}): Promise<FullShortlist> {
+  async function compare(checker: Checker, names: Name[], { places, kind, naming }: Wish, price: Cost, purse: Purse, line: (value: ShortlistLine) => void = () => {}): Promise<FullShortlist> {
     // The sites are looked for once, and every name is searched on the same ones.
     const steps = (name?: string) => (event: CheckEvent) => {
       if (event.type === "asking") line({ ...event, ...(name && { name }) });
@@ -227,7 +229,7 @@ export function createApp(options: AppOptions): Server {
     let done = 0;
     const worker = async () => {
       for (const [i, name] of waiting) {
-        const answer = await checker.check(name, steps(name.display), places, sites && { kind, sites }, purse);
+        const answer = await checker.check(name, steps(name.display), places, naming ? { kind: naming, ...(sites && { sites }) } : undefined, purse);
         const verdict = judge(answer);
         judged[i] = { name: answer.name, verdict, ...(answer.places && { places: answer.places }), ...(kind && { kind }) };
         line({ type: "name", name: answer.name, line: verdict.line, done: ++done, of: names.length });
@@ -260,7 +262,7 @@ export function createApp(options: AppOptions): Server {
       const asked = new URLSearchParams(query);
       const places = parsePlaces(asked.getAll("places").join(","));
       const kind = parseKind(asked.get("kind") ?? "");
-      const wish: Wish = { places, kind: places.length > 0 ? "" : kind };
+      const wish: Wish = { places, kind: places.length > 0 ? "" : kind, naming: kind };
       const streamed = request.headers.accept?.includes("application/x-ndjson");
       const visitor = visitorOf(request, options.addressHeader);
       /** The free services are shared by all, so new names have a limit too. Names with saved answers do not count. */
@@ -275,7 +277,7 @@ export function createApp(options: AppOptions): Server {
       if (path === "/api/check") {
         const name = parseName(asked.get("name") ?? "");
         if (await refused([name])) return;
-        const run = (line?: (value: StreamLine) => void) => runCheck(checker, name, places, line, wish.kind, purseOf(visitor, limit, options.credits, false));
+        const run = (line?: (value: StreamLine) => void) => runCheck(checker, name, places, line, wish.naming,purseOf(visitor, limit, options.credits, false));
         if (streamed) return await stream<StreamLine>(response, async (line) => ({ type: "done", answer: await run(line) }));
         return sendJson(response, 200, await run());
       }

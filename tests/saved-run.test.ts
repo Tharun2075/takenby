@@ -113,7 +113,8 @@ test("F1 the first screen shows a finished saved result: its finding big, how it
     assert.deepEqual(saved.kinds.map((k) => [k.path, k.name, k.kind]), [["/saved-one-kind", kinds[0]!.run.name, kinds[0]!.run.kind], ["/saved-other-kind", kinds[1]!.run.name, kinds[1]!.run.kind]]);
     const [first] = saved.kinds;
     assert.ok(first!.by, "the finding is on a site that came from the words");
-    assert.ok(first!.reason.startsWith(first!.by.site) && first!.by.words.length === 3 && first!.by.times >= 2);
+    assert.ok(judge(kinds[0]!.done.answer).reasons.some((r) => r.level === "strong" && `${r.text}.` === first!.by!.text && r.source === first!.by!.url));
+    assert.ok(first!.by.text.startsWith(first!.by.site) &&first!.by.words.length === 3 && first!.by.times >= 2);
     assert.deepEqual([first!.advice, first!.reason], [judge(kinds[0]!.done.answer).advice, judge(kinds[0]!.done.answer).reason], "read from the record");
     for (const { path, sites, recordedAt } of saved.kinds) {
       assert.ok(sites.length > 0 && /^20\d\d-/.test(recordedAt));

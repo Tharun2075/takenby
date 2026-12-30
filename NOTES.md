@@ -256,6 +256,21 @@ Duolingo. A check with five places costs up to 8 paid calls, still under the dai
 ceiling (`DAILY_CREDITS`, 60 by default). The recording is in
 `tests/fixtures/places.json`.
 
+## Ninth session, 30 December 2026: 15 paid calls
+
+We measured 0.5 credit per paid call on 30 December, so about 7.5 credits. That is no published price. Two live checks,
+each with a new name and a kind never asked before, through the real page address. No paid call failed.
+
+| Name and kind | Seconds | Paid calls | Websites found |
+| --- | --- | --- | --- |
+| Winterfern, knitting pattern | 12.2 | 7 | ravelry.com 3 of 3, lovecrafts.com 3 of 3 |
+| Ostrelle, meeting room | 10.4 | 8 | cvent.com 3 of 3, headbox.com 2 of 3, hirespace.com 2 of 3 |
+
+- Neither name had a page on these sites, so no page was read again. That can add one more call or more.
+- The first line came at once, and the longest time without a running step was 0.4 s.
+- The estimate, without calls: two names 4, two names with a kind asked before 12, with a new kind 15, five names with
+  a new kind 33. Not run live.
+
 ## Router error shapes seen
 
 - `{"result":null,"error":"text"}`: the script failed.

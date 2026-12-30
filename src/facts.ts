@@ -166,6 +166,8 @@ export type RanRow = SearchRow | CallRow;
 
 export interface Answer {
   name: string;
+  /** What the visitor is naming, when it was said, also when the websites were chosen by hand. */
+  kind?: string;
   /** Only there when the visitor chose places, or some were found. */
   places?: PlaceResult[];
   /** Only there when the visitor said what is being named, and chose no places. */

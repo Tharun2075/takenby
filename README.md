@@ -23,7 +23,7 @@ all labelled with their date and "not live". It checks no new name until you add
 
 Three numbers from the saved test output, [docs/test-output.txt](docs/test-output.txt):
 
-- **342** automatic tests, and none fails
+- **377** automatic tests, and none fails
 - **1 of 1** failed searches in the saved run was answered by another service (a refusal that we did
   not cause)
 - **4** paid calls for that whole check, three chosen websites included
@@ -99,7 +99,7 @@ what you are naming, this happens ([src/checker.ts:201](src/checker.ts#L201)):
 4. Each website goes back to the router's search for a service of its own, and your name is searched there.
 
 A page there counts as a clear holder only when its title is exactly the name and its link works
-([src/kind.ts:56](src/kind.ts#L56)). The websites found for a kind are kept for a day. Websites that you type yourself
+([src/kind.ts:83](src/kind.ts#L83)). The websites found for a kind are kept for a day. Websites that you type yourself
 win over found ones.
 
 **What we saw live.** The websites are only as good as the web search's answers. In the board game run a fourth
@@ -195,6 +195,11 @@ we made this step faster; 12 of them were one timeout of Firecrawl, which answer
 it. One page title, "Everdell (2018) Board Game", was read again by a rule corrected after that run.
 [runs/other-kind.json](runs/other-kind.json) made 6 paid calls and took 11 seconds; its six checks came from the
 answers of the first run, so only the websites were looked for and searched live.
+A result opened from these records is judged by today's rules. So the board game run now begins with the encyclopedia,
+whose entry says that Everdell is a board game, and the page on the website it found comes second.
+
+**Two later checks, not saved as runs,** each with a new name and a kind never asked before, took 12.2 and 10.4 seconds
+and made 7 and 8 paid calls ([NOTES.md](NOTES.md), ninth session).
 
 **A saved comparison** of three names, [runs/saved-comparison.json](runs/saved-comparison.json), stands on the
 first screen under the finding of the board game run, before a visitor checks a name. It is labelled "Saved comparison, not live" with its date.

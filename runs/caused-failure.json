@@ -3709,6 +3709,7 @@
     "verdict": {
      "label": "Avoid",
      "advice": "Avoid",
+     "notRun": null,
      "reason": "The company Tidepool is on tidepool.org, and 1 more company record has the name; its own page \"Download our software | Tidepool\" points to software.",
      "line": "Avoid. The company Tidepool is on tidepool.org, and 1 more company record has the name; its own page \"Download our software | Tidepool\" points to software.",
      "rest": "All 6 checks answered.",
