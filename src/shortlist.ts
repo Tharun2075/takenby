@@ -7,6 +7,8 @@ export interface Ranked {
   name: string;
   label: Verdict["label"];
   line: string;
+  /** What weighs most against it, or null. */
+  main: string | null;
   missing: Verdict["missing"];
   cells: Record<CheckId, Cell>;
   places?: PlaceResult[];
@@ -17,6 +19,8 @@ export interface Shortlist { names: Ranked[]; why: string; caution: string; trad
 
 const LABELS: Verdict["label"][] = [NO_MATCH, "Crowded", null, "Avoid"];
 const count = (v: Verdict, level: "strong" | "clash") => v.reasons.filter((r) => r.level === level).length;
+
+const mainPoint = (v: Verdict) => v.reasons.find((r) => r.level !== "note")?.text;
 
 /** Smaller is better, compared from left to right. A failed check counts as a possible clash. */
 function score({ verdict }: Judged): number[] {
@@ -33,7 +37,7 @@ function compare(a: Judged, b: Judged): number {
 
 function why(first: Judged, second: Judged): string {
   const { name, verdict } = first;
-  const against = verdict.reasons.find((r) => r.level !== "note")?.text;
+  const against = mainPoint(verdict);
   const weak = verdict.reasons.filter((r) => r.level === "clash" && r.check !== "domains").length;
   const domainsGone = verdict.reasons.some((r) => r.level === "clash" && r.check === "domains");
   const with_ = [weak > 0 && `${weak} weak ${weak === 1 ? "holder" : "holders"}`, domainsGone && "domains that are not available"].filter(Boolean).join(" and ");
@@ -58,7 +62,7 @@ export function rank(all: Judged[]): Shortlist {
   const sorted = [...all].sort(compare); // equal names keep the order they were typed in
   return {
     names: sorted.map(({ name, verdict, places }) => ({
-      name, label: verdict.label, line: verdict.line, missing: verdict.missing, cells: verdict.cells, ...(places && { places }),
+      name, label: verdict.label, line: verdict.line, main: mainPoint(verdict) ?? null, missing: verdict.missing, cells: verdict.cells, ...(places && { places }),
       full: `/api/check?name=${encodeURIComponent(name)}${places ? `&places=${places.map((p) => p.place).join(",")}` : ""}`,
     })),
     why: why(sorted[0]!, sorted[1]!),

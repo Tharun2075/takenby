@@ -65,25 +65,75 @@ test("T6 markup is refused with a plain sentence and never turned into another n
   assert.match(page, /<form id="form" novalidate>/, "our own sentence is shown for an empty field");
 });
 
-test("T7 the first screen shows the saved comparison: with its date, in order, and without asking any service", async () => {
+/** What the first screen gets, with or without a key. */
+async function firstScreen(withKey = true) {
   const { checker, sent } = setup();
-  const server = createApp({ checker, visitorCredits: 0 });
+  const server = createApp({ checker: withKey ? checker : undefined, visitorCredits: 0 });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   try {
-    const shown = await (await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/saved-comparison.json`)).json() as ShownComparison;
-    assert.match(shown.recordedAt, /^20\d\d-\d\d-\d\dT/);
-    assert.ok(shown.shortlist.names.length >= 2 && shown.shortlist.why.length > 20);
-    assert.equal(sent.length, 0);
+    const shown = await (await fetch(`${base}/saved-comparison.json`)).json() as ShownComparison;
+    const check = await fetch(`${base}/api/check?name=Zuvaqen`);
+    const run = await fetch(`${base}/saved-run.json`);
+    return { shown, sent, saved: JSON.parse(read("runs/saved-comparison.json")), check: { status: check.status, body: await check.json() as any }, run: run.status };
   } finally {
     server.close();
     server.closeAllConnections();
   }
+}
+
+test("T12 without a key the page still shows what is saved, says how to add a key, and never pretends to check", async () => {
+  const { shown, sent, check, run } = await firstScreen(false);
+  assert.ok(shown.shortlist.names.length >= 2);
+  assert.equal(shown.note, "This copy has no Produck key, so it cannot check a new name. To add one, start it with: PRODUCK_API_KEY=your-key npm start");
+  assert.deepEqual([check.status, check.body.error, run, sent.length], [503, shown.note, 200, 0]);
+  assert.equal((await firstScreen()).shown.note, null);
+});
+
+test("T7 the first screen shows the saved comparison: with its date, in order, and without asking any service", async () => {
+  const { shown, sent } = await firstScreen();
+  assert.match(shown.recordedAt, /^20\d\d-\d\d-\d\dT/);
+  assert.ok(shown.shortlist.names.length >= 2 && shown.shortlist.why.length > 20);
+  assert.equal(sent.length, 0);
   assert.match(script, /Saved comparison, not live\./);
   const saved = JSON.parse(read("runs/saved-comparison.json"));
   for (const answer of saved.answers) {
     assert.ok(answer.ran.every((r: any) => !r.caused), "nothing in it was made to fail");
-    for (const repo of answer.checks.code.facts.repos) assert.match(repo.path, new RegExp(`^(\\(account left out\\)|${answer.name})/`, "i"), "no other person's account");
+    for (const repo of answer.checks.code.facts.repos) assert.match(repo.path, new RegExp(`^(\\(account left out\\)|[^/]*${answer.name}[^/]*)/`, "i"), "only accounts that carry the name");
   }
+});
+
+test("T9 the comparison says which service answered each check, and which one took over, from the record of that run", async () => {
+  const down = { override: (s: any) => (s.route_id === "tavily:post:/search" ? reply(401, {}) : undefined) };
+  const [one, two] = await Promise.all([setup().checker.check(MADE_UP), setup(down).checker.check(parseName("Linear"))]);
+  const { names } = rank([one, two].map((a) => ({ name: a.name, verdict: judge(a) })));
+  const by = (name: string) => names.find((n) => n.name === name)!.cells.web;
+  assert.deepEqual([by("Zuvaqen").service, by("Zuvaqen").insteadOf], ["tavily", undefined]);
+  assert.deepEqual([by("Linear").service, by("Linear").insteadOf], ["exa", "tavily"]);
+  const failed = judge(await setup({ fail: "gleif:500" }).checker.check(MADE_UP)).cells.legal;
+  assert.equal(failed.service, undefined, "a service that failed did not answer");
+
+  const { shown, saved } = await firstScreen();
+  const answered = saved.answers.flatMap((a: any) => a.ran.filter((r: any) => r.step === "call" && r.outcome === "ok").map((r: any) => r.service));
+  assert.deepEqual([...shown.services].sort(), [...new Set(answered)].sort());
+  assert.match(script, /\$\{run\.services\.length\} services answered/);
+  const typed = ["gleif", "vercel", "companyenrich", "tavily"].filter((s) => (page + script).toLowerCase().includes(s));
+  assert.deepEqual(typed, [], "no service is typed in by hand");
+});
+
+test("T10 a project whose account is left out reads as a sentence", async () => {
+  const saved = JSON.parse(read("runs/saved-comparison.json"));
+  const texts = saved.answers.flatMap((a: any) => judge(a).reasons.map((r) => r.text));
+  assert.ok(texts.some((t: string) => /^A code project named \w+ is alive, with [\d,]+ stars, last changed/.test(t)));
+  assert.ok(!texts.some((t: string) => t.includes("account left out")));
+  assert.match(script, /projectName\(r\.path\)/, "in the tile too");
+});
+
+test("T11 the saved comparison shows all three verdicts, and says under each name what weighs most", async () => {
+  const { shown } = await firstScreen();
+  assert.deepEqual(new Set(shown.shortlist.names.map((n) => n.label)), new Set(["No exact match found", "Crowded", "Avoid"]));
+  const famous = shown.shortlist.names.find((n) => n.label === "Avoid")!;
+  assert.match(famous.main!, new RegExp(`^${famous.name} is the encyclopedia's main entry for this name: `));
 });
 
 test("T8 after Check the verdict comes before the places, and is brought into view", () => {

@@ -116,6 +116,11 @@ Each has an id used in the test names. A step is done when its checks pass.
 - T6 Markup in a name is refused with a plain sentence, and so is an empty field.
 - T7 The first screen shows the saved comparison with its date, and asks no service for it.
 - T8 The verdict comes before the places, and is brought into view after Check.
+- T9 The comparison says which service answered each check and which one it took over from, read from the
+  record of the run. No service is typed into the page.
+- T10 A project whose account is left out reads "A code project named …".
+- T11 The saved comparison shows all three verdicts, and says under each name what weighs most.
+- T12 Without a key the page shows what is saved, says how to add a key, and answers a new check with 503.
 
 ## Shortlist
 - L1 Two to five names. Six, or a bad name, are refused by page and API before any call.
@@ -161,7 +166,15 @@ Each has an id used in the test names. A step is done when its checks pass.
 - H5 A limit of 0 means none at all.
 - H6 The credit count is written to a temporary file and renamed. A file that exists but
   cannot be read, or a count that cannot be written, stops paid calls.
-- H7 A restart with an empty disk gives only the small start allowance.
+- Q1 Ten restarts in one day stay inside the daily limit, with a file and with a store outside.
+- Q2 Ten restarts that each lose the count spend at most 3 each, whatever is set.
+- Q3 Two calls at the same moment, from one process or from two, cannot both take the last credit.
+- Q4 A store that is away or silent allows 3 calls and no more, and the reason is said.
+- Q5 An empty store allows 3 that day, and all from the next day on. `FIRST_DAY` lifts this for one day.
+- Q6 The event has a limit of its own, over all days.
+- Q7 The file of an earlier version is read on. A damaged one is left alone and stops paid calls.
+- Q8 A visitor's address is never in the store, and the count is forgotten within a day.
+- Q9 When one counter is full, nothing is added to the others.
 - H8 At the daily stop the free checks still run and the answer says which ones rest.
 - H9 A visitor is told apart by the header the host sets, never by one a visitor can set.
 - H11 A cache that cannot be read or written only makes a check slower. Answers stay in memory, and the

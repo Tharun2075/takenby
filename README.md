@@ -10,11 +10,14 @@ each one, how strong they are, and the evidence, on the open web and on the webs
 Produck router's search chooses the service, and the next one takes over when the first fails. The
 other questions have one usable service each, listed below. A search answer is kept for 10 minutes.
 
-![The first screen: a saved comparison of Veltromi, Tidepool and Marrow, with its date](docs/screenshot.png)
+![The first screen: a saved comparison of Veltromi, Marrow and Figma, with its date and the service that answered each check](docs/screenshot.png)
+
+**No Produck key?** `npm ci`, then `npm start`: the page opens with this saved comparison and two saved runs,
+labelled with their date and "not live". It checks no new name until you add a key: `PRODUCK_API_KEY=your-key npm start`.
 
 Three numbers from the saved test output, [docs/test-output.txt](docs/test-output.txt):
 
-- **203** automatic tests, and none fails
+- **225** automatic tests, and none fails
 - **1 of 1** failed searches in the saved run was answered by another service (a refusal that we did
   not cause)
 - **5** paid calls for that whole check, four chosen websites included
@@ -134,7 +137,7 @@ first screen shows before a visitor checks a name. It is labelled "Saved compari
 
 ## Run it
 
-Needs Node 22.18 or newer and a Produck API key.
+Needs Node 22.18 or newer. New checks need a Produck API key.
 
 ```
 npm ci
@@ -153,18 +156,22 @@ Open http://localhost:3000. All settings are explained in `.env.example`.
 
 ## Limits
 
-- **Per visitor:** 30 paid calls in 24 hours (`VISITOR_CREDITS`), second tries included. A check makes 2, and
-  up to 2 more for each website. At the limit the answer is a 429 with Retry-After.
-- **Per day:** 60 paid calls (`DAILY_CREDITS`). At the stop the free checks still run and the page
-  says which ones rest.
+- **Per visitor:** 30 paid calls in a UTC day (`VISITOR_CREDITS`), second tries included. A check makes 2, and
+  up to 2 more for each website. At the limit the answer is a 429 with Retry-After. The address is never
+  kept, only a keyed hash that is forgotten at midnight.
+- **Per day and for the event:** 60 and 300 paid calls (`DAILY_CREDITS`, `EVENT_CREDITS`), each counted before
+  it is made ([src/router.ts:79](src/router.ts#L79)). At the stop the free checks still run, and the page says
+  which ones rest and why, and links a saved run.
 - **Saved answers:** good answers are kept for 24 hours, cost nothing and always pass.
 - Pages of other websites may not call the API. Programs and agents may.
 
 ## Host it
 
-`render.yaml` holds the settings for a free Node service on Render. Nothing deploys by itself.
+`render.yaml` holds the settings for a free Node service and a free Key Value store on Render. Nothing
+deploys by itself, and we have not deployed it.
 
-1. Create a Blueprint from this repository and type in `PRODUCK_API_KEY` when asked.
+1. Create a Blueprint from this repository. When asked, type in `PRODUCK_API_KEY`, and as `FIRST_DAY` the UTC
+   date of that day: a new store is empty, which otherwise looks like a lost count and allows 3 paid calls.
 2. Open `/healthz`; it answers `{"ok":true}` without asking any service.
 3. Check the visitor's address. `ADDRESS_HEADER` is `cf-connecting-ip`, which Cloudflare sets in
    front of Render. Render does not document it and **we have not tried it there**. Do one new check
@@ -175,11 +182,13 @@ Open http://localhost:3000. All settings are explained in `.env.example`.
 Render says waking takes about one minute and shows its own loading page meanwhile. A check in the
 first seconds after that also waits for the route searches.
 
-**A restart loses the disk**, and with it the saved answers and the day's count. Lost answers only
-make a check slower and cost calls again. The router does not tell the real balance (we looked for a
-route, a tool and a header), so a server that starts without its count may spend only
-`START_CREDITS` (15) until midnight UTC. Each start gives that allowance again, so a day with ten
-wakes can spend up to 150. Set it lower, or to 0, to be safer.
+**A restart loses the disk**, and with it the saved answers. They only make a check slower and cost calls
+again. The counts are kept outside, in the store at `COUNT_STORE_URL`, so ten restarts in a day stay inside the
+daily limit. The router does not tell the real balance (we looked for a route, a tool and a header). So when
+the store is empty or does not answer, only `START_CREDITS` paid calls are made, 3 at most, and the page says
+why. If the store never answers, each start gives those 3 again. If the store itself is restarted, the total for
+the event starts again too. We tested this with the real client against a small stand-in, not against a real
+store.
 
 If the log says that `.cache/credits.json` cannot be read, no paid call is made. Look at the file, then
 delete it.

@@ -1,7 +1,7 @@
 import type {
   CallRow, CheckId, CheckResult, DomainFact, FactsOf, Link, MeaningsFollowUp, Part, PlaceResult, RanRow, RepoFollowUp, SearchRow, VariantsFollowUp,
 } from "../src/facts.ts";
-import { NameError, parseNames } from "../src/names.ts";
+import { NameError, parseNames, projectName } from "../src/names.ts";
 import { parsePlaces, PlacesError, READY_SETS } from "../src/places.ts";
 import type { Attempt } from "../src/reliability.ts";
 import type { FullAnswer, FullShortlist, SavedRun, ShortlistLine, ShownComparison, StreamLine } from "../src/server.ts";
@@ -87,7 +87,7 @@ const BODIES: { [Id in CheckId]: (facts: FactsOf[Id]) => Node[] } = {
     ...(companies.length ? list(companies, (c) => item(`${c.name}, `, link(c.domain, c.url))) : [el("p", {}, "No company with this name.")]), ...nearNames(near),
   ],
   code: ({ repos, account, nearNames: near }) => [
-    ...(repos.length ? list(repos, (r) => item(link(r.path, r.url))) : account ? [el("p", {}, "Account ", link(account.title, account.url))] : [el("p", {}, "No project with this name.")]),
+    ...(repos.length ? list(repos, (r) => item(link(projectName(r.path).replace(/^The code project /, ""), r.url))) : account ? [el("p", {}, "Account ", link(account.title, account.url))] : [el("p", {}, "No project with this name.")]),
     ...nearNames(near),
   ],
   web: ({ site, mentions, nearNames: near }) => [
@@ -402,17 +402,24 @@ function showShortlist(shortlist: Omit<FullShortlist, "cost" | "about">, places:
   showCaution("list-caution", shortlist);
   get("order").replaceChildren(...names.map((n) => item(
     whole(n.name), ": ", word(n.line, n.label ? VERDICTS[n.label]! : "unknown"),
+    ...(n.main ? [el("p", { class: "quiet" }, `${n.main}.`)] : []),
     ...n.missing.map((m) => el("p", { class: "quiet" }, `Could not check ${TITLES[m.check].toLowerCase()}: ${m.why}`)),
   )));
   get("side-head").replaceChildren(el("tr", {}, el("th", { scope: "col" }, "Check"), ...names.map((n) => el("th", { scope: "col" }, whole(n.name)))));
-  const row = (title: string, cells: HTMLElement[]) => el("tr", {}, el("th", { scope: "row" }, title), ...cells);
+  const row = (title: string, cells: HTMLElement[], by = "") => el("tr", {}, el("th", { scope: "row" }, title, ...(by ? [el("span", { class: "by" }, by)] : [])), ...cells);
+  /** Which service answered, from the record of the run. Names are said only when they differ. */
+  const answeredBy = (id: CheckId): string => {
+    const who = names.flatMap(({ name, cells: { [id]: c } }) => (c.service ? [{ name, text: `${c.service}${c.insteadOf ? `, in place of ${c.insteadOf}` : ""}` }] : []));
+    const texts = [...new Set(who.map((w) => w.text))];
+    return texts.length === 0 ? "" : `Answered by ${texts.length === 1 ? texts[0] : texts.map((t) => `${t} (${who.filter((w) => w.text === t).map((w) => w.name).join(", ")})`).join("; ")}`;
+  };
   get("side-rows").replaceChildren(
     ...places.map((place) => row(place, names.map((n) => {
       const found = n.places!.find((p) => p.place === place)!;
       if (found.state === "failed") return cell(n.name, CELLS.unknown, found.why, null);
       return cell(n.name, placeState(found), found.page?.title ?? "", found.page?.url ?? null);
     }))),
-    ...(Object.keys(TITLES) as CheckId[]).map((id) => row(TITLES[id], names.map((n) => cell(n.name, cellWord(id, n.cells[id].state),n.cells[id].text, n.cells[id].source)))),
+    ...(Object.keys(TITLES) as CheckId[]).map((id) => row(TITLES[id], names.map((n) => cell(n.name, cellWord(id, n.cells[id].state), n.cells[id].text, n.cells[id].source)), answeredBy(id))),
   );
   get("side").hidden = false;
   get("not-checked").hidden = false;
@@ -442,8 +449,8 @@ async function showSavedComparison(): Promise<void> {
   showShortlist(run.shortlist, []);
   if (run.note) get("notice").textContent = run.note;
   get("saved").hidden = false;
-  get("saved").replaceChildren(el("strong", {}, "Saved comparison, not live."), ` ${dated(run.recordedAt)}: ${run.shortlist.names.length} names in ${run.seconds} s, ${run.paidCalls} paid calls. A name leads to a live check. `,
-    el("a", { href: "/saved-run" }, "See one saved run in full"));
+  get("saved").replaceChildren(el("strong", {}, "Saved comparison, not live."), ` ${dated(run.recordedAt)}: ${run.shortlist.names.length} names, ${run.services.length} services answered in ${run.seconds} s. `,
+    el("a", { href: "/saved-run" }, "See a run in full"));
 }
 
 async function compare(names: string[], places: string[]): Promise<void> {
@@ -559,7 +566,7 @@ for (const [title, sites] of Object.entries(READY_SETS)) {
 
 /** A visitor's first check with one click. It is typed into the form and runs like any other. */
 const EXAMPLE = { name: "Marrow", places: ["github.com", "producthunt.com"] };
-get("example").textContent = `Run an example live: ${EXAMPLE.name} on ${EXAMPLE.places.join(" and ")}`;
+get("example").textContent = `Try ${EXAMPLE.name} live`;
 get("example").addEventListener("click", () => {
   if (button.disabled) return;
   input.value = EXAMPLE.name;

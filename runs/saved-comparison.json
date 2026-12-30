@@ -1,48 +1,43 @@
 {
- "recordedAt": "2026-12-30T17:03:09.657Z",
- "seconds": 12.9,
+ "recordedAt": "2026-12-30T17:16:17.943Z",
+ "seconds": 9.5,
  "paidCalls": 6,
  "answers": [
   {
-   "name": "Tidepool",
+   "name": "Figma",
    "checks": {
     "domains": {
      "id": "domains",
      "service": "vercel",
      "cached": false,
-     "ms": 587,
+     "ms": 429,
      "state": "answered",
      "facts": {
       "domains": [
        {
-        "domain": "tidepool.com",
+        "domain": "figma.com",
         "state": "held",
-        "url": "https://www.whois.com/whois/tidepool.com"
+        "url": "https://www.whois.com/whois/figma.com"
        },
        {
-        "domain": "tidepool.dev",
+        "domain": "figma.dev",
         "state": "held",
-        "url": "https://www.whois.com/whois/tidepool.dev"
+        "url": "https://www.whois.com/whois/figma.dev"
        },
        {
-        "domain": "tidepool.io",
+        "domain": "figma.io",
         "state": "held",
-        "url": "https://www.whois.com/whois/tidepool.io"
+        "url": "https://www.whois.com/whois/figma.io"
        },
        {
-        "domain": "tidepool.app",
+        "domain": "figma.app",
         "state": "held",
-        "url": "https://www.whois.com/whois/tidepool.app"
+        "url": "https://www.whois.com/whois/figma.app"
        },
        {
-        "domain": "tidepool.ai",
+        "domain": "figma.ai",
         "state": "held",
-        "url": "https://www.whois.com/whois/tidepool.ai"
-       },
-       {
-        "domain": "tidepool.in",
-        "state": "unknown",
-        "url": "https://www.whois.com/whois/tidepool.in"
+        "url": "https://www.whois.com/whois/figma.ai"
        }
       ]
      }
@@ -51,26 +46,34 @@
      "id": "legal",
      "service": "gleif",
      "cached": false,
-     "ms": 1294,
+     "ms": 923,
      "state": "answered",
      "facts": {
-      "entities": [],
-      "total": 0,
-      "read": 0
+      "entities": [
+       {
+        "name": "FIGMA, INC.",
+        "lei": "254900273Q0J4Z65HU28",
+        "active": true,
+        "country": "US",
+        "url": "https://search.gleif.org/#/record/254900273Q0J4Z65HU28"
+       }
+      ],
+      "total": 1,
+      "read": 1
      }
     },
     "encyclopedia": {
      "id": "encyclopedia",
      "service": "wikipedia",
      "cached": false,
-     "ms": 513,
+     "ms": 442,
      "state": "answered",
      "facts": {
       "entry": {
-       "title": "Tide pool",
-       "url": "https://en.wikipedia.org/wiki/Tide_pool",
-       "kind": "word",
-       "description": "Rocky pool on a seashore, separated from the sea at low tide, filled with seawater",
+       "title": "Figma",
+       "url": "https://en.wikipedia.org/wiki/Figma",
+       "kind": "organisation",
+       "description": "Online collaborative vector graphics editor",
        "exact": true
       }
      }
@@ -79,102 +82,120 @@
      "id": "companies",
      "service": "companyenrich",
      "cached": false,
-     "ms": 4186,
+     "ms": 2500,
      "state": "answered",
      "facts": {
       "companies": [
        {
-        "name": "Tidepool",
-        "domain": "tidepool.org",
-        "url": "https://tidepool.org"
+        "name": "Figma",
+        "domain": "figma.com",
+        "url": "https://figma.com"
        },
        {
-        "name": "TIDEPOOL",
-        "domain": "tidepool.kr",
-        "url": "https://tidepool.kr"
+        "name": "Figma.Cool",
+        "domain": "figma.cool",
+        "url": "https://figma.cool"
+       },
+       {
+        "name": "Figma Help",
+        "domain": "figma.help",
+        "url": "https://figma.help"
        }
       ],
-      "nearNames": 8
+      "nearNames": 7
      }
     },
     "code": {
      "id": "code",
      "service": "github",
      "cached": false,
-     "ms": 1337,
+     "ms": 1019,
      "state": "answered",
      "facts": {
       "repos": [
        {
-        "path": "(account left out)/tidepool",
-        "url": "https://github.com/search?q=tidepool&type=repositories",
+        "path": "(account left out)/Figma",
+        "url": "https://github.com/search?q=Figma&type=repositories",
         "sameRepoName": true,
         "details": {
-         "path": "(account left out)/tidepool",
-         "url": "https://github.com/search?q=tidepool&type=repositories",
-         "stars": 102,
-         "pushedAt": "2026-12-13T10:25:52Z",
+         "path": "(account left out)/Figma",
+         "url": "https://github.com/search?q=Figma&type=repositories",
+         "stars": 5,
+         "pushedAt": "2025-10-31T08:51:47Z",
+         "archived": false,
+         "life": "quiet"
+        }
+       },
+       {
+        "path": "figma/plugin-samples",
+        "url": "https://github.com/figma/plugin-samples",
+        "sameRepoName": false,
+        "details": {
+         "path": "figma/plugin-samples",
+         "url": "https://github.com/figma/plugin-samples",
+         "stars": 1882,
+         "pushedAt": "2026-03-23T13:37:29Z",
          "archived": false,
          "life": "alive"
         }
        }
       ],
-      "account": null,
-      "nearNames": 9
+      "account": {
+       "title": "figma",
+       "url": "https://github.com/figma"
+      },
+      "nearNames": 8
      }
     },
     "web": {
      "id": "web",
      "service": "tavily",
      "cached": false,
-     "ms": 3603,
+     "ms": 4622,
      "state": "answered",
      "facts": {
-      "site": {
-       "title": "tidepool.org",
-       "url": "http://tidepool.org/"
-      },
+      "site": null,
       "entry": null,
       "mentions": [
        {
-        "title": "TidePool company profile: firmographics, business model, customers, competitors | akta.pro",
-        "url": "https://akta.pro/company-profiles/0002a5s/tidepool"
+        "title": "Figma - Wikipedia",
+        "url": "https://en.wikipedia.org/wiki/Figma.com"
        },
        {
-        "title": "Tidepool",
-        "url": "https://tavily.com/knowledge/company/gZiPxA6TT4Io"
+        "title": "Figma",
+        "url": "https://en.wikipedia.org/wiki/Figma"
        },
        {
-        "title": "Tidepool.org company profile: firmographics, business model, customers, competitors | akta.pro",
-        "url": "https://akta.pro/company-profiles/0008qne/tidepool-org"
+        "title": "Figma: Founders, CEO, Software & History | SoftwareLore",
+        "url": "https://www.softwarelore.com/companies/figma"
        },
        {
-        "title": "Tidepool Company Profile | Management and Employees List",
-        "url": "https://www.datanyze.com/companies/tidepool/283738173"
+        "title": "Figma [ALMBoK.com]",
+        "url": "https://www.almbok.com/tools/figma"
        },
        {
-        "title": "Press | Tidepool",
-        "url": "http://tidepool.org/press"
+        "title": "Software:Figma - HandWiki",
+        "url": "https://handwiki.org/wiki/Software:Figma"
        },
        {
-        "title": "Tidepool",
-        "url": "https://www.zoominfo.com/c/tidepool/283738173"
+        "title": "Figma (FIG) Company Profile, History, Products & Services",
+        "url": "https://www.financecharts.com/stocks/FIG/profile"
        },
        {
-        "title": "Tidepool Company Profile - Office Locations, Competitors, Revenue, Financials, Employees, Subsidiaries | Craft.co",
-        "url": "https://craft.co/tidepool"
+        "title": "Figma (FIG) CEO & Company Profile | Aries",
+        "url": "https://www.aries.com/us/en/stocks/FIG/profile"
        },
        {
-        "title": "What Does Tidepool Do? | Directory",
-        "url": "https://www.promptloop.com/directory/what-does-tidepool-do"
+        "title": "Figma’s world is growing fast: As recently as 2021, Figma was a one-product company. That product was Figma Design, the dominant tool for creating app and web interfaces. The company’s subsequent… | Grouve Management BV",
+        "url": "https://www.linkedin.com/posts/grouve-management_figmas-world-is-growing-fast-as-recently-activity-7326582855076122624-RXLu"
        },
        {
-        "title": "Tidepool — Whiteford Research Biobase",
-        "url": "https://biobase.whitefordresearch.com/companies/tidepool"
+        "title": "Figma (software company) — Edgepedia",
+        "url": "https://www.edgechat.ai/figma-software-company"
        },
        {
-        "title": "Tidepool: company profile and therapeutic areas",
-        "url": "https://gosset.ai/companies/tidepool"
+        "title": "Figma Internships & Graduate Programmes | Trackr",
+        "url": "https://app.the-trackr.com/company/figma"
        }
       ],
       "nearNames": 0
@@ -184,28 +205,59 @@
    "followUps": {
     "meanings": {
      "state": "answered",
-     "page": null,
+     "page": {
+      "title": "Figma (disambiguation)",
+      "url": "https://en.wikipedia.org/wiki/Figma_(disambiguation)"
+     },
      "shown": [],
      "more": 0
     },
     "repo": {
      "state": "answered",
-     "path": "(account left out)/tidepool",
-     "url": "https://github.com/search?q=tidepool&type=repositories",
-     "stars": 102,
-     "pushedAt": "2026-12-13T10:25:52Z",
+     "path": "(account left out)/Figma",
+     "url": "https://github.com/search?q=Figma&type=repositories",
+     "stars": 5,
+     "pushedAt": "2025-10-31T08:51:47Z",
      "archived": false,
-     "life": "alive"
+     "life": "quiet"
     },
     "variants": {
      "state": "answered",
      "tried": [
-      "gettidepool.com",
-      "trytidepool.com",
-      "tidepoolhq.com",
-      "tidepoolapp.com"
+      "getfigma.com",
+      "tryfigma.com",
+      "figmahq.com",
+      "figmaapp.com"
      ],
-     "free": []
+     "free": [
+      {
+       "domain": "getfigma.com",
+       "state": "free",
+       "price": 11.9,
+       "renewal": 11.9,
+       "years": 1,
+       "premium": false,
+       "url": "https://www.whois.com/whois/getfigma.com"
+      },
+      {
+       "domain": "figmahq.com",
+       "state": "free",
+       "price": 11.9,
+       "renewal": 11.9,
+       "years": 1,
+       "premium": false,
+       "url": "https://www.whois.com/whois/figmahq.com"
+      },
+      {
+       "domain": "figmaapp.com",
+       "state": "free",
+       "price": 11.9,
+       "renewal": 11.9,
+       "years": 1,
+       "premium": false,
+       "url": "https://www.whois.com/whois/figmaapp.com"
+      }
+     ]
     }
    },
    "ran": [
@@ -213,19 +265,19 @@
      "step": "search",
      "part": "domains",
      "source": "kept",
-     "searchedAt": "2026-12-30T17:02:56.808Z",
+     "searchedAt": "2026-12-30T17:16:07.362Z",
      "asked": [
       "check if a domain name is available to register and its price",
       "buy a domain name"
      ],
      "servicesFound": [
-      "cal-com",
       "resend",
+      "cal-com",
       "vercel",
+      "coingecko",
       "companyenrich",
       "twelve-data",
       "gleif",
-      "coingecko",
       "open-meteo-geocoding"
      ],
      "picked": [
@@ -238,11 +290,11 @@
      ],
      "passedOver": [
       {
-       "routeId": "cal-com",
+       "routeId": "resend",
        "why": "none of its routes answers without an account"
       },
       {
-       "routeId": "resend",
+       "routeId": "cal-com",
        "why": "none of its routes answers without an account"
       },
       {
@@ -280,6 +332,26 @@
       {
        "routeId": "open-meteo-geocoding:get:/v1/get",
        "why": "does not take domains"
+      },
+      {
+       "routeId": "coingecko:get:/simple/price",
+       "why": "does not take domains"
+      },
+      {
+       "routeId": "coingecko:get:/onchain/search/pools",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "coingecko:get:/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "coingecko:get:/search/trending",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "coingecko:get:/simple/token_price/{id}",
+       "why": "needs an account we have not connected"
       },
       {
        "routeId": "companyenrich:post:/v2/people/search",
@@ -328,26 +400,6 @@
       {
        "routeId": "gleif:get:/lei-records/{lei}/direct-children",
        "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "coingecko:get:/simple/price",
-       "why": "does not take domains"
-      },
-      {
-       "routeId": "coingecko:get:/onchain/search/pools",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "coingecko:get:/search",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "coingecko:get:/search/trending",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "coingecko:get:/simple/token_price/{id}",
-       "why": "needs an account we have not connected"
       }
      ],
      "pinnedBecause": null,
@@ -358,7 +410,7 @@
      "step": "search",
      "part": "legal",
      "source": "kept",
-     "searchedAt": "2026-12-30T17:02:56.808Z",
+     "searchedAt": "2026-12-30T17:16:07.362Z",
      "asked": [
       "search the register of legal entities by name",
       "find a registered company by its legal name"
@@ -536,7 +588,7 @@
      "step": "search",
      "part": "encyclopedia",
      "source": "kept",
-     "searchedAt": "2026-12-30T17:02:56.808Z",
+     "searchedAt": "2026-12-30T17:16:07.362Z",
      "asked": [
       "encyclopedia page summary by title",
       "short introduction of an encyclopedia article"
@@ -646,7 +698,7 @@
      "step": "search",
      "part": "companies",
      "source": "kept",
-     "searchedAt": "2026-12-30T17:02:56.808Z",
+     "searchedAt": "2026-12-30T17:16:07.362Z",
      "asked": [
       "autocomplete companies by name",
       "suggest companies while typing a name"
@@ -761,40 +813,39 @@
      "step": "search",
      "part": "code",
      "source": "kept",
-     "searchedAt": "2026-12-30T17:02:56.808Z",
+     "searchedAt": "2026-12-30T17:16:07.362Z",
      "asked": [
       "find a public code repository by name",
       "web search limited to chosen websites"
      ],
      "servicesFound": [
-      "github",
+      "openalex",
       "spotify",
-      "gitlab",
+      "github",
       "firecrawl",
-      "gleif",
+      "open-meteo-geocoding",
       "tavily",
-      "hackernews",
-      "exa",
       "companyenrich",
+      "exa",
       "parallel"
      ],
      "picked": [
       {
        "service": "github",
        "routeId": "github:get:/search/repositories",
-       "why": "it belongs to github.com itself, and the router ranked it 1 of 10 for this goal",
+       "why": "it belongs to github.com itself, and the router ranked it 3 of 9 for this goal",
        "detail": "route 1 of 6 from github; the site's own search; access is public; takes q, per_page"
       },
       {
        "service": "tavily",
        "routeId": "tavily:post:/search",
-       "why": "the router ranked it 6 of 10 for this goal, and it is the next one that we may call and that takes our question",
+       "why": "the router ranked it 6 of 9 for this goal, and it is the next one that we may call and that takes our question",
        "detail": "route 1 of 8 from tavily; web search of one website; access is instant; takes query, include_domains, max_results"
       },
       {
        "service": "exa",
        "routeId": "exa:post:/search",
-       "why": "the router ranked it 8 of 10 for this goal, and it is the next one that we may call and that takes our question",
+       "why": "the router ranked it 8 of 9 for this goal, and it is the next one that we may call and that takes our question",
        "detail": "route 2 of 6 from exa; web search of one website; access is instant; takes query, includeDomains, numResults"
       }
      ],
@@ -804,20 +855,56 @@
        "why": "none of its routes answers without an account"
       },
       {
-       "routeId": "gitlab",
-       "why": "none of its routes answers without an account"
+       "routeId": "openalex:get:/works",
+       "why": "does not take sites"
       },
       {
-       "routeId": "gleif:get:/lei-records",
+       "routeId": "open-meteo-geocoding:get:/v1/search",
        "why": "does not take a search text"
       },
       {
-       "routeId": "gleif:get:/lei-records/{lei}",
+       "routeId": "open-meteo-geocoding:get:/v1/get",
        "why": "does not take a search text"
       },
       {
        "routeId": "parallel:post:/v1/images/search",
        "why": "does not take a search text"
+      },
+      {
+       "routeId": "openalex:get:/keywords/{id}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "openalex:get:/keywords",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "openalex:get:/text/keywords",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "openalex:post:/text/keywords",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "openalex:get:/text",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "openalex:get:/domains/{id}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "openalex:get:/domains",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "openalex:post:/saved-searches",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "openalex:get:/saved-searches/{id}",
+       "why": "needs an account we have not connected"
       },
       {
        "routeId": "github:get:/search/issues",
@@ -864,18 +951,6 @@
        "why": "needs an account we have not connected"
       },
       {
-       "routeId": "gleif:get:/lei-records/{lei}/lei-issuer",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "gleif:get:/lei-records/{lei}/managing-lou",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "gleif:get:/lei-records/{lei}/direct-children",
-       "why": "needs an account we have not connected"
-      },
-      {
        "routeId": "tavily:post:/feedback",
        "why": "needs an account we have not connected"
       },
@@ -896,31 +971,11 @@
        "why": "needs an account we have not connected"
       },
       {
-       "routeId": "tavily:post:/crawl",
+       "routeId": "tavily:get:/research/{request_id}",
        "why": "needs an account we have not connected"
       },
       {
        "routeId": "tavily:post:/extract",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "exa:post:/v0/websets/{webset}/searches",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "exa:post:/v0/websets/preview",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "exa:get:/v0/websets/{id}",
        "why": "needs an account we have not connected"
       },
       {
@@ -956,6 +1011,26 @@
        "why": "needs an account we have not connected"
       },
       {
+       "routeId": "exa:post:/v0/websets/{webset}/searches",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:post:/v0/websets/preview",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:get:/v0/websets/{id}",
+       "why": "needs an account we have not connected"
+      },
+      {
        "routeId": "parallel:post:/v1/flights/search",
        "why": "needs an account we have not connected"
       },
@@ -984,7 +1059,7 @@
      "step": "search",
      "part": "web",
      "source": "kept",
-     "searchedAt": "2026-12-30T17:03:00.441Z",
+     "searchedAt": "2026-12-30T17:16:10.285Z",
      "asked": [
       "search the web for mentions of a name",
       "web search results for a query"
@@ -1078,17 +1153,181 @@
     },
     {
      "step": "call",
-     "part": "encyclopedia",
+     "part": "domains",
      "source": "live",
-     "service": "wikipedia",
-     "routeId": "wikipedia:get:/page/summary/{title}",
-     "ms": 511,
+     "service": "vercel",
+     "routeId": "vercel:post:/v1/registrar/domains/search",
+     "ms": 428,
      "outcome": "ok",
      "status": 200,
      "attempts": [
       {
        "outcome": "ok",
-       "ms": 508,
+       "ms": 426,
+       "waitedMs": 0
+      }
+     ],
+     "paid": 0,
+     "note": ""
+    },
+    {
+     "step": "search",
+     "part": "variants",
+     "source": "kept",
+     "searchedAt": "2026-12-30T17:16:07.362Z",
+     "asked": [
+      "check if a domain name is available to register and its price",
+      "buy a domain name"
+     ],
+     "servicesFound": [
+      "resend",
+      "cal-com",
+      "vercel",
+      "coingecko",
+      "companyenrich",
+      "twelve-data",
+      "gleif",
+      "open-meteo-geocoding"
+     ],
+     "picked": [
+      {
+       "service": "vercel",
+       "routeId": "vercel:post:/v1/registrar/domains/search",
+       "why": "the router ranked it 3 of 8 for this goal, and it is the first one that we may call and that takes our question",
+       "detail": "route 1 of 5 from vercel; domain prices; access is public; takes domains"
+      }
+     ],
+     "passedOver": [
+      {
+       "routeId": "resend",
+       "why": "none of its routes answers without an account"
+      },
+      {
+       "routeId": "cal-com",
+       "why": "none of its routes answers without an account"
+      },
+      {
+       "routeId": "vercel:get:/v1/registrar/domains/{domain}/price",
+       "why": "a better match from this service was chosen"
+      },
+      {
+       "routeId": "vercel:get:/v1/registrar/domains/{domain}/availability",
+       "why": "a better match from this service was chosen"
+      },
+      {
+       "routeId": "vercel:post:/v1/registrar/domains/price",
+       "why": "a better match from this service was chosen"
+      },
+      {
+       "routeId": "vercel:post:/v1/registrar/domains/availability",
+       "why": "a better match from this service was chosen"
+      },
+      {
+       "routeId": "twelve-data:get:/price",
+       "why": "does not take domains"
+      },
+      {
+       "routeId": "gleif:get:/lei-records",
+       "why": "does not take domains"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}",
+       "why": "does not take domains"
+      },
+      {
+       "routeId": "open-meteo-geocoding:get:/v1/search",
+       "why": "does not take domains"
+      },
+      {
+       "routeId": "open-meteo-geocoding:get:/v1/get",
+       "why": "does not take domains"
+      },
+      {
+       "routeId": "coingecko:get:/simple/price",
+       "why": "does not take domains"
+      },
+      {
+       "routeId": "coingecko:get:/onchain/search/pools",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "coingecko:get:/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "coingecko:get:/search/trending",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "coingecko:get:/simple/token_price/{id}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/people/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/companies/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:get:/v2/people/search/export/{id}/results",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/geo/cities",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/geo/countries",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "twelve-data:get:/symbol_search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "twelve-data:get:/price_target",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "twelve-data:get:/medprice",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "twelve-data:get:/typprice",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/lei-issuer",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/managing-lou",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/direct-children",
+       "why": "needs an account we have not connected"
+      }
+     ],
+     "pinnedBecause": null,
+     "ms": 0,
+     "attempts": []
+    },
+    {
+     "step": "call",
+     "part": "encyclopedia",
+     "source": "live",
+     "service": "wikipedia",
+     "routeId": "wikipedia:get:/page/summary/{title}",
+     "ms": 441,
+     "outcome": "ok",
+     "status": 200,
+     "attempts": [
+      {
+       "outcome": "ok",
+       "ms": 429,
        "waitedMs": 0
       }
      ],
@@ -1099,7 +1338,7 @@
      "step": "search",
      "part": "meanings",
      "source": "kept",
-     "searchedAt": "2026-12-30T17:03:03.315Z",
+     "searchedAt": "2026-12-30T17:16:12.333Z",
      "asked": [
       "full page of an encyclopedia article as HTML by title",
       "encyclopedia page content by title"
@@ -1228,17 +1467,17 @@
     },
     {
      "step": "call",
-     "part": "domains",
+     "part": "variants",
      "source": "live",
      "service": "vercel",
      "routeId": "vercel:post:/v1/registrar/domains/search",
-     "ms": 586,
+     "ms": 401,
      "outcome": "ok",
      "status": 200,
      "attempts": [
       {
        "outcome": "ok",
-       "ms": 583,
+       "ms": 400,
        "waitedMs": 0
       }
      ],
@@ -1246,183 +1485,18 @@
      "note": ""
     },
     {
-     "step": "search",
-     "part": "variants",
-     "source": "kept",
-     "searchedAt": "2026-12-30T17:02:56.808Z",
-     "asked": [
-      "check if a domain name is available to register and its price",
-      "buy a domain name"
-     ],
-     "servicesFound": [
-      "cal-com",
-      "resend",
-      "vercel",
-      "companyenrich",
-      "twelve-data",
-      "gleif",
-      "coingecko",
-      "open-meteo-geocoding"
-     ],
-     "picked": [
-      {
-       "service": "vercel",
-       "routeId": "vercel:post:/v1/registrar/domains/search",
-       "why": "the router ranked it 3 of 8 for this goal, and it is the first one that we may call and that takes our question",
-       "detail": "route 1 of 5 from vercel; domain prices; access is public; takes domains"
-      }
-     ],
-     "passedOver": [
-      {
-       "routeId": "cal-com",
-       "why": "none of its routes answers without an account"
-      },
-      {
-       "routeId": "resend",
-       "why": "none of its routes answers without an account"
-      },
-      {
-       "routeId": "vercel:get:/v1/registrar/domains/{domain}/price",
-       "why": "a better match from this service was chosen"
-      },
-      {
-       "routeId": "vercel:get:/v1/registrar/domains/{domain}/availability",
-       "why": "a better match from this service was chosen"
-      },
-      {
-       "routeId": "vercel:post:/v1/registrar/domains/price",
-       "why": "a better match from this service was chosen"
-      },
-      {
-       "routeId": "vercel:post:/v1/registrar/domains/availability",
-       "why": "a better match from this service was chosen"
-      },
-      {
-       "routeId": "twelve-data:get:/price",
-       "why": "does not take domains"
-      },
-      {
-       "routeId": "gleif:get:/lei-records",
-       "why": "does not take domains"
-      },
-      {
-       "routeId": "gleif:get:/lei-records/{lei}",
-       "why": "does not take domains"
-      },
-      {
-       "routeId": "open-meteo-geocoding:get:/v1/search",
-       "why": "does not take domains"
-      },
-      {
-       "routeId": "open-meteo-geocoding:get:/v1/get",
-       "why": "does not take domains"
-      },
-      {
-       "routeId": "companyenrich:post:/v2/people/search",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "companyenrich:post:/v2/companies/search",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "companyenrich:get:/v2/people/search/export/{id}/results",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "companyenrich:post:/v2/geo/cities",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "companyenrich:post:/v2/geo/countries",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "twelve-data:get:/symbol_search",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "twelve-data:get:/price_target",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "twelve-data:get:/medprice",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "twelve-data:get:/typprice",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "gleif:get:/lei-records/{lei}/lei-issuer",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "gleif:get:/lei-records/{lei}/managing-lou",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "gleif:get:/lei-records/{lei}/direct-children",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "coingecko:get:/simple/price",
-       "why": "does not take domains"
-      },
-      {
-       "routeId": "coingecko:get:/onchain/search/pools",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "coingecko:get:/search",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "coingecko:get:/search/trending",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "coingecko:get:/simple/token_price/{id}",
-       "why": "needs an account we have not connected"
-      }
-     ],
-     "pinnedBecause": null,
-     "ms": 0,
-     "attempts": []
-    },
-    {
      "step": "call",
      "part": "meanings",
      "source": "live",
      "service": "wikipedia",
      "routeId": "wikipedia:get:/page/html/{title}",
-     "ms": 527,
-     "outcome": "ok",
-     "status": 404,
-     "attempts": [
-      {
-       "outcome": "not_found",
-       "ms": 526,
-       "waitedMs": 0,
-       "status": 404
-      }
-     ],
-     "paid": 0,
-     "note": "a real nothing found"
-    },
-    {
-     "step": "call",
-     "part": "variants",
-     "source": "live",
-     "service": "vercel",
-     "routeId": "vercel:post:/v1/registrar/domains/search",
-     "ms": 476,
+     "ms": 478,
      "outcome": "ok",
      "status": 200,
      "attempts": [
       {
        "outcome": "ok",
-       "ms": 475,
+       "ms": 464,
        "waitedMs": 0
       }
      ],
@@ -1435,13 +1509,13 @@
      "source": "live",
      "service": "gleif",
      "routeId": "gleif:get:/lei-records",
-     "ms": 1293,
+     "ms": 922,
      "outcome": "ok",
      "status": 200,
      "attempts": [
       {
        "outcome": "ok",
-       "ms": 1291,
+       "ms": 921,
        "waitedMs": 0
       }
      ],
@@ -1454,13 +1528,13 @@
      "source": "live",
      "service": "github",
      "routeId": "github:get:/search/repositories",
-     "ms": 1335,
+     "ms": 1018,
      "outcome": "ok",
      "status": 200,
      "attempts": [
       {
        "outcome": "ok",
-       "ms": 1333,
+       "ms": 1015,
        "waitedMs": 0
       }
      ],
@@ -1469,17 +1543,17 @@
     },
     {
      "step": "call",
-     "part": "web",
+     "part": "companies",
      "source": "live",
-     "service": "tavily",
-     "routeId": "tavily:post:/search",
-     "ms": 3601,
+     "service": "companyenrich",
+     "routeId": "companyenrich:get:/v2/companies/autocomplete",
+     "ms": 2499,
      "outcome": "ok",
      "status": 200,
      "attempts": [
       {
        "outcome": "ok",
-       "ms": 3598,
+       "ms": 2496,
        "waitedMs": 0
       }
      ],
@@ -1488,17 +1562,17 @@
     },
     {
      "step": "call",
-     "part": "companies",
+     "part": "web",
      "source": "live",
-     "service": "companyenrich",
-     "routeId": "companyenrich:get:/v2/companies/autocomplete",
-     "ms": 4185,
+     "service": "tavily",
+     "routeId": "tavily:post:/search",
+     "ms": 4620,
      "outcome": "ok",
      "status": 200,
      "attempts": [
       {
        "outcome": "ok",
-       "ms": 4182,
+       "ms": 4617,
        "waitedMs": 0
       }
      ],
@@ -1514,7 +1588,7 @@
      "id": "domains",
      "service": "vercel",
      "cached": false,
-     "ms": 1316,
+     "ms": 492,
      "state": "answered",
      "facts": {
       "domains": [
@@ -1542,11 +1616,6 @@
         "domain": "marrow.ai",
         "state": "held",
         "url": "https://www.whois.com/whois/marrow.ai"
-       },
-       {
-        "domain": "marrow.in",
-        "state": "unknown",
-        "url": "https://www.whois.com/whois/marrow.in"
        }
       ]
      }
@@ -1555,7 +1624,7 @@
      "id": "legal",
      "service": "gleif",
      "cached": false,
-     "ms": 2080,
+     "ms": 1200,
      "state": "answered",
      "facts": {
       "entities": [
@@ -1575,7 +1644,7 @@
      "id": "encyclopedia",
      "service": "wikipedia",
      "cached": false,
-     "ms": 1249,
+     "ms": 500,
      "state": "answered",
      "facts": {
       "entry": {
@@ -1591,7 +1660,7 @@
      "id": "companies",
      "service": "companyenrich",
      "cached": false,
-     "ms": 4889,
+     "ms": 2226,
      "state": "answered",
      "facts": {
       "companies": [
@@ -1623,16 +1692,16 @@
      "id": "code",
      "service": "github",
      "cached": false,
-     "ms": 1623,
+     "ms": 1138,
      "state": "answered",
      "facts": {
       "repos": [
        {
-        "path": "(account left out)/Marrow",
+        "path": "(account left out)/marrow",
         "url": "https://github.com/search?q=marrow&type=repositories",
         "sameRepoName": true,
         "details": {
-         "path": "(account left out)/Marrow",
+         "path": "(account left out)/marrow",
          "url": "https://github.com/search?q=marrow&type=repositories",
          "stars": 105,
          "pushedAt": "2026-11-02T00:17:53Z",
@@ -1641,12 +1710,12 @@
         }
        },
        {
-        "path": "(account left out)/Marrow",
-        "url": "https://github.com/search?q=marrow&type=repositories",
+        "path": "MarrowMC/marrow",
+        "url": "https://github.com/MarrowMC/marrow",
         "sameRepoName": true,
         "details": {
-         "path": "(account left out)/Marrow",
-         "url": "https://github.com/search?q=marrow&type=repositories",
+         "path": "MarrowMC/marrow",
+         "url": "https://github.com/MarrowMC/marrow",
          "stars": 78,
          "pushedAt": "2026-12-30T15:58:12Z",
          "archived": false,
@@ -1654,12 +1723,12 @@
         }
        },
        {
-        "path": "(account left out)/Marrow",
-        "url": "https://github.com/search?q=Marrow&type=repositories",
+        "path": "Marrow-AI/Marrow",
+        "url": "https://github.com/Marrow-AI/Marrow",
         "sameRepoName": true,
         "details": {
-         "path": "(account left out)/Marrow",
-         "url": "https://github.com/search?q=Marrow&type=repositories",
+         "path": "Marrow-AI/Marrow",
+         "url": "https://github.com/Marrow-AI/Marrow",
          "stars": 25,
          "pushedAt": "2023-01-06T04:29:14Z",
          "archived": false,
@@ -1688,7 +1757,7 @@
      "id": "web",
      "service": "tavily",
      "cached": false,
-     "ms": 3513,
+     "ms": 2710,
      "state": "answered",
      "facts": {
       "site": null,
@@ -1751,7 +1820,7 @@
     },
     "repo": {
      "state": "answered",
-     "path": "(account left out)/Marrow",
+     "path": "(account left out)/marrow",
      "url": "https://github.com/search?q=marrow&type=repositories",
      "stars": 105,
      "pushedAt": "2026-11-02T00:17:53Z",
@@ -1774,19 +1843,19 @@
      "step": "search",
      "part": "domains",
      "source": "kept",
-     "searchedAt": "2026-12-30T17:02:56.808Z",
+     "searchedAt": "2026-12-30T17:16:07.362Z",
      "asked": [
       "check if a domain name is available to register and its price",
       "buy a domain name"
      ],
      "servicesFound": [
-      "cal-com",
       "resend",
+      "cal-com",
       "vercel",
+      "coingecko",
       "companyenrich",
       "twelve-data",
       "gleif",
-      "coingecko",
       "open-meteo-geocoding"
      ],
      "picked": [
@@ -1799,11 +1868,11 @@
      ],
      "passedOver": [
       {
-       "routeId": "cal-com",
+       "routeId": "resend",
        "why": "none of its routes answers without an account"
       },
       {
-       "routeId": "resend",
+       "routeId": "cal-com",
        "why": "none of its routes answers without an account"
       },
       {
@@ -1841,6 +1910,26 @@
       {
        "routeId": "open-meteo-geocoding:get:/v1/get",
        "why": "does not take domains"
+      },
+      {
+       "routeId": "coingecko:get:/simple/price",
+       "why": "does not take domains"
+      },
+      {
+       "routeId": "coingecko:get:/onchain/search/pools",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "coingecko:get:/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "coingecko:get:/search/trending",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "coingecko:get:/simple/token_price/{id}",
+       "why": "needs an account we have not connected"
       },
       {
        "routeId": "companyenrich:post:/v2/people/search",
@@ -1889,26 +1978,6 @@
       {
        "routeId": "gleif:get:/lei-records/{lei}/direct-children",
        "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "coingecko:get:/simple/price",
-       "why": "does not take domains"
-      },
-      {
-       "routeId": "coingecko:get:/onchain/search/pools",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "coingecko:get:/search",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "coingecko:get:/search/trending",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "coingecko:get:/simple/token_price/{id}",
-       "why": "needs an account we have not connected"
       }
      ],
      "pinnedBecause": null,
@@ -1919,7 +1988,7 @@
      "step": "search",
      "part": "legal",
      "source": "kept",
-     "searchedAt": "2026-12-30T17:02:56.808Z",
+     "searchedAt": "2026-12-30T17:16:07.362Z",
      "asked": [
       "search the register of legal entities by name",
       "find a registered company by its legal name"
@@ -2097,7 +2166,7 @@
      "step": "search",
      "part": "encyclopedia",
      "source": "kept",
-     "searchedAt": "2026-12-30T17:02:56.808Z",
+     "searchedAt": "2026-12-30T17:16:07.362Z",
      "asked": [
       "encyclopedia page summary by title",
       "short introduction of an encyclopedia article"
@@ -2207,7 +2276,7 @@
      "step": "search",
      "part": "companies",
      "source": "kept",
-     "searchedAt": "2026-12-30T17:02:56.808Z",
+     "searchedAt": "2026-12-30T17:16:07.362Z",
      "asked": [
       "autocomplete companies by name",
       "suggest companies while typing a name"
@@ -2322,40 +2391,39 @@
      "step": "search",
      "part": "code",
      "source": "kept",
-     "searchedAt": "2026-12-30T17:02:56.808Z",
+     "searchedAt": "2026-12-30T17:16:07.362Z",
      "asked": [
       "find a public code repository by name",
       "web search limited to chosen websites"
      ],
      "servicesFound": [
-      "github",
+      "openalex",
       "spotify",
-      "gitlab",
+      "github",
       "firecrawl",
-      "gleif",
+      "open-meteo-geocoding",
       "tavily",
-      "hackernews",
-      "exa",
       "companyenrich",
+      "exa",
       "parallel"
      ],
      "picked": [
       {
        "service": "github",
        "routeId": "github:get:/search/repositories",
-       "why": "it belongs to github.com itself, and the router ranked it 1 of 10 for this goal",
+       "why": "it belongs to github.com itself, and the router ranked it 3 of 9 for this goal",
        "detail": "route 1 of 6 from github; the site's own search; access is public; takes q, per_page"
       },
       {
        "service": "tavily",
        "routeId": "tavily:post:/search",
-       "why": "the router ranked it 6 of 10 for this goal, and it is the next one that we may call and that takes our question",
+       "why": "the router ranked it 6 of 9 for this goal, and it is the next one that we may call and that takes our question",
        "detail": "route 1 of 8 from tavily; web search of one website; access is instant; takes query, include_domains, max_results"
       },
       {
        "service": "exa",
        "routeId": "exa:post:/search",
-       "why": "the router ranked it 8 of 10 for this goal, and it is the next one that we may call and that takes our question",
+       "why": "the router ranked it 8 of 9 for this goal, and it is the next one that we may call and that takes our question",
        "detail": "route 2 of 6 from exa; web search of one website; access is instant; takes query, includeDomains, numResults"
       }
      ],
@@ -2365,20 +2433,56 @@
        "why": "none of its routes answers without an account"
       },
       {
-       "routeId": "gitlab",
-       "why": "none of its routes answers without an account"
+       "routeId": "openalex:get:/works",
+       "why": "does not take sites"
       },
       {
-       "routeId": "gleif:get:/lei-records",
+       "routeId": "open-meteo-geocoding:get:/v1/search",
        "why": "does not take a search text"
       },
       {
-       "routeId": "gleif:get:/lei-records/{lei}",
+       "routeId": "open-meteo-geocoding:get:/v1/get",
        "why": "does not take a search text"
       },
       {
        "routeId": "parallel:post:/v1/images/search",
        "why": "does not take a search text"
+      },
+      {
+       "routeId": "openalex:get:/keywords/{id}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "openalex:get:/keywords",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "openalex:get:/text/keywords",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "openalex:post:/text/keywords",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "openalex:get:/text",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "openalex:get:/domains/{id}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "openalex:get:/domains",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "openalex:post:/saved-searches",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "openalex:get:/saved-searches/{id}",
+       "why": "needs an account we have not connected"
       },
       {
        "routeId": "github:get:/search/issues",
@@ -2425,18 +2529,6 @@
        "why": "needs an account we have not connected"
       },
       {
-       "routeId": "gleif:get:/lei-records/{lei}/lei-issuer",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "gleif:get:/lei-records/{lei}/managing-lou",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "gleif:get:/lei-records/{lei}/direct-children",
-       "why": "needs an account we have not connected"
-      },
-      {
        "routeId": "tavily:post:/feedback",
        "why": "needs an account we have not connected"
       },
@@ -2457,31 +2549,11 @@
        "why": "needs an account we have not connected"
       },
       {
-       "routeId": "tavily:post:/crawl",
+       "routeId": "tavily:get:/research/{request_id}",
        "why": "needs an account we have not connected"
       },
       {
        "routeId": "tavily:post:/extract",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "exa:post:/v0/websets/{webset}/searches",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "exa:post:/v0/websets/preview",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "exa:get:/v0/websets/{id}",
        "why": "needs an account we have not connected"
       },
       {
@@ -2517,6 +2589,26 @@
        "why": "needs an account we have not connected"
       },
       {
+       "routeId": "exa:post:/v0/websets/{webset}/searches",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:post:/v0/websets/preview",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:get:/v0/websets/{id}",
+       "why": "needs an account we have not connected"
+      },
+      {
        "routeId": "parallel:post:/v1/flights/search",
        "why": "needs an account we have not connected"
       },
@@ -2545,7 +2637,7 @@
      "step": "search",
      "part": "web",
      "source": "kept",
-     "searchedAt": "2026-12-30T17:03:00.441Z",
+     "searchedAt": "2026-12-30T17:16:10.285Z",
      "asked": [
       "search the web for mentions of a name",
       "web search results for a query"
@@ -2639,17 +2731,181 @@
     },
     {
      "step": "call",
-     "part": "encyclopedia",
+     "part": "domains",
      "source": "live",
-     "service": "wikipedia",
-     "routeId": "wikipedia:get:/page/summary/{title}",
-     "ms": 1248,
+     "service": "vercel",
+     "routeId": "vercel:post:/v1/registrar/domains/search",
+     "ms": 491,
      "outcome": "ok",
      "status": 200,
      "attempts": [
       {
        "outcome": "ok",
-       "ms": 1248,
+       "ms": 491,
+       "waitedMs": 0
+      }
+     ],
+     "paid": 0,
+     "note": ""
+    },
+    {
+     "step": "search",
+     "part": "variants",
+     "source": "kept",
+     "searchedAt": "2026-12-30T17:16:07.362Z",
+     "asked": [
+      "check if a domain name is available to register and its price",
+      "buy a domain name"
+     ],
+     "servicesFound": [
+      "resend",
+      "cal-com",
+      "vercel",
+      "coingecko",
+      "companyenrich",
+      "twelve-data",
+      "gleif",
+      "open-meteo-geocoding"
+     ],
+     "picked": [
+      {
+       "service": "vercel",
+       "routeId": "vercel:post:/v1/registrar/domains/search",
+       "why": "the router ranked it 3 of 8 for this goal, and it is the first one that we may call and that takes our question",
+       "detail": "route 1 of 5 from vercel; domain prices; access is public; takes domains"
+      }
+     ],
+     "passedOver": [
+      {
+       "routeId": "resend",
+       "why": "none of its routes answers without an account"
+      },
+      {
+       "routeId": "cal-com",
+       "why": "none of its routes answers without an account"
+      },
+      {
+       "routeId": "vercel:get:/v1/registrar/domains/{domain}/price",
+       "why": "a better match from this service was chosen"
+      },
+      {
+       "routeId": "vercel:get:/v1/registrar/domains/{domain}/availability",
+       "why": "a better match from this service was chosen"
+      },
+      {
+       "routeId": "vercel:post:/v1/registrar/domains/price",
+       "why": "a better match from this service was chosen"
+      },
+      {
+       "routeId": "vercel:post:/v1/registrar/domains/availability",
+       "why": "a better match from this service was chosen"
+      },
+      {
+       "routeId": "twelve-data:get:/price",
+       "why": "does not take domains"
+      },
+      {
+       "routeId": "gleif:get:/lei-records",
+       "why": "does not take domains"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}",
+       "why": "does not take domains"
+      },
+      {
+       "routeId": "open-meteo-geocoding:get:/v1/search",
+       "why": "does not take domains"
+      },
+      {
+       "routeId": "open-meteo-geocoding:get:/v1/get",
+       "why": "does not take domains"
+      },
+      {
+       "routeId": "coingecko:get:/simple/price",
+       "why": "does not take domains"
+      },
+      {
+       "routeId": "coingecko:get:/onchain/search/pools",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "coingecko:get:/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "coingecko:get:/search/trending",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "coingecko:get:/simple/token_price/{id}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/people/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/companies/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:get:/v2/people/search/export/{id}/results",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/geo/cities",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "companyenrich:post:/v2/geo/countries",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "twelve-data:get:/symbol_search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "twelve-data:get:/price_target",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "twelve-data:get:/medprice",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "twelve-data:get:/typprice",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/lei-issuer",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/managing-lou",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "gleif:get:/lei-records/{lei}/direct-children",
+       "why": "needs an account we have not connected"
+      }
+     ],
+     "pinnedBecause": null,
+     "ms": 0,
+     "attempts": []
+    },
+    {
+     "step": "call",
+     "part": "encyclopedia",
+     "source": "live",
+     "service": "wikipedia",
+     "routeId": "wikipedia:get:/page/summary/{title}",
+     "ms": 499,
+     "outcome": "ok",
+     "status": 200,
+     "attempts": [
+      {
+       "outcome": "ok",
+       "ms": 499,
        "waitedMs": 0
       }
      ],
@@ -2660,7 +2916,7 @@
      "step": "search",
      "part": "meanings",
      "source": "kept",
-     "searchedAt": "2026-12-30T17:03:03.315Z",
+     "searchedAt": "2026-12-30T17:16:12.333Z",
      "asked": [
       "full page of an encyclopedia article as HTML by title",
       "encyclopedia page content by title"
@@ -2789,181 +3045,17 @@
     },
     {
      "step": "call",
-     "part": "domains",
+     "part": "variants",
      "source": "live",
      "service": "vercel",
      "routeId": "vercel:post:/v1/registrar/domains/search",
-     "ms": 1316,
+     "ms": 397,
      "outcome": "ok",
      "status": 200,
      "attempts": [
       {
        "outcome": "ok",
-       "ms": 1316,
-       "waitedMs": 0
-      }
-     ],
-     "paid": 0,
-     "note": ""
-    },
-    {
-     "step": "search",
-     "part": "variants",
-     "source": "kept",
-     "searchedAt": "2026-12-30T17:02:56.808Z",
-     "asked": [
-      "check if a domain name is available to register and its price",
-      "buy a domain name"
-     ],
-     "servicesFound": [
-      "cal-com",
-      "resend",
-      "vercel",
-      "companyenrich",
-      "twelve-data",
-      "gleif",
-      "coingecko",
-      "open-meteo-geocoding"
-     ],
-     "picked": [
-      {
-       "service": "vercel",
-       "routeId": "vercel:post:/v1/registrar/domains/search",
-       "why": "the router ranked it 3 of 8 for this goal, and it is the first one that we may call and that takes our question",
-       "detail": "route 1 of 5 from vercel; domain prices; access is public; takes domains"
-      }
-     ],
-     "passedOver": [
-      {
-       "routeId": "cal-com",
-       "why": "none of its routes answers without an account"
-      },
-      {
-       "routeId": "resend",
-       "why": "none of its routes answers without an account"
-      },
-      {
-       "routeId": "vercel:get:/v1/registrar/domains/{domain}/price",
-       "why": "a better match from this service was chosen"
-      },
-      {
-       "routeId": "vercel:get:/v1/registrar/domains/{domain}/availability",
-       "why": "a better match from this service was chosen"
-      },
-      {
-       "routeId": "vercel:post:/v1/registrar/domains/price",
-       "why": "a better match from this service was chosen"
-      },
-      {
-       "routeId": "vercel:post:/v1/registrar/domains/availability",
-       "why": "a better match from this service was chosen"
-      },
-      {
-       "routeId": "twelve-data:get:/price",
-       "why": "does not take domains"
-      },
-      {
-       "routeId": "gleif:get:/lei-records",
-       "why": "does not take domains"
-      },
-      {
-       "routeId": "gleif:get:/lei-records/{lei}",
-       "why": "does not take domains"
-      },
-      {
-       "routeId": "open-meteo-geocoding:get:/v1/search",
-       "why": "does not take domains"
-      },
-      {
-       "routeId": "open-meteo-geocoding:get:/v1/get",
-       "why": "does not take domains"
-      },
-      {
-       "routeId": "companyenrich:post:/v2/people/search",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "companyenrich:post:/v2/companies/search",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "companyenrich:get:/v2/people/search/export/{id}/results",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "companyenrich:post:/v2/geo/cities",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "companyenrich:post:/v2/geo/countries",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "twelve-data:get:/symbol_search",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "twelve-data:get:/price_target",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "twelve-data:get:/medprice",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "twelve-data:get:/typprice",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "gleif:get:/lei-records/{lei}/lei-issuer",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "gleif:get:/lei-records/{lei}/managing-lou",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "gleif:get:/lei-records/{lei}/direct-children",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "coingecko:get:/simple/price",
-       "why": "does not take domains"
-      },
-      {
-       "routeId": "coingecko:get:/onchain/search/pools",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "coingecko:get:/search",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "coingecko:get:/search/trending",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "coingecko:get:/simple/token_price/{id}",
-       "why": "needs an account we have not connected"
-      }
-     ],
-     "pinnedBecause": null,
-     "ms": 0,
-     "attempts": []
-    },
-    {
-     "step": "call",
-     "part": "code",
-     "source": "live",
-     "service": "github",
-     "routeId": "github:get:/search/repositories",
-     "ms": 1623,
-     "outcome": "ok",
-     "status": 200,
-     "attempts": [
-      {
-       "outcome": "ok",
-       "ms": 1622,
+       "ms": 396,
        "waitedMs": 0
       }
      ],
@@ -2976,13 +3068,13 @@
      "source": "live",
      "service": "wikipedia",
      "routeId": "wikipedia:get:/page/html/{title}",
-     "ms": 646,
+     "ms": 498,
      "outcome": "ok",
      "status": 200,
      "attempts": [
       {
        "outcome": "ok",
-       "ms": 620,
+       "ms": 486,
        "waitedMs": 0
       }
      ],
@@ -2991,17 +3083,17 @@
     },
     {
      "step": "call",
-     "part": "variants",
+     "part": "code",
      "source": "live",
-     "service": "vercel",
-     "routeId": "vercel:post:/v1/registrar/domains/search",
-     "ms": 625,
+     "service": "github",
+     "routeId": "github:get:/search/repositories",
+     "ms": 1137,
      "outcome": "ok",
      "status": 200,
      "attempts": [
       {
        "outcome": "ok",
-       "ms": 625,
+       "ms": 1137,
        "waitedMs": 0
       }
      ],
@@ -3014,13 +3106,13 @@
      "source": "live",
      "service": "gleif",
      "routeId": "gleif:get:/lei-records",
-     "ms": 2080,
+     "ms": 1200,
      "outcome": "ok",
      "status": 200,
      "attempts": [
       {
        "outcome": "ok",
-       "ms": 2078,
+       "ms": 1200,
        "waitedMs": 0
       }
      ],
@@ -3029,17 +3121,17 @@
     },
     {
      "step": "call",
-     "part": "web",
+     "part": "companies",
      "source": "live",
-     "service": "tavily",
-     "routeId": "tavily:post:/search",
-     "ms": 3512,
+     "service": "companyenrich",
+     "routeId": "companyenrich:get:/v2/companies/autocomplete",
+     "ms": 2226,
      "outcome": "ok",
      "status": 200,
      "attempts": [
       {
        "outcome": "ok",
-       "ms": 3511,
+       "ms": 2226,
        "waitedMs": 0
       }
      ],
@@ -3048,17 +3140,17 @@
     },
     {
      "step": "call",
-     "part": "companies",
+     "part": "web",
      "source": "live",
-     "service": "companyenrich",
-     "routeId": "companyenrich:get:/v2/companies/autocomplete",
-     "ms": 4888,
+     "service": "tavily",
+     "routeId": "tavily:post:/search",
+     "ms": 2709,
      "outcome": "ok",
      "status": 200,
      "attempts": [
       {
        "outcome": "ok",
-       "ms": 4888,
+       "ms": 2708,
        "waitedMs": 0
       }
      ],
@@ -3074,7 +3166,7 @@
      "id": "domains",
      "service": "vercel",
      "cached": false,
-     "ms": 526,
+     "ms": 535,
      "state": "answered",
      "facts": {
       "domains": [
@@ -3122,11 +3214,6 @@
         "years": 2,
         "premium": false,
         "url": "https://www.whois.com/whois/veltromi.ai"
-       },
-       {
-        "domain": "veltromi.in",
-        "state": "unknown",
-        "url": "https://www.whois.com/whois/veltromi.in"
        }
       ]
      }
@@ -3135,7 +3222,7 @@
      "id": "legal",
      "service": "gleif",
      "cached": false,
-     "ms": 1048,
+     "ms": 925,
      "state": "answered",
      "facts": {
       "entities": [],
@@ -3147,7 +3234,7 @@
      "id": "encyclopedia",
      "service": "wikipedia",
      "cached": false,
-     "ms": 496,
+     "ms": 388,
      "state": "answered",
      "facts": {
       "entry": null
@@ -3157,7 +3244,7 @@
      "id": "companies",
      "service": "companyenrich",
      "cached": false,
-     "ms": 3864,
+     "ms": 2147,
      "state": "answered",
      "facts": {
       "companies": [],
@@ -3168,7 +3255,7 @@
      "id": "code",
      "service": "github",
      "cached": false,
-     "ms": 734,
+     "ms": 610,
      "state": "answered",
      "facts": {
       "repos": [],
@@ -3180,7 +3267,7 @@
      "id": "web",
      "service": "tavily",
      "cached": false,
-     "ms": 2984,
+     "ms": 2142,
      "state": "answered",
      "facts": {
       "site": null,
@@ -3200,19 +3287,19 @@
      "step": "search",
      "part": "domains",
      "source": "kept",
-     "searchedAt": "2026-12-30T17:02:56.808Z",
+     "searchedAt": "2026-12-30T17:16:07.362Z",
      "asked": [
       "check if a domain name is available to register and its price",
       "buy a domain name"
      ],
      "servicesFound": [
-      "cal-com",
       "resend",
+      "cal-com",
       "vercel",
+      "coingecko",
       "companyenrich",
       "twelve-data",
       "gleif",
-      "coingecko",
       "open-meteo-geocoding"
      ],
      "picked": [
@@ -3225,11 +3312,11 @@
      ],
      "passedOver": [
       {
-       "routeId": "cal-com",
+       "routeId": "resend",
        "why": "none of its routes answers without an account"
       },
       {
-       "routeId": "resend",
+       "routeId": "cal-com",
        "why": "none of its routes answers without an account"
       },
       {
@@ -3267,6 +3354,26 @@
       {
        "routeId": "open-meteo-geocoding:get:/v1/get",
        "why": "does not take domains"
+      },
+      {
+       "routeId": "coingecko:get:/simple/price",
+       "why": "does not take domains"
+      },
+      {
+       "routeId": "coingecko:get:/onchain/search/pools",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "coingecko:get:/search",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "coingecko:get:/search/trending",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "coingecko:get:/simple/token_price/{id}",
+       "why": "needs an account we have not connected"
       },
       {
        "routeId": "companyenrich:post:/v2/people/search",
@@ -3315,26 +3422,6 @@
       {
        "routeId": "gleif:get:/lei-records/{lei}/direct-children",
        "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "coingecko:get:/simple/price",
-       "why": "does not take domains"
-      },
-      {
-       "routeId": "coingecko:get:/onchain/search/pools",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "coingecko:get:/search",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "coingecko:get:/search/trending",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "coingecko:get:/simple/token_price/{id}",
-       "why": "needs an account we have not connected"
       }
      ],
      "pinnedBecause": null,
@@ -3345,7 +3432,7 @@
      "step": "search",
      "part": "legal",
      "source": "kept",
-     "searchedAt": "2026-12-30T17:02:56.808Z",
+     "searchedAt": "2026-12-30T17:16:07.362Z",
      "asked": [
       "search the register of legal entities by name",
       "find a registered company by its legal name"
@@ -3523,7 +3610,7 @@
      "step": "search",
      "part": "encyclopedia",
      "source": "kept",
-     "searchedAt": "2026-12-30T17:02:56.808Z",
+     "searchedAt": "2026-12-30T17:16:07.362Z",
      "asked": [
       "encyclopedia page summary by title",
       "short introduction of an encyclopedia article"
@@ -3633,7 +3720,7 @@
      "step": "search",
      "part": "companies",
      "source": "kept",
-     "searchedAt": "2026-12-30T17:02:56.808Z",
+     "searchedAt": "2026-12-30T17:16:07.362Z",
      "asked": [
       "autocomplete companies by name",
       "suggest companies while typing a name"
@@ -3748,40 +3835,39 @@
      "step": "search",
      "part": "code",
      "source": "kept",
-     "searchedAt": "2026-12-30T17:02:56.808Z",
+     "searchedAt": "2026-12-30T17:16:07.362Z",
      "asked": [
       "find a public code repository by name",
       "web search limited to chosen websites"
      ],
      "servicesFound": [
-      "github",
+      "openalex",
       "spotify",
-      "gitlab",
+      "github",
       "firecrawl",
-      "gleif",
+      "open-meteo-geocoding",
       "tavily",
-      "hackernews",
-      "exa",
       "companyenrich",
+      "exa",
       "parallel"
      ],
      "picked": [
       {
        "service": "github",
        "routeId": "github:get:/search/repositories",
-       "why": "it belongs to github.com itself, and the router ranked it 1 of 10 for this goal",
+       "why": "it belongs to github.com itself, and the router ranked it 3 of 9 for this goal",
        "detail": "route 1 of 6 from github; the site's own search; access is public; takes q, per_page"
       },
       {
        "service": "tavily",
        "routeId": "tavily:post:/search",
-       "why": "the router ranked it 6 of 10 for this goal, and it is the next one that we may call and that takes our question",
+       "why": "the router ranked it 6 of 9 for this goal, and it is the next one that we may call and that takes our question",
        "detail": "route 1 of 8 from tavily; web search of one website; access is instant; takes query, include_domains, max_results"
       },
       {
        "service": "exa",
        "routeId": "exa:post:/search",
-       "why": "the router ranked it 8 of 10 for this goal, and it is the next one that we may call and that takes our question",
+       "why": "the router ranked it 8 of 9 for this goal, and it is the next one that we may call and that takes our question",
        "detail": "route 2 of 6 from exa; web search of one website; access is instant; takes query, includeDomains, numResults"
       }
      ],
@@ -3791,20 +3877,56 @@
        "why": "none of its routes answers without an account"
       },
       {
-       "routeId": "gitlab",
-       "why": "none of its routes answers without an account"
+       "routeId": "openalex:get:/works",
+       "why": "does not take sites"
       },
       {
-       "routeId": "gleif:get:/lei-records",
+       "routeId": "open-meteo-geocoding:get:/v1/search",
        "why": "does not take a search text"
       },
       {
-       "routeId": "gleif:get:/lei-records/{lei}",
+       "routeId": "open-meteo-geocoding:get:/v1/get",
        "why": "does not take a search text"
       },
       {
        "routeId": "parallel:post:/v1/images/search",
        "why": "does not take a search text"
+      },
+      {
+       "routeId": "openalex:get:/keywords/{id}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "openalex:get:/keywords",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "openalex:get:/text/keywords",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "openalex:post:/text/keywords",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "openalex:get:/text",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "openalex:get:/domains/{id}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "openalex:get:/domains",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "openalex:post:/saved-searches",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "openalex:get:/saved-searches/{id}",
+       "why": "needs an account we have not connected"
       },
       {
        "routeId": "github:get:/search/issues",
@@ -3851,18 +3973,6 @@
        "why": "needs an account we have not connected"
       },
       {
-       "routeId": "gleif:get:/lei-records/{lei}/lei-issuer",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "gleif:get:/lei-records/{lei}/managing-lou",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "gleif:get:/lei-records/{lei}/direct-children",
-       "why": "needs an account we have not connected"
-      },
-      {
        "routeId": "tavily:post:/feedback",
        "why": "needs an account we have not connected"
       },
@@ -3883,31 +3993,11 @@
        "why": "needs an account we have not connected"
       },
       {
-       "routeId": "tavily:post:/crawl",
+       "routeId": "tavily:get:/research/{request_id}",
        "why": "needs an account we have not connected"
       },
       {
        "routeId": "tavily:post:/extract",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "exa:post:/v0/websets/{webset}/searches",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "exa:post:/v0/websets/preview",
-       "why": "needs an account we have not connected"
-      },
-      {
-       "routeId": "exa:get:/v0/websets/{id}",
        "why": "needs an account we have not connected"
       },
       {
@@ -3943,6 +4033,26 @@
        "why": "needs an account we have not connected"
       },
       {
+       "routeId": "exa:post:/v0/websets/{webset}/searches",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:post:/v0/websets/preview",
+       "why": "needs an account we have not connected"
+      },
+      {
+       "routeId": "exa:get:/v0/websets/{id}",
+       "why": "needs an account we have not connected"
+      },
+      {
        "routeId": "parallel:post:/v1/flights/search",
        "why": "needs an account we have not connected"
       },
@@ -3971,7 +4081,7 @@
      "step": "search",
      "part": "web",
      "source": "kept",
-     "searchedAt": "2026-12-30T17:03:00.441Z",
+     "searchedAt": "2026-12-30T17:16:10.285Z",
      "asked": [
       "search the web for mentions of a name",
       "web search results for a query"
@@ -4069,13 +4179,13 @@
      "source": "live",
      "service": "wikipedia",
      "routeId": "wikipedia:get:/page/summary/{title}",
-     "ms": 495,
+     "ms": 386,
      "outcome": "ok",
      "status": 404,
      "attempts": [
       {
        "outcome": "not_found",
-       "ms": 495,
+       "ms": 386,
        "waitedMs": 0,
        "status": 404
       }
@@ -4089,13 +4199,13 @@
      "source": "live",
      "service": "vercel",
      "routeId": "vercel:post:/v1/registrar/domains/search",
-     "ms": 525,
+     "ms": 534,
      "outcome": "ok",
      "status": 200,
      "attempts": [
       {
        "outcome": "ok",
-       "ms": 525,
+       "ms": 534,
        "waitedMs": 0
       }
      ],
@@ -4108,13 +4218,13 @@
      "source": "live",
      "service": "github",
      "routeId": "github:get:/search/repositories",
-     "ms": 734,
+     "ms": 609,
      "outcome": "ok",
      "status": 200,
      "attempts": [
       {
        "outcome": "ok",
-       "ms": 734,
+       "ms": 609,
        "waitedMs": 0
       }
      ],
@@ -4127,13 +4237,13 @@
      "source": "live",
      "service": "gleif",
      "routeId": "gleif:get:/lei-records",
-     "ms": 1048,
+     "ms": 924,
      "outcome": "ok",
      "status": 200,
      "attempts": [
       {
        "outcome": "ok",
-       "ms": 1048,
+       "ms": 924,
        "waitedMs": 0
       }
      ],
@@ -4146,13 +4256,13 @@
      "source": "live",
      "service": "tavily",
      "routeId": "tavily:post:/search",
-     "ms": 2983,
+     "ms": 2140,
      "outcome": "ok",
      "status": 200,
      "attempts": [
       {
        "outcome": "ok",
-       "ms": 2983,
+       "ms": 2139,
        "waitedMs": 0
       }
      ],
@@ -4165,13 +4275,13 @@
      "source": "live",
      "service": "companyenrich",
      "routeId": "companyenrich:get:/v2/companies/autocomplete",
-     "ms": 3863,
+     "ms": 2146,
      "outcome": "ok",
      "status": 200,
      "attempts": [
       {
        "outcome": "ok",
-       "ms": 3863,
+       "ms": 2145,
        "waitedMs": 0
       }
      ],

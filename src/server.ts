@@ -33,7 +33,7 @@ export interface SavedRun {
 /** A real comparison kept in runs/saved-comparison.json, written by scripts/save-comparison.ts. */
 export interface SavedComparison { recordedAt: string; seconds: number; paidCalls: number; answers: Answer[] }
 /** What the first screen shows of it: the answers as they came, put in order by the present rules. */
-export interface ShownComparison { recordedAt: string; seconds: number; paidCalls: number; shortlist: Shortlist; /** Why this copy checks no new name. */ note: string | null }
+export interface ShownComparison { recordedAt: string; seconds: number; paidCalls: number; shortlist: Shortlist; /** Every service that answered in it. */ services: string[]; /** Why this copy checks no new name. */ note: string | null }
 export interface FullShortlist extends Shortlist { cost: Cost; about: string }
 export type ShortlistLine =
   | { type: "name"; name: string; line: string; done: number; of: number }
@@ -75,7 +75,7 @@ const HEADERS = {
 };
 
 const comparison = ({ answers, ...run }: SavedComparison, note: string | null): ShownComparison =>
-  ({ ...run, note, shortlist: rank(answers.map((answer) => ({ name: answer.name, verdict: judge(answer) }))) });
+  ({ ...run, note, services: [...new Set(answers.flatMap((a) => a.ran.flatMap((r) => (r.step === "call" && r.outcome === "ok" ? [r.service] : []))))], shortlist: rank(answers.map((answer) => ({ name: answer.name, verdict: judge(answer) }))) });
 
 /** A saved run with the verdict that the present rules give for its answers, as they came. */
 function presentRules(run: SavedRun): SavedRun {

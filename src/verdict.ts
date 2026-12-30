@@ -1,7 +1,7 @@
 /** Plain written rules. The same rules are in PLAN.md, in words. */
 import { type Answer, CHECK_IDS, type CheckId, type FactsOf, type Link } from "./facts.ts";
 import { TECH_WORDS } from "./meanings.ts";
-import { domainLabel, sameName } from "./names.ts";
+import { domainLabel, projectName, sameName } from "./names.ts";
 import { countsForVerdict } from "./place-rule.ts";
 import { isOnPlace } from "./places.ts";
 
@@ -18,6 +18,9 @@ export interface Cell {
   state: "strong" | "clash" | "note" | "free" | "none" | "unknown";
   text: string;
   source: string | null;
+  /** The service that answered in this run, and the one that failed before it. */
+  service?: string;
+  insteadOf?: string;
 }
 /** The best verdict. It says what was looked for, and never that a name is free to use. */
 export const NO_MATCH = "No exact match found";
@@ -210,9 +213,9 @@ export function judge(answer: Answer): Verdict {
       const [owner, project] = repo.path.split("/");
       add("note", "code", `The GitHub account ${owner} has this name; its project ${project} has another`, `https://github.com/${owner}`);
     } else if (!details) {
-      add("clash", "code", `The code project ${repo.path} has this name`, repo.url);
+      add("clash", "code", `${projectName(repo.path)} has this name`, repo.url);
     } else {
-      const text = `The code project ${repo.path} is ${details.life}, with ${details.stars.toLocaleString("en")} stars, last changed ${details.pushedAt.slice(0, 10)}`;
+      const text = `${projectName(repo.path)} is ${details.life}, with ${details.stars.toLocaleString("en")} stars, last changed ${details.pushedAt.slice(0, 10)}`;
       const strong = details.stars >= STRONG_STARS && details.life === "alive";
       add(details.life === "abandoned" ? "note" : strong ? "strong" : "clash", "code", text, repo.url);
     }
@@ -235,7 +238,7 @@ export function judge(answer: Answer): Verdict {
   const siteHost = web?.site && new URL(web.site.url).hostname;
   /** A website named after the product, such as its help pages, belongs to a holder counted above. */
   const namedSite = (host: string) => host === siteHost || sameName(domainLabel(host), answer.name);
-  const elsewhere = (web?.mentions ?? []).filter((m) => !namedSite(new URL(m.url).hostname) && m.url !== web?.entry?.url);
+  const elsewhere = (web?.mentions ?? []).filter((m) => !namedSite(new URL(m.url).hostname) && m.url !== web?.entry?.url && !samePage(m.url, entry?.url));
   if (elsewhere.length >= PAGES_FOR_CLASH) {
     // Pages about a common word say little about who holds it.
     // When the encyclopedia did not answer, the name may be such a word.
@@ -269,8 +272,15 @@ export function judge(answer: Answer): Verdict {
     : label !== "Crowded" ? `${label}, ${rests}`
     : clashes.every((r) => r.check === "places") ? `${crowded} because of the site you added: ${clashes[0]!.text.replace(/^[^:]*: /, "")} (${rests})`
     : `${crowded}, ${rests}`;
-  const cells = Object.fromEntries(CHECK_IDS.map((id) => [id, cellOf(id, answer, reasons, missing)])) as Verdict["cells"];
+  const cells = Object.fromEntries(CHECK_IDS.map((id) => [id, { ...cellOf(id, answer, reasons, missing), ...answeredBy(id, answer) }])) as Verdict["cells"];
   return { label, line, caution: CAUTION, trademarks: TRADEMARK_SEARCHES, restsOn, of: CHECK_IDS.length, reasons, missing, cells, notChecked: NOT_CHECKED };
+}
+
+/** Read from the record of the run, never assumed. */
+function answeredBy(id: CheckId, { checks, ran }: Answer): Pick<Cell, "service" | "insteadOf"> {
+  if (checks[id].state === "failed") return {};
+  const call = ran.find((r) => r.step === "call" && r.part === id && r.outcome === "ok");
+  return { service: checks[id].service, ...(call?.step === "call" && call.switchedFrom && { insteadOf: call.switchedFrom }) };
 }
 
 /** The strongest thing found in one check. A failure is always in the text. */

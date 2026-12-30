@@ -7,6 +7,7 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import type { Answer } from "../src/facts.ts";
+import { ACCOUNT_LEFT_OUT } from "../src/names.ts";
 import type { SavedComparison, SavedRun, StreamLine } from "../src/server.ts";
 
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -20,7 +21,7 @@ export function withoutAccounts<T>(value: T, answer: Answer): T {
     if (owner.toLowerCase().includes(answer.name.toLowerCase())) continue;
     text = text
       .replace(new RegExp(`https://github\\.com/${escaped(path)}(?=["/?#])`, "gi"), `https://github.com/search?q=${encodeURIComponent(project)}&type=repositories`)
-      .replace(new RegExp(`(?<![\\w/-])${escaped(path)}(?![\\w-])`, "gi"), `(account left out)/${project}`);
+      .replace(new RegExp(`(?<![\\w/-])${escaped(path)}(?![\\w-])`, "gi"), `${ACCOUNT_LEFT_OUT}/${project}`);
   }
   return JSON.parse(text) as T;
 }

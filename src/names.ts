@@ -89,7 +89,15 @@ export function mentions(text: string, name: string): boolean {
   return ` ${wordsOf(text)} `.includes(` ${wordsOf(name)} `);
 }
 
-const SECOND_LEVEL = new Set(["ac", "co", "com", "gov", "net", "org"]);
+/** Stands for another person's account in a saved run. */
+export const ACCOUNT_LEFT_OUT = "(account left out)";
+/** "The code project owner/name", or without the owner where the account is left out. */
+export function projectName(path: string): string {
+  const [owner, project] = path.split("/");
+  return owner === ACCOUNT_LEFT_OUT ? `A code project named ${project}` : `The code project ${path}`;
+}
+
+const SECOND_LEVEL =new Set(["ac", "co", "com", "gov", "net", "org"]);
 
 /** "www.linear.co.uk" gives "linear". */
 export function domainLabel(host: string): string {

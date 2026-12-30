@@ -64,7 +64,11 @@ Limit: 25 paid calls. All on 2026-12-30.
 | 2 | The saved comparison: Tidepool, Marrow, Veltromi | 6 |
 | 3 | The saved run: Marrow with four places, nothing made to fail | 5 |
 | 4 | Real server in a real browser at 375 px: Figma | 2 |
-| | **Total so far** | **13 of 25** |
+| 5 | The saved comparison again: Figma, Marrow, Veltromi. This one is kept | 6 |
+| | **Total so far** | **19 of 25** |
+
+Paid calls over the four sessions: 74. The local count for 2026-12-30 says 62, because some early
+recordings ran outside it.
 
 Figma: "Avoid, still checking" after 0.8 s, finished after 2.4 s, with the routes already searched.
 

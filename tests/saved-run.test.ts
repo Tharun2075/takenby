@@ -47,7 +47,9 @@ for (const [file, { run, done, calls }] of Object.entries({ "saved run": natural
   assert.equal(calls.reduce((sum, r) => sum + r.paid, 0), run.paidCalls);
   const { about: _about, verdict, ...answer } = done.answer;
   const now = judge(answer);
-  assert.deepEqual([now.line, JSON.parse(JSON.stringify(now.reasons))], [verdict.line, verdict.reasons], "its verdict is what the present rules give");
+  // The words of a reason may be put better later; what it rests on may not change.
+  const core = (v: typeof now) => [v.line, v.reasons.map((r) => [r.level, r.check, r.source])];
+  assert.deepEqual(core(now), core(verdict), "its verdict is what the present rules give");
 });
 
 test("G2 a visitor opens it without any call, and the page says that it is saved and not live", async () => {

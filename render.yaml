@@ -1,5 +1,16 @@
-# Settings for a free Node web service on Render. Nothing here deploys by itself.
+# Settings for a free Node web service and a free Key Value store on Render.
+# Nothing here deploys by itself, and we have not deployed it.
 services:
+  # Holds the counts of paid calls and of visitors, because the web service loses its disk at every
+  # restart. It is a service of its own, so it outlasts the web service falling asleep. The free one is
+  # memory only: when Render restarts it, the counts are lost and START_CREDITS applies for that day.
+  - type: keyvalue
+    name: takenby-counts
+    plan: free
+    region: oregon
+    ipAllowList: [] # only our own web service, over the private network
+    maxmemoryPolicy: noeviction # a count is never thrown away to make room
+
   - type: web
     name: takenby
     runtime: node
@@ -17,11 +28,26 @@ services:
       # Asked for once in the dashboard. Never write it here.
       - key: PRODUCK_API_KEY
         sync: false
+      - key: COUNT_STORE_URL
+        fromService:
+          type: keyvalue
+          name: takenby-counts
+          property: connectionString
+      # Visitors' addresses are hashed with it before they are counted.
+      - key: VISITOR_SECRET
+        generateValue: true
+      # Most paid calls in a UTC day, and in the whole event.
       - key: DAILY_CREDITS
         value: "60"
-      # The free plan loses its disk at every restart, and with it the day's count.
+      - key: EVENT_CREDITS
+        value: "300"
+      # Most paid calls when the store is empty or does not answer. Never more than 3, whatever is set.
       - key: START_CREDITS
-        value: "15"
+        value: "3"
+      # The store is empty on the first day, which looks like a lost count. Type that day here, such as
+      # 2026-12-31, to have the whole DAILY_CREDITS on it. It has no effect on any other day.
+      - key: FIRST_DAY
+        sync: false
       - key: VISITOR_CREDITS
         value: "30"
       # Set by Cloudflare, which stands before Render. Render does not document it, so check

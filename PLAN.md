@@ -185,14 +185,23 @@ saved and costs nothing. Rules in `src/shortlist.ts`:
 
 ## Limits and hosting
 
-- **Per visitor** (`src/visitors.ts`): counted in paid calls over 24 hours, in memory. Behind a
+- **Where counts are** (`src/counts.ts`): one small interface, `add`, `read` and `first`. A file locally, a
+  Redis compatible store at `COUNT_STORE_URL` on a host. `add` is one step in both. We add first, look at
+  the new total, and take it back when it is over the limit, so two at once cannot both take the last one.
+- **Per visitor** (`src/visitors.ts`): counted in paid calls per UTC day, under a keyed hash of the address
+  with the day in it, forgotten at midnight. Behind a
   proxy the address comes from the one header named in `ADDRESS_HEADER`, never from
   X-Forwarded-For, which a visitor can write. One IPv6 /64 is one visitor. The most a check may
   cost is reserved first, and what was not used is given back.
-- **Per day** (`src/credits.ts`): the count is on disk, written to a temporary file and renamed. A
-  file that exists but cannot be read, or a count that cannot be written, stops paid calls.
-- **After a restart without a disk** only `START_CREDITS` may be spent until midnight UTC. Every
-  start gives that allowance again, so this limits a start and not the whole day.
+- **Per day and for the event** (`src/credits.ts`): each call is counted before it is made. The file is
+  written to a temporary file and renamed. A file that exists but cannot be read, or cannot be
+  written, stops paid calls.
+- **A lost count**: a store remembers since which day it counts. If that is today, it is new or was
+  emptied, so only `START_CREDITS` (3 at most) may be spent today, and a restart gives no more.
+  `FIRST_DAY` names the one day on which an empty store is known to be new. If the store does not
+  answer, each process may spend `START_CREDITS`. The page says which of these it is.
+- **Without a key** the server starts, shows what is saved, and answers a new check with 503 and one
+  sentence that says how to add a key.
 - **At the stop** the four free checks still run, and the page says which ones rest.
 - Fully saved answers always pass. A limit of 0 means none at all.
 - Requests that another website makes are refused (Sec-Fetch-Site, or a foreign Origin).
