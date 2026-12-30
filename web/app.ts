@@ -1,4 +1,5 @@
-import type { CheckId, CheckResult, DomainFact, FactsOf, Link, RanRow, RepoFollowUp, VariantsFollowUp } from "../src/facts.ts";
+import type { CallRow, CheckId, CheckResult, DomainFact, FactsOf, Link, Part, RanRow, RepoFollowUp, SearchRow, VariantsFollowUp } from "../src/facts.ts";
+import type { Attempt } from "../src/reliability.ts";
 import type { FullAnswer, StreamLine } from "../src/server.ts";
 
 const TITLES: Record<CheckId, string> = {
@@ -75,14 +76,10 @@ function showCheck(result: CheckResult): void {
   const node = tile(result.id);
   const answered = result.state === "answered";
   node.dataset.state = result.state;
-  const time = result.cached ? "saved answer" : seconds(result.ms);
-  const body = answered
+  node.querySelector(".time")!.textContent = result.cached ? "saved answer" : seconds(result.ms);
+  node.querySelector(".body")!.replaceChildren(...(answered
     ? (BODIES[result.id] as (facts: unknown) => Node[])(result.facts)
-    : [el("p", {}, `Not checked: ${result.why}.`)];
-  node.replaceChildren(
-    el("header", {}, el("h3", {}, TITLES[result.id]), el("span", { class: "quiet" }, time)),
-    ...body, quiet(`Source: ${result.service}`),
-  );
+    : [el("p", {}, `Not checked: ${result.why}.`)]));
   const waiting = tiles.querySelectorAll('[data-state="waiting"]').length;
   if (waiting > 0) get("verdict").textContent = `Checking, ${6 - waiting} of 6 done`;
 }
@@ -91,7 +88,7 @@ function showRepo(repo: RepoFollowUp): void {
   const text = repo.state === "answered"
     ? `${repo.path}: ${repo.stars.toLocaleString("en")} stars, last changed ${repo.pushedAt.slice(0, 10)}, ${repo.archived ? "archived" : repo.life}`
     : `${repo.path}: ${repo.why}`;
-  tile("code").lastElementChild?.before(quiet(text));
+  tile("code").querySelector(".body")!.append(quiet(text));
 }
 
 const free = new Map<string, DomainFact>();
@@ -107,15 +104,66 @@ function showVariants(result: VariantsFollowUp): void {
   else showFree(result.free, result.free.length ? "" : `None of these is confirmed free: ${result.tried.join(", ")}.`);
 }
 
+/** The tile that tells the story of a part. */
+const TILE_OF: Record<Part, CheckId> = {
+  domains: "domains", variants: "domains", legal: "legal", encyclopedia: "encyclopedia", companies: "companies", code: "code", repo: "code", web: "web",
+};
+const FOLLOW_UPS: Partial<Record<Part, string>> = { variants: "Follow-up, because .com is taken", repo: "Follow-up, details of the top project" };
+
+const plain = (outcome: string) => outcome.replaceAll("_", " ");
+const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB");
+const route = (routeId: string) => el("code", {}, routeId);
+
+/** One line per try, with the wait before it. Only tries that happened are in the record. */
+function tryLines(attempts: Attempt[]): Node[] {
+  return attempts.map((a, i) => {
+    const wait = a.waitedMs > 0 ? `Waited ${seconds(a.waitedMs)}. ` : "";
+    const result = a.outcome === "ok" ? "answered" : `${plain(a.outcome)}${a.status ? ` (${a.status})` : ""}`;
+    return item(`${wait}Try ${i + 1}: ${result} after ${seconds(a.ms)}`);
+  });
+}
+
+function searchLines(row: SearchRow): Node[] {
+  const lines: Node[] = [];
+  if (row.source === "kept") lines.push(item(`Route kept from the router search at ${clock(row.searchedAt)}; plans last 10 minutes`));
+  if (row.servicesFound.length > 0) {
+    lines.push(item(`${row.source === "live" ? "Live router search" : "That search"} found ${row.servicesFound.length} services: ${row.servicesFound.join(", ")}`));
+  }
+  if (row.attempts.some((a) => a.outcome !== "ok")) lines.push(...tryLines(row.attempts));
+  if (row.pinnedBecause) lines.push(item(`Not found by search (${row.pinnedBecause}), so our written-down route is used`));
+  row.picked.forEach((p, i) => lines.push(item(`${i === 0 ? "Picked" : "Second choice"} `, route(p.routeId), `: ${p.why}`)));
+  return lines;
+}
+
+function callLines(row: CallRow): Node[] {
+  if (row.source === "saved") return [item(`Saved answer from ${row.service}. Nothing was searched or called in this run`)];
+  if (row.source === "shared") return [item(`Another check of this name was already asking${row.service && ` ${row.service}`}; its answer is used here`)];
+  const last = row.note && row.attempts.at(-1)?.outcome === "ok" ? [item(row.note)] : [];
+  const found = row.outcome === "ok" && row.status === 404 ? [item("404 here is a real nothing found")] : [];
+  return [item(`Asked ${row.service}`), ...tryLines(row.attempts), ...last, ...found];
+}
+
 function showRan(row: RanRow): void {
-  const cells: [string, string][] = [
-    ["Need", row.need], ["Step", row.step === "search" ? "find a route" : "call it"],
-    ["Service and route", row.routeId], ["Chosen by", row.origin === "cache" ? "kept from earlier" : row.origin],
-    ["Result", [row.outcome === "ok" ? "ok" : row.outcome.replaceAll("_", " "), row.status ?? "", row.note && `(${row.note})`].filter(Boolean).join(" ")],
-    ["Time", seconds(row.ms)], ["Tries", String(row.tries)],
+  const trail = tile(TILE_OF[row.part]).querySelector(".trail")!;
+  const followUp = FOLLOW_UPS[row.part];
+  if (followUp && !trail.querySelector(`[data-part="${row.part}"]`)) trail.append(el("li", { "data-part": row.part, class: "follow-up" }, followUp));
+  trail.append(...(row.step === "search" ? searchLines(row) : callLines(row)));
+
+  const result: (Node | string)[] = row.step === "call"
+    ? [[row.outcome === "ok" ? "ok" : plain(row.outcome), row.status, row.note && `(${row.note})`].filter(Boolean).join(" ")]
+    : [`${row.servicesFound.length} services found. ${row.pinnedBecause ?? ""} Passed over:`,
+      el("ul", {}, ...row.passedOver.map((p) => item(route(p.routeId), ` ${p.why}`)))];
+  const cells: [string, (Node | string)[]][] = [
+    ["For", [row.part]],
+    ["Step", [row.step === "search" ? "find a route" : "call it"]],
+    ["Route", row.step === "search" ? row.picked.map((p) => el("div", {}, route(p.routeId))) : [route(row.routeId)]],
+    ["Source", [row.step === "search" && row.pinnedBecause ? "pinned" : row.source]],
+    ["Result", result],
+    ["Time", [seconds(row.ms)]],
+    ["Tries", [String(row.attempts.length)]],
   ];
   get("ran").hidden = false;
-  get("ran-rows").append(el("tr", {}, ...cells.map(([head, text]) => el("td", { "data-head": head }, text))));
+  get("ran-rows").append(el("tr", {}, ...cells.map(([head, content]) => el("td", { "data-head": head }, ...content))));
 }
 
 function showAnswer({ verdict }: FullAnswer): void {
@@ -156,7 +204,10 @@ function reset(): void {
   get("verdict").textContent = "Checking, 0 of 6 done";
   delete get("verdict").dataset.label;
   tiles.replaceChildren(...(Object.keys(TITLES) as CheckId[]).map((id) =>
-    el("article", { class: "tile", "data-check": id, "data-state": "waiting" }, el("header", {}, el("h3", {}, TITLES[id])), quiet("Waiting for an answer"))));
+    el("article", { class: "tile", "data-check": id, "data-state": "waiting" },
+      el("header", {}, el("h3", {}, TITLES[id]), el("span", { class: "time quiet" })),
+      el("div", { class: "body" }, quiet("Waiting for an answer")),
+      el("h4", {}, "How it was found"), el("ol", { class: "trail" }))));
 }
 
 async function check(name: string): Promise<void> {

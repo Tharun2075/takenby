@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { NEEDS, type Need, type NeedId, type ServiceReader } from "./needs.ts";
-import { CallError } from "./reliability.ts";
+import { type Attempt, CallError } from "./reliability.ts";
 import type { RouterClient } from "./router.ts";
 
 const PLAN_MS = 10 * 60_000;
@@ -31,6 +31,7 @@ export interface PlannedRoute {
   routeId: string;
   paid: boolean;
   origin: "search" | "pinned";
+  why: string;
 }
 
 export interface Plan {
@@ -42,7 +43,8 @@ export interface Plan {
   skipped: { routeId: string; why: string }[];
   /** Why the written-down route was used, if it was. */
   pinnedBecause?: string;
-  tries: number;
+  searchedAt: string;
+  attempts: Attempt[];
   ms: number;
 }
 
@@ -113,7 +115,12 @@ export function choose(need: Need, facts: SearchFacts): Pick<Plan, "routes" | "s
       const unmet = schema.requires.filter((p) => !ours.includes(p));
       if (missing.length) skip(`does not accept ${missing.join(", ")}`);
       else if (unmet.length) skip(`also requires ${unmet.join(", ")}`);
-      else chosen.set(service, { service, routeId, paid: auth === "instant", origin: "search" });
+      else {
+        const own = facts.routes.filter((r) => r.service === service);
+        const inputs = ours.map((p) => p.slice(p.indexOf(":") + 1)).join(", ");
+        const why = `result ${own.findIndex((r) => r.routeId === routeId) + 1} of ${own.length} from ${service}; access is ${auth}; takes ${inputs}`;
+        chosen.set(service, { service, routeId, paid: auth === "instant", origin: "search", why });
+      }
     }
   }
   return { routes: need.readers.flatMap((r) => chosen.get(r.service) ?? []), skipped };
@@ -142,22 +149,25 @@ export class Planner {
 
   async #make(need: Need): Promise<Plan> {
     const started = performance.now();
-    const base = { need: need.id, words: need.words, services: [] as string[], skipped: [] as Plan["skipped"], tries: 1 };
+    const base = {
+      need: need.id, words: need.words, services: [] as string[], skipped: [] as Plan["skipped"], searchedAt: new Date(this.#now()).toISOString(),
+    };
     const took = () => Math.round(performance.now() - started);
-    const pinned = need.readers.map((r): PlannedRoute => ({ service: r.service, routeId: r.pinned, paid: r.paid, origin: "pinned" }));
+    const pinned = need.readers.map((r): PlannedRoute =>
+      ({ service: r.service, routeId: r.pinned, paid: r.paid, origin: "pinned", why: "written down in our code as the last resort" }));
     try {
       const { value, attempts } = await this.#router.search(searchScript(need), SEARCH_TIMEOUT_MS);
       const facts = searchFacts.safeParse(value);
       if (!facts.success) {
-        return { ...base, routes: pinned, tries: attempts.length, ms: took(), pinnedBecause: "the search answer could not be read" };
+        return { ...base, routes: pinned, attempts, ms: took(), pinnedBecause: "the search answer could not be read" };
       }
       const { routes, skipped } = choose(need, facts.data);
-      const plan = { ...base, services: facts.data.services, skipped, tries: attempts.length, ms: took() };
+      const plan = { ...base, services: facts.data.services, skipped, attempts, ms: took() };
       return routes.length > 0 ? { ...plan, routes } : { ...plan, routes: pinned, pinnedBecause: "search found no route that fits" };
     } catch (error) {
       const why = error instanceof CallError ? error.message : "unexpected fault";
-      const tries = error instanceof CallError ? error.attempts.length : 1;
-      return { ...base, routes: pinned, tries, ms: took(), pinnedBecause: `search failed: ${why}` };
+      const attempts = error instanceof CallError ? error.attempts : [];
+      return { ...base, routes: pinned, attempts, ms: took(), pinnedBecause: `search failed: ${why}` };
     }
   }
 }

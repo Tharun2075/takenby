@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { AnswerCache } from "../src/cache.ts";
-import type { Answer, CheckId, FactsOf } from "../src/facts.ts";
+import type { Answer, CallRow, CheckId, FactsOf, Part, SearchRow } from "../src/facts.ts";
 import { parseName } from "../src/names.ts";
 import { answers, reply, repoBody, setup } from "./helpers.ts";
 
@@ -74,15 +74,64 @@ test("K5 web mentions move to the second service when the first fails", async ()
   assert.equal(answer.checks.web.state, "answered");
   assert.equal(answer.checks.web.service, "tavily");
   assert.ok(facts(answer, "web").mentions.length > 0);
-  const rows = answer.ran.filter((r) => r.need === "web" && r.step === "call");
-  assert.deepEqual(rows.map((r) => [r.service, r.outcome, r.tries]), [["exa", "server_error", 3], ["tavily", "ok", 1]]);
+  assert.deepEqual(calls(answer, "web").map((r) => [r.service, r.outcome, r.attempts.length]), [["exa", "server_error", 3], ["tavily", "ok", 1]]);
+});
+
+const calls = (answer: Answer, part: Part) => answer.ran.filter((r) => r.step === "call" && r.part === part) as CallRow[];
+const searches = (answer: Answer, part: Part) => answer.ran.filter((r) => r.step === "search" && r.part === part) as SearchRow[];
+
+test("D1 the record says which services a live search found, what was picked and why", async () => {
+  const answer = await setup().checker.check(LINEAR);
+  for (const part of ["domains", "legal", "encyclopedia", "companies", "code", "web", "repo"] as const) {
+    const [search] = searches(answer, part);
+    assert.equal(search!.source, "live", part);
+    assert.equal(search!.attempts.length, 1);
+    assert.equal(search!.pinnedBecause, null);
+    for (const pick of search!.picked) {
+      assert.ok(search!.servicesFound.includes(pick.service));
+      assert.match(pick.why, /^result \d of \d from \w+; access is (public|instant); takes ./);
+    }
+  }
+  const web = searches(answer, "web")[0]!;
+  assert.deepEqual(web.picked.map((p) => p.service), ["exa", "tavily"]);
+  assert.ok(web.passedOver.some((p) => p.why === "we have no reader for this service"));
+});
+
+test("D2 a plan or answer that was not made in this run is never shown as live", async () => {
+  const { checker } = setup();
+  const first = await checker.check(LINEAR);
+  assert.deepEqual([searches(first, "variants")[0]!.source, searches(first, "variants")[0]!.attempts], ["kept", []]);
+  const second = await checker.check(LINEAR);
+  assert.deepEqual(calls(second, "web").map((r) => [r.source, r.attempts.length]), [["saved", 0]]);
+  assert.equal(searches(second, "web").length, 0);
+});
+
+test("D2 a check that waited for another one says so", async () => {
+  const { checker } = setup();
+  const [, second] = await Promise.all([checker.check(MADE_UP), checker.check(MADE_UP)]);
+  assert.deepEqual(calls(second!, "web").map((r) => [r.source, r.service, r.attempts.length]), [["shared", "exa", 0]]);
+});
+
+test("D3 every try is in the record, with what happened and how long we waited", async () => {
+  const answer = await setup({ fail: "gleif:429" }).checker.check(LINEAR);
+  const [call] = calls(answer, "legal");
+  assert.deepEqual(call!.attempts.map((a) => [a.outcome, a.status, a.waitedMs]), [["rate_limited", 429, 0], ["rate_limited", 429, 1000], ["rate_limited", 429, 1000]]);
+});
+
+test("D4 when search fails the record shows its tries and that the route was written down", async () => {
+  const answer = await setup({ fail: "search:500" }).checker.check(LINEAR);
+  const [search] = searches(answer, "legal");
+  assert.match(search!.pinnedBecause!, /search failed/);
+  assert.equal(search!.attempts.length, 3);
+  assert.deepEqual(search!.servicesFound, []);
+  assert.equal(answer.checks.legal.state, "answered");
 });
 
 test("K6 GitHub's rate limit gives a plain note and never fails the check", async () => {
   const answer = await setup().checker.check(LINEAR); // the recorded answer is that 403
   assert.deepEqual(answer.followUps.repo, { state: "failed", path: "linear/linear", why: "details not available right now" });
   assert.equal(answer.checks.code.state, "answered");
-  assert.equal(answer.ran.find((r) => r.need === "repo" && r.step === "call")!.tries, 1);
+  assert.equal(calls(answer, "repo")[0]!.attempts.length, 1);
 });
 
 test("the top repository's details say whether it is alive", async () => {

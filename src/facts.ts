@@ -1,5 +1,5 @@
 /** The facts each check brings back, in our own shapes. */
-import type { FailKind } from "./reliability.ts";
+import type { Attempt, FailKind } from "./reliability.ts";
 import type { NeedId } from "./needs.ts";
 
 export const CHECK_IDS = ["domains", "legal", "encyclopedia", "companies", "code", "web"] as const;
@@ -56,19 +56,44 @@ export interface RepoFacts {
 export type RepoFollowUp = ({ state: "answered" } & RepoFacts) | { state: "failed"; path: string; why: string };
 export type VariantsFollowUp = { state: "answered"; tried: string[]; free: DomainFact[] } | { state: "failed"; why: string };
 
-/** One line of the "what ran" panel. */
-export interface RanRow {
-  step: "search" | "call";
-  need: NeedId;
+/** What a step was for. "variants" uses the domains need a second time. */
+export type Part = NeedId | "variants";
+
+/** How the routes for a need were found. */
+export interface SearchRow {
+  step: "search";
+  part: Part;
+  /** "live": searched in this run. "kept": the plan of a search made at `searchedAt`. */
+  source: "live" | "kept";
+  searchedAt: string;
+  asked: string[];
+  servicesFound: string[];
+  /** In the order they are tried. */
+  picked: { service: string; routeId: string; why: string }[];
+  passedOver: { routeId: string; why: string }[];
+  /** Why written-down routes were used in place of found ones. */
+  pinnedBecause: string | null;
+  ms: number;
+  /** Empty when nothing was searched in this run. */
+  attempts: Attempt[];
+}
+
+/** One service asked, or an answer we already had. */
+export interface CallRow {
+  step: "call";
+  part: Part;
+  /** "live": called in this run. "saved": from an earlier check. "shared": from a check of the same name under way. */
+  source: "live" | "saved" | "shared";
   service: string;
   routeId: string;
-  origin: "search" | "pinned" | "cache";
   outcome: "ok" | FailKind;
   status: number | null;
   ms: number;
-  tries: number;
+  /** Empty when nothing was called in this run. */
+  attempts: Attempt[];
   note: string;
 }
+export type RanRow = SearchRow | CallRow;
 
 export interface Answer {
   name: string;

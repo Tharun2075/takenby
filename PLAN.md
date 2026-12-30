@@ -32,6 +32,10 @@ name -> planner (search) -> 6 checks at once (execute) -> follow-ups (execute) -
 A discovered route is used only if we have a *reader* for it: code that fills its
 parameters and understands its answer. Others are listed as skipped, with why.
 
+Each tile shows how its answer was found: the services the search returned, the
+route picked and why, and every try with its wait. It is drawn only from the
+record of that run, so a kept plan or a saved answer is named as one.
+
 ## What we learned from the router
 
 - An answer has an outer `error` and an inner `status`. Both are checked.

@@ -32,6 +32,12 @@ Each has an id used in the test names. A step is done when its checks pass.
 - K7 A taken .com gives at most 3 free variants, cheapest first.
 - K8 Good answers are cached; failures are not.
 
+## Discovery record
+- D1 For each check: the services a live router search found, what was picked, and why.
+- D2 A kept plan, a saved answer or a shared one is never shown as live.
+- D3 Every try is recorded, with its result and the wait before it.
+- D4 When search fails, its tries and the written-down route are shown.
+
 ## 5 Verdict
 - V1 Each rule in PLAN.md has a test.
 - V2 A failed check never gives Clear and is always named.

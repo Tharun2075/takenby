@@ -1,7 +1,7 @@
 import type { AnswerCache } from "./cache.ts";
 import {
-  type Answer, CHECK_IDS, type CheckEvent, type CheckId, type CheckResult, type DomainFact, type FactsOf, type RanRow,
-  type RepoFacts, type RepoFollowUp, type VariantsFollowUp,
+  type Answer, type CallRow, CHECK_IDS, type CheckEvent, type CheckId, type CheckResult, type DomainFact, type FactsOf,
+  type Part, type RanRow, type RepoFacts, type RepoFollowUp, type VariantsFollowUp,
 } from "./facts.ts";
 import type { Name } from "./names.ts";
 import { NEEDS, type NeedId } from "./needs.ts";
@@ -12,6 +12,8 @@ import type { RouterClient } from "./router.ts";
 
 interface Job<Input, Facts> {
   need: NeedId;
+  /** What it is for, when that is not simply the need. */
+  part?: Part;
   cacheKey: string;
   cacheHours: number;
   input: Input;
@@ -19,7 +21,7 @@ interface Job<Input, Facts> {
   /** What an inner 404 means. Left out where a 404 cannot mean "nothing found". */
   nothing?: Facts;
 }
-interface Outcome<Facts> { facts: Facts; service: string; cached: boolean }
+interface Outcome<Facts> { facts: Facts; service: string; routeId: string; cached: boolean }
 type Report = (event: CheckEvent) => void;
 
 export class Checker {
@@ -55,8 +57,8 @@ export class Checker {
       let result: CheckResult<Id>;
       try {
         if (skip) throw new CallError("bad_request", skip);
-        const { facts, ...rest } = await this.#run(jobs[id], report);
-        result = { id, ...rest, ms: took(), state: "answered", facts };
+        const { facts, service: answeredBy, cached } = await this.#run(jobs[id], report);
+        result = { id, service: answeredBy, cached, ms: took(), state: "answered", facts };
       } catch (error) {
         result = { id, service, ms: took(), cached: false, state: "failed", why: reason(error) };
       }
@@ -125,7 +127,7 @@ export class Checker {
   async #variants(name: Name, report: Report): Promise<VariantsFollowUp> {
     const tried = [`get${name.slug}`, `try${name.slug}`, `${name.slug}hq`, `${name.slug}app`].map((label) => `${label}.com`);
     const job: Job<string[], DomainFact[]> = {
-      need: "domains", cacheKey: `variants of ${name.key}`, cacheHours: 1, input: tried, readers: { vercel },
+      need: "domains", part: "variants", cacheKey: `variants of ${name.key}`, cacheHours: 1, input: tried, readers: { vercel },
     };
     try {
       const { facts } = await this.#run(job, report);
@@ -140,7 +142,22 @@ export class Checker {
   async #run<Input, Facts>(job: Job<Input, Facts>, report: Report): Promise<Outcome<Facts>> {
     const key = `${job.need}:${job.cacheKey}`;
     const shared = this.#underWay.get(key) as Promise<Outcome<Facts>> | undefined;
-    if (shared) return shared;
+    if (shared) {
+      const started = performance.now();
+      const row = (rest: Pick<CallRow, "service" | "routeId" | "outcome" | "status">) => report({ type: "ran", row: {
+        step: "call", part: job.part ?? job.need, source: "shared", ms: Math.round(performance.now() - started), attempts: [],
+        note: "another check of this name was already asking", ...rest,
+      } });
+      try {
+        const done = await shared;
+        row({ service: done.service, routeId: done.routeId, outcome: "ok", status: null });
+        return done;
+      } catch (error) {
+        const known = error instanceof CallError ? error : new CallError("network", "");
+        row({ service: "", routeId: "", outcome: known.kind, status: known.status ?? null });
+        throw error;
+      }
+    }
     const call = this.#fetch(job, key, report).finally(() => this.#underWay.delete(key));
     this.#underWay.set(key, call);
     return call;
@@ -148,20 +165,22 @@ export class Checker {
 
   /** Plan, then try each planned route in turn until one gives a readable answer. */
   async #fetch<Input, Facts>(job: Job<Input, Facts>, key: string, report: Report): Promise<Outcome<Facts>> {
+    const part = job.part ?? job.need;
     const kept = this.#cache.get<{ facts: Facts; service: string; routeId: string }>(key);
     // A saved answer must not hide a failure that was switched on to be seen.
     if (kept && !this.#router.isFaulted(kept.service)) {
+      const { facts, service, routeId } = kept;
       report({ type: "ran", row: {
-        step: "call", need: job.need, service: kept.service, routeId: kept.routeId, origin: "cache", outcome: "ok", status: null, ms: 0, tries: 0, note: "kept from an earlier check",
+        step: "call", part, source: "saved", service, routeId, outcome: "ok", status: null, ms: 0, attempts: [], note: "saved from an earlier check",
       } });
-      return { facts: kept.facts, service: kept.service, cached: true };
+      return { facts, service, routeId, cached: true };
     }
 
     const { plan, reused } = await this.#planner.plan(job.need);
     report({ type: "ran", row: {
-      step: "search", need: job.need, service: plan.services.join(", "), routeId: plan.routes.map((r) => r.routeId).join(", "),
-      origin: reused ? "cache" : plan.pinnedBecause ? "pinned" : "search", outcome: "ok", status: null,
-      ms: reused ? 0 : plan.ms, tries: plan.tries, note: plan.pinnedBecause ?? `asked for "${plan.words.join('" and "')}"; ${plan.skipped.length} others passed over`,
+      step: "search", part, source: reused ? "kept" : "live", searchedAt: plan.searchedAt, asked: plan.words, servicesFound: plan.services,
+      picked: plan.routes.map(({ service, routeId, why }) => ({ service, routeId, why })), passedOver: plan.skipped,
+      pinnedBecause: plan.pinnedBecause ?? null, ms: reused ? 0 : plan.ms, attempts: reused ? [] : plan.attempts,
     } });
 
     let last: unknown;
@@ -169,14 +188,14 @@ export class Checker {
       const reader = job.readers[route.service];
       if (!reader) continue;
       const started = performance.now();
-      const row = { step: "call", need: job.need, service: route.service, routeId: route.routeId, origin: route.origin } as const;
-      const done = (rest: Pick<RanRow, "outcome" | "status" | "tries" | "note">) =>
+      const { service, routeId } = route;
+      const row = { step: "call", part, source: "live", service, routeId } as const;
+      const done = (rest: Pick<CallRow, "outcome" | "status" | "attempts" | "note">) =>
         report({ type: "ran", row: { ...row, ms: Math.round(performance.now() - started), ...rest } });
       try {
         const answer = await this.#router.call({
-          service: route.service, routeId: route.routeId, paid: route.paid, timeoutMs: NEEDS[job.need].timeoutMs, args: reader.ask(job.input),
+          service, routeId, paid: route.paid, timeoutMs: NEEDS[job.need].timeoutMs, args: reader.ask(job.input),
         });
-        const tries = answer.attempts.length;
         let facts: Facts;
         try {
           if (answer.truncated) throw new CallError("unreadable", "the service's answer was cut short", { layer: "inner" });
@@ -185,16 +204,16 @@ export class Checker {
           if (error instanceof CallError) error.attempts = answer.attempts;
           throw error;
         }
-        done({ outcome: "ok", status: 200, tries, note: answer.warnings ? `${answer.warnings} warnings from the router` : "" });
-        this.#cache.set(key, { facts, service: route.service, routeId: route.routeId }, job.cacheHours);
-        return { facts, service: route.service, cached: false };
+        done({ outcome: "ok", status: 200, attempts: answer.attempts, note: answer.warnings ? `${answer.warnings} warnings from the router` : "" });
+        this.#cache.set(key, { facts, service, routeId }, job.cacheHours);
+        return { facts, service, routeId, cached: false };
       } catch (error) {
         if (!(error instanceof CallError)) throw error;
         const nothing = error.kind === "not_found" && error.layer === "inner" ? job.nothing : undefined;
-        done({ outcome: nothing ? "ok" : error.kind, status: error.status ?? null, tries: error.attempts.length, note: nothing ? "a real nothing found" : error.message });
+        done({ outcome: nothing ? "ok" : error.kind, status: error.status ?? null, attempts: error.attempts, note: nothing ? "a real nothing found" : error.message });
         if (nothing) {
-          this.#cache.set(key, { facts: nothing, service: route.service, routeId: route.routeId }, job.cacheHours);
-          return { facts: nothing, service: route.service, cached: false };
+          this.#cache.set(key, { facts: nothing, service, routeId }, job.cacheHours);
+          return { facts: nothing, service, routeId, cached: false };
         }
         last = error;
       }

@@ -31,9 +31,13 @@ section { margin-top: 32px; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: var(--gap); margin-top: 32px; }
 .tile { min-width: 0; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 .tile header { display: flex; justify-content: space-between; gap: 8px; }
-.tile ul { margin-top: 8px; }
+.tile .body ul { margin-top: 8px; }
 .tile li { margin-top: 4px; }
-.tile > p { margin-top: 8px; }
+.tile .body > p { margin-top: 8px; }
+.tile h4 { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 0.875rem; }
+.trail { margin: 0; padding: 0; list-style: none; font-size: 0.875rem; color: var(--quiet); }
+.trail .follow-up { margin-top: 12px; font-weight: 600; }
+code { overflow-wrap: anywhere; }
 .tile[data-state="failed"] { border-style: dashed; border-color: var(--clash); }
 
 details { margin-top: 32px; }
