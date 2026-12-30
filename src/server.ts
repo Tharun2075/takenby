@@ -7,6 +7,8 @@ import { type Name, NameError, parseName, parseNames } from "./names.ts";
 import { parsePlaces, PlacesError } from "./places.ts";
 import { type Cost, costOf, type Judged, rank, type Shortlist } from "./shortlist.ts";
 import { judge, type Verdict } from "./verdict.ts";
+import type { CountStore } from "./counts.ts";
+import type { Credits } from "./credits.ts";
 import { fromAnotherSite, VisitorLimit, visitorOf } from "./visitors.ts";
 
 export interface FullAnswer extends Answer {
@@ -31,7 +33,7 @@ export interface SavedRun {
 /** A real comparison kept in runs/saved-comparison.json, written by scripts/save-comparison.ts. */
 export interface SavedComparison { recordedAt: string; seconds: number; paidCalls: number; answers: Answer[] }
 /** What the first screen shows of it: the answers as they came, put in order by the present rules. */
-export interface ShownComparison { recordedAt: string; seconds: number; paidCalls: number; shortlist: Shortlist }
+export interface ShownComparison { recordedAt: string; seconds: number; paidCalls: number; shortlist: Shortlist; /** Why this copy checks no new name. */ note: string | null }
 export interface FullShortlist extends Shortlist { cost: Cost; about: string }
 export type ShortlistLine =
   | { type: "name"; name: string; line: string; done: number; of: number }
@@ -72,8 +74,8 @@ const HEADERS = {
   "x-content-type-options": "nosniff",
 };
 
-const comparison = ({ answers, ...run }: SavedComparison): ShownComparison =>
-  ({ ...run, shortlist: rank(answers.map((answer) => ({ name: answer.name, verdict: judge(answer) }))) });
+const comparison = ({ answers, ...run }: SavedComparison, note: string | null): ShownComparison =>
+  ({ ...run, note, shortlist: rank(answers.map((answer) => ({ name: answer.name, verdict: judge(answer) }))) });
 
 /** A saved run with the verdict that the present rules give for its answers, as they came. */
 function presentRules(run: SavedRun): SavedRun {
@@ -81,7 +83,7 @@ function presentRules(run: SavedRun): SavedRun {
 }
 
 /** The page's files, read once. The page script is TypeScript with its types taken out here. */
-function loadPage(): Map<string, { type: string; body: string | Buffer }> {
+function loadPage(note: string | null): Map<string, { type: string; body: string | Buffer }> {
   const bytes = (file: string) => readFileSync(new URL(`../web/${file}`, import.meta.url));
   const text = (file: string) => bytes(file).toString("utf8");
   const script = (file: string) => ({ type: "text/javascript; charset=utf-8", body: stripTypeScriptTypes(text(file)) });
@@ -92,7 +94,7 @@ function loadPage(): Map<string, { type: string; body: string | Buffer }> {
     ["/saved-run.json", { type: "application/json; charset=utf-8", body: JSON.stringify(presentRules(JSON.parse(text("../runs/saved-run.json")))) }],
     ["/caused-failure", { type: "text/html; charset=utf-8", body: text("index.html") }],
     ["/caused-failure.json", { type: "application/json; charset=utf-8", body: JSON.stringify(presentRules(JSON.parse(text("../runs/caused-failure.json")))) }],
-    ["/saved-comparison.json", { type: "application/json; charset=utf-8", body: JSON.stringify(comparison(JSON.parse(text("../runs/saved-comparison.json")))) }],
+    ["/saved-comparison.json", { type: "application/json; charset=utf-8", body: JSON.stringify(comparison(JSON.parse(text("../runs/saved-comparison.json")), note)) }],
     ["/app.js", script("app.ts")],
     // The page reads names and places with the same code as the server, at the addresses app.ts imports.
     ["/src/names.ts", script("../src/names.ts")],
@@ -109,19 +111,26 @@ const inWords = (seconds: number) =>
   seconds >= 5400 ? `${Math.round(seconds / 3600)} hours` : seconds > 90 ? `${Math.round(seconds / 60)} minutes` : `${seconds} seconds`;
 export const paidIn = (answer: Answer) => answer.ran.reduce((sum, row) => sum + (row.step === "call" ? row.paid : 0), 0);
 
+/** For somebody who runs a copy without a key of their own. */
+export const NO_KEY = "This copy has no Produck key, so it cannot check a new name. To add one, start it with: PRODUCK_API_KEY=your-key npm start";
+
 export interface AppOptions {
-  checker: Checker;
-  /** Paid calls one visitor may cause in 24 hours. */
+  /** Left out when there is no key: then only what is saved can be shown. */
+  checker?: Checker | undefined;
+  /** Paid calls one visitor may cause in a UTC day. */
   visitorCredits: number;
+  /** Where the visitors' counts are kept, and the secret their addresses are hashed with. */
+  counts?: CountStore | undefined;
+  visitorSecret?: string | undefined;
   /** The header in which the host gives the visitor's address. Left out when there is no proxy. */
   addressHeader?: string | undefined;
-  credits?: { left(): number };
+  credits?: Pick<Credits, "left">;
 }
 
 export function createApp(options: AppOptions): Server {
-  const page = loadPage();
-  const limit = new VisitorLimit(options.visitorCredits);
-  const creditsLeft = () => options.credits?.left() ?? Infinity;
+  const page = loadPage(options.checker ? null : NO_KEY);
+  const limit = new VisitorLimit(options.visitorCredits, options.counts, options.visitorSecret);
+  const creditsLeft = async () => (await options.credits?.left()) ?? { left: Infinity, why: null };
 
   const sendJson = (response: ServerResponse, status: number, body: object, headers: Record<string, string> = {}) => {
     response.writeHead(status, { ...HEADERS, "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers });
@@ -143,25 +152,30 @@ export function createApp(options: AppOptions): Server {
     response.end();
   }
 
-  const costs = (names: Name[], places: string[]) => Promise.all(names.map((name) => options.checker.cost(name, places)));
-  const cost = async (names: Name[], places: string[]) => costOf((await costs(names, places)).map((c) => c.paid), creditsLeft());
+  const costs = (checker: Checker, names: Name[], places: string[]) => Promise.all(names.map((name) => checker.cost(name, places)));
+  const cost = async (checker: Checker, names: Name[], places: string[]) => {
+    const { left, why } = await creditsLeft();
+    return costOf((await costs(checker, names, places)).map((c) => c.paid), left, why);
+  };
 
   /**
    * What the check of these names counts for a visitor: the paid calls it may make, at least 1
    * when anything must be asked, because the free services are shared too. Saved answers count 0.
    */
-  const weigh = async (names: Name[], places: string[]) =>
-    (await costs(names, places)).reduce((sum, { paid, saved }) => sum + (saved ? 0 : Math.max(1, Math.min(paid, creditsLeft()))), 0);
+  const weigh = async (checker: Checker, names: Name[], places: string[]) => {
+    const { left } = await creditsLeft();
+    return (await costs(checker, names, places)).reduce((sum, { paid, saved }) => sum + (saved ? 0 : Math.max(1, Math.min(paid, left))), 0);
+  };
 
   /** Checks the names, a few at a time, and puts them in order. */
-  async function compare(names: Name[], places: string[], price: Cost, settle: (answers: Answer[]) => void, line: (value: ShortlistLine) => void = () => {}): Promise<FullShortlist> {
+  async function compare(checker: Checker, names: Name[], places: string[], price: Cost, settle: (answers: Answer[]) => Promise<void>, line: (value: ShortlistLine) => void = () => {}): Promise<FullShortlist> {
     const answers: Answer[] = [];
     const judged: Judged[] = [];
     const waiting = names.entries();
     let done = 0;
     const worker = async () => {
       for (const [i, name] of waiting) {
-        const answer = await options.checker.check(name, undefined, places);
+        const answer = await checker.check(name, undefined, places);
         answers.push(answer);
         const verdict = judge(answer);
         judged[i] = { name: answer.name, verdict, ...(answer.places && { places: answer.places }) };
@@ -169,7 +183,7 @@ export function createApp(options: AppOptions): Server {
       }
     };
     await Promise.all(Array.from({ length: AT_ONCE }, worker));
-    settle(answers);
+    await settle(answers);
     return { ...rank(judged), cost: price, about: ABOUT };
   }
 
@@ -190,6 +204,8 @@ export function createApp(options: AppOptions): Server {
       if (!["/api/check", "/api/shortlist", "/api/shortlist/cost"].includes(path)) return sendJson(response, 404, { error: "There is nothing at this address." });
       if (request.method !== "GET") return sendJson(response, 405, { error: "Only GET is allowed." }, { allow: "GET" });
       if (fromAnotherSite(request)) return sendJson(response, 403, { error: "This address does not answer requests made by another website. Open TakenBy itself, or call it from your own program." });
+      const { checker } = options;
+      if (!checker) return sendJson(response, 503, { error: NO_KEY });
 
       const asked = new URLSearchParams(query);
       const places = parsePlaces(asked.getAll("places").join(","));
@@ -197,27 +213,27 @@ export function createApp(options: AppOptions): Server {
       const visitor = visitorOf(request, options.addressHeader);
       let taken = 0;
       const refused = async (names: Name[]) => {
-        const weight = await weigh(names, places);
-        const wait = limit.take(visitor, weight);
+        const weight = await weigh(checker, names, places);
+        const wait = await limit.take(visitor, weight);
         if (wait === 0) {
           taken = weight;
           return false;
         }
-        const error = `Each visitor may cause ${limit.most} paid calls in 24 hours, ${limit.left(visitor)} are left for you, and this needs ${weight}. Try again in about ${inWords(wait)}. Names checked today still open, as their answers are saved.`;
+        const error = `Each visitor may cause ${limit.most} paid calls a day, ${await limit.left(visitor)} are left for you, and this needs ${weight}. Try again in about ${inWords(wait)}. Names checked today still open, as their answers are saved.`;
         sendJson(response, 429, { error }, { "retry-after": String(wait) });
         return true;
       };
       /** Afterwards the count is what was really used: more after a second try, less when a page was not read again. */
-      const settle = (answers: Answer[]) => {
-        if (taken > 0) limit.add(visitor, Math.max(1, answers.reduce((sum, a) => sum + paidIn(a), 0)) - taken);
+      const settle = async (answers: Answer[]) => {
+        if (taken > 0) await limit.add(visitor, Math.max(1, answers.reduce((sum, a) => sum + paidIn(a), 0)) - taken);
       };
 
       if (path === "/api/check") {
         const name = parseName(asked.get("name") ?? "");
         if (await refused([name])) return;
         const run = async (line?: (value: StreamLine) => void) => {
-          const answer = await runCheck(options.checker, name, places, line);
-          settle([answer]);
+          const answer = await runCheck(checker, name, places, line);
+          await settle([answer]);
           return answer;
         };
         if (streamed) return await stream<StreamLine>(response, async (line) => ({ type: "done", answer: await run(line) }));
@@ -226,12 +242,12 @@ export function createApp(options: AppOptions): Server {
 
       const names = parseNames(asked.getAll("names").join(","));
       if (names.length < 2) throw new NameError("Type at least two names to compare.");
-      const price = await cost(names, places);
+      const price = await cost(checker, names, places);
       if (path === "/api/shortlist/cost") return sendJson(response, 200, price);
       if (!price.enough) return sendJson(response, 429, { error: price.text, cost: price }, { "retry-after": String(untilMidnight()) });
       if (await refused(names)) return;
-      if (streamed) return await stream<ShortlistLine>(response, async (line) => ({ type: "done", shortlist: await compare(names, places, price, settle, line) }));
-      sendJson(response, 200, await compare(names, places, price, settle));
+      if (streamed) return await stream<ShortlistLine>(response, async (line) => ({ type: "done", shortlist: await compare(checker, names, places, price, settle, line) }));
+      sendJson(response, 200, await compare(checker, names, places, price, settle));
     } catch (error) {
       if (error instanceof NameError || error instanceof PlacesError) return sendJson(response, 400, { error: error.message });
       if (response.headersSent) return void response.end();

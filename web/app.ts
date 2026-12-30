@@ -312,6 +312,7 @@ function showAnswer(answer: FullAnswer): void {
     ...Object.values(answer.checks).filter((c) => c.state === "failed" && c.resting).map((c) => TITLES[c.id]),
     ...(answer.places ?? []).filter((p) => p.state === "failed" && p.resting).map((p) => p.place),
   ];
+  const restingWhy = [...Object.values(answer.checks), ...(answer.places ?? [])].flatMap((r) => (r.state === "failed" && r.resting ? [r.why] : []))[0];
   const broken = verdict.missing.filter((m) => !resting.includes(TITLES[m.check]));
   missing.hidden = broken.length + resting.length === 0;
   missing.replaceChildren(
@@ -319,7 +320,7 @@ function showAnswer(answer: FullAnswer): void {
       el("p", {}, word("Could not check", "unknown"), ", so the verdict may change:"),
       el("ul", {}, ...broken.map((m) => item(`${TITLES[m.check]}: ${m.why}`))),
     ] : []),
-    ...(resting.length ? [el("p", {}, word("Resting", "unknown"), ` until midnight UTC: ${resting.join(", ")}. Our own limit for paid searches is reached. The free checks still ran, and the verdict may change.`)] : []),
+    ...(resting.length ? [el("p", {}, word("Resting", "unknown"), `: ${resting.join(", ")}. The reason: ${restingWhy}. The free checks still ran, and the verdict may change. `, el("a", { href: "/saved-run" }, "See a saved run"))] : []),
   );
   get("not-checked").hidden = false;
   get("not-checked-list").replaceChildren(...verdict.notChecked.map((text) => item(text)));
@@ -439,6 +440,7 @@ async function showSavedComparison(): Promise<void> {
   const run = (await response.json()) as ShownComparison;
   if (button.disabled) return;
   showShortlist(run.shortlist, []);
+  if (run.note) get("notice").textContent = run.note;
   get("saved").hidden = false;
   get("saved").replaceChildren(el("strong", {}, "Saved comparison, not live."), ` ${dated(run.recordedAt)}: ${run.shortlist.names.length} names in ${run.seconds} s, ${run.paidCalls} paid calls. A name leads to a live check. `,
     el("a", { href: "/saved-run" }, "See one saved run in full"));

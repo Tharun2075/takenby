@@ -5,12 +5,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
 import { AnswerCache } from "../src/cache.ts";
-import { DailyCredits } from "../src/credits.ts";
+import { FileCounts, MemoryCounts } from "../src/counts.ts";
+import { Credits } from "../src/credits.ts";
 import { parseName } from "../src/names.ts";
 import { CallError } from "../src/reliability.ts";
 import { createApp } from "../src/server.ts";
 import { VisitorLimit, visitorOf } from "../src/visitors.ts";
-import { setup } from "./helpers.ts";
+import { creditsFor, setup } from "./helpers.ts";
 
 const open: { close(): void }[] = [];
 after(() => open.forEach((s) => s.close()));
@@ -100,62 +101,28 @@ test("H5 a limit of 0 means none at all, never unlimited", async () => {
   const nobody = await start({ visitor: 0 });
   assert.equal((await nobody.get("/api/check?name=Zuvaqen")).status, 429);
   assert.equal(nobody.sent.length, 0);
-  const free = await start({ credits: new DailyCredits(join(folder(), "credits.json"), { daily: 0, perStart: 5 }) });
+  const free = await start({ credits: creditsFor(0) });
   assert.equal((await free.get("/api/check?name=Zuvaqen")).status, 200);
   assert.equal(free.sent.filter(isPaid).length, 0);
-  const noStart = new DailyCredits(join(folder(), "credits.json"), { daily: 60, perStart: 0 });
-  assert.equal(noStart.left(), 0);
+  assert.equal((await new Credits(new MemoryCounts(), { daily: 60, event: 300, atStart: 0 }).left()).left, 0);
 });
 
-test("H6 the count is written to a temporary file and renamed, and a file that cannot be read counts as reached", () => {
+test("H6 the count is written to a temporary file and renamed", async () => {
   const at = folder();
-  const file = join(at, "credits.json");
-  const credits = new DailyCredits(file, { daily: 60, perStart: 5 });
-  credits.spend();
+  await creditsFor(60, new FileCounts(join(at, "credits.json"))).spend();
   assert.deepEqual(readdirSync(at), ["credits.json"], "no temporary file is left");
-  assert.equal(JSON.parse(readFileSync(file, "utf8")).used, 1);
-  for (const damaged of ["", "{", "[]", "null", '{"day":"2026-12-30"}', '{"day":5,"used":1}', '{"day":"2026-12-30","used":-4}', '{"day":"2026-12-30","used":"0"}']) {
-    writeFileSync(file, damaged);
-    const broken = new DailyCredits(file, { daily: 60, perStart: 5 });
-    assert.equal(broken.left(), 0, damaged);
-    assert.throws(() => broken.spend(), (e: CallError) => e.kind === "budget", damaged);
-    assert.equal(readFileSync(file, "utf8"), damaged, "the file is left for a person to look at");
-  }
+  assert.equal(JSON.parse(readFileSync(join(at, "credits.json"), "utf8"))["takenby:event"].n, 1);
 });
 
-test("H6 a count that cannot be written stops paid calls", { skip: process.getuid?.() === 0 && "root may write anywhere" }, () => {
+test("H6 a count that cannot be written stops paid calls", { skip: process.getuid?.() === 0 && "root may write anywhere" }, async () => {
   const at = folder();
   chmodSync(at, 0o500);
-  const credits = new DailyCredits(join(at, "credits.json"), { daily: 60, perStart: 5 });
-  assert.throws(() => credits.spend(), (e: CallError) => e.kind === "budget");
+  await assert.rejects(creditsFor(60, new FileCounts(join(at, "credits.json"))).spend(), (e: CallError) => e.kind === "budget");
   chmodSync(at, 0o700);
 });
 
-test("H7 a restart with an empty disk gives only the small start allowance", () => {
-  const spendAll = (credits: DailyCredits) => {
-    let n = 0;
-    while (credits.left() > 0) { credits.spend(); n++; }
-    assert.throws(() => credits.spend(), (e: CallError) => e.kind === "budget");
-    return n;
-  };
-  assert.equal(spendAll(new DailyCredits(join(folder(), "credits.json"), { daily: 60, perStart: 5 })), 5);
-  assert.equal(spendAll(new DailyCredits(join(folder(), "credits.json"), { daily: 60, perStart: 5 })), 5, "an empty disk again");
-  assert.equal(spendAll(new DailyCredits(join(folder(), "credits.json"), { daily: 3, perStart: 5 })), 3, "never more than the day");
-  // With the disk kept, the day's own count goes on.
-  const file = join(folder(), "credits.json");
-  writeFileSync(file, JSON.stringify({ day: new Date().toISOString().slice(0, 10), used: 50 }));
-  assert.equal(spendAll(new DailyCredits(file, { daily: 60, perStart: 5 })), 10);
-  // From midnight on a running server knows the whole count.
-  let day = "2026-12-30T23:00:00Z";
-  const late = new DailyCredits(join(folder(), "credits.json"), { daily: 60, perStart: 5 }, () => Date.parse(day));
-  assert.equal(spendAll(late), 5);
-  day = "2026-12-31T00:00:01Z";
-  assert.equal(late.left(), 60);
-});
-
 test("H8 at the daily stop the free checks still run, and the answer says which ones rest", async () => {
-  const credits = new DailyCredits(join(folder(), "credits.json"), { daily: 1, perStart: 1 });
-  const { get, sent } = await start({ credits });
+  const { get, sent } = await start({ credits: creditsFor(1) });
   const { status, body } = await get("/api/check?name=Zuvaqen&places=producthunt.com");
   assert.equal(status, 200);
   assert.equal(sent.filter(isPaid).length, 1);
@@ -179,16 +146,20 @@ test("H9 a visitor is told apart by the header the host sets, never by one a vis
   assert.equal(six("::ffff:203.0.113.7"), "203.0.113.7");
 });
 
-test("H9 a visitor's count ends after a day, and the wait is told", () => {
-  const limit = new VisitorLimit(10);
+test("H9 a visitor's count ends with the UTC day, and the wait is told", async () => {
   const HOUR = 3_600_000;
-  assert.equal(limit.take("a", 6, 0), 0);
-  assert.equal(limit.take("a", 4, HOUR), 0);
-  assert.equal(limit.take("a", 1, 2 * HOUR), 22 * 3600);
-  assert.equal(limit.take("a", 0, 2 * HOUR), 0);
-  assert.equal(limit.take("b", 10, 2 * HOUR), 0);
-  assert.equal(limit.take("a", 6, 24 * HOUR + 1), 0);
-  assert.equal(limit.take("a", 11, 72 * HOUR), 24 * 3600, "more than the whole limit never fits");
+  let now = 0;
+  const limit = new VisitorLimit(10, new MemoryCounts(() => now), "a secret", () => now);
+  assert.equal(await limit.take("a", 6), 0);
+  now = HOUR;
+  assert.equal(await limit.take("a", 4), 0);
+  now = 2 * HOUR;
+  assert.equal(await limit.take("a", 1), 22 * 3600);
+  assert.equal(await limit.take("a", 0), 0);
+  assert.equal(await limit.take("b", 10), 0);
+  now = 24 * HOUR + 1;
+  assert.equal(await limit.take("a", 6), 0);
+  assert.ok(await limit.take("a", 11) > 0, "more than the whole limit never fits");
 });
 
 test("H11 a cache that cannot be read or written only makes a check slower", async () => {

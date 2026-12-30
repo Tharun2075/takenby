@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { AnswerCache } from "../src/cache.ts";
 import { Checker } from "../src/checker.ts";
-import type { DailyCredits } from "../src/credits.ts";
+import { type CountStore, MemoryCounts } from "../src/counts.ts";
+import { Credits } from "../src/credits.ts";
 import { type Faults, parseFaults } from "../src/faults.ts";
 import { CODE_PLACE, NEED_IDS, needOf, PLACE_EXAMPLES, searchKey } from "../src/needs.ts";
 import { Planner, searchScript } from "../src/planner.ts";
@@ -66,8 +67,12 @@ function recordedFor(sent: Sent): unknown {
   return from.web;
 }
 
+/** Credits whose count is known, so that only the limit of the day matters. */
+export const creditsFor = (daily: number, store: CountStore = new MemoryCounts()) =>
+  new Credits(store, { daily, event: 1000, atStart: 3, firstDay: new Date().toISOString().slice(0, 10) });
+
 /** The whole pipeline over recorded answers. `override` may replace any single answer. */
-export function setup(options: { override?: (sent: Sent) => unknown; fail?: string; cache?: AnswerCache; credits?: DailyCredits; placesCount?: boolean } = {}) {
+export function setup(options: { override?: (sent: Sent) => unknown; fail?: string; cache?: AnswerCache; credits?: Credits; placesCount?: boolean } = {}) {
   const sent: Sent[] = [];
   const faults: Faults = parseFaults(options.fail, "test");
   const router = new RouterClient({

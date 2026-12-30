@@ -1,14 +1,10 @@
 /** One test for each way a service can fail, through the whole pipeline to the answer a visitor gets. */
 import assert from "node:assert/strict";
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { test } from "node:test";
-import { DailyCredits } from "../src/credits.ts";
 import type { Answer, CallRow, CheckId, Part } from "../src/facts.ts";
 import { parseName } from "../src/names.ts";
 import { judge } from "../src/verdict.ts";
-import { reply, setup } from "./helpers.ts";
+import { creditsFor, reply, setup } from "./helpers.ts";
 
 const NAME = parseName("Zuvaqen");
 const calls = (answer: Answer, part: Part) => answer.ran.filter((r) => r.step === "call" && r.part === part) as CallRow[];
@@ -66,13 +62,12 @@ test("F5 every service failed: an answer still comes, every part says why, and t
 });
 
 test("F6 the second try of a paid call counts against the credit stop, and at the stop there is no second try", async () => {
-  const credits = (daily: number) => new DailyCredits(join(mkdtempSync(join(tmpdir(), "takenby-")), "credits.json"), { daily, perStart: daily });
   const broken = (s: { route_id: string }) => (s.route_id.startsWith("companyenrich") ? reply(500, null) : undefined);
-  const enough = credits(60);
+  const enough = creditsFor(60);
   const answer = await setup({ override: broken, credits: enough }).checker.check(NAME);
   assert.equal(calls(answer, "companies")[0]!.paid, 2);
-  assert.equal(enough.left(), 60 - 3, "companies twice, web once; the code host's own search is free");
-  const few = setup({ override: (s) => (/^(vercel|gleif|wiki)/.test(s.route_id) ? undefined : reply(500, null)), credits: credits(3) });
+  assert.equal((await enough.left()).left, 60 - 3, "companies twice, web once; the code host's own search is free");
+  const few = setup({ override: (s) => (/^(vercel|gleif|wiki)/.test(s.route_id) ? undefined : reply(500, null)), credits: creditsFor(3) });
   await few.checker.check(NAME);
   assert.equal(few.sent.filter((s) => /^(exa|tavily|companyenrich)/.test(s.route_id)).length, 3);
 });

@@ -79,7 +79,7 @@ export interface Cost {
 const calls = (n: number) => `${n} paid ${n === 1 ? "call" : "calls"}`;
 
 /** `each` is the paid calls per name, in the order typed. */
-export function costOf(each: number[], left: number): Cost {
+export function costOf(each: number[], left: number, why: string | null = null): Cost {
   const paid = each.reduce((a, b) => a + b, 0);
   const enough = paid <= left;
   if (paid === 0) return { paid, left, enough, text: `Comparing ${each.length} names uses no paid calls: their answers are saved from earlier checks.` };
@@ -89,5 +89,5 @@ export function costOf(each: number[], left: number): Cost {
   let fit = 0;
   for (let sum = 0; fit < each.length && sum + each[fit]! <= left; fit++) sum += each[fit]!;
   const instead = fit >= 2 ? `The first ${fit} names would fit` : fit === 1 ? "The first name on its own would fit" : "No new name fits today";
-  return { paid, left, enough, text: `Sorry, comparing ${each.length} names may use ${calls(paid)}, and only ${left} are left for today. ${instead}. The count starts again at midnight UTC.` };
+  return { paid, left, enough, text: `Sorry, comparing ${each.length} names may use ${calls(paid)}, and only ${left} are left for today. ${instead}. ${why ? `The reason: ${why}.` : "The count starts again at midnight UTC."}` };
 }

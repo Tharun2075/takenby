@@ -1,10 +1,10 @@
 /** Who is asking, and how many paid calls one visitor may cause in a day. */
+import { createHmac, randomBytes } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 import { isIP } from "node:net";
+import { type CountStore, MemoryCounts, takeFrom } from "./counts.ts";
 
 const DAY = 86_400_000;
-/** Visitors remembered at once. The oldest are forgotten first. */
-const MOST_VISITORS = 10_000;
 
 /**
  * The visitor's address. Behind a host's proxy it is in a header, and `header` must name
@@ -26,49 +26,57 @@ export function visitorOf(request: Pick<IncomingMessage, "headers" | "socket">, 
   return `${groups.slice(0, 4).join(":")}::/64`;
 }
 
-/** Counts per visitor over the last 24 hours, in memory. */
+/**
+ * Counts per visitor and UTC day, in the same store as the paid calls. The address itself is never
+ * kept: only a keyed hash with the day in it, which is another one tomorrow and is forgotten at
+ * midnight. While the store does not answer, this process counts by itself.
+ */
 export class VisitorLimit {
   readonly most: number;
-  readonly #spent = new Map<string, { at: number; n: number }[]>();
+  readonly #store: CountStore;
+  readonly #secret: string;
+  readonly #now: () => number;
+  readonly #own: CountStore;
 
-  constructor(most: number) {
+  /** Without a secret of your own, one is made at each start, and the counts start again with it. */
+  constructor(most: number, store: CountStore = new MemoryCounts(), secret: string = randomBytes(32).toString("hex"), now: () => number = Date.now) {
     this.most = most;
+    this.#store = store;
+    this.#secret = secret;
+    this.#now = now;
+    this.#own = new MemoryCounts(now);
   }
 
-  left(visitor: string, now = Date.now()): number {
-    return Math.max(0, this.most - this.#used(visitor, now).reduce((sum, e) => sum + e.n, 0));
+  async left(visitor: string): Promise<number> {
+    return Math.max(0, this.most - ((await this.#ask((store) => store.read(this.#counter(visitor).key))) ?? 0));
   }
 
   /** Counts `n` and gives 0 when they fit; otherwise counts nothing and gives the seconds to wait. */
-  take(visitor: string, n: number, now = Date.now()): number {
+  async take(visitor: string, n: number): Promise<number> {
     if (n === 0) return 0;
-    if (n > this.most) return DAY / 1000;
-    let over = n - this.left(visitor, now);
-    if (over <= 0) {
-      this.add(visitor, n, now);
-      return 0;
-    }
-    for (const entry of this.#used(visitor, now)) {
-      over -= entry.n;
-      if (over <= 0) return Math.max(1, Math.ceil((entry.at + DAY - now) / 1000));
-    }
-    return DAY / 1000;
+    const counter = this.#counter(visitor);
+    if (n <= this.most && (await this.#ask((store) => takeFrom(store, [counter], n))) === null) return 0;
+    return Math.max(1, Math.ceil((counter.until - this.#now()) / 1000));
   }
 
   /** Counts calls that were not expected, such as a second try, or gives back those not made. */
-  add(visitor: string, n: number, now = Date.now()): void {
-    if (n === 0) return;
-    const entries = [...this.#used(visitor, now), { at: now, n }];
-    this.#spent.delete(visitor);
-    this.#spent.set(visitor, entries);
-    for (const oldest of this.#spent.keys()) {
-      if (this.#spent.size <= MOST_VISITORS) break;
-      this.#spent.delete(oldest);
-    }
+  async add(visitor: string, n: number): Promise<void> {
+    const { key, until } = this.#counter(visitor);
+    if (n !== 0) await this.#ask((store) => store.add(key, n, until));
   }
 
-  #used(visitor: string, now: number): { at: number; n: number }[] {
-    return (this.#spent.get(visitor) ?? []).filter((e) => e.at > now - DAY);
+  #counter(visitor: string) {
+    const day = Math.floor(this.#now() / DAY);
+    const hash = createHmac("sha256", this.#secret).update(`${day} ${visitor}`).digest("base64url").slice(0, 22);
+    return { key: `takenby:visitor:${hash}`, most: this.most, until: (day + 1) * DAY };
+  }
+
+  async #ask<T>(question: (store: CountStore) => Promise<T>): Promise<T> {
+    try {
+      return await question(this.#store);
+    } catch {
+      return question(this.#own);
+    }
   }
 }
 

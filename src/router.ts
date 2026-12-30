@@ -1,4 +1,4 @@
-import type { DailyCredits } from "./credits.ts";
+import type { Credits } from "./credits.ts";
 import type { Faults } from "./faults.ts";
 import { type Attempt, CallError, errorFromStatus, type Policy, reliably } from "./reliability.ts";
 
@@ -29,7 +29,7 @@ export interface RouteAnswer {
 export interface RouterOptions {
   tools: Tools;
   faults?: Faults;
-  credits?: DailyCredits;
+  credits?: Pick<Credits, "spend">;
   policy?: Partial<Policy>;
 }
 
@@ -76,7 +76,7 @@ export class RouterClient {
         const faked = await this.#fault(call.service);
         if (faked) return this.#readAnswer(faked, call.service);
         if (call.paid) {
-          this.#options.credits?.spend();
+          await this.#options.credits?.spend(); // counted before it is made
           paid++;
         }
         return this.#readAnswer(unwrap(await this.#options.tools.run("execute", code, signal)), call.service);
