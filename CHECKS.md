@@ -71,6 +71,20 @@ Each has an id used in the test names. A step is done when its checks pass.
 - M8 No "taken or not confirmed" when the answer is clear.
 - M9 A failed look at GitHub is shown in the tile, not in the verdict's reason.
 
+## Shortlist
+- L1 Two to five names. Six, or a bad name, are refused by page and API before any call.
+  A name typed twice counts once.
+- L2 Order: Clear, Crowded, no verdict, Avoid; then the least against it. A failed check
+  counts as a possible clash, so a name never wins because a check failed.
+- L3 One sentence says why the first is first. If every name is Avoid it says that none is
+  a good choice.
+- L4 A failed check is in its cell with the reason, and never reads as free or no holder.
+- L5 The cost in paid calls is said before the start. Saved answers cost nothing.
+- L6 If today's credits do not cover it, it is refused before any call, and says what would fit.
+- L7 Each name leads to its full answer.
+- L8 At 375 px, light and dark, the page does not scroll sideways, and each cell says
+  which name it is about.
+
 ## Brand
 - B1 The tokens are exactly those of `brand/BRAND.lock`, light and dark.
 - B2 No colour is written outside the tokens file.

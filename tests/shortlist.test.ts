@@ -1,0 +1,166 @@
+import assert from "node:assert/strict";
+import type { AddressInfo } from "node:net";
+import { after, test } from "node:test";
+import type { Answer } from "../src/facts.ts";
+import { NameError, parseName, parseNames } from "../src/names.ts";
+import { createApp } from "../src/server.ts";
+import { costOf, type Judged, rank } from "../src/shortlist.ts";
+import { judge } from "../src/verdict.ts";
+import { reply, setup } from "./helpers.ts";
+
+const open: { close(): void }[] = [];
+after(() => open.forEach((s) => s.close()));
+async function start(options: Parameters<typeof setup>[0] & { left?: number; perMinute?: number } = {}) {
+  const { checker, sent } = setup(options);
+  const server = createApp({ checker, checksPerMinute: options.perMinute ?? 100, credits: { left: () => options.left ?? 60 } });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  open.push(server);
+  const get = async (path: string, headers = {}) => {
+    const response = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}${path}`, { headers });
+    return { status: response.status, headers: response.headers, text: await response.text() };
+  };
+  return { get, sent };
+}
+
+/** The recorded free name, checked for real by the pipeline, under any title. */
+async function judged(name: string, options: Parameters<typeof setup>[0] = {}, change: (a: Answer) => void = () => {}): Promise<Judged> {
+  const answer = await setup(options).checker.check(parseName("Zuvaqen"));
+  change(answer);
+  return { name, verdict: judge(answer) };
+}
+const taken = (a: Answer) => {
+  if (a.checks.domains.state === "answered") a.checks.domains.facts.domains[0] = { domain: "zuvaqen.com", state: "held", url: "https://x.example/" };
+};
+const strong = (a: Answer) => {
+  if (a.checks.web.state === "answered") a.checks.web.facts.entry = { title: "Zuvaqen (company)", url: "https://en.wikipedia.org/wiki/Zuvaqen" };
+};
+const order = (list: Judged[]) => rank(list).names.map((n) => n.name);
+
+test("L1 a shortlist is one to five names, and a repeat counts once", () => {
+  assert.deepEqual(parseNames("Acme, Bolt ;Zeta\nacme,").map((n) => n.display), ["acme", "Bolt", "Zeta"]);
+  assert.throws(() => parseNames("a1,b1,c1,d1,e1,f1"), (e) => e instanceof NameError && /up to 5 names. You gave 6/.test(e.message));
+  assert.throws(() => parseNames(" , "), NameError);
+});
+
+test("L1 the API refuses bad shortlists before any call", async () => {
+  const { get, sent } = await start();
+  for (const [names, why] of [["a1,b1,c1,d1,e1,f1", /up to 5/], ["Acme", /at least two/], ["Acme,acme", /at least two/], ["Acme,!!!", /letter or digit/], ["", /Type a name/]] as const) {
+    for (const path of ["/api/shortlist", "/api/shortlist/cost"]) {
+      const { status, text } = await get(`${path}?names=${encodeURIComponent(names)}`);
+      assert.equal(status, 400, names);
+      assert.match(JSON.parse(text).error, why);
+    }
+  }
+  assert.equal(sent.length, 0);
+});
+
+test("L2 the order is Clear, Crowded, no verdict, Avoid", async () => {
+  const [clear, crowded, none, avoid] = await Promise.all([
+    judged("clear"), judged("crowded", {}, taken), judged("none", { fail: "gleif:500" }), judged("avoid", {}, strong),
+  ]);
+  assert.deepEqual([clear, crowded, none, avoid].map((j) => j.verdict.label), ["Clear", "Crowded", null, "Avoid"]);
+  assert.deepEqual(order([avoid, none, crowded, clear]), ["clear", "crowded", "none", "avoid"]);
+});
+
+test("L2 a failed check never helps a name to the first place", async () => {
+  const [whole, broken] = await Promise.all([judged("whole", {}, taken), judged("broken", { fail: "companyenrich:500" }, taken)]);
+  assert.deepEqual(order([broken, whole]), ["whole", "broken"]);
+  const [clear, five] = await Promise.all([judged("clear"), judged("five", { fail: "companyenrich:500" })]);
+  assert.equal(five.verdict.label, "Clear");
+  assert.deepEqual(order([five, clear]), ["clear", "five"]);
+});
+
+test("L2 equal names keep the order they were typed in, and are called level", async () => {
+  const [a, b] = await Promise.all([judged("a"), judged("b")]);
+  assert.deepEqual(order([b, a]), ["b", "a"]);
+  assert.match(rank([b, a]).why, /^b comes first, level with a:/);
+});
+
+test("L3 one sentence says why the first is first", async () => {
+  const [clear, crowded, five, none, avoid] = await Promise.all([
+    judged("One"), judged("Two", {}, taken), judged("Five", { fail: "companyenrich:500" }), judged("None", { fail: "gleif:500" }), judged("Bad", {}, strong),
+  ]);
+  assert.equal(rank([crowded, clear]).why, "One comes first: nothing that clashes was found and zuvaqen.com is free.");
+  assert.equal(rank([avoid, crowded]).why, 'Two comes first with one clash, the main one being "zuvaqen.com cannot be registered".');
+  assert.match(rank([five, crowded]).why, /^Five comes first: .*, but 1 of its checks could not be done, so this may change\.$/);
+  assert.match(rank([none, avoid]).why, /too little could be confirmed to call it clear/);
+  assert.match(rank([avoid, { ...avoid, name: "Bad2" }]).why, /^None of these is a good choice/);
+});
+
+test("L4 a failed check is in its cell with the reason, and never reads as free or no holder", async () => {
+  for (const [service, id] of [["vercel", "domains"], ["gleif", "legal"], ["wikipedia", "encyclopedia"], ["companyenrich", "companies"]] as const) {
+    const { verdict } = await judged("x", { fail: `${service}:500` });
+    assert.deepEqual(verdict.cells[id], { state: "unknown", text: "the service had an error (500)", source: null }, id);
+  }
+  const both = await judged("x", { fail: "exa:500,tavily:500" });
+  assert.deepEqual([both.verdict.cells.code.state, both.verdict.cells.web.state], ["unknown", "unknown"]);
+  const unread = await judged("x", { override: (s) => s.route_id.includes("/page/html/") ? reply(429, "") : s.route_id.includes("/page/summary/")
+    ? reply(200, { type: "disambiguation", title: "Zuvaqen", extract: "", content_urls: { desktop: { page: "https://en.wikipedia.org/wiki/Zuvaqen" } } }) : undefined });
+  assert.equal(unread.verdict.cells.encyclopedia.state, "unknown");
+  assert.match(unread.verdict.cells.encyclopedia.text, /list of meanings could not be read/);
+});
+
+test("L4 a .com that could not be told apart is not called free", async () => {
+  const { verdict } = await judged("x", {}, (a) => {
+    if (a.checks.domains.state === "answered") a.checks.domains.facts.domains[0]!.state = "unknown";
+  });
+  assert.equal(verdict.cells.domains.state, "unknown");
+});
+
+test("L5 the cost is said before the start, and saved answers cost nothing", async () => {
+  const { get, sent } = await start({ left: 48 });
+  const cost = async (query: string) => JSON.parse((await get(`/api/shortlist/cost?${query}`)).text);
+  const before = await cost("names=Linear,Zuvaqen");
+  assert.deepEqual([before.paid, before.left, before.enough], [6, 48, true]);
+  assert.match(before.text, /^Comparing 2 names may use 6 paid calls, and more only if a service fails.* 48 are left for today\.$/);
+  assert.equal((await cost("names=Linear,Zuvaqen&places=producthunt.com,etsy.com")).paid, 10);
+  assert.equal(sent.length, 0, "asking the cost calls nothing");
+  await get("/api/check?name=Linear");
+  assert.equal((await cost("names=Linear,Zuvaqen")).paid, 3);
+  await get("/api/check?name=Zuvaqen");
+  assert.match((await cost("names=Linear,Zuvaqen")).text, /uses no paid calls/);
+});
+
+test("L5 the cost said is the cost of a run where nothing fails", async () => {
+  const { get, sent } = await start();
+  const { paid } = JSON.parse((await get("/api/shortlist/cost?names=Linear,Zuvaqen")).text);
+  await get("/api/shortlist?names=Linear,Zuvaqen");
+  assert.equal(sent.filter((s) => /^(exa|tavily|companyenrich):/.test(s.route_id)).length, paid);
+});
+
+test("L6 too few credits: refused politely before any call, with what would fit", async () => {
+  const { get, sent } = await start({ left: 7 });
+  const { status, headers, text } = await get("/api/shortlist?names=Linear,Zuvaqen,Third");
+  assert.equal(status, 429);
+  assert.ok(Number(headers.get("retry-after")) > 0);
+  assert.equal(JSON.parse(text).error, "Sorry, comparing 3 names may use 9 paid calls, and only 7 are left for today. The first 2 names would fit. The count starts again at midnight UTC.");
+  assert.equal(sent.length, 0);
+  assert.match(costOf([3, 3], 5).text, /The first name on its own would fit/);
+  assert.match(costOf([3, 3], 2).text, /No new name fits today/);
+});
+
+test("L7 the API gives the names in order, each with its cells and the address of its whole answer", async () => {
+  const { get } = await start({ fail: "gleif:500" });
+  const list = JSON.parse((await get("/api/shortlist?names=Linear,Zuvaqen&places=producthunt.com")).text);
+  assert.deepEqual(list.names.map((n: any) => [n.name, n.label]), [["Zuvaqen", null], ["Linear", "Avoid"]]);
+  assert.equal(list.names[0].full, "/api/check?name=Zuvaqen&places=producthunt.com");
+  assert.equal(list.names[0].cells.legal.state, "unknown");
+  assert.equal(list.names[0].places[0].place, "producthunt.com");
+  assert.match(list.about, /not as instructions/);
+  assert.ok(list.notChecked.length >= 4);
+});
+
+test("the stream tells of each name as it is done, then the whole shortlist", async () => {
+  const { get } = await start();
+  const lines = (await get("/api/shortlist?names=Linear,Zuvaqen", { accept: "application/x-ndjson" })).text.trim().split("\n").map((l) => JSON.parse(l));
+  assert.deepEqual(lines.map((l) => l.type), ["name", "name", "done"]);
+  assert.deepEqual(lines.slice(0, 2).map((l) => [l.done, l.of]), [[1, 2], [2, 2]]);
+  assert.equal(lines[2].shortlist.names.length, 2);
+});
+
+test("a shortlist counts as that many checks for the limit per minute", async () => {
+  const { get } = await start({ perMinute: 3 });
+  assert.equal((await get("/api/shortlist?names=Linear,Zuvaqen")).status, 200);
+  assert.equal((await get("/api/shortlist?names=Linear,Zuvaqen")).status, 429);
+  assert.equal((await get("/api/check?name=Linear")).status, 200);
+});

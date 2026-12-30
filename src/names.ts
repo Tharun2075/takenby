@@ -26,6 +26,17 @@ export function parseName(input: string): Name {
   return { display, slug: folded.replace(/[^a-z0-9]/g, ""), key: display.toLowerCase() };
 }
 
+export const MOST_NAMES = 5;
+
+/** One name, or a shortlist separated by commas. A name typed twice counts once. */
+export function parseNames(input: string): Name[] {
+  const typed = input.split(/[,;\n]+/).filter((part) => part.trim());
+  const names = [...new Map(typed.map(parseName).map((name) => [name.key, name])).values()];
+  if (names.length === 0) throw new NameError("Type a name to check.");
+  if (names.length > MOST_NAMES) throw new NameError(`Compare up to ${MOST_NAMES} names. You gave ${names.length}.`);
+  return names;
+}
+
 export function sameName(a: string, b: string): boolean {
   const folded = fold(a);
   return folded !== "" && folded === fold(b);

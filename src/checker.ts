@@ -1,6 +1,6 @@
 import type { AnswerCache } from "./cache.ts";
 import {
-  type Answer, type CallRow, type CheckEvent, type CheckId, type CheckResult, type DomainFact, type FactsOf,
+  type Answer, type CallRow, CHECK_IDS, type CheckEvent, type CheckId, type CheckResult, type DomainFact, type FactsOf,
   type MeaningsFacts, type MeaningsFollowUp, type Part, type PlaceFact, type PlaceResult, type RanRow, type RepoFacts, type RepoFollowUp, type VariantsFollowUp,
 } from "./facts.ts";
 import type { Name } from "./names.ts";
@@ -106,6 +106,13 @@ export class Checker {
     return { name: name.display, checks, followUps, ...(places.length > 0 && { places }), ran };
   }
 
+  /** How many paid calls a check needs when every service answers at the first try. Saved answers are free. */
+  paidCalls(name: Name, chosen: string[] = []): number {
+    const keys: [NeedId, string][] = [...CHECK_IDS.map((id): [NeedId, string] => [id, name.key]), ...chosen.map((place): [NeedId, string] => ["places", placeKey(name, place)])];
+    return keys.filter(([need, key]) =>
+      NEEDS[need].readers[0]!.paid && !(need === "companies" && !name.slug) && this.#cache.get(`${need}:${key}`) === undefined).length;
+  }
+
   /** Finds the routes before the first visitor comes. Reaches no service. */
   async warm(): Promise<void> {
     await Promise.all(NEED_IDS.map((id) => this.#planner.plan(id)));
@@ -131,7 +138,7 @@ export class Checker {
     const started = performance.now();
     const took = () => Math.round(performance.now() - started);
     const job: Job<PlaceInput, PlaceFact> = {
-      need: "places", place, cacheKey: `${name.key} on ${place}`, cacheHours: 24, input: { name, place }, readers: { exa: exaPlace, tavily: tavilyPlace },
+      need: "places", place, cacheKey: placeKey(name, place), cacheHours: 24, input: { name, place }, readers: { exa: exaPlace, tavily: tavilyPlace },
     };
     let result: PlaceResult;
     try {
@@ -267,6 +274,8 @@ export class Checker {
     throw last ?? new CallError("bad_request", "no route could be used");
   }
 }
+
+const placeKey = (name: Name, place: string) => `${name.key} on ${place}`;
 
 /** Only our own fixed sentences reach the visitor. */
 function reason(error: unknown): string {

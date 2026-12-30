@@ -9,6 +9,13 @@ export interface Reason {
   text: string;
   source: string;
 }
+/** What one check comes down to, for its tile and for the shortlist. */
+export interface Cell {
+  /** "free" is a free .com; "none" is no holder found; "unknown" is could not check, wholly or in part. */
+  state: "strong" | "clash" | "note" | "free" | "none" | "unknown";
+  text: string;
+  source: string | null;
+}
 export interface Verdict {
   /** null means too little was answered to say anything. */
   label: "Clear" | "Crowded" | "Avoid" | null;
@@ -17,6 +24,7 @@ export interface Verdict {
   of: number;
   reasons: Reason[];
   missing: { check: CheckId; why: string }[];
+  cells: Record<CheckId, Cell>;
   notChecked: string[];
 }
 
@@ -175,5 +183,23 @@ export function judge(answer: Answer): Verdict {
     label === null ? `No verdict: too little could be confirmed (${rests})`
     : label === "Crowded" && missing.length > 0 ? `At least Crowded, ${rests}`
     : `${label}, ${rests}`;
-  return { label, line, restsOn, of: CHECK_IDS.length, reasons, missing, notChecked: NOT_CHECKED };
+  const cells = Object.fromEntries(CHECK_IDS.map((id) => [id, cellOf(id, answer, reasons, missing)])) as Verdict["cells"];
+  return { label, line, restsOn, of: CHECK_IDS.length, reasons, missing, cells, notChecked: NOT_CHECKED };
+}
+
+/** The strongest thing found in one check. A failure is always in the text. */
+function cellOf(id: CheckId, { checks }: Answer, reasons: Reason[], missing: Verdict["missing"]): Cell {
+  const own = reasons.filter((r) => r.check === id).sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level));
+  const [top] = own;
+  const failed = missing.find((m) => m.check === id)?.why;
+  if (failed && (!top || top.level === "note")) return { state: "unknown", text: failed, source: null };
+  if (id === "domains" && checks.domains.state === "answered" && top?.level !== "clash") {
+    const com = checks.domains.facts.domains.find((d) => d.domain.endsWith(".com"));
+    if (com?.state !== "free") return { state: "unknown", text: "the registrar's answer about .com says nothing", source: com?.url ?? null };
+    return { state: "free", text: `${com.domain} is free`, source: com.url };
+  }
+  if (!top) return { state: "none", text: "", source: null };
+  const more = own.filter((r) => r.level !== "note").length - 1;
+  const text = `${top.text}${more > 0 ? `, and ${more} more` : ""}${failed ? `; ${failed}` : ""}`;
+  return { state: top.level, text, source: top.source };
 }

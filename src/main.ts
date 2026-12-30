@@ -22,15 +22,12 @@ if (!PRODUCK_API_KEY) {
 
 const cacheFolder = new URL("../.cache/", import.meta.url).pathname;
 const faults = parseFaults(FAIL, NODE_ENV);
-const router = new RouterClient({
-  tools: new McpTools("https://agentic.tryproduck.com/mcp", PRODUCK_API_KEY),
-  credits: new DailyCredits(`${cacheFolder}credits.json`, positive("DAILY_CREDITS", 60)),
-  faults,
-});
+const credits = new DailyCredits(`${cacheFolder}credits.json`, positive("DAILY_CREDITS", 60));
+const router = new RouterClient({ tools: new McpTools("https://agentic.tryproduck.com/mcp", PRODUCK_API_KEY), credits, faults });
 const checker = new Checker({ router, planner: new Planner(router), cache: new AnswerCache(`${cacheFolder}answers.json`) });
 const port = positive("PORT", 3000);
 
-createApp({ checker, checksPerMinute: positive("CHECKS_PER_MINUTE", 20) }).listen(port, () => {
+createApp({ checker, credits, checksPerMinute: positive("CHECKS_PER_MINUTE", 20) }).listen(port, () => {
   console.log(`TakenBy is on http://localhost:${port}`);
   for (const [service, mode] of faults) console.log(`Failure switch: ${service} answers with "${mode}"`);
 });

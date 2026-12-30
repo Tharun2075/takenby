@@ -1,0 +1,89 @@
+/** Puts two to five judged names in order by plain rules, and says in one sentence why the first is first. */
+import type { CheckId, PlaceResult } from "./facts.ts";
+import type { Cell, Verdict } from "./verdict.ts";
+
+export interface Judged { name: string; verdict: Verdict; places?: PlaceResult[] }
+export interface Ranked {
+  name: string;
+  label: Verdict["label"];
+  line: string;
+  missing: Verdict["missing"];
+  cells: Record<CheckId, Cell>;
+  places?: PlaceResult[];
+  /** The address of the whole answer. */
+  full: string;
+}
+export interface Shortlist { names: Ranked[]; why: string; notChecked: string[] }
+
+const LABELS: Verdict["label"][] = ["Clear", "Crowded", null, "Avoid"];
+const count = (v: Verdict, level: "strong" | "clash") => v.reasons.filter((r) => r.level === level).length;
+
+/** Smaller is better, compared from left to right. A failed check counts as a possible clash. */
+function score({ verdict }: Judged): number[] {
+  return [
+    LABELS.indexOf(verdict.label), count(verdict, "strong"), count(verdict, "clash") + verdict.missing.length, verdict.missing.length,
+    verdict.cells.domains.state === "free" ? 0 : 1,
+  ];
+}
+function compare(a: Judged, b: Judged): number {
+  const [left, right] = [score(a), score(b)];
+  const at = left.findIndex((n, i) => n !== right[i]);
+  return at < 0 ? 0 : left[at]! - right[at]!;
+}
+
+function why(first: Judged, second: Judged): string {
+  const { name, verdict } = first;
+  const against = verdict.reasons.find((r) => r.level !== "note")?.text;
+  const clashes = count(verdict, "strong") + count(verdict, "clash");
+  const level = compare(first, second) === 0 ? `, level with ${second.name}` : "";
+  const failed = verdict.missing.length;
+  const open = failed > 0 ? `, but ${failed} of its checks could not be done, so this may change` : "";
+  switch (verdict.label) {
+    case "Clear": {
+      const domain = verdict.cells.domains;
+      return `${name} comes first${level}: nothing that clashes was found${domain.state === "free" ? ` and ${domain.text}` : ""}${open}.`;
+    }
+    case "Crowded":
+      return `${name} comes first${level} with ${clashes === 1 ? "one clash" : `${clashes} clashes`}, the main one being "${against}"${open}.`;
+    case "Avoid":
+      return `None of these is a good choice, and ${name} comes first${level} only because it has the least against it, the main point being "${against}"${open}.`;
+    default:
+      return `${name} comes first${level} because nothing that clashes was found, but too little could be confirmed to call it clear.`;
+  }
+}
+
+export function rank(all: Judged[]): Shortlist {
+  const sorted = [...all].sort(compare); // equal names keep the order they were typed in
+  return {
+    names: sorted.map(({ name, verdict, places }) => ({
+      name, label: verdict.label, line: verdict.line, missing: verdict.missing, cells: verdict.cells, ...(places && { places }),
+      full: `/api/check?name=${encodeURIComponent(name)}${places ? `&places=${places.map((p) => p.place).join(",")}` : ""}`,
+    })),
+    why: why(sorted[0]!, sorted[1]!),
+    notChecked: sorted[0]!.verdict.notChecked,
+  };
+}
+
+export interface Cost {
+  /** Paid calls when every service answers at the first try. */
+  paid: number;
+  left: number;
+  enough: boolean;
+  text: string;
+}
+
+const calls = (n: number) => `${n} paid ${n === 1 ? "call" : "calls"}`;
+
+/** `each` is the paid calls per name, in the order typed. */
+export function costOf(each: number[], left: number): Cost {
+  const paid = each.reduce((a, b) => a + b, 0);
+  const enough = paid <= left;
+  if (paid === 0) return { paid, left, enough, text: `Comparing ${each.length} names uses no paid calls: their answers are saved from earlier checks.` };
+  if (enough) {
+    return { paid, left, enough, text: `Comparing ${each.length} names may use ${calls(paid)}, and more only if a service fails and is asked again. ${left} are left for today.` };
+  }
+  let fit = 0;
+  for (let sum = 0; fit < each.length && sum + each[fit]! <= left; fit++) sum += each[fit]!;
+  const instead = fit >= 2 ? `The first ${fit} names would fit` : fit === 1 ? "The first name on its own would fit" : "No new name fits today";
+  return { paid, left, enough, text: `Sorry, comparing ${each.length} names may use ${calls(paid)}, and only ${left} are left for today. ${instead}. The count starts again at midnight UTC.` };
+}

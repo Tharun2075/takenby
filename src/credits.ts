@@ -25,6 +25,10 @@ export class DailyCredits {
     }
   }
 
+  left(): number {
+    return Math.max(0, this.ceiling - this.used());
+  }
+
   /** Counts one credit, or throws when the day's ceiling is reached. */
   spend(): void {
     const day = new Date().toISOString().slice(0, 10);
