@@ -54,7 +54,7 @@ search returns the site's own service, and it answers us. For replicate.com it d
 refuses us with a 401. The page says for each website, in one sentence, what the search offered and what was
 taken ([src/place-said.ts:19](../src/place-said.ts#L19)). For shops, package registries, app stores, launch sites, music and video nothing of the
 site itself is open to us, so these places get a web search limited to the site. For the encyclopedia the search
-ranks Wikipedia's own service first and also returns two others. When Wikipedia's service fails or asks for a
+ranks Wikipedia's own service first and also returns four others, two of which are next in line. When Wikipedia's service fails or asks for a
 pause, a web search limited to wikipedia.org gives the entry with the start of its text. If that finds nothing, the
 third loads the entry's ordinary page, because a search cannot prove that there is no entry. A page of the encyclopedia
 that arrives cut short is asked for once more. A page found on a
@@ -172,7 +172,7 @@ it says so. It does not find every website that matters.
 - **"python package"**, with the same name ([runs/other-kind.json](../runs/other-kind.json), 6 paid calls): it found pypi.org,
   piwheels.org and pypistats.org. An earlier try used the goal of the web check, for which Tavily was chosen. It
   led to github.io and a blog host, and to no package index. With a goal of its own, "find websites that list things of
-  one kind", the router ranked Exa first, and pypi.org came up.
+  one kind", the router ranked Exa 4 of 9, the first one open to us and ahead of Tavily, and pypi.org came up.
 - **Two more kinds**, not saved as runs, took 12.2 and 10.4 seconds and made 7 and 8 paid calls ([NOTES.md](../NOTES.md),
   ninth session).
 
