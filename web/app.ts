@@ -19,7 +19,8 @@ const LEVELS: Record<"strong" | "clash" | "note", [string, State]> = {
 const CELLS: Record<Cell["state"], [string, State]> = {
   ...LEVELS, free: ["Free", "free"], none: ["No holder found", "free"], unknown: ["Could not check", "unknown"],
 };
-const VERDICTS: Record<string, State> ={ Avoid: "strong", Crowded: "weak", Clear: "free" };
+const RESTING: [string, State] = ["Resting, not checked", "unknown"];
+const VERDICTS: Record<string, State> = { Avoid: "strong", Crowded: "weak", Clear: "free" };
 const MOST_SHOWN = 5;
 
 const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -112,8 +113,8 @@ function showPlace(result: PlaceResult): void {
     const again = el("button", { type: "button", class: "small" }, "Try again");
     // Good answers are saved, so this only asks again for what failed.
     again.addEventListener("click", () => form.requestSubmit());
-    state.replaceChildren(word("Could not check", "unknown"));
-    body.replaceChildren(el("p", {}, `Reason: ${result.why}.`), again);
+    state.replaceChildren(word(...(result.resting ? RESTING : CELLS.unknown)));
+    body.replaceChildren(el("p", {}, `Reason: ${result.why}.`), ...(result.resting ? [] : [again]));
   } else {
     state.replaceChildren(word(result.page ? "Page found" : "No page found", "plain"));
     body.replaceChildren(...(result.page ? [el("p", {}, link(result.page.title, result.page.url))] : []));
@@ -128,7 +129,7 @@ function showCheck(result: CheckResult): void {
   node.querySelector(".body")!.replaceChildren(...(answered
     ? (BODIES[result.id] as (facts: unknown) => Node[])(result.facts)
     : [el("p", {}, `Reason: ${result.why}.`)]));
-  node.querySelector(".state")!.replaceChildren(answered ? word("Answered", "plain") : word("Could not check", "unknown"));
+  node.querySelector(".state")!.replaceChildren(word(...(answered ? ["Answered", "plain"] as [string, State] : result.resting ? RESTING : CELLS.unknown)));
   const waiting = tiles.querySelectorAll('[data-state="waiting"]').length;
   if (waiting > 0) get("verdict").textContent = `Checking, ${6 - waiting} of 6 done`;
 }
@@ -236,8 +237,12 @@ function showRan(row: RanRow): void {
 }
 
 /** Once all is judged, each tile says the strongest thing found in it. */
-function showStates({ verdict }: FullAnswer): void {
-  for (const id of Object.keys(TITLES) as CheckId[]) tile(id).querySelector(".state")!.replaceChildren(word(...CELLS[verdict.cells[id].state]));
+function showStates({ verdict, checks }: FullAnswer): void {
+  for (const id of Object.keys(TITLES) as CheckId[]) {
+    const result = checks[id];
+    const resting = result.state === "failed" && result.resting;
+    tile(id).querySelector(".state")!.replaceChildren(word(...(resting ? RESTING : CELLS[verdict.cells[id].state])));
+  }
 }
 
 function showAnswer(answer: FullAnswer): void {
@@ -248,10 +253,18 @@ function showAnswer(answer: FullAnswer): void {
   get("reasons").replaceChildren(...verdict.reasons.map((r) =>
     item(word(...LEVELS[r.level]), `: ${r.text}. `, link("Source", r.source))));
   const missing = get("missing");
-  missing.hidden = verdict.missing.length === 0;
+  const resting = [
+    ...Object.values(answer.checks).filter((c) => c.state === "failed" && c.resting).map((c) => TITLES[c.id]),
+    ...(answer.places ?? []).filter((p) => p.state === "failed" && p.resting).map((p) => p.place),
+  ];
+  const broken = verdict.missing.filter((m) => !resting.includes(TITLES[m.check]));
+  missing.hidden = broken.length + resting.length === 0;
   missing.replaceChildren(
-    el("p", {}, word("Could not check", "unknown"), ", so the verdict may change:"),
-    el("ul", {}, ...verdict.missing.map((m) => item(`${TITLES[m.check]}: ${m.why}`))),
+    ...(broken.length ? [
+      el("p", {}, word("Could not check", "unknown"), ", so the verdict may change:"),
+      el("ul", {}, ...broken.map((m) => item(`${TITLES[m.check]}: ${m.why}`))),
+    ] : []),
+    ...(resting.length ? [el("p", {}, word("Resting", "unknown"), ` until midnight UTC: ${resting.join(", ")}. Our own limit for paid searches is reached. The free checks still ran, and the verdict may change.`)] : []),
   );
   get("not-checked").hidden = false;
   get("not-checked-list").replaceChildren(...verdict.notChecked.map((text) => item(text)));

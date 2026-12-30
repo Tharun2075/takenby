@@ -43,7 +43,9 @@ export interface FactsOf {
 
 export interface CheckBase { id: CheckId; service: string; ms: number; cached: boolean }
 export type CheckResult<Id extends CheckId = CheckId> = CheckBase &
-  ({ state: "answered"; facts: FactsOf[Id] } | { state: "failed"; why: string });
+  ({ state: "answered"; facts: FactsOf[Id] } | Failed);
+/** `resting` means it was not tried, because our own limit for paid calls is reached. */
+export interface Failed { state: "failed"; why: string; resting?: true }
 
 export interface RepoFacts {
   path: string;
@@ -64,7 +66,7 @@ export type VariantsFollowUp = { state: "answered"; tried: string[]; free: Domai
 export interface PlaceFact { page: Link | null }
 /** One website the visitor chose. */
 export type PlaceResult = { place: string; service: string; ms: number; cached: boolean } &
-  (({ state: "answered" } & PlaceFact) | { state: "failed"; why: string });
+  (({ state: "answered" } & PlaceFact) | Failed);
 
 /** What a step was for. "variants" uses the domains need a second time. */
 export type Part = NeedId | "variants";
@@ -104,6 +106,8 @@ export interface CallRow {
   ms: number;
   /** Empty when nothing was called in this run. */
   attempts: Attempt[];
+  /** How many of the tries were paid calls. */
+  paid: number;
   note: string;
 }
 export type RanRow = SearchRow | CallRow;

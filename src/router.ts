@@ -24,6 +24,8 @@ export interface RouteAnswer {
   truncated: boolean;
   warnings: number;
   attempts: Attempt[];
+  /** How many tries were paid calls. */
+  paid: number;
 }
 
 export interface RouterOptions {
@@ -70,16 +72,25 @@ export class RouterClient {
   async call(call: RouteCall): Promise<RouteAnswer> {
     // JSON is valid JavaScript, so visitor text can only ever be a string here.
     const code = `async () => produck.call(${JSON.stringify({ route_id: call.routeId, ...call.args })})`;
-    const { value, attempts } = await reliably(async (signal) => {
-      const faked = await this.#fault(call.service);
-      if (faked) return this.#readAnswer(faked);
-      if (call.paid) this.#options.credits?.spend();
-      return this.#readAnswer(unwrap(await this.#options.tools.run("execute", code, signal)));
-    }, { ...this.#options.policy, timeoutMs: call.timeoutMs, ...(call.retries !== undefined && { retries: call.retries }) });
-    return { ...value, attempts };
+    let paid = 0;
+    try {
+      const { value, attempts } = await reliably(async (signal) => {
+        const faked = await this.#fault(call.service);
+        if (faked) return this.#readAnswer(faked);
+        if (call.paid) {
+          this.#options.credits?.spend();
+          paid++;
+        }
+        return this.#readAnswer(unwrap(await this.#options.tools.run("execute", code, signal)));
+      }, { ...this.#options.policy, timeoutMs: call.timeoutMs, ...(call.retries !== undefined && { retries: call.retries }) });
+      return { ...value, attempts, paid };
+    } catch (error) {
+      if (error instanceof CallError) error.paid = paid;
+      throw error;
+    }
   }
 
-  #readAnswer(result: unknown): Omit<RouteAnswer, "attempts"> {
+  #readAnswer(result: unknown): Omit<RouteAnswer, "attempts" | "paid"> {
     // The router also reports its own refusals here, for example "route_not_found".
     if (isObject(result) && !("status" in result) && typeof result.error === "string") {
       throw new CallError("bad_request", "the router could not run the request");

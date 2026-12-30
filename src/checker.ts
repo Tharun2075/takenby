@@ -1,7 +1,7 @@
 import type { AnswerCache } from "./cache.ts";
 import {
   type Answer, type CallRow, CHECK_IDS, type CheckEvent, type CheckId, type CheckResult, type DomainFact, type FactsOf,
-  type MeaningsFacts, type MeaningsFollowUp, type Part, type PlaceFact, type PlaceResult, type RanRow, type RepoFacts, type RepoFollowUp, type VariantsFollowUp,
+  type Failed, type MeaningsFacts, type MeaningsFollowUp, type Part, type PlaceFact, type PlaceResult, type RanRow, type RepoFacts, type RepoFollowUp, type VariantsFollowUp,
 } from "./facts.ts";
 import type { Name } from "./names.ts";
 import { NEED_IDS, NEEDS, type NeedId } from "./needs.ts";
@@ -65,7 +65,7 @@ export class Checker {
         const { facts, service: answeredBy, cached } = await this.#run(jobs[id], report);
         result = { id, service: answeredBy, cached, ms: took(), state: "answered", facts };
       } catch (error) {
-        result = { id, service, ms: took(), cached: false, state: "failed", why: reason(error) };
+        result = { id, service, ms: took(), cached: false, ...failed(error) };
       }
       report({ type: "check", result: result as CheckResult });
       return result;
@@ -106,11 +106,12 @@ export class Checker {
     return { name: name.display, checks, followUps, ...(places.length > 0 && { places }), ran };
   }
 
-  /** How many paid calls a check needs when every service answers at the first try. Saved answers are free. */
-  paidCalls(name: Name, chosen: string[] = []): number {
+  /** How many paid calls a check needs when every service answers at the first try, and whether all its answers are saved. */
+  cost(name: Name, chosen: string[] = []): { paid: number; saved: boolean } {
     const keys: [NeedId, string][] = [...CHECK_IDS.map((id): [NeedId, string] => [id, name.key]), ...chosen.map((place): [NeedId, string] => ["places", placeKey(name, place)])];
-    return keys.filter(([need, key]) =>
-      NEEDS[need].readers[0]!.paid && !(need === "companies" && !name.slug) && this.#cache.get(`${need}:${key}`) === undefined).length;
+    const toAsk = keys.filter(([need, key]) =>
+      !((need === "companies" || need === "domains") && !name.slug) && this.#cache.get(`${need}:${key}`) === undefined);
+    return { paid: toAsk.filter(([need]) => NEEDS[need].readers[0]!.paid).length, saved: toAsk.length === 0 };
   }
 
   /** Finds the routes before the first visitor comes. Reaches no service. */
@@ -122,7 +123,7 @@ export class Checker {
     const base = (need: CheckId, cacheHours: number) => ({ need, cacheKey: name.key, cacheHours, input: name });
     return {
       domains: {
-        ...base("domains", 1),
+        ...base("domains", 24),
         input: ENDINGS.map((ending) => `${name.slug}.${ending}`),
         readers: { vercel: { ask: vercel.ask, read: (body, input) => ({ domains: vercel.read(body, input) }) } },
       },
@@ -145,7 +146,7 @@ export class Checker {
       const { facts, service, cached } = await this.#run(job, report);
       result = { place, service, ms: took(), cached, state: "answered", page: facts.page };
     } catch (error) {
-      result = { place, service: NEEDS.places.readers.at(-1)!.service, ms: took(), cached: false, state: "failed", why: reason(error) };
+      result = { place, service: NEEDS.places.readers.at(-1)!.service, ms: took(), cached: false, ...failed(error) };
     }
     report({ type: "place", result });
     return result;
@@ -179,7 +180,7 @@ export class Checker {
   async #variants(name: Name, report: Report): Promise<VariantsFollowUp> {
     const tried = [`get${name.slug}`, `try${name.slug}`, `${name.slug}hq`, `${name.slug}app`].map((label) => `${label}.com`);
     const job: Job<string[], DomainFact[]> = {
-      need: "domains", part: "variants", cacheKey: `variants of ${name.key}`, cacheHours: 1, input: tried, readers: { vercel },
+      need: "domains", part: "variants", cacheKey: `variants of ${name.key}`, cacheHours: 24, input: tried, readers: { vercel },
     };
     try {
       const { facts } = await this.#run(job, report);
@@ -197,7 +198,7 @@ export class Checker {
     if (shared) {
       const started = performance.now();
       const row = (rest: Pick<CallRow, "service" | "routeId" | "outcome" | "status">) => report({ type: "ran", row: {
-        step: "call", part: job.part ?? job.need, place: job.place, source: "shared", ms: Math.round(performance.now() - started), attempts: [],
+        step: "call", part: job.part ?? job.need, place: job.place, source: "shared", ms: Math.round(performance.now() - started), attempts: [], paid: 0,
         note: "another check of this name was already asking", ...rest,
       } });
       try {
@@ -224,7 +225,7 @@ export class Checker {
     if (kept && !this.#router.isFaulted(kept.service)) {
       const { facts, service, routeId } = kept;
       report({ type: "ran", row: {
-        step: "call", part, place, source: "saved", service, routeId, outcome: "ok", status: null, ms: 0, attempts: [], note: "saved from an earlier check",
+        step: "call", part, place, source: "saved", service, routeId, outcome: "ok", status: null, ms: 0, attempts: [], paid: 0, note: "saved from an earlier check, at most a day old",
       } });
       return { facts, service, routeId, cached: true };
     }
@@ -243,7 +244,7 @@ export class Checker {
       const started = performance.now();
       const { service, routeId } = route;
       const row = { step: "call", part, place, source: "live", service, routeId } as const;
-      const done = (rest: Pick<CallRow, "outcome" | "status" | "attempts" | "note">) =>
+      const done = (rest: Pick<CallRow, "outcome" | "status" | "attempts" | "paid" | "note">) =>
         report({ type: "ran", row: { ...row, ms: Math.round(performance.now() - started), ...rest } });
       try {
         const answer = await this.#router.call({
@@ -254,16 +255,16 @@ export class Checker {
           if (answer.truncated) throw new CallError("unreadable", "the service's answer was cut short", { layer: "inner" });
           facts = reader.read(answer.body, job.input);
         } catch (error) {
-          if (error instanceof CallError) error.attempts = answer.attempts;
+          if (error instanceof CallError) Object.assign(error, { attempts: answer.attempts, paid: answer.paid });
           throw error;
         }
-        done({ outcome: "ok", status: 200, attempts: answer.attempts, note: answer.warnings ? `${answer.warnings} warnings from the router` : "" });
+        done({ outcome: "ok", status: 200, attempts: answer.attempts, paid: answer.paid, note: answer.warnings ? `${answer.warnings} warnings from the router` : "" });
         this.#cache.set(key, { facts, service, routeId }, job.cacheHours);
         return { facts, service, routeId, cached: false };
       } catch (error) {
         if (!(error instanceof CallError)) throw error;
         const nothing = error.kind === "not_found" && error.layer === "inner" ? job.nothing : undefined;
-        done({ outcome: nothing ? "ok" : error.kind, status: error.status ?? null, attempts: error.attempts, note: nothing ? "a real nothing found" : error.message });
+        done({ outcome: nothing ? "ok" : error.kind, status: error.status ?? null, attempts: error.attempts, paid: error.paid, note: nothing ? "a real nothing found" : error.message });
         if (nothing) {
           this.#cache.set(key, { facts: nothing, service, routeId }, job.cacheHours);
           return { facts: nothing, service, routeId, cached: false };
@@ -276,6 +277,10 @@ export class Checker {
 }
 
 const placeKey = (name: Name, place: string) => `${name.key} on ${place}`;
+
+function failed(error: unknown): Failed {
+  return { state: "failed", why: reason(error), ...(error instanceof CallError && error.kind === "budget" && { resting: true }) };
+}
 
 /** Only our own fixed sentences reach the visitor. */
 function reason(error: unknown): string {

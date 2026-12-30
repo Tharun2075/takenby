@@ -84,7 +84,7 @@ test("P5 good places are tidied, and the ready sets are good", () => {
 
 test("P5 the API refuses bad places before any call is made", async () => {
   const { checker, sent } = setup();
-  const server = createApp({ checker, checksPerMinute: 100 });
+  const server = createApp({ checker, visitorCredits: 1000 });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   try {
     const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/check?name=Raycast&places=`;

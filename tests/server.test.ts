@@ -8,9 +8,9 @@ import { setup } from "./helpers.ts";
 const open: { close(): void }[] = [];
 after(() => open.forEach((s) => s.close()));
 
-async function start(options: { perMinute?: number; fail?: string } = {}) {
+async function start(options: { fail?: string } = {}) {
   const { checker, sent } = setup(options.fail ? { fail: options.fail } : {});
-  const server = createApp({ checker, checksPerMinute: options.perMinute ?? 100 });
+  const server = createApp({ checker, visitorCredits: 1000 });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   open.push(server);
   const { port } = server.address() as AddressInfo;
@@ -45,15 +45,6 @@ test("A2 bad names get 400 with a plain sentence", async () => {
     assert.ok((await response.json() as any).error.length > 5);
   }
   assert.equal(sent.length, 0);
-});
-
-test("A2 too many checks get 429 with Retry-After", async () => {
-  const { base } = await start({ perMinute: 1 });
-  await (await fetch(`${base}/api/check?name=Linear`)).text();
-  const second = await fetch(`${base}/api/check?name=Linear`);
-  assert.equal(second.status, 429);
-  const wait = Number(second.headers.get("retry-after"));
-  assert.ok(wait >= 1 && wait <= 60);
 });
 
 test("A3 the stream sends each result as a line, and the full answer last", async () => {

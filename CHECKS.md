@@ -85,6 +85,21 @@ Each has an id used in the test names. A step is done when its checks pass.
 - L8 At 375 px, light and dark, the page does not scroll sideways, and each cell says
   which name it is about.
 
+## Limits and hosting
+- H1 The eleventh check from one visitor is refused with 429 and Retry-After, before any
+  call. Another visitor is served.
+- H2 A visitor's limit counts paid calls, second tries and second services included.
+- H3 A name with saved answers always passes and makes no paid call.
+- H4 Requests made by another website are refused. An agent and our own page pass.
+- H5 A limit of 0 means none at all.
+- H6 The credit count is written to a temporary file and renamed. A file that exists but
+  cannot be read, or a count that cannot be written, stops paid calls.
+- H7 A restart with an empty disk gives only the small start allowance.
+- H8 At the daily stop the free checks still run and the answer says which ones rest.
+- H9 A visitor is told apart by the header the host sets, never by one a visitor can set.
+- H11 A cache that cannot be read or written only makes a check slower.
+- H12 Only GET reaches a service. `/healthz` answers without asking any.
+
 ## Brand
 - B1 The tokens are exactly those of `brand/BRAND.lock`, light and dark.
 - B2 No colour is written outside the tokens file.

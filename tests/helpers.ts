@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { AnswerCache } from "../src/cache.ts";
 import { Checker } from "../src/checker.ts";
+import type { DailyCredits } from "../src/credits.ts";
 import { type Faults, parseFaults } from "../src/faults.ts";
 import { NEED_IDS, NEEDS } from "../src/needs.ts";
 import { Planner, searchScript } from "../src/planner.ts";
@@ -43,11 +44,12 @@ function recordedFor(sent: Sent): unknown {
 }
 
 /** The whole pipeline over recorded answers. `override` may replace any single answer. */
-export function setup(options: { override?: (sent: Sent) => unknown; fail?: string; cache?: AnswerCache } = {}) {
+export function setup(options: { override?: (sent: Sent) => unknown; fail?: string; cache?: AnswerCache; credits?: DailyCredits } = {}) {
   const sent: Sent[] = [];
   const faults: Faults = parseFaults(options.fail, "test");
   const router = new RouterClient({
     faults,
+    ...(options.credits && { credits: options.credits }),
     policy: { sleep: async () => {} },
     tools: {
       run: async (tool, code) => {

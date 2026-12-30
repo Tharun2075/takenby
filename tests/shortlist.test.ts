@@ -10,9 +10,9 @@ import { reply, setup } from "./helpers.ts";
 
 const open: { close(): void }[] = [];
 after(() => open.forEach((s) => s.close()));
-async function start(options: Parameters<typeof setup>[0] & { left?: number; perMinute?: number } = {}) {
+async function start(options: Parameters<typeof setup>[0] & { left?: number; visitor?: number } = {}) {
   const { checker, sent } = setup(options);
-  const server = createApp({ checker, checksPerMinute: options.perMinute ?? 100, credits: { left: () => options.left ?? 60 } });
+  const server = createApp({ checker, visitorCredits: options.visitor ?? 1000, credits: { left: () => options.left ?? 60 } });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   open.push(server);
   const get = async (path: string, headers = {}) => {
@@ -158,9 +158,9 @@ test("the stream tells of each name as it is done, then the whole shortlist", as
   assert.equal(lines[2].shortlist.names.length, 2);
 });
 
-test("a shortlist counts as that many checks for the limit per minute", async () => {
-  const { get } = await start({ perMinute: 3 });
+test("H2 a shortlist counts by the paid calls of all its names", async () => {
+  const { get } = await start({ visitor: 6 });
   assert.equal((await get("/api/shortlist?names=Linear,Zuvaqen")).status, 200);
-  assert.equal((await get("/api/shortlist?names=Linear,Zuvaqen")).status, 429);
-  assert.equal((await get("/api/check?name=Linear")).status, 200);
+  assert.equal((await get("/api/shortlist?names=Linear,Other")).status, 429);
+  assert.equal((await get("/api/shortlist?names=Linear,Zuvaqen")).status, 200, "saved names still pass");
 });

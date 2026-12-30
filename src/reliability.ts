@@ -31,6 +31,8 @@ export class CallError extends Error {
   readonly status: number | undefined;
   readonly retryAfterMs: number | undefined;
   attempts: Attempt[] = [];
+  /** How many of the tries were paid calls. */
+  paid = 0;
 
   constructor(
     kind: FailKind,
