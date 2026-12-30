@@ -20,7 +20,8 @@ code { font: 0.8125rem/1.5 var(--mono); }
 .brand { display: flex; align-items: center; gap: 12px; }
 .brand img { display: block; }
 .intro { margin-top: 12px; color: var(--muted); font-size: 1.125rem; max-width: 60ch; }
-#headline { margin-top: 16px; }
+#for-whom { margin-top: 16px; color: var(--muted); font-weight: 600; }
+#headline { margin-top: 4px; }
 #router-line { margin-top: 8px; max-width: 75ch; }
 
 form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }

@@ -61,7 +61,7 @@ test("T4 the comparison and the single view use the same words, and a domain is 
 });
 
 test("T5 the page says who it is for, invites several names, and claims no more than is true", () => {
-  assert.match(page, /About to name a product, app or shop\? See who already holds the name\./);
+  assert.match(page, /About to name a product, app or shop\?/);
   assert.match(page, /<label for="name">Names you are considering/);
   assert.doesNotMatch(page + script, /which service is best|by others|no reader for/);
   assert.match(page, /For code projects and web mentions, Produck’s search offers the services/);
@@ -73,7 +73,7 @@ test("T14 nowhere is it claimed that every kind of thing can be checked: website
     assert.doesNotMatch(read(file), /\b(?:any|every|all) kinds? of (?:thing|product|name)|whatever you(?: are|'re) naming|sites (?:that|where) (?:such things|list such)|for anything you/i, file);
   }
   assert.match(read("README.md").replace(/\s+/g, " "), /looks? for websites about it.*shows? which ones .*found.*When (?:we|it) finds? none/);
-  assert.match(page.replace(/\s+/g, " "), /We look for websites about it.*Sometimes we find no site, and then we say so\./);
+  assert.match(page.replace(/\s+/g, " "), /we look for the websites to check\..*Sometimes we find no site, and then we say so\./);
 });
 
 test("T6 markup is refused with a plain sentence and never turned into another name", () => {

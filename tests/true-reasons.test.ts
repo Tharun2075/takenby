@@ -4,7 +4,8 @@
  * asked here.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -19,7 +20,9 @@ import { standIn } from "./stand-in.ts";
 
 const LIMITS = { daily: 200, event: 300, plain: 20 };
 const file = () => join(mkdtempSync(join(tmpdir(), "takenby-")), "credits.json");
-const creditsOn = (store: CountStore, now?: () => number) => new Credits(store, LIMITS, now, GATE);
+/** The number of a process that has ended. */
+const gone = () => spawnSync(process.execPath, ["-e", ""]).pid;
+const creditsOn =(store: CountStore, now?: () => number) => new Credits(store, LIMITS, now, GATE);
 /** The three kinds of store, each as one that a server and a person share. */
 const STORES: [string, () => Promise<[CountStore, CountStore]>][] = [
   ["memory", async () => { const store = new MemoryCounts(); return [store, store]; }],
@@ -134,7 +137,7 @@ test("Q26 a lock file left behind is told as the reason, by its name, on the pag
   await openCount(store, 0);
   const { get, credits, paid } = await start(store);
   assert.equal((await get("/healthz")).body.paidLookups, "open");
-  writeFileSync(`${at}.lock`, "");
+  writeFileSync(`${at}.lock`, String(gone()));
   // A running call holds it for a moment. That is no fault.
   assert.deepEqual([(await get("/healthz")).body.paidLookups, store.problem], ["open", null]);
   const old = new Date(Date.now() - 60_000);
@@ -152,6 +155,48 @@ test("Q26 a lock file left behind is told as the reason, by its name, on the pag
   assert.equal(paid(), 0);
   await assert.rejects(openCount(new FileCounts(at), 5), (e: Error) => /credits\.json\.lock was left behind/.test(e.message));
   assert.match(readFileSync(new URL("../README.md", import.meta.url), "utf8"), /credits\.json\.lock/);
+});
+
+test("Q28 a lock that a living process holds for longer than a moment is not called left behind, nobody deletes it, and it opens again by itself", async () => {
+  const at = file();
+  const store = new FileCounts(at);
+  await openCount(store, 0);
+  const { get, paid } = await start(store);
+  const lock = `${at}.lock`;
+  const old = new Date(Date.now() - 60_000);
+  const seen = async (holder: string) => {
+    writeFileSync(lock, holder);
+    utimesSync(lock, old, old);
+    const { status, body } = await get("/healthz");
+    assert.equal(status, 200);
+    await get("/api/check?name=Zuvaqen");
+    assert.equal(paid(), 0);
+    assert.equal(readFileSync(lock, "utf8"), holder, "never deleted by us");
+    return body.paidLookups as string;
+  };
+  assert.match(await seen(String(gone())), /credits\.json\.lock, was left behind by a program that stopped/);
+  const held = await seen(String(process.pid));
+  assert.match(held, new RegExp(`^resting: a lock file, .*credits\\.json\\.lock, has been held for longer than a moment by process ${process.pid}, which still runs, so no limited lookup can be counted and none is made until it lets go\\.`));
+  assert.doesNotMatch(held, /left behind|stopped/);
+  // Nobody can tell whose it is.
+  assert.doesNotMatch(await seen(""), /was left behind by a program that stopped|still runs/);
+  rmSync(lock);
+  assert.equal((await get("/healthz")).body.paidLookups, "open");
+  await get("/api/check?name=Zuvaqena");
+  assert.ok(paid() > 0);
+});
+
+test("Q28 a lock says which process holds it", async () => {
+  const at = file();
+  let inside = "";
+  class Watched extends FileCounts {
+    protected override save(kept: Parameters<FileCounts["save"]>[0]): void {
+      inside = readFileSync(`${at}.lock`, "utf8");
+      super.save(kept);
+    }
+  }
+  await openCount(new Watched(at), 0);
+  assert.equal(inside, String(process.pid));
 });
 
 // ---- A store that answers and refuses ------------------------------------------

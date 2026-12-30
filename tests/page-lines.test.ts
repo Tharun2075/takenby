@@ -21,7 +21,7 @@ const changed = (run: SavedRun, change: (rows: RanRow[], answer: Answer) => void
   change(answer.ran, answer);
   return copy;
 };
-const chosen = (run: SavedRun) => { const a = answerOf(run); return chosenLine(a.places!, a.name, a.kind ?? "", a.ran); };
+const chosen = (run: SavedRun) => chosenLine(answerOf(run));
 const basic = (run: SavedRun) => basicLine(answerOf(run));
 const checked = async (name: string, options: Parameters<typeof setup>[0] = {}): Promise<Judged> => {
   const answer = await setup(options).checker.check(parseName("Zuvaqen"));

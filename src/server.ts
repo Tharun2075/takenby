@@ -241,7 +241,9 @@ export function createApp(options: AppOptions): Server {
   /** Checks the names, a few at a time, and puts them in order. */
   async function compare(checker: Checker, names: Name[], { places, kind, naming }: Wish, price: Cost, purse: Purse, line: (value: ShortlistLine) => void = () => {}): Promise<FullShortlist> {
     // The sites are looked for once, and every name is searched on the same ones.
+    const before: RanRow[] = [];
     const steps = (name?: string) => (event: CheckEvent) => {
+      if (event.type === "ran" && name === undefined) before.push(event.row);
       if (event.type === "asking") line({ ...event, ...(name && { name }) });
       else if (event.type === "over") line(event);
     };
@@ -263,7 +265,7 @@ export function createApp(options: AppOptions): Server {
     const judged = answers.map((answer): Judged => ({
       name: answer.name, verdict: judge(answer), ran: answer.ran, ...(answer.places && { places: answer.places }), ...(naming && { kind: naming }), ...(answer.sites?.state === "failed" && { unsought: { kind: answer.sites.kind, ...(answer.sites.notRun && { notRun: true as const }) } }),
     }));
-    return { ...rank(judged), cost: price, about: ABOUT, ...(sites && { sites: await sites }) };
+    return { ...rank(judged, before), cost: price, about: ABOUT, ...(sites && { sites: await sites }) };
   }
 
   return createServer(async (request, response) => {

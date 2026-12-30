@@ -6,7 +6,7 @@
  * `add` and `replace` are one step in each of them. So counting first and looking at the new total
  * afterwards means that two visitors at the same moment can never both take the last one.
  */
-import { accessSync, closeSync, constants, mkdirSync, openSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { accessSync, closeSync, constants, mkdirSync, openSync, readFileSync, renameSync, rmSync, statSync, writeFileSync, writeSync } from "node:fs";
 import { basename, dirname } from "node:path";
 import { createClient, ErrorReply } from "@redis/client";
 
@@ -212,7 +212,10 @@ export class FileCounts extends MemoryCounts {
     for (;;) {
       try {
         mkdirSync(dirname(this.file), { recursive: true });
-        closeSync(openSync(this.#lock, "wx"));
+        const file = openSync(this.#lock, "wx");
+        // It says whose it is, so that a lock that stays can be told for what it is. On a full disk it stays empty.
+        try { writeSync(file, String(process.pid)); } catch { /* it locks all the same */ }
+        closeSync(file);
         break;
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw this.#unwritable();
@@ -235,8 +238,27 @@ export class FileCounts extends MemoryCounts {
     const since = statSync(this.#lock, { throwIfNoEntry: false })?.mtimeMs;
     if (since === undefined || Date.now() - since <= LOCK_MS) return;
     const name = `${basename(dirname(this.file))}/${basename(this.#lock)}`;
-    throw new DamagedCount(`${this.#lock} was left behind by a program that stopped while writing, so no paid call is made. Delete that file if no other TakenBy is running.`,
-      `a lock file, ${name}, was left behind by a program that stopped, so no limited lookup can be counted and none is made. Delete that file if no other TakenBy is running`);
+    const holder = this.#holder();
+    const [what, until, then] = holder === null ? ["was left behind by a program that stopped", "", "Delete that file if no other TakenBy is running"]
+      : holder === 0 ? ["has been there for longer than a moment, and it does not say who made it", "", "Delete that file if no other TakenBy is running"]
+      : [`has been held for longer than a moment by process ${holder}, which still runs`, " until it lets go", `Delete that file only if process ${holder} is no TakenBy`];
+    throw new DamagedCount(`${this.#lock} ${what}, so no paid call is made${until}. ${then}.`,
+      `a lock file, ${name}, ${what}, so no limited lookup can be counted and none is made${until}. ${then}`);
+  }
+  /** The process that made the lock and still runs, null when it has ended, and 0 when the file does not tell. */
+  #holder(): number | null {
+    try {
+      const id = Number(readFileSync(this.#lock, "utf8"));
+      if (!Number.isInteger(id) || id <= 0) return 0;
+      try {
+        process.kill(id, 0); // only asks whether it is there
+        return id;
+      } catch (error) {
+        return (error as NodeJS.ErrnoException).code === "ESRCH" ? null : id;
+      }
+    } catch {
+      return 0;
+    }
   }
   #mustBeWritable(): void {
     this.#mustNotBeLeftLocked();

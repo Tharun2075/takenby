@@ -205,8 +205,9 @@ export function choose(need: Need, facts: SearchFacts, place?: string): Pick<Pla
 
 interface Searched { facts: SearchFacts | null; problem: string; attempts: Attempt[]; ms: number; searchedAt: string }
 
-/** Two answers as one: a service stands where it stood best, as within one search. The first answer tells the time and the tries. */
-function together(first: Searched, second: Searched): Searched {
+/** Two answers as one: a service stands where it stood best, as within one search. The first answer tells the time and the tries, and tries of the second that failed in this run stand there too. */
+function together({ ...first }: Searched, second: Searched, reused: boolean): Searched {
+  if (!reused && second.attempts.some((a) => a.outcome !== "ok")) first.attempts = first.facts ? [...first.attempts, ...second.attempts] : [...second.attempts, ...first.attempts];
   if (!first.facts || !second.facts) return { ...first, facts: first.facts ?? second.facts, problem: first.facts || second.facts ? "" : first.problem };
   const lists = [first.facts, second.facts];
   const best = (service: string) => Math.min(...lists.map((f) => f.services.indexOf(service)).filter((i) => i >= 0));
@@ -229,7 +230,7 @@ export class Planner {
   async plan(id: NeedId, place?: string): Promise<{ plan: Plan; reused: boolean }> {
     const need = needOf(id, place);
     const [{ searched, reused }, shared] = await Promise.all([this.#searchOnce(need, searchKey(id, place)), need.shared && this.#searchOnce(need.shared, id)]);
-    const plan = this.#planFrom(need, shared ? together(searched, shared.searched) : searched, place);
+    const plan = this.#planFrom(need, shared ? together(searched, shared.searched, shared.reused) : searched, place);
     const kept = this.#searches.get(searchKey(id, place));
     if (plan.pinnedBecause && !reused && kept) kept.until = this.#now() + FAILED_MS;
     return { plan, reused };

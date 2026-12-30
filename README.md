@@ -23,7 +23,7 @@ all labelled with their date and "not live". It checks no new name until you add
 
 Three numbers from the saved test output, [docs/test-output.txt](docs/test-output.txt):
 
-- **402** automatic tests, and none fails
+- **521** automatic tests, and none fails
 - **1 of 1** failed searches in the saved run was answered by another service (a refusal that we did
   not cause)
 - **4** paid calls for that whole check, three chosen websites included
@@ -68,7 +68,7 @@ call, with no change in the code.
 
 For a website, a service that belongs to it by its address comes first. Otherwise the router's ranking decides
 ([src/planner.ts:195](src/planner.ts#L195)). Routes written in the code are tried last, when the found ones fail, and are
-shown as such ([src/planner.ts:263](src/planner.ts#L263)). The searches run when the server starts
+shown as such ([src/planner.ts:264](src/planner.ts#L264)). The searches run when the server starts
 ([src/checker.ts:343](src/checker.ts#L343)) and are kept for 10 minutes.
 
 **What the router allows today** (recorded in `tests/fixtures/plans.json`): for github.com and wikipedia.org the
@@ -297,7 +297,8 @@ Valkey store on our own computer, not on Render.
 On your own computer the count is the file `.cache/credits.json`, for one server at a time. When it is lost or cannot be
 read, no paid call is made. Look at it, move it away, and open the count again with the number already made. When a
 program stopped while it was writing, `.cache/credits.json.lock` stays behind and no paid call is made either: the page
-names that file. Delete it if no other TakenBy is running; the count itself is whole. With `NODE_ENV=production` a file
+names that file. Delete it if no other TakenBy is running; the count itself is whole. When the process that made the
+file still runs, the page says that instead, with the number of the process. We never delete the file ourselves. With `NODE_ENV=production` a file
 is not used at all.
 
 ## Test it

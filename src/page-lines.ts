@@ -5,7 +5,7 @@
  */
 import type { Answer, CallRow, CheckId, Part, PlaceResult, RanRow, SearchRow } from "./facts.ts";
 import { isTitledWithKind, isUnsure } from "./kind.ts";
-import type { Ranked, Shortlist } from "./shortlist.ts";
+import type { Shortlist } from "./shortlist.ts";
 
 export const SPOKEN: Record<CheckId, string> = {
   domains: "domains", legal: "the company register", encyclopedia: "the encyclopedia", companies: "companies", code: "code projects", web: "web pages",
@@ -20,46 +20,89 @@ export interface Gap { what: string; how: "unasked" | "failed" | "partly" }
 // ---- Calls that failed ----------------------------------------------------
 
 /** A call that got no usable answer from its service, and what came after it. */
-export interface Failure { service: string; part: Part; place?: string; how: "timed out" | "refused" | "failed"; caused?: true; /** "again": its next try answered. Otherwise the service that took over, or null when none did. */ then: string | null; /** Failed calls in the same run. */ of: number }
-/** A 404 for a page asked by its title is an answer. The last three were never sent. */
-const NO_FAILURE = new Set(["ok", "not_found", "budget", "busy", "out_of_credits"]);
-const howOf = (outcome: string): Failure["how"] => (outcome === "timeout" ? "timed out" : outcome === "auth" ? "refused" : "failed");
+export interface Failure {
+  service: string; part: Part; place?: string; how: "timed out" | "refused" | "not run" | "failed"; caused?: true;
+  /** It was the router's search for a service, and this was used in its place. */
+  search?: "pinned" | "other";
+  /** "again": its next try answered. Otherwise the service that took over, or null when none did. */
+  then: string | null;
+  /** Failed calls in the same run. */
+  of: number;
+}
+/** Never sent, because of our own limits. Another service may still have answered. */
+const UNSENT = new Set(["budget", "busy"]);
+/** The same for the first try of a call that has an answer: a 404 for a page asked by its title is one. */
+const NO_FAILED_TRY = new Set([...UNSENT, "ok", "not_found"]);
+const howOf = (outcome: string): Failure["how"] => (outcome === "timeout" ? "timed out" : outcome === "auth" ? "refused" : outcome === "out_of_credits" ? "not run" : "failed");
+/** Calls of this run, or of another check of the same name that was waited for. A saved answer is no call. */
+const callsIn = (ran: RanRow[], parts?: Part[]) => ran.filter((r): r is CallRow => r.step === "call" && r.source !== "saved" && (!parts || parts.includes(r.part)));
 
-export function failuresIn(ran: RanRow[], parts?: Part[]): Failure[] {
-  const calls = ran.filter((r): r is CallRow => r.step === "call" && r.source === "live" && (!parts || parts.includes(r.part)));
-  const all = calls.flatMap((row): Omit<Failure, "of">[] => {
-    const about = { service: row.service, part: row.part, ...(row.place && { place: row.place }), ...(row.caused && { caused: true as const }) };
-    const [first] = row.attempts;
-    if (row.outcome === "ok") return first && !NO_FAILURE.has(first.outcome) ? [{ ...about, how: howOf(first.outcome), then: "again" }] : [];
-    if (NO_FAILURE.has(row.outcome)) return [];
-    const next = calls.find((r) => r.outcome === "ok" && r.switchedFrom && r.part === row.part && r.place === row.place && r.about === row.about);
-    return [{ ...about, how: howOf(row.outcome), then: next?.service ?? null }];
+/** What answered the same question after this call: another service, or the same one asked once more for an answer that was cut short. */
+function answeredAfter(row: CallRow, calls: CallRow[]): CallRow | undefined {
+  const later = calls.slice(calls.indexOf(row) + 1).filter((r) => r.part === row.part && r.place === row.place && r.about === row.about);
+  const [next] = later;
+  if (row.outcome === "unreadable" && next?.outcome === "ok" && next.service === row.service && !/cut short/.test(next.note)) return next;
+  return later.find((r) => r.outcome === "ok" && r.switchedFrom);
+}
+/** `rans` holds what ran for each name, so that one name's answer never stands for another's. */
+export function failuresIn(rans: RanRow[][], parts?: Part[]): Failure[] {
+  const all = rans.flatMap((ran) => {
+    const calls = callsIn(ran, parts);
+    const failedLive = (row: CallRow) => calls.some((r) => r.source === "live" && r.outcome !== "ok" && r.routeId === row.routeId);
+    const searches = ran.flatMap((row): Omit<Failure, "of">[] => {
+      const bad = row.step === "search" && row.source === "live" && (!parts || parts.includes(row.part)) ? row.attempts.find((a) => a.outcome !== "ok") : undefined;
+      if (row.step !== "search" || !bad) return [];
+      const about = { service: "Produck’s search", part: row.part, ...(row.place && { place: row.place }), how: howOf(bad.outcome) };
+      return [row.attempts.at(-1)!.outcome === "ok" ? { ...about, then: "again" } : { ...about, search: row.pinnedBecause ? "pinned" : "other", then: row.pinnedBecause ? "the service written in our code" : "another search" }];
+    });
+    return [...searches, ...calls.flatMap((row): Omit<Failure, "of">[] => {
+      const about = { service: row.service, part: row.part, ...(row.place && { place: row.place }), ...(row.caused && { caused: true as const }) };
+      const [first] = row.attempts;
+      if (row.outcome === "ok") return first && !NO_FAILED_TRY.has(first.outcome) ? [{ ...about, how: howOf(first.outcome), then: "again" }] : [];
+      // A call that two questions share is one call.
+      if (UNSENT.has(row.outcome) || (row.source === "shared" && (!row.service || failedLive(row)))) return [];
+      const next = answeredAfter(row, calls);
+      return [{ ...about, how: howOf(row.outcome), then: next ? (next.service === row.service ? "again" : next.service) : null }];
+    })];
   });
   return all.map((f) => ({ ...f, of: all.length }));
 }
-export const firstFailure = (ran: RanRow[]): Failure | null => failuresIn(ran)[0] ?? null;
+export const firstFailure = (ran: RanRow[]): Failure | null => failuresIn([ran])[0] ?? null;
+
+const SEEKING = "the searches for websites";
+/** Every question that was put and that nobody answered, sent or not. */
+export function unansweredIn(rans: RanRow[][], parts?: Part[]): Gap[] {
+  return rans.flatMap((ran) => {
+    const calls = callsIn(ran, parts);
+    return calls.filter((row) => row.outcome !== "ok" && !answeredAfter(row, calls)).map(({ part, place, outcome }): Gap => ({
+      what: part === "sites" ? SEEKING : part === "places" ? place! : part === "readback" ? `the page on ${place}` : part === "variants" ? "longer .com names" : SPOKEN[part === "meanings" ? "encyclopedia" : part === "repo" ? "code" : (part as CheckId)],
+      how: UNSENT.has(outcome) || outcome === "out_of_credits" ? "unasked" : part === "meanings" || part === "repo" || part === "readback" || part === "sites" ? "partly" : "failed",
+    }));
+  });
+}
 
 const DOING: Record<Part, string> = {
   domains: "looking up domains", variants: "looking up longer .com names", legal: "asking the company register", encyclopedia: "reading the encyclopedia", meanings: "reading the encyclopedia's list of meanings",
   companies: "looking up companies", code: "looking for code projects", repo: "reading a code project's details", web: "looking for web pages", places: "searching a site", readback: "reading a page", sites: "looking for websites",
 };
 /** ["One call failed.", "firecrawl timed out reading the page on a.example. Its second try answered."] */
-export function failedSaid({ service, part, place, how, caused, then, of }: Failure): [string, string] {
+export function failedSaid({ service, part, place, how, caused, search, then, of }: Failure): [string, string] {
   const doing = place && part === "places" ? `searching ${place}` : place && part === "readback" ? `reading the page on ${place}` : DOING[part];
-  const what = how === "timed out" ? `timed out ${doing}` : how === "refused" ? `refused us when ${doing}` : `failed when ${doing}`;
-  const after = then === "again" ? "Its second try answered." : then ? `${then} took over.` : "No other service answered.";
+  const what = how === "timed out" ? `timed out ${doing}` : how === "refused" ? `refused us when ${doing}` : how === "not run" ? `was not run when ${doing}` : `failed when ${doing}`;
+  const after = then === "again" ? "Its second try answered." : search ? `${then![0]!.toUpperCase()}${then!.slice(1)} was used instead.` : then ? `${then} took over.` : "No other service answered.";
   return [of === 1 ? "One call failed." : `${of} calls failed. The first:`, `${service} ${what}${caused ? ", because we made it fail on purpose" : ""}. ${after}`];
 }
 
 /** "1 service refused, tavily answered": only failures after which there was an answer. The others leave a gap, which is named. */
 function mendedSaid(failures: Failure[]): string[] {
-  const groups = Map.groupBy(failures.filter((f) => f.then !== null), (f) => `${f.caused ?? false} ${f.how} ${f.then === "again"}`);
+  const groups = Map.groupBy(failures.filter((f) => f.then !== null), (f) => `${f.caused ?? false} ${f.how} ${f.then === "again"} ${f.search ?? ""}`);
   return [...groups.values()].map((same) => {
-    const { how, caused, then } = same[0]!;
+    const { how, caused, search, then } = same[0]!;
     const again = then === "again";
     const by = spoken([...new Set(same.map((f) => f.then!))]);
+    if (search) return `${count(same.length, "search for a service", "searches for a service")} ${how}, ${by} was used`;
     const after = again ? `${same.length === 1 ? "its second try" : "their second tries"} answered` : `${by} ${caused ? "took over" : "answered"}`;
-    const what = caused ? `${count(same.length, "failure")} we caused on purpose` : again || same.length > 1 ? `${count(same.length, "call")} ${how === "refused" ? (same.length === 1 ? "was refused" : "were refused") : how}` : `1 service ${how}`;
+    const what = caused ? `${count(same.length, "failure")} we caused on purpose` : again || same.length > 1 || how === "not run" ? `${count(same.length, "call")} ${how === "refused" || how === "not run" ? `${same.length === 1 ? "was" : "were"} ${how}` : how}` : `1 service ${how}`;
     return `${what}, ${after}`;
   });
 }
@@ -71,7 +114,13 @@ function gapsCounted(gaps: Gap[]): string[] {
     return [`${some.length} ${how === "unasked" ? `${some.length === 1 ? "was" : "were"} not checked` : how === "failed" ? "could not be checked" : "could not be checked in full"}: ${spoken(some)}`];
   });
 }
-const whatFailed = (gaps: Gap[], failures: Failure[], none: string): string => [...gapsCounted(gaps), ...mendedSaid(failures)].join(", ") || none;
+/** `none` only when every call behind the line was answered, and at the first try. */
+function whatFailed(gaps: Gap[], failures: Failure[], none: string, sites?: SitesOf): string {
+  const lost = sites?.of !== undefined && sites.words ? sites.words.length - sites.of : 0;
+  // Missing in full and in part is said once, and so are the searches for websites.
+  const once = gaps.filter((gap, i) => gaps.findIndex((g) => g.what === gap.what) === i && !(gap.what === SEEKING && (lost > 0 || sites?.state === "failed")));
+  return [...(lost > 0 ? [`${lost} of the ${sites!.words!.length} searches for websites got no answer`] : []), ...gapsCounted(once), ...mendedSaid(failures)].join(", ") || none;
+}
 
 // ---- The closed lines -----------------------------------------------------
 
@@ -87,8 +136,11 @@ export function basicLine({ verdict, checks, followUps, ran }: Pick<Answer, "che
     return partly.has(id) ? [{ what: SPOKEN[id], how: "partly" }] : [];
   });
   if (variants?.state === "failed") gaps.push({ what: "longer .com names", how: "failed" });
-  return `Six basic checks: ${whatFailed(gaps, failuresIn(ran, ["domains", "variants", "legal", "encyclopedia", "meanings", "companies", "code", "repo", "web"]), "none failed")}`;
+  return `Six basic checks: ${whatFailed([...gaps, ...unansweredIn([ran], BASIC)], failuresIn([ran], BASIC), "none failed")}`;
 }
+const BASIC: Part[] = ["domains", "variants", "legal", "encyclopedia", "meanings", "companies", "code", "repo", "web"];
+/** With the searches that found the websites. */
+const ON_SITES: Part[] = ["places", "readback", "sites"];
 
 type SiteState = "exact" | "kind" | "mentions" | "unconfirmed" | "none" | "unchecked";
 export interface SiteFound { site: string; state: SiteState; url: string | null }
@@ -111,7 +163,7 @@ export const sitesFrom = ({ places = [], name, kind = "" }: Pick<Answer, "places
   .sort((a, b) => ORDER.indexOf(a.state) - ORDER.indexOf(b.state));
 
 /** "The name on 3 sites: 2 pages with exactly this name; 1 service refused, tavily answered" */
-export function chosenLine(places: PlaceResult[], name: string, kind: string, ran: RanRow[]): string {
+export function chosenLine({ places = [], sites, name, kind = "", ran }: Pick<Answer, "places" | "sites" | "name" | "kind" | "ran">): string {
   const states = places.map((p) => stateOf(p, name, kind));
   const of = (state: SiteState) => states.filter((s) => s === state).length;
   const pages = ([["exact", "page with exactly this name", "pages with exactly this name"], ["unconfirmed", "page with this name, not confirmed", "pages with this name, not confirmed"],
@@ -120,20 +172,17 @@ export function chosenLine(places: PlaceResult[], name: string, kind: string, ra
   const found = pages.length > 0 ? pages.join(", ") : of("none") > 0 ? "no page with exactly this name found" : "";
   const gaps = places.flatMap((p): Gap[] => (p.state === "failed" ? [{ what: p.place, how: p.notRun ? "unasked" : "failed" }]
     : p.readBack?.state === "failed" ? [{ what: `the page on ${p.place}`, how: "partly" }] : []));
-  return `The name on ${count(places.length, "site")}: ${[found, whatFailed(gaps, failuresIn(ran, ["places", "readback", "sites"]), "no call failed")].filter(Boolean).join("; ")}`;
+  return `The name on ${count(places.length, "site")}: ${[found, whatFailed([...gaps, ...unansweredIn([ran], ON_SITES)], failuresIn([ran], ON_SITES), "no call failed", sites)].filter(Boolean).join("; ")}`;
 }
 
 /** What is missing for any of the names. */
-function gapsOf(names: Ranked[], unsought: Gap | null): Gap[] {
-  return [...names.flatMap((n) => [
+const gapsOf = ({ names, unanswered }: Compared, unsought: Gap | null): Gap[] => [
+  ...names.flatMap((n) => [
     ...n.missing.map((m): Gap => ({ what: SPOKEN[m.check], how: m.notRun ? "unasked" : n.cells[m.check].service === undefined ? "failed" : "partly" })),
     ...(n.places ?? []).flatMap((p): Gap[] => (p.state === "failed" ? [{ what: p.place, how: p.notRun ? "unasked" : "failed" }] : p.readBack?.state === "failed" ? [{ what: `the page on ${p.place}`, how: "partly" }] : [])),
-  ]), ...(unsought ? [unsought] : [])]
-    // Missing for one name in full and for another in part is said once.
-    .filter((gap, i, all) => all.findIndex((g) => g.what === gap.what) === i);
-}
-type Compared = Pick<Shortlist, "names" | "top" | "failures">;
-const unsoughtIn = (sites?: { kind: string; state: string; notRun?: true }): Gap | null => (sites?.state === "failed" ? { what: `websites for “${sites.kind}”`, how: sites.notRun ? "unasked" : "failed" } : null);
+  ]), ...(unsought ? [unsought] : []), ...unanswered];
+type Compared = Pick<Shortlist, "names" | "top" | "failures" | "unanswered">;
+const unsoughtIn = (sites?: { kind: string; state: string; notRun?: true; /** So many of the searches for `words` were answered. */ of?: number; words?: string[] }): Gap | null =>(sites?.state === "failed" ? { what: `websites for “${sites.kind}”`, how: sites.notRun ? "unasked" : "failed" } : null);
 export type SitesOf = Parameters<typeof unsoughtIn>[0];
 
 /** "Veltromi has weaker conflicts than the others", or which are level. Said only when every check answered for every name. */
@@ -144,13 +193,14 @@ export function resultOf(names: string[], top: string[]): string {
   return top.length === 1 ? `${top[0]} has weaker conflicts than ${than}` : `${spoken(top)} are level${others.length > 0 ? `, with weaker conflicts than ${than}` : ""}`;
 }
 /** The closed line of a comparison. */
-export function comparedLine({ names, top, failures }: Compared, saved: boolean, sites?: SitesOf): string {
+export function comparedLine(list: Compared, saved: boolean, sites?: SitesOf): string {
+  const { names, top, failures } = list;
   const result = saved && top.length === 1 && names.length > 2 ? `${top[0]} has the weakest conflicts` : resultOf(names.map((n) => n.name), top);
-  return `${saved ? "Saved comparison of" : "Compared"} ${names.length} names: ${result}, ${whatFailed(gapsOf(names, unsoughtIn(sites)), failures, "no check failed")}`;
+  return `${saved ? "Saved comparison of" : "Compared"} ${names.length} names: ${result}, ${whatFailed(gapsOf(list, unsoughtIn(sites)), failures, "no check failed", sites)}`;
 }
 /** The closed line of its table. `places` is the number of websites in it. */
-export const sideLine = ({ names, failures }: Compared, places: number, sites?: SitesOf): string =>
-  `Side by side: 6 checks${places > 0 ? ` and ${count(places, "site")}` : ""} for ${names.length} names, ${whatFailed(gapsOf(names, unsoughtIn(sites)), failures, "none failed")}`;
+export const sideLine = (list: Compared, places: number, sites?: SitesOf): string =>
+  `Side by side: 6 checks${places > 0 ? ` and ${count(places, "site")}` : ""} for ${list.names.length} names, ${whatFailed(gapsOf(list, unsoughtIn(sites)), list.failures, "none failed", sites)}`;
 
 /** What is never checked: the short name for the closed line, and the sentence inside. */
 export const LEFT_OUT: [short: string, text: string][] = [
@@ -183,7 +233,7 @@ export function routerExample({ places, lines }: { places: string[]; lines: { ty
   const all = ran.filter((r): r is SearchRow => r.step === "search" && r.part === "places" && !r.pinnedBecause).flatMap((search): RouterExample[] => {
     const calls = ran.filter((r): r is CallRow => r.step === "call" && r.part === "places" && r.place === search.place);
     const answered = calls.find((c) => c.outcome === "ok");
-    const [failed] = failuresIn(calls);
+    const [failed] = failuresIn([calls]);
     const first = failed && failed.then !== "again" && failed.service === search.picked[0]?.service ? { how: failed.how, ...(failed.caused && { caused: true as const }) } : null;
     if (!answered || (failed && !first)) return [];
     return [{ place: search.place!, byHand: places.includes(search.place!), offered: search.servicesFound.length, open: search.picked.filter((p) => !p.pinned).length, first, answered: answered.service }];

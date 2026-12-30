@@ -1,7 +1,7 @@
 /** Puts two to five judged names in order by plain rules, and says in one sentence why the first is first. */
 import { CHECK_IDS, type CheckId, type PlaceResult, type RanRow } from "./facts.ts";
 import { inWords } from "./place-said.ts";
-import { type Failure, failuresIn, type Gap, resultOf, SPOKEN } from "./page-lines.ts";
+import { type Failure, failuresIn, type Gap, resultOf, SPOKEN, unansweredIn } from "./page-lines.ts";
 import { type Cell, FEW_USES, gapsSaid, NO_MATCH, type Verdict } from "./verdict.ts";
 
 export interface Judged { name: string; verdict: Verdict; /** What ran for it. */ ran?: RanRow[]; places?: PlaceResult[]; /** What is being named. */ kind?: string; /** The websites for it could not be looked for. */ unsought?: { kind: string; notRun?: true } }
@@ -22,7 +22,7 @@ export interface Ranked {
   /** The address of the whole answer. */
   full: string;
 }
-export interface Shortlist { names: Ranked[]; /** False when a check answered for one name and not for another. */ equal: boolean; /** True only when every check answered for every name. Otherwise the names stand as typed, and none is put first. */ ranked: boolean; /** The name with the weakest conflicts, or those that are level. Empty without an order. */ top: string[]; /** Calls that failed, also when the next one answered. */ failures: Failure[]; why: string; caution: string; trademarks: Verdict["trademarks"]; notChecked: string[] }
+export interface Shortlist { names: Ranked[]; /** False when a check answered for one name and not for another. */ equal: boolean; /** True only when every check answered for every name. Otherwise the names stand as typed, and none is put first. */ ranked: boolean; /** The name with the weakest conflicts, or those that are level. Empty without an order. */ top: string[]; /** Calls that failed, also when the next one answered. */ failures: Failure[]; /** Questions that nobody answered, for any of the names. */ unanswered: Gap[]; why: string; caution: string; trademarks: Verdict["trademarks"]; notChecked: string[] }
 
 const LABELS: Verdict["label"][] = [NO_MATCH, FEW_USES, "Crowded", "Avoid"];
 const count = (v: Verdict, level: "strong" | "clash") => v.reasons.filter((r) => r.level === level).length;
@@ -83,7 +83,9 @@ function why(sorted: Judged[]): string {
   return top.every((j) => j.verdict.reason === first.verdict.reason) ? `${result}: ${first.verdict.reason}` : `${result}. ${each(top)}`;
 }
 
-export function rank(all: Judged[]): Shortlist {
+/** `before` is what ran once for all names: the search for websites. */
+export function rank(all: Judged[], before: RanRow[] = []): Shortlist {
+  const rans = [before, ...all.map((j) => j.ran ?? [])];
   const { shared, unequal } = gaps(all);
   const ranked = shared.length === 0 && unequal.length === 0;
   // An order would say that one is better, which nobody knows while a check is missing.
@@ -92,7 +94,8 @@ export function rank(all: Judged[]): Shortlist {
     equal: unequal.length === 0,
     ranked,
     top: ranked ? topOf(sorted).map((j) => j.name) : [],
-    failures: failuresIn(all.flatMap((j) => j.ran ?? [])),
+    failures: failuresIn(rans),
+    unanswered: unansweredIn(rans),
     names: sorted.map(({ name, verdict, places, kind }) => ({
       name, label: verdict.label, advice: verdict.advice, shown: verdict.shown, reason: verdict.reason, line: verdict.line, notRun: verdict.notRun, rest: verdict.rest, missing: verdict.missing, cells: verdict.cells, ...(places && { places }),
       full: `/api/check?name=${encodeURIComponent(name)}${kind ? `&kind=${encodeURIComponent(kind)}` : ""}${places?.some((p) => p.kind === undefined) ? `&places=${places.map((p) => p.place).join(",")}` : ""}`,

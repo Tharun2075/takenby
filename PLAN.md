@@ -432,7 +432,9 @@ live" and the date stay in view while scrolling.
 
 The page puts first what a visitor needs first, and folds the rest: on `/` the saved comparison, what is not
 checked and which services answer; on a saved run also the websites and the six basic checks. A closed line
-says what is behind it and names each failure (`src/page-lines.ts`, worked out from the record). What is
+says what is behind it and names each failure (`src/page-lines.ts`, worked out from the record). It says that nothing
+failed only when every call behind it was answered at the first try, the router's searches and the searches that found
+the websites included. What is
 missing from a verdict is never in a fold. On a live check the results stand open.
 
 The first screen shows `runs/saved-comparison.json`, made by `scripts/save-comparison.ts`, in a closed fold until a

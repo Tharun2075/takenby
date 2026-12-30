@@ -511,7 +511,7 @@ function showAnswer(answer: FullAnswer): void {
     void restNodes((rests?.state === "failed" && rests.startsAgain) || null).then((nodes) => missing.append(...nodes));
   }
   get("basic-line").textContent = basicLine(answer);
-  if (answer.places?.length) get("chosen-line").textContent = chosenLine(answer.places, answer.name, answer.kind ?? "", answer.ran);
+  if (answer.places?.length) get("chosen-line").textContent = chosenLine(answer);
   showNotChecked(verdict.notChecked);
   get("free").hidden = free.size === 0 || verdict.reasons.some((r) => r.level === "strong");
   get("free-list").replaceChildren(...[...free.values()].map((d) => domainRow(d)));

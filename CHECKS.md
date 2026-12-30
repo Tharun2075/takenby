@@ -269,7 +269,10 @@ Each has an id used in the test names. A step is done when its checks pass.
   Without equal checks there is no winner and the order is the typed one.
 
 ## Order and folds of the page (`tests/page-parts.test.ts`, `tests/page-lines.test.ts`)
-- PG1 PG2 The headline says what to type and what happens, the line under it what the page is for. Neither claims more.
+- PG1 PG2 The line above the headline says who the page is for, the headline what a visitor gets and what to type, the line
+  under it what then happens: six basic checks, counted in a run with nothing resting, beside the search for websites.
+- PG15 (`tests/none-failed.test.ts`) "No call failed", "none failed" and "no check failed" stand only when every call behind
+  the line was answered at the first try, the searches that found the websites included. Every call is made to fail in turn.
 - PG3 The line about the search is worked out from the saved run: a refusal is told only when the record holds one.
 - PG4 The form comes before the example. The word on limits is in the form, outside every fold.
 - PG5 The example shows each website, what was left out and what failed, all from the record.
@@ -364,6 +367,7 @@ Each has an id used in the test names. A step is done when its checks pass.
 - G3 A saved answer is never shown as a live one. The example only fills in the form.
 - W1 Every line of code named in the README holds what the README says.
 - W2 The three numbers in the README are in `docs/test-output.txt`.
+- W5 That file holds exactly the tests there are. `scripts/update-readme-lines.ts` runs them, saves it and writes the number.
 - W3 The README's table of the saved run is what the file holds.
 - W4 `THIRD-PARTY.md` is up to date, and every package has an allowed licence.
 
@@ -406,6 +410,7 @@ Each has an id used in the test names. A step is done when its checks pass.
 - Q25 A call that is not made never lowers a number that a person has set since, nor today's count for one of yesterday.
 - Q26 A lock file left behind is told as the reason, by its name, on the page, in `/healthz`, at the start and by the
   command. A lock of a moment is no fault.
+- Q28 A lock that a living process holds for longer is told as that, with the number of the process. Neither is ever deleted.
 - Q27 A store that answers and refuses to count is told as that, and nobody is told to wait. Its own first word is in the
   log once, and no address.
 - Q24 When the answer to the opening is late, the command says that it does not know. The store's address can be typed

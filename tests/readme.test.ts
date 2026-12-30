@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { document, packages } from "../scripts/list-licences.ts";
 import type { CallRow } from "../src/facts.ts";
@@ -35,11 +35,27 @@ test("W2 the three numbers in the README are in the saved test output", (t) => {
   const output = read("docs/test-output.txt");
   const tests = /^# tests (\d+)$/m.exec(output)?.[1];
   assert.ok(readme.includes(`**${tests}** automatic tests`), `the saved output has ${tests} tests`);
-  // This test itself fails until its own output is saved: save the output twice after a change.
-  const others = [...output.matchAll(/^not ok \d+ - (.+)$/gm)].filter(([, name]) => !name!.startsWith("W2 "));
+  // These two fail until their own output is saved. scripts/update-readme-lines.ts therefore runs the tests a second time.
+  const others = [...output.matchAll(/^not ok \d+ - (.+)$/gm)].filter(([, name]) => !/^W[25] /.test(name!));
   assert.deepEqual(others, []);
   assert.ok(output.includes(`# saved run: ${replaced.length} of ${failed.length} failed`) && readme.includes(`**${replaced.length} of ${failed.length}** failed searches`));
   assert.ok(output.includes(`# saved run: ${run.paidCalls} paid calls`) && readme.includes(`**${run.paidCalls}** paid calls`));
+});
+
+test("W5 the saved test output holds exactly the tests there are, so the number in the README cannot go stale", () => {
+  const saved = [...read("docs/test-output.txt").matchAll(/^(?:not )?ok \d+ - (.+)$/gm)].map(([, name]) => name!.replaceAll("\\#", "#").replaceAll("\\\\", "\\"));
+  const files = readdirSync(new URL(".", import.meta.url)).filter((f) => f.endsWith(".test.ts"));
+  /** A name with something filled in stands for every name of that form. */
+  const written = files.flatMap((file) => [...read(`tests/${file}`).matchAll(/^(?:.*[){] ?)?test\((["'`])((?:\\.|(?!\1).)+)\1,/gm)].map(([, quote, name]) => {
+    const parts = quote === "`" ? name!.split(/\$\{[^}]*\}/) : [name!];
+    return { name: name!, form: new RegExp(`^${parts.map((p) => p.replace(/\\(.)/g, "$1").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(".+")}$`), many: parts.length > 1 };
+  }));
+  const run = "run: node scripts/update-readme-lines.ts";
+  for (const { name, form } of written) assert.ok(saved.some((s) => form.test(s)), `not in the saved output, ${run}: ${name}`);
+  for (const name of saved) assert.ok(written.some((w) => w.form.test(name)), `no longer a test, ${run}: ${name}`);
+  // Two tests with one name are two.
+  const plain = written.filter((w) => !w.many);
+  for (const { name, form } of plain) assert.equal(saved.filter((s) => form.test(s)).length, plain.filter((w) => w.name === name).length, `${run}: ${name}`);
 });
 
 test("W3 what the README tells about the saved run is what the file holds", () => {

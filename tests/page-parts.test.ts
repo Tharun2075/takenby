@@ -2,7 +2,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { CHECK_IDS } from "../src/facts.ts";
+import { parseName } from "../src/names.ts";
 import { createApp } from "../src/server.ts";
+import { setup } from "./helpers.ts";
 
 const read = (file: string) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
 const page = read("web/index.html");
@@ -21,17 +24,30 @@ function inside(id: string): string {
   throw new Error(`${id} is not closed`);
 }
 
-test("PG1 the headline says what to type and what happens, before all else, and claims no more", () => {
-  assert.match(page, /<h2 id="headline" class="verdict">Say what you are naming\. We look for websites about it while you wait\.<\/h2>/);
-  assert.ok(at('id="headline"') < at('class="intro"'));
+test("PG1 the headline says what a visitor gets and what to type, under the line that says who it is for, and claims no more", () => {
+  assert.match(page, /<h2 id="headline" class="verdict">See who already uses your name\. Say what you are naming, and we look for the websites to check\.<\/h2>/);
+  assert.ok(at("About to name a product, app or shop?") < at('id="headline"') && at('id="headline"') < at('class="intro"') && at('class="intro"') < at('id="form"'));
   assert.match(page, /<h1>TakenBy<\/h1>/);
   assert.doesNotMatch(page + script, /any kind|\banything\b|every kind/i);
 });
 
-test("PG2 the line under it says what the page is for, and the old hint is gone with what pointed at it", () => {
-  assert.ok(text.includes("About to name a product, app or shop? See who already holds the name. We search those sites for it, and also domains, companies, the encyclopedia, code projects and the web. Sometimes we find no site, and then we say so."));
+test("PG2 the line under it goes on from there, and the old hint is gone with what pointed at it", () => {
+  assert.ok(text.includes("we look for the websites to check. Then we search those sites for your name and run six basic checks. Sometimes we find no site, and then we say so."));
+  assert.equal(text.split("About to name a product, app or shop?").length, 2);
   assert.doesNotMatch(page + script, /kind-hint|For people about to name|with the evidence/);
   for (const [, ids] of page.matchAll(/aria-(?:describedby|labelledby)="([^"]+)"/g)) for (const id of ids!.split(" ")) assert.ok(page.includes(`id="${id}"`), id);
+});
+
+test("PG2 with nothing resting, one name gets exactly six basic checks, and the search for websites is none of them", async () => {
+  const { checker, sent } = setup();
+  const answer = await checker.check(parseName("Zuvaqen"), undefined, [], { kind: "zindle" });
+  assert.deepEqual(Object.values(answer.checks).map((c) => c.state), Array(6).fill("answered"));
+  const live = new Set(answer.ran.flatMap((r) => (r.step === "call" && r.source === "live" ? [r.part] : [])));
+  for (const id of CHECK_IDS) assert.ok(live.has(id), `${id} was asked`);
+  assert.ok(live.has("sites") && !(CHECK_IDS as readonly string[]).includes("sites") && !(CHECK_IDS as readonly string[]).includes("places"));
+  assert.equal(sent.filter((s) => / called /.test(s.body?.query ?? "")).length, 3, "the search for websites asks for itself");
+  // Each of the others belongs to one of the six, as a second question of it.
+  assert.deepEqual([...live].filter((p) => !(CHECK_IDS as readonly string[]).includes(p) && !["sites", "places", "readback", "meanings", "repo", "variants"].includes(p)), []);
 });
 
 test("PG3 the line about the search comes after the intro, is hidden until the record is read, and holds no typed name or number", () => {
