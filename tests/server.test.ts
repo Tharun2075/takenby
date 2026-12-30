@@ -64,11 +64,15 @@ test("simultaneous checks of one name ask each service once", async () => {
 
 test("A4 the page and its files hold no key, and nothing else is served", async () => {
   const { base, port } = await start();
-  for (const path of ["/", "/app.js", "/app.css", "/tokens.css", "/logo/logo-tile.svg", "/fonts/archivo.woff2"]) {
+  const key = process.env.PRODUCK_API_KEY;
+  for (const path of ["/", "/saved-run", "/saved-run.json", "/app.js", "/src/names.ts", "/src/places.ts", "/app.css", "/tokens.css", "/logo/logo-tile.svg", "/fonts/archivo.woff2", "/api/check?name=Linear"]) {
     const response = await fetch(base + path);
     assert.equal(response.status, 200, path);
     assert.match(response.headers.get("content-security-policy") ?? "", /default-src 'self'/);
-    assert.doesNotMatch(await response.text(), /PRODUCK_API_KEY|Bearer/);
+    const text = await response.text();
+    assert.doesNotMatch(text, /PRODUCK_API_KEY|Bearer/);
+    // Where a real key is set, it must not be there either. The message does not show it.
+    assert.ok(!key || !text.includes(key), `${path} holds the key`);
   }
   for (const path of ["/app.ts", "/../package.json", "/.env", "/%2e%2e/src/main.ts", "//evil"]) {
     const status = await new Promise((resolve) => request({ port, host: "127.0.0.1", path }, (r) => { r.resume(); resolve(r.statusCode); }).end());

@@ -37,7 +37,55 @@ Limit: 25 paid calls. Free calls are listed too.
 | 6 | Real server again, "Kik" from saved answers after a fix | 0 | 0 | 9 |
 | | **Total** | **about 61** | **12 of 25** | **38** |
 
-Paid calls over both sessions: 31.
+### Third session
+
+Limit: 25 paid calls. All on 2026-12-30.
+
+| # | What | Paid (`instant`) |
+| --- | --- | --- |
+| 1 | Reading two pages again by hand: a real product page and a dead link | 2 |
+| 2 | A first saved run, "Tidepool" with two places | 5 |
+| 3 | Real server, "Spotify" | 3 |
+| 4 | Real server, "Quorvanta", an invented word | 3 |
+| 5 | The example button in a real browser at 375 px: "Marrow" with two places | 6 |
+| 6 | The saved run again, under the final rules. This one is kept | 5 |
+| | **Total** | **24 of 25** |
+
+Free calls and router searches were not counted one by one in this session. Paid calls over the
+three sessions: 55.
+
+## The verdict: names tried before and after
+
+Judged on the same saved answers, with the rules before this session and the present ones.
+
+| Name | Kind | Before | After |
+| --- | --- | --- | --- |
+| Spotify | famous | Avoid | Avoid |
+| Tidepool | a word, used by a software firm | Avoid | Avoid |
+| Marrow | a word, used by a few small projects | Avoid | Crowded |
+| Quorvanta | invented | Crowded | Crowded |
+| Hudson | saved earlier | Avoid | Avoid |
+| Kik | saved earlier | Avoid | Avoid |
+| Firebird | saved earlier | Avoid | Avoid |
+| Namesake | saved earlier | Avoid | Crowded |
+| Tavrona | saved earlier | Crowded | Crowded |
+| Veltromi | saved earlier, invented | Clear | No exact match found |
+
+The first four are the live ones. "Quorvanta" was meant to be unused, but an app, a firm and a
+code project have it. The rules were changed while looking at these names, so they are no proof
+for others. Two general faults showed: the first version called Spotify only Crowded, because
+"audio streaming service" was not read as a product; and it called Marrow Avoid, because a code
+account with the same name was taken as proof that the firm makes software. Now only a page on the
+firm's own domain counts for that.
+
+## Router: found in the third session
+
+- No route, tool or header tells the balance of credits, so `START_CREDITS` limits each start.
+- For web, code and place searches the router ranks Tavily above Exa. It also returns services we
+  have no reader for, such as Perplexity. The page names them as passed over.
+- `repo.routeWords` in `src/needs.ts` keeps the shape "GET /repos/{owner}/{repo}". No plain phrase
+  found that route among GitHub's hundreds. It names no service.
+- GitHub details came back live for the first time, in the checks of this session.
 
 ## Meanings: how the rule was made
 

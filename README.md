@@ -1,55 +1,172 @@
 # TakenBy
 
-Type a product name and see who already holds it, how strong they are, and the
-evidence for each claim. Six checks run side by side through the Produck MCP
-router; routes are found with `search` at run time and called with `execute`.
+Type a product name and see who already holds it, how strong they are, and the evidence, on
+the open web and on the websites that matter to you.
+
+**Live:** _to be filled_ · **Video:** _to be filled_ · **Produck proof:** _to be filled_, and
+[one saved real run](runs/saved-run.json) in this repository
+
+"Give your agents the best services for any task": for each question TakenBy asks the Produck
+router which service is best, tries the best ranked one that it can read, and moves to the next
+when it fails.
+
+![A check of the name Marrow, with two chosen websites, the verdict and the reasons](docs/screenshot.png)
+
+Three numbers from the saved test output, [docs/test-output.txt](docs/test-output.txt):
+
+- **162** automatic tests, and none fails
+- **4 of 4** failed searches in the saved run were answered by another service (we caused the
+  failures with our failure switch)
+- **5** paid calls for that whole check, two chosen websites included
+
+An agent can call TakenBy too. Copy this, with the live address in place of localhost:
+
+```
+curl "http://localhost:3000/api/check?name=Marrow&places=producthunt.com,npmjs.com"
+```
+
+The answer is JSON: `verdict.line`, `verdict.reasons` with a source for each, `places`, and
+`ran`, the record of every search and call.
+
+**Not checked:** trademark registers and similar names. The page says so beside each verdict
+and links the official searches of India, the United States and the European Union. Other
+tools show who holds a name too.
+
+## How we used Produck
+
+The server speaks to `https://agentic.tryproduck.com/mcp` with the official MCP SDK and uses
+both tools, `search` and `execute`. Everything below is in the code at the line named, and a test
+(`tests/readme.test.ts`) fails when a line moves.
+
+### Search: which service, which route
+
+There are ten needs, each written as a goal in words and never with the name of a service
+([src/needs.ts:43](src/needs.ts#L43)). For each need one `search` call does three things:
+
+1. It asks `produck.search` for services, with the goal in two wordings ([src/planner.ts:63](src/planner.ts#L63)).
+2. It asks for the routes of each returned service that we can read ([src/planner.ts:89](src/planner.ts#L89)).
+3. It reads the full description of each route we may call with `produck.getRoute` ([src/planner.ts:70](src/planner.ts#L70)).
+
+A route is kept if its parameters fit. The router's ranking decides the order
+([src/planner.ts:139](src/planner.ts#L139)). We can read eight services, so a better ranked one that
+we cannot read is passed over, and the page says so. The searches run when the server starts
+([src/checker.ts:127](src/checker.ts#L127)) and are kept for 10 minutes. If a search fails, a route
+written in the code is used and shown as "pinned" ([src/planner.ts:188](src/planner.ts#L188)).
+
+### Execute: which answer starts which next call
+
+Six checks and the chosen websites start at the same time ([src/checker.ts:78](src/checker.ts#L78)):
+domains, registered firms, encyclopedia, companies, code projects, web mentions. Then:
+
+| This answer | starts this call |
+| --- | --- |
+| .com cannot be registered | prices for four variants, such as get- and -hq ([src/checker.ts:82](src/checker.ts#L82)) |
+| the encyclopedia has an entry | the page that lists all meanings of the word ([src/checker.ts:91](src/checker.ts#L91)) |
+| a code project has exactly the name | its stars, last change and archived state ([src/checker.ts:100](src/checker.ts#L100)) |
+| a page for exactly the name on a chosen website | that page is read again, to see that the link works ([src/checker.ts:155](src/checker.ts#L155)) |
+
+Only a page that passes the last step may move the verdict ([src/place-rule.ts:14](src/place-rule.ts#L14)).
+
+### Errors, sign-in and retries
+
+- **Sign-in.** The key stays on the server and is sent only to the router ([src/mcp.ts:63](src/mcp.ts#L63)).
+  401, 402 and 403 mean "refused access" and are never tried again ([src/reliability.ts:74](src/reliability.ts#L74)).
+  GitHub's 403 "rate limit exceeded" is named as a rate limit ([src/router.ts:104](src/router.ts#L104)).
+- **Two layers.** The router can fail ([src/router.ts:45](src/router.ts#L45)), and so can the service behind
+  it, inside a good router answer ([src/router.ts:100](src/router.ts#L100)). Both are read.
+- **One retry**, only for 429, 5xx, a timeout or a broken connection
+  ([src/reliability.ts:51](src/reliability.ts#L51), [src/reliability.ts:91](src/reliability.ts#L91)). Retry-After is
+  respected; if it asks for more than 3 seconds we stop ([src/reliability.ts:141](src/reliability.ts#L141)).
+- **Next service.** When a service still fails, the next one the search returned is used
+  ([src/checker.ts:263](src/checker.ts#L263)). Web, code and website searches have two that we can read; the
+  other needs have one.
+- **Paid calls.** Each try is counted before it is sent, a second try too ([src/router.ts:79](src/router.ts#L79)).
+- **Nothing hidden.** A failed check is named with its reason and never reads as "nothing found".
+
+### One saved real run
+
+[runs/saved-run.json](runs/saved-run.json) is the full record, and `/saved-run` shows it without any call. Name:
+Tidepool, with producthunt.com and pypi.org, on 2026-12-30 at 16:28 UTC. Verdict: Avoid, rests on 6 of 6
+checks. Cost: 5 paid calls. **We made Tavily fail on purpose** (`FAIL=tavily:500`): our switch
+answered in its place, so Tavily itself was not asked. All other answers are real.
+
+| Part | Route | Answer | Paid |
+| --- | --- | --- | --- |
+| encyclopedia | `wikipedia:get:/page/summary/{title}` | 200 | 0 |
+| legal | `gleif:get:/lei-records` | 200 | 0 |
+| domains | `vercel:post:/v1/registrar/domains/search` | 200 | 0 |
+| variants | `vercel:post:/v1/registrar/domains/search` | 200 | 0 |
+| meanings | `wikipedia:get:/page/html/{title}` | 404 | 0 |
+| web, code and both websites | `tavily:post:/search` | 500, twice each, caused by us | 0 |
+| companies | `companyenrich:get:/v2/companies/autocomplete` | 200 | 1 |
+| web, code and both websites | `exa:post:/search` | 200 each | 4 |
+| repo | `github:get:/repos/{owner}/{repo}` | 200 | 0 |
+
+The 404 is a real "there is no such page". No page for exactly this name was on the two websites, so
+nothing was read again in this run.
 
 ## Run it
 
 Needs Node 22.18 or newer and a Produck API key.
 
 ```
-npm install
+npm ci
 PRODUCK_API_KEY=... npm start
 ```
 
-Open http://localhost:3000. Other settings are in `.env.example`.
+Open http://localhost:3000. All settings are explained in `.env.example`.
 
-For agents: `GET /api/check?name=Linear` gives the whole answer as JSON. With
-`Accept: application/x-ndjson` each result is sent as a line as soon as it lands.
+- **Places that matter to you:** up to 5 websites, on the page or as `&places=etsy.com,pypi.org`.
+  This looks in a web search index, not in the site's own list, so "no page found" does not mean
+  that nobody uses the name there. `PLACES_COUNT=off` keeps them out of the verdict.
+- **Shortlist:** 2 to 5 names separated by commas, compared side by side. The page says how many
+  paid calls that may use before it starts. For agents: `/api/shortlist?names=Linear,Zuvaqen`, and
+  `/api/shortlist/cost?names=…` for the cost alone.
+- **Line by line:** with `Accept: application/x-ndjson` each result is sent as soon as it lands.
 
-Reasons name the holders first, for example "Hudson (software), a continuous integration
-tool", each with its source. If a check fails, the page says which one and why.
+## Limits
 
-### Compare a shortlist
+- **Per visitor:** 30 paid calls in 24 hours (`VISITOR_CREDITS`), second tries included. A check makes 3, and
+  up to 2 more for each website. At the limit the answer is a 429 with Retry-After.
+- **Per day:** 60 paid calls (`DAILY_CREDITS`). At the stop the free checks still run and the page
+  says which ones rest.
+- **Saved answers:** good answers are kept for 24 hours, cost nothing and always pass.
+- Pages of other websites may not call the API. Programs and agents may.
 
-Type 2 to 5 names separated by commas. The page first says how many paid calls that may
-use; nothing runs until you agree. Then it shows the names side by side, the best first
-with one sentence why, and each name links to its full answer. For agents:
-`GET /api/shortlist?names=Linear,Zuvaqen`, and `/api/shortlist/cost?names=…` for the
-cost alone. If today's limit (`DAILY_CREDITS`) does not cover it, the answer is a 429 that
-says how many names would fit.
+## Host it
 
-### Places that matter to you
+`render.yaml` holds the settings for a free Node service on Render. Nothing deploys by itself.
 
-Add up to 5 websites to look at, for example `etsy.com, pypi.org`, on the page or as
-`&places=etsy.com,pypi.org`. For each one you get the page that uses the name, or "no
-page found". This looks in a web search index, not in the site's own list, so "no
-page found" does not mean that nobody uses the name there, and it never improves the
-verdict. We never open these sites ourselves. Each place is one paid search.
+1. Create a Blueprint from this repository and type in `PRODUCK_API_KEY` when asked.
+2. Open `/healthz`; it answers `{"ok":true}` without asking any service.
+3. Check the visitor's address. `ADDRESS_HEADER` is `cf-connecting-ip`, which Cloudflare sets in
+   front of Render. Render does not document it and **we have not tried it there**. Do one new check
+   from a computer and one from a phone on mobile data with `VISITOR_CREDITS=3`: both must pass. If
+   the second is refused, the header is missing and all visitors share one limit.
+
+**The first visit after a rest is slow.** A free service sleeps after 15 minutes without visitors.
+Render says waking takes about one minute and shows its own loading page meanwhile. A check in the
+first seconds after that also waits for the route searches.
+
+**A restart loses the disk**, and with it the saved answers and the day's count. Lost answers only
+make a check slower and cost calls again. The router does not tell the real balance (we looked for a
+route, a tool and a header), so a server that starts without its count may spend only
+`START_CREDITS` (15) until midnight UTC. Each start gives that allowance again, so a day with ten
+wakes can spend up to 150. Set it lower, or to 0, to be safer.
+
+If the log says that `.cache/credits.json` cannot be read, no paid call is made. Look at the file, then
+delete it.
 
 ## Test it
 
-`npm run check` runs the type checks and the tests. They use recorded answers, so
-they need no key and cost no credits.
-
-To see a failure: `FAIL=gleif:500 npm start`. Services: vercel, gleif, wikipedia,
-companyenrich, exa, tavily, github, and `search` for the router's own search. Ways
-to fail: 500, slow, 429, empty, closed. Off when `NODE_ENV=production`.
+`npm run check` runs the type checks and the tests. They use recorded answers, so they need no key
+and cost no credits. To see a failure: `FAIL=gleif:500 npm start`. Services: vercel, gleif,
+wikipedia, companyenrich, exa, tavily, firecrawl, github, and `search` for the router's own search.
+Ways to fail: 500, slow, 429, empty, closed. It is off when `NODE_ENV=production`.
 
 ## Read more
 
-`PLAN.md` has the design and the verdict rules, `CHECKS.md` what is tested, and
-`NOTES.md` the live calls made and what the router taught us.
+`PLAN.md` has the design and the verdict rules, `CHECKS.md` what is tested, and `NOTES.md` the live
+calls made and what the router taught us.
 
-MIT licence.
+MIT licence, see `LICENSE`. Other people's work and its licences: `THIRD-PARTY.md`.

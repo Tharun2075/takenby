@@ -18,7 +18,10 @@ name -> planner (search) -> 6 checks at once (execute) -> follow-ups (execute) -
 2. **Checks.** Six run side by side through `execute`. Each can fail alone.
 3. **Follow-ups.** They need an earlier answer: the top matching repository gives
    stars, last push and archived; a taken .com gives prices for variants.
-4. **Rules.** Plain written rules give Clear, Crowded or Avoid. No AI model.
+4. **Rules.** Plain written rules give "No exact match found", Crowded or Avoid. No AI model.
+
+Every need is a goal in words and never names a service. The router's ranking, merged from two
+wordings, decides which service is tried first. The next one it returned is used on a failure.
 
 | Need | Expected route | Time limit |
 | --- | --- | --- |
@@ -26,9 +29,10 @@ name -> planner (search) -> 6 checks at once (execute) -> follow-ups (execute) -
 | legal | gleif `GET /lei-records` | 6 s |
 | encyclopedia | wikipedia `GET /page/summary/{title}` | 5 s |
 | companies | companyenrich `GET /v2/companies/autocomplete` | 6 s |
-| code | exa `POST /search`, github.com only | 8 s |
-| web | exa `POST /search`, on failure tavily `POST /search` | 8 s |
-| places (optional) | exa `POST /search` per website, on failure tavily | 8 s |
+| code | tavily or exa `POST /search`, github.com only | 8 s |
+| web | tavily or exa `POST /search` | 8 s |
+| places (optional) | tavily or exa `POST /search`, one per website | 8 s |
+| readback (follow-up) | firecrawl `POST /scrape` | 12 s |
 | meanings (follow-up) | wikipedia `GET /page/html/{title}` | 6 s |
 | repo (follow-up) | github `GET /repos/{owner}/{repo}` | 4 s |
 
@@ -44,7 +48,8 @@ record of that run, so a kept plan or a saved answer is named as one.
 - An answer has an outer `error` and an inner `status`. Both are checked.
 - Vercel's `available: false` means the registrar will not register the domain now. We
   say "cannot be registered", never "taken": its schema says that `false` also covers
-  "its availability could not be confirmed".
+  "its availability could not be confirmed". The page says this under Domains.
+- The router tells the balance of credits nowhere: no route, no tool and no header.
 - CompanyEnrich autocomplete matches the start of a **domain**, not a company
   name, so results are kept only when the name or domain label is equal.
 - An invented .in name also comes back as not available, so .in is always shown as
@@ -76,7 +81,7 @@ If the plain page is a list of meanings, that list is read. If it is about one s
 - Other trades under a longer name ("Name Foods") are in the tile, and only counted in
   the verdict.
 - Wikipedia limits requests, so one check asks it twice at most, with one retry on the
-  second. If the list cannot be read, the check counts as missing and Clear is not given.
+  second. If the list cannot be read, the check counts as missing and the best verdict is not given.
 - A redirect is not followed, as that would be a third request.
 
 ## Places that matter to you
@@ -92,33 +97,47 @@ for this on Hacker News (item 37315942).
   host is the place or a part of it. The place's own name in the address is ignored.
 - Results say "page found", "no page found" or "could not check". The words free and
   available are never used, because this is a search index and not the site's list.
-- A found page is a note. It can only weigh as one more page in the rule for web pages
-  below. "No page found" adds nothing, so it cannot improve the verdict.
+- A found page is a clash only if it is about exactly this name **and** it was read again,
+  answered, is still on that site and carries exactly the name. A similar name, a dead link or
+  a page that only mentions the word is a note. The rule is in `src/place-rule.ts` and
+  `PLACES_COUNT=off` turns it off. "No page found" adds nothing, so it cannot improve the verdict.
+- The places come first in the result. Without opening anything each one shows the goal we
+  searched for, the services returned, the one chosen and why, the call, and any switch.
 - Only plain site names are accepted. The page and the server check them with the same
-  code, `src/places.ts`. We never open these sites ourselves.
+  code, `src/places.ts`. Our server never opens these sites. A service of the router reads
+  the found page again.
 - Try again asks only for what failed, because good answers are saved.
 
 ## Verdict rules
 
-Strong clash: an encyclopedia entry about an organisation or product with this
-exact name (found directly, or as "Name (company)" by the web search); a living repository with this exact name and 1,000+ stars; a company
-with this exact name on name.com.
+Strong clash, each with exactly this name:
 
-Clash: .com cannot be registered; an active legal entity with this exact name; another
-company with this name; a holder listed by the encyclopedia (see Meanings); a repository with this name that is not known to be abandoned; a
-website whose domain is this name, unless that domain is already counted; 5 or
-more web pages by others that use the name; 3 or more of .dev .io .app .ai taken.
+- The encyclopedia's main entry for the name is an organisation or product, in any trade.
+  Whoever has the main article is known widely.
+- The encyclopedia lists a technology or software holder that is not a game and not former.
+- The web search found an encyclopedia entry whose title says software, such as "Name (app)".
+- A living repository with 1,000 or more stars.
+- A company on the name's own domain, whatever its ending, with a page on that domain that
+  points to software: by its title, or by an address such as /download, /docs or /api.
+
+Clash: .com cannot be registered; an active legal entity with this name; another company with
+this name; another holder listed by the encyclopedia (see Meanings); a repository that is not
+known to be abandoned; a website whose domain is this name, unless that domain is already
+counted; a page on a chosen place that passed the rule above; 5 or more web pages by others that
+use the name; 3 or more of .dev .io .app .ai that cannot be registered.
 
 Note only: common word, inactive legal entity, abandoned repository, web pages
 about a name that is a common word.
 
-- **Avoid**: any strong clash, or 4 or more clashes.
-- **Crowded**: 1 to 3 clashes.
-- **Clear**: no clash, domains and legal register both answered in full, and at
-  least 5 of 6 checks answered.
+- **Avoid**: at least one strong clash. Many weak ones never add up to it.
+- **Crowded**: at least one clash. If only chosen places clash, it says "because of the site you added".
+- **No exact match found**: no clash, domains and legal register both answered in full, and at
+  least 5 of 6 checks answered. It never says that a name is clear or free to use.
 - Otherwise **no verdict**: too little answered to say anything.
 
-If a check is missing, Crowded reads "at least Crowded".
+If a check is missing, Crowded reads "at least Crowded". The trade of a holder is said, or that
+the source does not say it. Beside every verdict stands that similar names and trademark registers
+were not checked, with links to the official searches of India, the United States and the EU.
 
 Order of reasons: who holds the name (strongest first, then company, registered firm,
 encyclopedia, code project, web), then domains, then remarks that name nobody.
@@ -134,25 +153,47 @@ side: one row per check, one column per name. On a phone the names stand under e
 check, and each cell says its name. Each name leads to its full answer, which is then
 saved and costs nothing. Rules in `src/shortlist.ts`:
 
-- Order: Clear, Crowded, no verdict, Avoid. Then fewer strong holders, then fewer
+- Order: No exact match found, Crowded, no verdict, Avoid. Then fewer strong holders, then fewer
   clashes, then a free .com. A failed check counts as a possible clash, so a name never
   comes first because something broke. Equal names keep the order they were typed in.
 - One sentence says why the first is first. If all are Avoid it says that none is good.
 - A failed check is named under its name and in its cell, with the reason.
-- Before the start the page says how many paid calls it may use: up to 3 per name and 1
+- Before the start the page says how many paid calls it may use: up to 3 per name and 2
   per name and place, less what is saved. A failed call that is tried again costs more, and
   a web search that fails moves to a second paid service; the page says so.
 - If today's credits do not cover it, it is refused before any call, and the page says how
   many names would fit. The API answers 429 with Retry-After until midnight UTC.
 - API: `/api/shortlist?names=a,b` and `/api/shortlist/cost?names=a,b`, both with `places`.
 
+## Limits and hosting
+
+- **Per visitor** (`src/visitors.ts`): counted in paid calls over 24 hours, in memory. Behind a
+  proxy the address comes from the one header named in `ADDRESS_HEADER`, never from
+  X-Forwarded-For, which a visitor can write. One IPv6 /64 is one visitor. The most a check may
+  cost is reserved first, and what was not used is given back.
+- **Per day** (`src/credits.ts`): the count is on disk, written to a temporary file and renamed. A
+  file that exists but cannot be read, or a count that cannot be written, stops paid calls.
+- **After a restart without a disk** only `START_CREDITS` may be spent until midnight UTC. Every
+  start gives that allowance again, so this limits a start and not the whole day.
+- **At the stop** the three free checks still run, and the page says which ones rest.
+- Fully saved answers always pass. A limit of 0 means none at all.
+- Requests that another website makes are refused (Sec-Fetch-Site, or a foreign Origin).
+- `render.yaml` holds the settings for a free Node service. We have not deployed it.
+
+## Saved run
+
+`/saved-run` shows `runs/saved-run.json`, one real run made by `scripts/save-run.ts`, without any
+call. The words "Saved run, not live" and the date stay in view while scrolling. If a failure was
+caused with the failure switch, the page says so at the top and at each such call. The live page
+never reads this file, and its example button only fills in the form.
+
 ## Decisions
 
 - Node 22 runs the TypeScript directly, and the server takes the types out of the
   page script when it starts. There is no build step.
 - `node:http`, no web framework. Direct packages: the MCP SDK, zod and parse5 (all MIT).
-- A timeout is **not** retried: only 429, 5xx and network faults are, and a
-  second try of a paid call that may have gone through costs a credit.
+- One retry, only for 429, 5xx, a timeout and network faults. A second try of a paid call
+  counts as one more credit, as the first one may have gone through.
 - The credit price of a route is not published. We count 1 per try of an
   `instant` route, 0 for `public`. This is an assumption.
 
@@ -169,5 +210,7 @@ saved and costs nothing. Rules in `src/shortlist.ts`:
 8. Places that matter to you
 9. Meanings, order and wording of the reasons
 10. Shortlist view
+11. Limits per visitor, credit stop and host settings
+12. Places first, trademark line, verdict that tells names apart, saved run, README
 
-Later: limits per visitor, README film parts.
+Later: the live link, the video and the Produck proof in README.md.

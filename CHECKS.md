@@ -3,8 +3,8 @@
 Each has an id used in the test names. A step is done when its checks pass.
 
 ## 2 Router client and reliability
-- R1 A call that takes too long ends with a timeout error, and is not retried.
-- R2 429, 5xx and network faults are retried with growing, jittered waits.
+- R1 A call that takes too long ends with a timeout error, and is tried once more.
+- R2 429, 5xx and network faults are tried once more, after a jittered wait.
 - R3 400, 401, 403 and 404 are never retried.
 - R4 Retry-After is respected; if it is longer than we may wait, we stop at once.
 - R5 Outer errors and inner statuses are told apart; both are checked.
@@ -21,13 +21,14 @@ Each has an id used in the test names. A step is done when its checks pass.
 - S4 The plan is reused for 10 minutes, then searched again.
 - S5 If search fails, the written-down route is used and marked `pinned`.
 - S6 Simultaneous checks share one search.
+- S7 Every need is asked as a goal and names no service. The router's ranking decides the order.
 
 ## 4 Checks and follow-ups
 - K1 Every reader turns its recorded answer into holders with an evidence link.
 - K2 Inner 404 is "nothing found"; an unreadable or empty body is a failure.
 - K3 Near names from the code and web searches are never counted.
 - K4 One failing service leaves the other checks intact and says why.
-- K5 Web mentions move to the second service when the first fails.
+- K5 A web search moves to the next service the router returned when the first fails, and says so.
 - K6 GitHub's 403 "rate limit exceeded" gives "details not available right now".
 - K7 A taken .com gives at most 3 free variants, cheapest first.
 - K8 Good answers are cached; failures are not.
@@ -40,7 +41,7 @@ Each has an id used in the test names. A step is done when its checks pass.
 
 ## 5 Verdict
 - V1 Each rule in PLAN.md has a test.
-- V2 A failed check never gives Clear and is always named.
+- V2 A failed check never gives the best verdict and is always named.
 - V3 Every clash has a source link.
 - V4 "Not checked" is always present.
 
@@ -58,6 +59,9 @@ Each has an id used in the test names. A step is done when its checks pass.
 - P7 No places given: no extra call is made and the answer is the same as before.
 - P8 One live run with three places, in a real browser at 375 px, light and dark:
   nothing overflows. Credits used are written in NOTES.md.
+- P9 An exact page whose link was read again moves the verdict, and the reason names the site. A
+  similar name, a dead link, or a page that only mentions the word never does. With the rule
+  turned off nothing moves and no page is read again.
 
 ## Meanings: who the encyclopedia lists
 - M1 A recorded Hudson page gives the software and the companies, not the people or places.
@@ -74,7 +78,7 @@ Each has an id used in the test names. A step is done when its checks pass.
 ## Shortlist
 - L1 Two to five names. Six, or a bad name, are refused by page and API before any call.
   A name typed twice counts once.
-- L2 Order: Clear, Crowded, no verdict, Avoid; then the least against it. A failed check
+- L2 Order: No exact match found, Crowded, no verdict, Avoid; then the least against it. A failed check
   counts as a possible clash, so a name never wins because a check failed.
 - L3 One sentence says why the first is first. If every name is Avoid it says that none is
   a good choice.
@@ -84,6 +88,24 @@ Each has an id used in the test names. A step is done when its checks pass.
 - L7 Each name leads to its full answer.
 - L8 At 375 px, light and dark, the page does not scroll sideways, and each cell says
   which name it is about.
+
+## Failures, one test each
+- F1 401: tried once, and the answer says that access was refused.
+- F2 429 with Retry-After: waits as long as told, tries once more, and answers.
+- F3 Timeout: given up after its time, tried once more, and the answer says so.
+- F4 An empty answer is a failure, not "nothing found", and is not tried again.
+- F5 Every service failed: an answer still comes, every part says why, and there is no verdict.
+- F6 The second try of a paid call counts against the credit stop.
+
+## Saved run and README
+- G1 The saved run is a live run with its date, name, calls and cost. It holds a failure and the
+  switch to another service, and names exactly the service that we made fail.
+- G2 It opens without any call, and "Saved run, not live" stays in view.
+- G3 No saved run is on the live page. The example only fills in the form.
+- W1 Every line of code named in the README holds what the README says.
+- W2 The three numbers in the README are in `docs/test-output.txt`.
+- W3 The README's table of the saved run is what the file holds.
+- W4 `THIRD-PARTY.md` is up to date, and every package has an allowed licence.
 
 ## Limits and hosting
 - H1 The eleventh check from one visitor is refused with 429 and Retry-After, before any
@@ -111,4 +133,5 @@ Each has an id used in the test names. A step is done when its checks pass.
 - A2 A bad name gets 400; too many checks get 429 with Retry-After.
 - A3 The page fills tile by tile and shows fetched text only as text.
 - A4 The key is in no response and no file sent to the browser.
-- A5 No sideways scrolling at 375 px.
+- A5 No sideways scrolling at 375 px. Looked at by hand in a real browser, with a script that is
+  not in the repository, as a browser would be a large package.
