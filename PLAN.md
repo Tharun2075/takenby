@@ -70,7 +70,8 @@ If a check is missing, Crowded reads "at least Crowded".
 
 ## Decisions
 
-- Node 22 runs the TypeScript directly; the page script is built with `tsc`.
+- Node 22 runs the TypeScript directly, and the server takes the types out of the
+  page script when it starts. There is no build step.
 - `node:http`, no web framework. Direct packages: the MCP SDK and zod (both MIT).
 - A timeout is **not** retried: only 429, 5xx and network faults are, and a
   second try of a paid call that may have gone through costs a credit.

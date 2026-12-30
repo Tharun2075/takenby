@@ -35,7 +35,7 @@ export interface PlannedRoute {
 
 export interface Plan {
   need: NeedId;
-  words: string;
+  words: string[];
   services: string[];
   /** In the order they should be tried. */
   routes: PlannedRoute[];
@@ -47,13 +47,13 @@ export interface Plan {
 }
 
 /**
- * Runs inside the router's search tool: services for the need, their routes, and
- * the parameters of each callable route of a service we can read. It is sent as
+ * Runs inside the router's search tool: services for the need, the routes of those
+ * we can read, and the parameters of each route we may call. It is sent as
  * text, so it may use nothing from this file.
  */
-async function gather(produck: any, words: string, routeWords: string, readable: string[], callable: string[]) {
-  const found = await produck.search(words, { limit: 5 });
-  const services: string[] = found.providers.map((p: any) => p.id);
+async function gather(produck: any, words: string[], routeWords: string, readable: string[], callable: string[]) {
+  const found = await Promise.all(words.map((w) => produck.search(w, { limit: 5 })));
+  const services: string[] = [...new Set(found.flatMap((f) => f.providers.map((p: any) => p.id)))];
   const names = (prefix: string, list: string[]) => list.map((name) => prefix + ":" + name);
   const read = async (routeId: string) => {
     const { schema } = await produck.getRoute(routeId);
@@ -73,11 +73,10 @@ async function gather(produck: any, words: string, routeWords: string, readable:
       ],
     };
   };
-  const perService = await Promise.all(services.map(async (service) => {
+  const perService = await Promise.all(services.filter((s) => readable.includes(s)).map(async (service) => {
     const { candidates } = await produck.search(routeWords, { provider: service, limit: 5 });
     return Promise.all(candidates.map(async (c: any) => {
-      const useful = readable.includes(service) && callable.includes(c.auth_status);
-      const schema = useful ? await read(c.routeId).catch(() => null) : null;
+      const schema = callable.includes(c.auth_status) ? await read(c.routeId).catch(() => null) : null;
       return { routeId: c.routeId, service, auth: c.auth_status, schema };
     }));
   }));
@@ -98,12 +97,14 @@ function filled(reader: ServiceReader): string[] {
 /** Keeps the best fitting route of each service we can read, and says why others were dropped. */
 export function choose(need: Need, facts: SearchFacts): Pick<Plan, "routes" | "skipped"> {
   const chosen = new Map<string, PlannedRoute>();
-  const skipped: Plan["skipped"] = [];
+  const skipped: Plan["skipped"] = facts.services
+    .filter((s) => !need.readers.some((r) => r.service === s))
+    .map((s) => ({ routeId: s, why: "we have no reader for this service" }));
   for (const { routeId, service, auth, schema } of facts.routes) {
     const reader = need.readers.find((r) => r.service === service);
+    if (!reader) continue;
     const skip = (why: string) => skipped.push({ routeId, why });
     if (!CALLABLE.includes(auth)) skip("needs an account we have not connected");
-    else if (!reader) skip("we have no reader for this service");
     else if (chosen.has(service)) skip("a better match from this service was chosen");
     else if (!schema) skip("its description could not be read");
     else {

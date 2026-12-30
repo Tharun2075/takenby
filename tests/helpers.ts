@@ -34,7 +34,7 @@ function recordedFor(sent: Sent): unknown {
 }
 
 /** The whole pipeline over recorded answers. `override` may replace any single answer. */
-export function setup(options: { override?: (sent: Sent) => unknown; fail?: string } = {}) {
+export function setup(options: { override?: (sent: Sent) => unknown; fail?: string; cache?: AnswerCache } = {}) {
   const sent: Sent[] = [];
   const faults: Faults = parseFaults(options.fail, "test");
   const router = new RouterClient({
@@ -49,6 +49,6 @@ export function setup(options: { override?: (sent: Sent) => unknown; fail?: stri
       },
     },
   });
-  const checker = new Checker({ router, planner: new Planner(router), cache: new AnswerCache(), now: () => Date.parse("2026-12-30T00:00:00Z") });
+  const checker = new Checker({ router, planner: new Planner(router), cache: options.cache ?? new AnswerCache(), now: () => Date.parse("2026-12-30T00:00:00Z") });
   return { checker, sent };
 }

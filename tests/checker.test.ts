@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { AnswerCache } from "../src/cache.ts";
 import type { Answer, CheckId, FactsOf } from "../src/facts.ts";
 import { parseName } from "../src/names.ts";
 import { answers, reply, repoBody, setup } from "./helpers.ts";
@@ -125,6 +126,14 @@ test("K8 good answers are cached, failures are not", async () => {
   assert.deepEqual(sent.slice(before).map((s) => s.route_id.split(":")[0]).sort(), ["github", "gleif"]);
   assert.equal(second.checks.web.cached, true);
   assert.equal(second.checks.legal.state, "answered");
+});
+
+test("R9 a saved answer does not hide a failure that is switched on", async () => {
+  const cache = new AnswerCache();
+  await setup({ cache }).checker.check(LINEAR);
+  const answer = await setup({ cache, fail: "gleif:500" }).checker.check(LINEAR);
+  assert.equal(answer.checks.legal.state, "failed");
+  assert.equal(answer.checks.encyclopedia.cached, true);
 });
 
 test("results arrive one by one, and the end carries everything", async () => {

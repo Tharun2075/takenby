@@ -42,7 +42,7 @@ test("P1 the script asks for services, then routes, then schemas, and follows re
       asked.push(o.provider ? `routes of ${o.provider}` : words);
       return o.provider
         ? { candidates: [{ routeId: `${o.provider}:a`, auth_status: "public" }, { routeId: `${o.provider}:b`, auth_status: "connect_required" }] }
-        : { providers: [{ id: "exa" }, { id: "other" }] };
+        : { providers: [{ id: words === NEEDS.code.words[0] ? "other" : "exa" }] }; // only the second wording finds it
     },
     getRoute: async (id: string) => {
       asked.push(`schema of ${id}`);
@@ -55,7 +55,8 @@ test("P1 the script asks for services, then routes, then schemas, and follows re
   };
   const run = new Function("produck", `return (${searchScript(NEEDS.code)})()`) as (p: object) => Promise<any>;
   const facts = await run(produck);
-  assert.deepEqual(asked, [NEEDS.code.words, "routes of exa", "routes of other", "schema of exa:a"]);
+  assert.deepEqual(asked, [...NEEDS.code.words, "routes of exa", "schema of exa:a"]);
+  assert.deepEqual(facts.services, ["other", "exa"]);
   assert.deepEqual(facts.routes[0].schema, { accepts: ["query:q", "body:query", "body:numResults"], requires: ["query:q", "body:query"] });
 });
 
@@ -68,17 +69,16 @@ test("P2 routes that need an account are dropped", () => {
 });
 
 test("P3 routes whose parameters do not fit are dropped, with why", () => {
-  const got = choose(NEEDS.domains, { services: [], routes: [
+  const got = choose(NEEDS.domains, { services: ["stranger", "vercel"], routes: [
     route({ routeId: "a", schema: { accepts: ["path:domain"], requires: ["path:domain"] } }),
     route({ routeId: "b", schema: { accepts: ["body:domains", "query:teamId"], requires: ["query:teamId"] } }),
-    route({ routeId: "c", service: "stranger" }),
     route({ routeId: "d" }),
     route({ routeId: "e" }),
   ] });
   assert.deepEqual(got.routes.map((r) => r.routeId), ["d"]);
-  assert.match(got.skipped[0]!.why, /does not accept body:domains/);
-  assert.match(got.skipped[1]!.why, /also requires query:teamId/);
-  assert.match(got.skipped[2]!.why, /no reader/);
+  assert.match(got.skipped[0]!.why, /no reader/);
+  assert.match(got.skipped[1]!.why, /does not accept body:domains/);
+  assert.match(got.skipped[2]!.why, /also requires query:teamId/);
 });
 
 test("P4 P6 one search serves simultaneous checks and lasts 10 minutes", async () => {

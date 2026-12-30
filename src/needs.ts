@@ -18,8 +18,8 @@ export interface ServiceReader {
 
 export interface Need {
   id: NeedId;
-  /** Sent to the router to find services. */
-  words: string;
+  /** Sent to the router to find services. Its ranking varies, so each need is asked in two ways. */
+  words: [string, string];
   /** Sent to the router to find routes within a service. */
   routeWords: string;
   timeoutMs: number;
@@ -34,14 +34,14 @@ const exa: ServiceReader = {
 export const NEEDS: Record<NeedId, Need> = {
   domains: {
     id: "domains",
-    words: "check if a domain name is available to register and its price",
+    words: ["check if a domain name is available to register and its price", "buy a domain name"],
     routeWords: "search domain names for availability and price",
     timeoutMs: 10_000, // unknown names took 5 s at the registrar
     readers: [{ service: "vercel", pinned: "vercel:post:/v1/registrar/domains/search", paid: false, fills: { body: ["domains"] } }],
   },
   legal: {
     id: "legal",
-    words: "search the register of legal entities by name",
+    words: ["search the register of legal entities by name", "find a registered company by its legal name or LEI"],
     routeWords: "search legal entity records by legal name",
     timeoutMs: 6000,
     readers: [{
@@ -51,14 +51,14 @@ export const NEEDS: Record<NeedId, Need> = {
   },
   encyclopedia: {
     id: "encyclopedia",
-    words: "encyclopedia page summary by title",
+    words: ["encyclopedia page summary by title", "Wikipedia article introduction"],
     routeWords: "page summary by title",
     timeoutMs: 5000,
     readers: [{ service: "wikipedia", pinned: "wikipedia:get:/page/summary/{title}", paid: false, fills: { path: ["title"] } }],
   },
   companies: {
     id: "companies",
-    words: "autocomplete companies by name",
+    words: ["autocomplete companies by name", "suggest companies while typing a name"],
     routeWords: "autocomplete companies by name",
     timeoutMs: 6000, // about 1.4 s there, plus up to 2 s in the router
     readers: [{
@@ -67,21 +67,21 @@ export const NEEDS: Record<NeedId, Need> = {
   },
   code: {
     id: "code",
-    words: "web search limited to one website",
+    words: ["web search limited to one website", "semantic web search with a domain filter"],
     routeWords: "web search with include domains",
     timeoutMs: 8000,
     readers: [{ ...exa, fills: { body: ["query", "numResults", "includeDomains"] } }],
   },
   web: {
     id: "web",
-    words: "search the web for mentions of a name",
+    words: ["search the web for mentions of a name", "web search results for a query"],
     routeWords: "web search",
     timeoutMs: 8000,
     readers: [exa, { service: "tavily", pinned: "tavily:post:/search", paid: true, fills: { body: ["query", "max_results"] } }],
   },
   repo: {
     id: "repo",
-    words: "get one code repository by owner and name",
+    words: ["get one code repository by owner and name", "GitHub repository stars and last push"],
     routeWords: "GET /repos/{owner}/{repo} stargazers count pushed_at archived",
     timeoutMs: 4000,
     readers: [{ service: "github", pinned: "github:get:/repos/{owner}/{repo}", paid: false, fills: { path: ["owner", "repo"] } }],

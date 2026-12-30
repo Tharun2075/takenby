@@ -1,0 +1,19 @@
+/* All colours and sizes of the page. The final palette replaces this file. */
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#fafafa, #161616);
+  --surface: light-dark(#ffffff, #202020);
+  --line: light-dark(#d4d4d4, #3d3d3d);
+  --text: light-dark(#1a1a1a, #ededed);
+  --quiet: light-dark(#5c5c5c, #a8a8a8);
+  --link: light-dark(#1a4fa3, #9dbff5);
+  --action: light-dark(#1a1a1a, #ededed);
+  --on-action: light-dark(#ffffff, #161616);
+  --strong: light-dark(#9c1c1c, #f2a0a0);
+  --clash: light-dark(#7a4b00, #ecc27a);
+  --clear: light-dark(#1c6434, #93d3a6);
+
+  --font: system-ui, sans-serif;
+  --radius: 6px;
+  --gap: 16px;
+}

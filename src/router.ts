@@ -51,6 +51,11 @@ export class RouterClient {
     this.#options = options;
   }
 
+  /** True when the failure switch is set for a service. */
+  isFaulted(service: string): boolean {
+    return this.#options.faults?.has(service) ?? false;
+  }
+
   /** Read-only discovery. `code` is ours; visitor text never goes into it. */
   async search(code: string, timeoutMs: number): Promise<{ value: unknown; attempts: Attempt[] }> {
     return reliably(async (signal) => {

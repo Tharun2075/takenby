@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Namesake: who already holds this name?</title>
+  <meta name="description" content="Type a product name and see who already holds it, how strong they are, and the evidence.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/tokens.css">
+  <link rel="stylesheet" href="/app.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+<main>
+  <h1>Namesake</h1>
+  <p class="intro">See who already holds a name, how strong they are, and the evidence.</p>
+  <form id="form">
+    <label for="name">Product name</label>
+    <input id="name" name="name" maxlength="50" required autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button id="go">Check name</button>
+  </form>
+
+  <section id="outcome" hidden>
+    <p id="verdict" class="verdict" role="status"></p>
+    <ul id="reasons" class="reasons"></ul>
+    <div id="missing" class="missing" hidden></div>
+  </section>
+  <section id="free" hidden>
+    <h2>Free names you could take</h2>
+    <ul id="free-list"></ul>
+  </section>
+  <div id="tiles" class="tiles"></div>
+  <section id="not-checked" hidden>
+    <h2>Not checked</h2>
+    <ul id="not-checked-list" class="quiet"></ul>
+  </section>
+  <details id="ran" hidden>
+    <summary>What ran</summary>
+    <div class="ran">
+      <table>
+        <thead><tr><th>Need</th><th>Step</th><th>Service and route</th><th>Chosen by</th><th>Result</th><th>Time</th><th>Tries</th></tr></thead>
+        <tbody id="ran-rows"></tbody>
+      </table>
+    </div>
+  </details>
+</main>
+</body>
+</html>

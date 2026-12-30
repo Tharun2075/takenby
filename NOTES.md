@@ -13,7 +13,9 @@ no service and are counted separately.
 | 4 | Recording the planner's searches, twice, and trying other wordings | 0 | 0 | 15 |
 | 5 | Recording all six checks for "Linear" and "Zuvaqen" | 12 | 6 | 0 |
 | 6 | Recording variants, GitHub details (403) and tavily | 3 | 1 | 0 |
-| | **Total** | **19** | **7** | **19** |
+| 7 | Real server, first full check, "Namesake" | 8 | 3 | 7 |
+| 8 | Finding out why the domains search sometimes failed, and proving the fix | 0 | 0 | 98 |
+| | **Total** | **27** | **10** | **124** |
 
 ## Router error shapes seen
 
@@ -25,6 +27,9 @@ no service and are counted separately.
 
 - Wording matters. "search domain names…" finds web search services and never the
   registrar; "check if a domain name is available to register" finds it.
+- The ranking is not stable: with the first wording, about half of the connections
+  did not get the registrar among the five services. Each need is now asked in two
+  wordings and the services are merged: 0 of 56 live plans fell back to a pinned route.
 - One need takes 2 to 5 seconds to plan when all seven run at once, so the plan
   is made when the server starts and kept for 10 minutes.
 

@@ -27,6 +27,8 @@ export class Checker {
   readonly #planner: Planner;
   readonly #cache: AnswerCache;
   readonly #now: () => number;
+  /** Calls under way, so two visitors with one name share them. */
+  readonly #underWay = new Map<string, Promise<Outcome<unknown>>>();
 
   constructor(parts: { router: RouterClient; planner: Planner; cache: AnswerCache; now?: () => number }) {
     this.#router = parts.router;
@@ -134,11 +136,21 @@ export class Checker {
     }
   }
 
-  /** Plan, then try each planned route in turn until one gives a readable answer. */
+  /** From the cache, from a call already under way, or from a new call. */
   async #run<Input, Facts>(job: Job<Input, Facts>, report: Report): Promise<Outcome<Facts>> {
     const key = `${job.need}:${job.cacheKey}`;
+    const shared = this.#underWay.get(key) as Promise<Outcome<Facts>> | undefined;
+    if (shared) return shared;
+    const call = this.#fetch(job, key, report).finally(() => this.#underWay.delete(key));
+    this.#underWay.set(key, call);
+    return call;
+  }
+
+  /** Plan, then try each planned route in turn until one gives a readable answer. */
+  async #fetch<Input, Facts>(job: Job<Input, Facts>, key: string, report: Report): Promise<Outcome<Facts>> {
     const kept = this.#cache.get<{ facts: Facts; service: string; routeId: string }>(key);
-    if (kept) {
+    // A saved answer must not hide a failure that was switched on to be seen.
+    if (kept && !this.#router.isFaulted(kept.service)) {
       report({ type: "ran", row: {
         step: "call", need: job.need, service: kept.service, routeId: kept.routeId, origin: "cache", outcome: "ok", status: null, ms: 0, tries: 0, note: "kept from an earlier check",
       } });
@@ -149,7 +161,7 @@ export class Checker {
     report({ type: "ran", row: {
       step: "search", need: job.need, service: plan.services.join(", "), routeId: plan.routes.map((r) => r.routeId).join(", "),
       origin: reused ? "cache" : plan.pinnedBecause ? "pinned" : "search", outcome: "ok", status: null,
-      ms: reused ? 0 : plan.ms, tries: plan.tries, note: plan.pinnedBecause ?? `"${plan.words}", ${plan.skipped.length} other routes passed over`,
+      ms: reused ? 0 : plan.ms, tries: plan.tries, note: plan.pinnedBecause ?? `asked for "${plan.words.join('" and "')}"; ${plan.skipped.length} others passed over`,
     } });
 
     let last: unknown;
