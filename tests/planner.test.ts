@@ -28,11 +28,21 @@ test("S1 the recorded searches lead to a route for every need, none pinned", asy
   for (const id of NEED_IDS) {
     const { plan } = await planner.plan(id);
     assert.equal(plan.pinnedBecause, undefined, id);
-    assert.deepEqual(plan.routes.map((r) => r.routeId), NEEDS[id].readers.map((r) => r.pinned), id);
+    assert.deepEqual(plan.routes.map((r) => r.routeId).sort(), NEEDS[id].readers.map((r) => r.pinned).sort(), id);
     assert.ok(plan.routes.every((r) => r.origin === "search"));
+    const ranks = plan.routes.map((r) => plan.services.indexOf(r.service));
+    assert.deepEqual(ranks, [...ranks].sort((a, b) => a - b), `${id}: the router's ranking decides the order`);
   }
   const paid = (await planner.plan("web")).plan.routes.map((r) => r.paid);
   assert.deepEqual(paid, [true, true]);
+});
+
+test("S7 every need is asked as a goal and names no service", () => {
+  const services = new Set(NEED_IDS.flatMap((id) => [...recorded[id].result.services, ...NEEDS[id].readers.map((r) => r.service)]) as string[]);
+  for (const id of NEED_IDS) {
+    const text = [...NEEDS[id].words, NEEDS[id].routeWords].join(" ").toLowerCase();
+    for (const service of services) assert.ok(!text.includes(service.toLowerCase()), `${id} names ${service}`);
+  }
 });
 
 test("S1 the script asks for services, then routes, then schemas, and follows references", async () => {

@@ -1,14 +1,14 @@
 import type { AnswerCache } from "./cache.ts";
 import {
   type Answer, type CallRow, CHECK_IDS, type CheckEvent, type CheckId, type CheckResult, type DomainFact, type FactsOf,
-  type Failed, type MeaningsFacts, type MeaningsFollowUp, type Part, type PlaceFact, type PlaceResult, type RanRow, type RepoFacts, type RepoFollowUp, type VariantsFollowUp,
+  type Failed, type MeaningsFacts, type MeaningsFollowUp, type Part, type PlaceFact, type PlaceResult, type RanRow, type ReadBack, type ReadBackFacts, type RepoFacts, type RepoFollowUp, type VariantsFollowUp,
 } from "./facts.ts";
 import type { Name } from "./names.ts";
 import { NEED_IDS, NEEDS, type NeedId } from "./needs.ts";
 import type { Planner } from "./planner.ts";
 import {
-  ENDINGS, companyenrich, exaCode, exaPlace, exaWeb, github, gleif, type PlaceInput, type Reader, tavilyPlace, tavilyWeb, vercel, wikipedia,
-  type MeaningsInput, wikipediaMeanings,
+  ENDINGS, companyenrich, exaCode, exaPlace, exaWeb, firecrawl, github, gleif, type PlaceInput, type ReadBackInput, type Reader,
+  tavilyCode, tavilyPlace, tavilyWeb, vercel, wikipedia, type MeaningsInput, wikipediaMeanings,
 } from "./readers.ts";
 import { CallError } from "./reliability.ts";
 import type { RouterClient } from "./router.ts";
@@ -34,10 +34,13 @@ export class Checker {
   readonly #planner: Planner;
   readonly #cache: AnswerCache;
   readonly #now: () => number;
+  readonly #placesCount: boolean;
   /** Calls under way, so two visitors with one name share them. */
   readonly #underWay = new Map<string, Promise<Outcome<unknown>>>();
 
-  constructor(parts: { router: RouterClient; planner: Planner; cache: AnswerCache; now?: () => number }) {
+  /** `placesCount: false` turns off the rule in place-rule.ts. */
+  constructor(parts: { router: RouterClient; planner: Planner; cache: AnswerCache; now?: () => number; placesCount?: boolean }) {
+    this.#placesCount = parts.placesCount ?? true;
     this.#router = parts.router;
     this.#planner = parts.planner;
     this.#cache = parts.cache;
@@ -103,15 +106,20 @@ export class Checker {
     ]);
     const places = await lookedAt;
     const checks = { domains, legal, encyclopedia, companies, code, web };
-    return { name: name.display, checks, followUps, ...(places.length > 0 && { places }), ran };
+    return { name: name.display, ...(places.length > 0 && { places }), checks, followUps, ran };
   }
 
-  /** How many paid calls a check needs when every service answers at the first try, and whether all its answers are saved. */
+  /** The most paid calls a check needs when every service answers at the first try, and whether all its answers are saved. */
   cost(name: Name, chosen: string[] = []): { paid: number; saved: boolean } {
-    const keys: [NeedId, string][] = [...CHECK_IDS.map((id): [NeedId, string] => [id, name.key]), ...chosen.map((place): [NeedId, string] => ["places", placeKey(name, place)])];
-    const toAsk = keys.filter(([need, key]) =>
-      !((need === "companies" || need === "domains") && !name.slug) && this.#cache.get(`${need}:${key}`) === undefined);
-    return { paid: toAsk.filter(([need]) => NEEDS[need].readers[0]!.paid).length, saved: toAsk.length === 0 };
+    const isSaved = (need: NeedId, key: string) => this.#cache.get(`${need}:${key}`) !== undefined;
+    const toAsk: NeedId[] = CHECK_IDS.filter((id) => !((id === "companies" || id === "domains") && !name.slug) && !isSaved(id, name.key));
+    for (const place of chosen) {
+      const found = this.#cache.get<{ facts: PlaceFact }>(`places:${placeKey(name, place)}`)?.facts;
+      if (!found) toAsk.push("places");
+      // A page that is found may be read again, which is one more call.
+      if (this.#placesCount && (!found || (found.exact && found.page && !isSaved("readback", readBackKey(name, found.page.url))))) toAsk.push("readback");
+    }
+    return { paid: toAsk.filter((need) => NEEDS[need].readers[0]!.paid).length, saved: toAsk.length === 0 };
   }
 
   /** Finds the routes before the first visitor comes. Reaches no service. */
@@ -130,7 +138,7 @@ export class Checker {
       legal: { ...base("legal", 24), readers: { gleif }, nothing: { entities: [], total: 0, read: 0 } },
       encyclopedia: { ...base("encyclopedia", 24), readers: { wikipedia }, nothing: { entry: null } },
       companies: { ...base("companies", 24), readers: { companyenrich }, nothing: { companies: [], nearNames: 0 } },
-      code: { ...base("code", 24), readers: { exa: exaCode } },
+      code: { ...base("code", 24), readers: { exa: exaCode, tavily: tavilyCode } },
       web: { ...base("web", 24), readers: { exa: exaWeb, tavily: tavilyWeb } },
     };
   }
@@ -144,12 +152,25 @@ export class Checker {
     let result: PlaceResult;
     try {
       const { facts, service, cached } = await this.#run(job, report);
-      result = { place, service, ms: took(), cached, state: "answered", page: facts.page };
+      const readBack = this.#placesCount && facts.exact && facts.page ? await this.#readBack({ name, place, url: facts.page.url }, report) : null;
+      result = { place, service, ms: took(), cached, state: "answered", ...facts, readBack };
     } catch (error) {
       result = { place, service: NEEDS.places.readers.at(-1)!.service, ms: took(), cached: false, ...failed(error) };
     }
     report({ type: "place", result });
     return result;
+  }
+
+  /** Has the found page read again, because only a page that works may move the verdict. */
+  async #readBack(input: ReadBackInput, report: Report): Promise<ReadBack> {
+    const job: Job<ReadBackInput, ReadBackFacts> = {
+      need: "readback", place: input.place, cacheKey: readBackKey(input.name, input.url), cacheHours: 24, input, readers: { firecrawl },
+    };
+    try {
+      return { state: "answered", ...(await this.#run(job, report)).facts };
+    } catch (error) {
+      return failed(error);
+    }
   }
 
   /** The page that lists what the name means: the plain page itself, or a second one that may not exist. */
@@ -233,22 +254,27 @@ export class Checker {
     const { plan, reused } = await this.#planner.plan(job.need);
     report({ type: "ran", row: {
       step: "search", part, place, source: reused ? "kept" : "live", searchedAt: plan.searchedAt, asked: plan.words, servicesFound: plan.services,
-      picked: plan.routes.map(({ service, routeId, why }) => ({ service, routeId, why })), passedOver: plan.skipped,
+      picked: plan.routes.map(({ service, routeId, why, detail }) => ({ service, routeId, why, detail })), passedOver: plan.skipped,
       pinnedBecause: plan.pinnedBecause ?? null, ms: reused ? 0 : plan.ms, attempts: reused ? [] : plan.attempts,
     } });
 
     let last: unknown;
+    let switchedFrom: string | undefined;
     for (const route of plan.routes) {
       const reader = job.readers[route.service];
       if (!reader) continue;
+      // Our own limit stops every paid service alike.
+      if (route.paid && last instanceof CallError && last.kind === "budget") continue;
       const started = performance.now();
       const { service, routeId } = route;
-      const row = { step: "call", part, place, source: "live", service, routeId } as const;
+      const row = {
+        step: "call", part, place, source: "live", service, routeId, ...(switchedFrom && { switchedFrom }), ...(this.#router.isFaulted(service) && { caused: true as const }),
+      } as const;
       const done = (rest: Pick<CallRow, "outcome" | "status" | "attempts" | "paid" | "note">) =>
         report({ type: "ran", row: { ...row, ms: Math.round(performance.now() - started), ...rest } });
       try {
         const answer = await this.#router.call({
-          service, routeId, paid: route.paid, timeoutMs: NEEDS[job.need].timeoutMs, retries: NEEDS[job.need].retries, args: reader.ask(job.input),
+          service, routeId, paid: route.paid, timeoutMs: NEEDS[job.need].timeoutMs, args: reader.ask(job.input),
         });
         let facts: Facts;
         try {
@@ -270,6 +296,7 @@ export class Checker {
           return { facts: nothing, service, routeId, cached: false };
         }
         last = error;
+        switchedFrom = service;
       }
     }
     throw last ?? new CallError("bad_request", "no route could be used");
@@ -277,6 +304,7 @@ export class Checker {
 }
 
 const placeKey = (name: Name, place: string) => `${name.key} on ${place}`;
+const readBackKey = (name: Name, url: string) => `${name.key} at ${url}`;
 
 function failed(error: unknown): Failed {
   return { state: "failed", why: reason(error), ...(error instanceof CallError && error.kind === "budget" && { resting: true }) };

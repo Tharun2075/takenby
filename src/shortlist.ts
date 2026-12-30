@@ -1,6 +1,6 @@
 /** Puts two to five judged names in order by plain rules, and says in one sentence why the first is first. */
 import type { CheckId, PlaceResult } from "./facts.ts";
-import type { Cell, Verdict } from "./verdict.ts";
+import { type Cell, NO_MATCH, type Verdict } from "./verdict.ts";
 
 export interface Judged { name: string; verdict: Verdict; places?: PlaceResult[] }
 export interface Ranked {
@@ -13,9 +13,9 @@ export interface Ranked {
   /** The address of the whole answer. */
   full: string;
 }
-export interface Shortlist { names: Ranked[]; why: string; notChecked: string[] }
+export interface Shortlist { names: Ranked[]; why: string; caution: string; trademarks: Verdict["trademarks"]; notChecked: string[] }
 
-const LABELS: Verdict["label"][] = ["Clear", "Crowded", null, "Avoid"];
+const LABELS: Verdict["label"][] = [NO_MATCH, "Crowded", null, "Avoid"];
 const count = (v: Verdict, level: "strong" | "clash") => v.reasons.filter((r) => r.level === level).length;
 
 /** Smaller is better, compared from left to right. A failed check counts as a possible clash. */
@@ -39,16 +39,16 @@ function why(first: Judged, second: Judged): string {
   const failed = verdict.missing.length;
   const open = failed > 0 ? `, but ${failed} of its checks could not be done, so this may change` : "";
   switch (verdict.label) {
-    case "Clear": {
+    case NO_MATCH: {
       const domain = verdict.cells.domains;
-      return `${name} comes first${level}: nothing that clashes was found${domain.state === "free" ? ` and ${domain.text}` : ""}${open}.`;
+      return `${name} comes first${level}: no exact match was found${domain.state === "free" ? ` and ${domain.text}` : ""}${open}.`;
     }
     case "Crowded":
       return `${name} comes first${level} with ${clashes === 1 ? "one clash" : `${clashes} clashes`}, the main one being "${against}"${open}.`;
     case "Avoid":
       return `None of these is a good choice, and ${name} comes first${level} only because it has the least against it, the main point being "${against}"${open}.`;
     default:
-      return `${name} comes first${level} because nothing that clashes was found, but too little could be confirmed to call it clear.`;
+      return `${name} comes first${level} because no clash was found, but too little could be confirmed to say more.`;
   }
 }
 
@@ -60,6 +60,8 @@ export function rank(all: Judged[]): Shortlist {
       full: `/api/check?name=${encodeURIComponent(name)}${places ? `&places=${places.map((p) => p.place).join(",")}` : ""}`,
     })),
     why: why(sorted[0]!, sorted[1]!),
+    caution: sorted[0]!.verdict.caution,
+    trademarks: sorted[0]!.verdict.trademarks,
     notChecked: sorted[0]!.verdict.notChecked,
   };
 }

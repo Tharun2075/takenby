@@ -1,0 +1,49 @@
+/**
+ * The one rule by which a page on a place the visitor chose may move the verdict:
+ *
+ *   1. the search result is about something with exactly this name,
+ *   2. the page was read again, answered, is still on that place, and carries exactly the name.
+ *
+ * A similar name, a dead link, or a page that only mentions the word never moves it.
+ * Setting PLACES_COUNT=off turns the rule off: then no page is read again, so none counts.
+ */
+import type { PlaceResult, ReadBackFacts } from "./facts.ts";
+import { mentions, type Name, sameName } from "./names.ts";
+import { isOnPlace } from "./places.ts";
+
+export function countsForVerdict(result: PlaceResult): boolean {
+  return result.state === "answered" && result.page !== null && result.exact && result.readBack?.state === "answered" && result.readBack.works;
+}
+
+/** Lists, searches and articles use a word without anybody holding it. */
+const NOT_A_HOLDER =
+  /^(?:search|find|market|tags?|topics?|category|categories|collections?|browse|explore|keywords?|discover|lists?|blogs?|articles?|news|wiki|posts?|stories|story|questions?|forums?|discussions?|threads?|comments?|help|docs|dictionary|definition)$/i;
+
+/** "Name: a short line | Site" is about Name; "Name guide - Site" is not. */
+function titleIs(title: string, name: string): boolean {
+  const [first = ""] = title.split(/\s+[-–—|·•]\s+|:\s+|,\s+|\s+\(/);
+  return sameName(first, name);
+}
+
+/** The part of an address that the site chose for this page. The site's own name is left out. */
+export function readableAddress(url: URL, place: string): string {
+  const address = `${url.hostname.slice(0, -place.length)} ${url.pathname} ${url.search}`;
+  try {
+    return decodeURIComponent(address);
+  } catch {
+    return address;
+  }
+}
+
+export function isExactPage(title: string, url: URL, name: Name, place: string): boolean {
+  return titleIs(title, name.display) && mentions(readableAddress(url, place), name.display)
+    && !url.pathname.split("/").some((part) => NOT_A_HOLDER.test(part)) && !/[?&](?:q|query|search|k)=/i.test(url.search);
+}
+
+/** Judges the page as it was read again. */
+export function judgeReadBack(page: { status: number; url: string; title: string; heading: string }, name: Name, place: string): ReadBackFacts {
+  if (page.status < 200 || page.status > 299) return { works: false, why: `the link answers ${page.status}` };
+  if (!isOnPlace(URL.parse(page.url)?.hostname ?? "", place)) return { works: false, why: "the link now leads to another site" };
+  if (!titleIs(page.title, name.display) && !titleIs(page.heading, name.display)) return { works: false, why: "the page itself does not carry exactly this name" };
+  return { works: true };
+}

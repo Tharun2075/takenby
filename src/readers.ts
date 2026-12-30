@@ -4,9 +4,10 @@
  * "nothing found".
  */
 import { z } from "zod";
-import type { DomainFact, FactsOf, Link, MeaningsFacts, PlaceFact, RepoFacts } from "./facts.ts";
+import type { DomainFact, FactsOf, Link, MeaningsFacts, PlaceFact, ReadBackFacts, RepoFacts } from "./facts.ts";
 import { movedTo, readMeanings } from "./meanings.ts";
 import { domainLabel, mentions, type Name, sameLegalName, sameName, webLink } from "./names.ts";
+import { isExactPage, judgeReadBack, readableAddress } from "./place-rule.ts";
 import { isOnPlace } from "./places.ts";
 import { CallError } from "./reliability.ts";
 import type { RouteCall } from "./router.ts";
@@ -187,32 +188,40 @@ function accountAndRepo(url: URL): { owner: string; repo: string | undefined } |
   return { owner, repo: repo && plain.test(repo) ? repo.replace(/\.git$/, "") : undefined };
 }
 
-export const exaCode: Reader<Name, FactsOf["code"]> = {
-  ask: (name) => ({ body: { query: `${name.display} github repository`, numResults: 10, includeDomains: ["github.com"] } }),
-  read: (body, name) => {
-    const { results } = parse(resultsBody, body);
-    const repos = new Map<string, FactsOf["code"]["repos"][number]>();
-    let account: Link | null = null;
-    let nearNames = 0;
-    for (const result of results) {
-      const url = webLink(result.url);
-      const at = url && accountAndRepo(url);
-      if (!at) continue;
-      const sameOwner = sameName(at.owner, name.display);
-      const sameRepoName = at.repo !== undefined && sameName(at.repo, name.display);
-      if (!sameOwner && !sameRepoName) {
-        nearNames++;
-        continue;
-      }
-      if (sameOwner) account = { title: at.owner, url: `https://github.com/${at.owner}` };
-      if (at.repo) {
-        const path = `${at.owner}/${at.repo}`;
-        repos.set(path.toLowerCase(), { path, url: `https://github.com/${path}`, sameRepoName });
-      }
+function readCode(body: unknown, name: Name): FactsOf["code"] {
+  const { results } = parse(resultsBody, body);
+  const repos = new Map<string, FactsOf["code"]["repos"][number]>();
+  let account: Link | null = null;
+  let nearNames = 0;
+  for (const result of results) {
+    const url = webLink(result.url);
+    const at = url && accountAndRepo(url);
+    if (!at) continue;
+    const sameOwner = sameName(at.owner, name.display);
+    const sameRepoName = at.repo !== undefined && sameName(at.repo, name.display);
+    if (!sameOwner && !sameRepoName) {
+      nearNames++;
+      continue;
     }
-    // A repository with the name itself comes before other work of the same account.
-    return { repos: [...repos.values()].sort((a, b) => Number(b.sameRepoName) - Number(a.sameRepoName)), account, nearNames };
-  },
+    if (sameOwner) account = { title: at.owner, url: `https://github.com/${at.owner}` };
+    if (at.repo) {
+      const path = `${at.owner}/${at.repo}`;
+      repos.set(path.toLowerCase(), { path, url: `https://github.com/${path}`, sameRepoName });
+    }
+  }
+  // A repository with the name itself comes before other work of the same account.
+  return { repos: [...repos.values()].sort((a, b) => Number(b.sameRepoName) - Number(a.sameRepoName)), account, nearNames };
+}
+
+const codeQuery = (name: Name) => `${name.display} github repository`;
+
+export const exaCode: Reader<Name, FactsOf["code"]> = {
+  ask: (name) => ({ body: { query: codeQuery(name), numResults: 10, includeDomains: ["github.com"] } }),
+  read: readCode,
+};
+export const tavilyCode: Reader<Name, FactsOf["code"]> = {
+  ask: (name) => ({ body: { query: codeQuery(name), max_results: 10, include_domains: ["github.com"] } }),
+  read: readCode,
 };
 
 function readWeb(body: unknown, name: Name): FactsOf["web"] {
@@ -248,26 +257,19 @@ export const tavilyWeb: Reader<Name, FactsOf["web"]> = {
 
 export interface PlaceInput { name: Name; place: string }
 
-/** Keeps a page only when it is on the place and names the name as a whole word. */
+/** Keeps a page only when it is on the place and names the name as a whole word. An exact page comes before one that only mentions it. */
 function readPlace(body: unknown, { name, place }: PlaceInput): PlaceFact {
+  let mentioned: Link | null = null;
   for (const result of parse(resultsBody, body).results) {
     const url = webLink(result.url);
     if (!url || !isOnPlace(url.hostname, place)) continue;
+    const title = result.title ?? "";
+    const page = { title: title || url.hostname, url: url.href };
+    if (isExactPage(title, url, name, place)) return { page, exact: true };
     // The place's own name is left out of the address, or npmjs would be found on npmjs.com.
-    const address = `${url.hostname.slice(0, -place.length)} ${url.pathname} ${url.search}`;
-    if (mentions(result.title ?? "", name.display) || mentions(readable(address), name.display)) {
-      return { page: { title: result.title || url.hostname, url: url.href } };
-    }
+    if (mentions(title, name.display) || mentions(readableAddress(url, place), name.display)) mentioned ??= page;
   }
-  return { page: null };
-}
-
-function readable(address: string): string {
-  try {
-    return decodeURIComponent(address);
-  } catch {
-    return address;
-  }
+  return { page: mentioned, exact: false };
 }
 
 // One search per place: in a shared search, busy sites push the others out (see NOTES.md).
@@ -278,6 +280,32 @@ export const exaPlace: Reader<PlaceInput, PlaceFact> = {
 export const tavilyPlace: Reader<PlaceInput, PlaceFact> = {
   ask: ({ name, place }) => ({ body: { query: name.display, max_results: 5, include_domains: [place] } }),
   read: readPlace,
+};
+
+// ---- Reading a found page again --------------------------------------------
+
+export interface ReadBackInput extends PlaceInput { url: string }
+
+const scrapeBody = z.object({
+  success: z.literal(true),
+  data: z.object({
+    markdown: z.string().nullish(),
+    metadata: z.object({ statusCode: z.number(), title: z.union([z.string(), z.array(z.string())]).nullish(), url: z.string().nullish(), sourceURL: z.string().nullish() }),
+  }),
+});
+
+/** The service opens the page, not we. Only its headings, title, status and final address are asked for or used. */
+export const firecrawl: Reader<ReadBackInput, ReadBackFacts> = {
+  ask: ({ url }) => ({ body: { url, formats: ["markdown"], includeTags: ["h1"] } }),
+  read: (body, { name, place, url }) => {
+    const { markdown, metadata } = parse(scrapeBody, body).data;
+    return judgeReadBack({
+      status: metadata.statusCode,
+      url: metadata.url ?? metadata.sourceURL ?? url,
+      title: [metadata.title ?? ""].flat()[0] ?? "",
+      heading: (markdown ?? "").split("\n").find((line) => line.trim())?.replace(/^#+\s*/, "").trim() ?? "",
+    }, name, place);
+  },
 };
 
 // ---- Repository details --------------------------------------------------

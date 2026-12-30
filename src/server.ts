@@ -154,8 +154,10 @@ export function createApp(options: AppOptions): Server {
         sendJson(response, 429, { error }, { "retry-after": String(wait) });
         return true;
       };
-      /** Second tries and second services were not expected, so they are added afterwards. */
-      const settle = (answers: Answer[]) => limit.add(visitor, answers.reduce((sum, a) => sum + paidIn(a), 0) - taken);
+      /** Afterwards the count is what was really used: more after a second try, less when a page was not read again. */
+      const settle = (answers: Answer[]) => {
+        if (taken > 0) limit.add(visitor, Math.max(1, answers.reduce((sum, a) => sum + paidIn(a), 0)) - taken);
+      };
 
       if (path === "/api/check") {
         const name = parseName(asked.get("name") ?? "");

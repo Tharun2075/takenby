@@ -92,11 +92,12 @@ test("R9 the switch is off in production and refuses unknown modes", () => {
 
 test("R10 paid tries are counted, the ceiling stops them, and the count survives a restart", async () => {
   const file = join(mkdtempSync(join(tmpdir(), "takenby-")), "credits.json");
-  const { router, sent } = client(() => answer(500, {}), { credits: new DailyCredits(file, { daily: 2, perStart: 2 }) });
-  // Two tries spend the two credits; the third try is refused by our own ceiling.
-  await assert.rejects(router.call({ ...call, paid: true }), (e: CallError) => e.kind === "budget");
-  assert.equal(sent.length, 2);
-  const later = client(() => answer(200, {}), { credits: new DailyCredits(file, { daily: 2, perStart: 2 }) });
+  const { router, sent } = client(() => answer(500, {}), { credits: new DailyCredits(file, { daily: 3, perStart: 3 }) });
+  // A try and its retry spend two credits; the next call's retry is refused by our own ceiling.
+  await assert.rejects(router.call({ ...call, paid: true }), (e: CallError) => e.kind === "server_error" && e.paid === 2);
+  await assert.rejects(router.call({ ...call, paid: true }), (e: CallError) => e.kind === "budget" && e.paid === 1);
+  assert.equal(sent.length, 3);
+  const later = client(() => answer(200, {}), { credits: new DailyCredits(file, { daily: 3, perStart: 3 }) });
   await assert.rejects(later.router.call({ ...call, paid: true }), (e: CallError) => e.kind === "budget");
   await later.router.call(call); // a free route still works
   assert.equal(later.sent.length, 1);

@@ -1,0 +1,45 @@
+{
+ "works": {
+  "result": {
+   "status": 200,
+   "headers": { "content-type": "application/json" },
+   "body": {
+    "success": true,
+    "data": {
+     "markdown": "# Raycast",
+     "metadata": {
+      "title": "Raycast: Your shortcut to everything | Product Hunt",
+      "url": "https://www.producthunt.com/products/raycast",
+      "sourceURL": "https://www.producthunt.com/products/raycast",
+      "statusCode": 200
+     }
+    }
+   },
+   "body_truncated": false,
+   "validation_warnings": []
+  },
+  "error": null
+ },
+ "dead": {
+  "result": {
+   "status": 200,
+   "headers": { "content-type": "application/json" },
+   "body": {
+    "success": true,
+    "data": {
+     "markdown": "# not found",
+     "metadata": {
+      "title": "npm",
+      "url": "https://www.npmjs.com/package/zuvaqen-does-not-exist",
+      "sourceURL": "https://www.npmjs.com/package/zuvaqen-does-not-exist",
+      "statusCode": 404,
+      "error": "Not Found"
+     }
+    }
+   },
+   "body_truncated": false,
+   "validation_warnings": []
+  },
+  "error": null
+ }
+}

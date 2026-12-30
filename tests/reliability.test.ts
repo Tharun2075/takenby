@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CallError, errorFromStatus, reliably, type Policy } from "../src/reliability.ts";
+import { CallError, defaultPolicy, errorFromStatus, reliably, type Policy } from "../src/reliability.ts";
 
 /** A policy whose waits are recorded instead of waited. */
 function fastPolicy(extra: Partial<Policy> = {}): { policy: Policy; waits: number[] } {
@@ -15,16 +15,18 @@ function fastPolicy(extra: Partial<Policy> = {}): { policy: Policy; waits: numbe
 }
 const fail = (error: CallError) => async (): Promise<never> => { throw error; };
 
-test("R1 a slow call times out, is aborted, and is not retried", async () => {
-  const { policy, waits } = fastPolicy();
-  let aborted = false;
+test("R1 a slow call times out, is aborted, and is tried once more", async () => {
+  const { policy, waits } = fastPolicy({ retries: defaultPolicy.retries });
+  let aborted = 0;
   await assert.rejects(
-    reliably((signal) => new Promise(() => signal.addEventListener("abort", () => { aborted = true; })), policy),
-    (e: CallError) => e.kind === "timeout" && e.attempts.length === 1,
+    reliably((signal) => new Promise(() => signal.addEventListener("abort", () => { aborted++; })), policy),
+    (e: CallError) => e.kind === "timeout" && e.attempts.length === 2,
   );
-  assert.equal(aborted, true);
-  assert.deepEqual(waits, []);
+  assert.equal(aborted, 2);
+  assert.equal(waits.length, 1);
 });
+
+test("R2 the usual number of extra tries is one", () => assert.equal(defaultPolicy.retries, 1));
 
 test("R2 429, 5xx and network faults are retried with growing waits", async () => {
   for (const error of [errorFromStatus(429, "inner"), errorFromStatus(503, "outer"), new CallError("network", "down")]) {

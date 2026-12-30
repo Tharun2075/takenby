@@ -3,7 +3,7 @@
  * routes at run time; `pinned` is only used when that fails.
  */
 
-export const NEED_IDS = ["domains", "legal", "encyclopedia", "companies", "code", "web", "meanings", "repo", "places"] as const;
+export const NEED_IDS = ["domains", "legal", "encyclopedia", "companies", "code", "web", "meanings", "repo", "places", "readback"] as const;
 export type NeedId = (typeof NEED_IDS)[number];
 
 export interface ServiceReader {
@@ -20,20 +20,25 @@ export interface ServiceReader {
 
 export interface Need {
   id: NeedId;
-  /** Sent to the router to find services. Its ranking varies, so each need is asked in two ways. */
+  /**
+   * The goal, sent to the router to find services. It never names a service, so the router
+   * decides. Its ranking varies with the wording, so each need is asked in two ways.
+   */
   words: [string, string];
-  /** Sent to the router to find routes within a service. */
+  /** Sent to the router to find routes within a service it returned. */
   routeWords: string;
   timeoutMs: number;
-  /** Extra tries after the first; the usual number when left out. */
-  retries?: number;
-  /** Services we have a reader for, the preferred one first. */
+  /** Services we have a reader for. The router's ranking decides which is tried first; this order counts only for pinned routes. */
   readers: ServiceReader[];
 }
 
-const exa: ServiceReader = {
-  service: "exa", pinned: "exa:post:/search", paid: true, fills: { body: ["query", "numResults"] },
-};
+const exa: ServiceReader = { service: "exa", pinned: "exa:post:/search", paid: true, fills: { body: ["query", "numResults"] } };
+const tavily: ServiceReader = { service: "tavily", pinned: "tavily:post:/search", paid: true, fills: { body: ["query", "max_results"] } };
+/** The same two searches, limited to one website. */
+const onOneSite: ServiceReader[] = [
+  { ...exa, fills: { body: ["query", "numResults", "includeDomains"] } },
+  { ...tavily, fills: { body: ["query", "max_results", "include_domains"] } },
+];
 
 export const NEEDS: Record<NeedId, Need> = {
   domains: {
@@ -45,7 +50,7 @@ export const NEEDS: Record<NeedId, Need> = {
   },
   legal: {
     id: "legal",
-    words: ["search the register of legal entities by name", "find a registered company by its legal name or LEI"],
+    words: ["search the register of legal entities by name", "find a registered company by its legal name"],
     routeWords: "search legal entity records by legal name",
     timeoutMs: 6000,
     readers: [{
@@ -55,10 +60,10 @@ export const NEEDS: Record<NeedId, Need> = {
   },
   encyclopedia: {
     id: "encyclopedia",
-    words: ["encyclopedia page summary by title", "Wikipedia article introduction"],
+    words: ["encyclopedia page summary by title", "short introduction of an encyclopedia article"],
     routeWords: "page summary by title",
     timeoutMs: 5000,
-    readers: [{ service: "wikipedia", pinned: "wikipedia:get:/page/summary/{title}", paid: false, fills: { path: ["title"] } }],
+    readers: [{ service: "wikipedia", pinned: "wikipedia:get:/page/summary/{title}", paid: false, fills: { path: ["title"] }, gives: "application/json" }],
   },
   companies: {
     id: "companies",
@@ -71,41 +76,45 @@ export const NEEDS: Record<NeedId, Need> = {
   },
   code: {
     id: "code",
-    words: ["web search limited to one website", "semantic web search with a domain filter"],
+    words: ["web search limited to one website", "search public code projects on one website by name"],
     routeWords: "web search with include domains",
     timeoutMs: 8000,
-    readers: [{ ...exa, fills: { body: ["query", "numResults", "includeDomains"] } }],
+    readers: onOneSite,
   },
   web: {
     id: "web",
     words: ["search the web for mentions of a name", "web search results for a query"],
     routeWords: "web search",
     timeoutMs: 8000,
-    readers: [exa, { service: "tavily", pinned: "tavily:post:/search", paid: true, fills: { body: ["query", "max_results"] } }],
+    readers: [exa, tavily],
   },
   meanings: {
     id: "meanings",
-    words: ["Wikipedia page content as HTML by title", "get the full HTML of an encyclopedia article"],
+    words: ["full page of an encyclopedia article as HTML by title", "encyclopedia page content by title"],
     routeWords: "page as HTML by title",
     timeoutMs: 6000,
-    retries: 1, // Wikipedia limits requests, so we ask it little
     readers: [{ service: "wikipedia", pinned: "wikipedia:get:/page/html/{title}", paid: false, fills: { path: ["title"] }, gives: "text/html" }],
   },
   repo: {
     id: "repo",
-    words: ["get one code repository by owner and name", "GitHub repository stars and last push"],
+    words: ["details of one public code repository by owner and name", "stars, last push and archived state of a code repository"],
+    // No plain phrase finds this route among a service's hundreds, but its shape does (NOTES.md).
     routeWords: "GET /repos/{owner}/{repo} stargazers count pushed_at archived",
     timeoutMs: 4000,
     readers: [{ service: "github", pinned: "github:get:/repos/{owner}/{repo}", paid: false, fills: { path: ["owner", "repo"] } }],
   },
   places: {
     id: "places",
-    words: ["web search limited to chosen websites", "semantic web search with a domain filter"],
+    words: ["search one chosen website for a name", "web search limited to chosen websites"],
     routeWords: "web search with include domains",
     timeoutMs: 8000,
-    readers: [
-      { ...exa, fills: { body: ["query", "numResults", "includeDomains"] } },
-      { service: "tavily", pinned: "tavily:post:/search", paid: true, fills: { body: ["query", "max_results", "include_domains"] } },
-    ],
+    readers: onOneSite,
+  },
+  readback: {
+    id: "readback",
+    words: ["scrape a web page and return its title and text", "load a url and extract the page"],
+    routeWords: "load one page by url",
+    timeoutMs: 12_000, // a page nobody asked for lately took 6 s
+    readers: [{ service: "firecrawl", pinned: "firecrawl:post:/scrape", paid: true, fills: { body: ["url", "formats", "includeTags"] } }],
   },
 };

@@ -11,6 +11,8 @@ const load = (file: string) => JSON.parse(readFileSync(new URL(`fixtures/${file}
 export const plans = load("plans.json");
 export const answers = load("answers.json");
 export const places = load("places.json");
+/** A real product page read back, and a real dead link. */
+export const readBacks = load("readback.json");
 /** Encyclopedia pages by title, as HTML. */
 export const pages: Record<string, string> = load("meanings.json");
 
@@ -29,7 +31,10 @@ function recordedFor(sent: Sent): unknown {
   const name = JSON.stringify(sent).toLowerCase().includes("linear") ? "linear" : "zuvaqen";
   const from = answers[name];
   const sites: string[] | undefined = sent.body?.includeDomains ?? sent.body?.include_domains;
+  // Both search services answer {results: [{title, url}]}, so one recording serves both here.
   if (sites && sites[0] !== "github.com") return places[JSON.stringify(sent).toLowerCase().includes("raycast") ? "raycast" : "zuvaqen"];
+  if (sites) return from.code;
+  if (sent.route_id.startsWith("firecrawl")) return sent.body.url.includes("raycast") ? readBacks.works : readBacks.dead;
   if (sent.route_id.startsWith("vercel")) return sent.body.domains[0].startsWith("get") ? from.variants : from.domains;
   if (sent.route_id.startsWith("gleif")) return from.legal;
   if (sent.route_id.includes("/page/html/")) {
@@ -39,12 +44,11 @@ function recordedFor(sent: Sent): unknown {
   if (sent.route_id.startsWith("wikipedia")) return from.encyclopedia;
   if (sent.route_id.startsWith("companyenrich")) return from.companies;
   if (sent.route_id.startsWith("github")) return from.repo;
-  if (sent.route_id.startsWith("tavily")) return from.tavily;
-  return sent.body.includeDomains ? from.code : from.web;
+  return from.web;
 }
 
 /** The whole pipeline over recorded answers. `override` may replace any single answer. */
-export function setup(options: { override?: (sent: Sent) => unknown; fail?: string; cache?: AnswerCache; credits?: DailyCredits } = {}) {
+export function setup(options: { override?: (sent: Sent) => unknown; fail?: string; cache?: AnswerCache; credits?: DailyCredits; placesCount?: boolean } = {}) {
   const sent: Sent[] = [];
   const faults: Faults = parseFaults(options.fail, "test");
   const router = new RouterClient({
@@ -60,6 +64,6 @@ export function setup(options: { override?: (sent: Sent) => unknown; fail?: stri
       },
     },
   });
-  const checker = new Checker({ router, planner: new Planner(router), cache: options.cache ?? new AnswerCache(), now: () => Date.parse("2026-12-30T00:00:00Z") });
+  const checker = new Checker({ router, planner: new Planner(router), cache: options.cache ?? new AnswerCache(), placesCount: options.placesCount ?? true, now: () => Date.parse("2026-12-30T00:00:00Z") });
   return { checker, sent };
 }

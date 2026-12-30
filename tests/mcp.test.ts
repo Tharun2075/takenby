@@ -64,5 +64,5 @@ test("R3 R8 an outer 401 is not retried and the key is not in the error", async 
 
 test("a server that is not there is a network fault", async () => {
   const router = new RouterClient({ tools: new McpTools("http://127.0.0.1:1/mcp", KEY), policy: { sleep: async () => {} } });
-  await assert.rejects(router.call(call), (e: CallError) => e.kind === "network" && e.attempts.length === 3);
+  await assert.rejects(router.call(call), (e: CallError) => e.kind === "network" && e.attempts.length === 2);
 });

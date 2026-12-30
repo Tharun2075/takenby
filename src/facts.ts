@@ -63,10 +63,17 @@ export type RepoFollowUp =({ state: "answered" } & RepoFacts) | { state: "failed
 export type VariantsFollowUp = { state: "answered"; tried: string[]; free: DomainFact[] } | { state: "failed"; why: string };
 
 /** No page means "no page found" in a search index. It never means "free". */
-export interface PlaceFact { page: Link | null }
-/** One website the visitor chose. */
+export interface PlaceFact {
+  page: Link | null;
+  /** The page is about something with exactly this name, going by the search result. */
+  exact: boolean;
+}
+/** What came back when the found page was read again. */
+export type ReadBackFacts = { works: true } | { works: false; why: string };
+export type ReadBack = ({ state: "answered" } & ReadBackFacts) | Failed;
+/** One website the visitor chose. `readBack` is null when there was no exact page to read, or the rule is off. */
 export type PlaceResult = { place: string; service: string; ms: number; cached: boolean } &
-  (({ state: "answered" } & PlaceFact) | Failed);
+  (({ state: "answered"; readBack: ReadBack | null } & PlaceFact) | Failed);
 
 /** What a step was for. "variants" uses the domains need a second time. */
 export type Part = NeedId | "variants";
@@ -75,15 +82,17 @@ export type Part = NeedId | "variants";
 export interface SearchRow {
   step: "search";
   part: Part;
-  /** The website, for the "places" part. */
+  /** The website, for the "places" and "readback" parts. */
   place?: string;
   /** "live": searched in this run. "kept": the plan of a search made at `searchedAt`. */
   source: "live" | "kept";
   searchedAt: string;
+  /** The goal, in the words sent to the router's search. */
   asked: string[];
+  /** In the router's order, the best match first. */
   servicesFound: string[];
   /** In the order they are tried. */
-  picked: { service: string; routeId: string; why: string }[];
+  picked: { service: string; routeId: string; why: string; detail: string }[];
   passedOver: { routeId: string; why: string }[];
   /** Why written-down routes were used in place of found ones. */
   pinnedBecause: string | null;
@@ -101,6 +110,10 @@ export interface CallRow {
   source: "live" | "saved" | "shared";
   service: string;
   routeId: string;
+  /** The service that failed just before, so this one was asked instead. */
+  switchedFrom?: string;
+  /** We caused the failure ourselves with the failure switch. */
+  caused?: true;
   outcome: "ok" | FailKind;
   status: number | null;
   ms: number;
@@ -114,10 +127,10 @@ export type RanRow = SearchRow | CallRow;
 
 export interface Answer {
   name: string;
-  checks: { [Id in CheckId]: CheckResult<Id> };
-  followUps: { meanings: MeaningsFollowUp | null; repo: RepoFollowUp | null; variants: VariantsFollowUp | null };
   /** Only there when the visitor chose places. */
   places?: PlaceResult[];
+  checks: { [Id in CheckId]: CheckResult<Id> };
+  followUps: { meanings: MeaningsFollowUp | null; repo: RepoFollowUp | null; variants: VariantsFollowUp | null };
   ran: RanRow[];
 }
 

@@ -33,14 +33,18 @@ export interface PlannedRoute {
   routeId: string;
   paid: boolean;
   origin: "search" | "pinned";
+  /** Why this service, in plain words. */
   why: string;
+  /** How its route was picked, for the small print. */
+  detail: string;
 }
 
 export interface Plan {
   need: NeedId;
   words: string[];
+  /** In the router's own order, the best match first. */
   services: string[];
-  /** In the order they should be tried. */
+  /** In the order they should be tried: the router's. */
   routes: PlannedRoute[];
   skipped: { routeId: string; why: string }[];
   /** Why the written-down route was used, if it was. */
@@ -57,7 +61,10 @@ export interface Plan {
  */
 async function gather(produck: any, words: string[], routeWords: string, readable: string[], callable: string[]) {
   const found = await Promise.all(words.map((w) => produck.search(w, { limit: 5 })));
-  const services: string[] = [...new Set(found.flatMap((f) => f.providers.map((p: any) => p.id)))];
+  // Two rankings become one: a service stands where it stood best.
+  const best = new Map<string, number>();
+  for (const f of found) f.providers.forEach((p: any, i: number) => best.set(p.id, Math.min(i, best.get(p.id) ?? i)));
+  const services = [...best].sort((a, b) => a[1] - b[1]).map(([id]) => id);
   const names = (prefix: string, list: string[]) => list.map((name) => prefix + ":" + name);
   const read = async (routeId: string) => {
     const { schema } = await produck.getRoute(routeId);
@@ -123,12 +130,18 @@ export function choose(need: Need, facts: SearchFacts): Pick<Plan, "routes" | "s
       else {
         const own = facts.routes.filter((r) => r.service === service);
         const inputs = ours.map((p) => p.slice(p.indexOf(":") + 1)).join(", ");
-        const why = `result ${own.findIndex((r) => r.routeId === routeId) + 1} of ${own.length} from ${service}; access is ${auth}; takes ${inputs}`;
-        chosen.set(service, { service, routeId, paid: auth === "instant", origin: "search", why });
+        const detail = `route ${own.findIndex((r) => r.routeId === routeId) + 1} of ${own.length} from ${service}; access is ${auth}; takes ${inputs}`;
+        chosen.set(service, { service, routeId, paid: auth === "instant", origin: "search", why: "", detail });
       }
     }
   }
-  return { routes: need.readers.flatMap((r) => chosen.get(r.service) ?? []), skipped };
+  // The router's ranking decides the order, not ours.
+  const routes = facts.services.flatMap((s) => chosen.get(s) ?? []);
+  routes.forEach((route, i) => {
+    const rank = `the router ranked it ${facts.services.indexOf(route.service) + 1} of ${facts.services.length} for this goal`;
+    route.why = `${rank}, and it is the ${i === 0 ? "first" : "next"} one that we may call and can read`;
+  });
+  return { routes, skipped };
 }
 
 export class Planner {
@@ -159,7 +172,7 @@ export class Planner {
     };
     const took = () => Math.round(performance.now() - started);
     const pinned = need.readers.map((r): PlannedRoute =>
-      ({ service: r.service, routeId: r.pinned, paid: r.paid, origin: "pinned", why: "written down in our code as the last resort" }));
+      ({ service: r.service, routeId: r.pinned, paid: r.paid, origin: "pinned", why: "it is written down in our code as the last resort", detail: "" }));
     try {
       const { value, attempts } = await this.#router.search(searchScript(need), SEARCH_TIMEOUT_MS);
       const facts = searchFacts.safeParse(value);

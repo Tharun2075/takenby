@@ -1,5 +1,7 @@
 /** Plain written rules. The same rules are in PLAN.md, in words. */
-import { type Answer, CHECK_IDS, type CheckId, type FactsOf } from "./facts.ts";
+import { type Answer, CHECK_IDS, type CheckId, type FactsOf, type Link } from "./facts.ts";
+import { sameName } from "./names.ts";
+import { countsForVerdict } from "./place-rule.ts";
 
 export interface Reason {
   level: "strong" | "clash" | "note";
@@ -15,10 +17,16 @@ export interface Cell {
   text: string;
   source: string | null;
 }
+/** The best verdict. It says what was looked for, and never that a name is free to use. */
+export const NO_MATCH = "No exact match found";
 export interface Verdict {
   /** null means too little was answered to say anything. */
-  label: "Clear" | "Crowded" | "Avoid" | null;
+  label: typeof NO_MATCH | "Crowded" | "Avoid" | null;
   line: string;
+  /** Belongs beside the verdict, wherever it is shown. */
+  caution: string;
+  /** The official searches, for a person to use. */
+  trademarks: Link[];
   restsOn: number;
   of: number;
   reasons: Reason[];
@@ -27,21 +35,41 @@ export interface Verdict {
   notChecked: string[];
 }
 
+export const CAUTION = "Similar names and trademark registers were not checked.";
+/** Each one was opened in a browser on 30 December 2026. */
+export const TRADEMARK_SEARCHES: Link[] = [
+  { title: "India", url: "https://tmrsearch.ipindia.gov.in/tmrpublicsearch/" },
+  { title: "United States", url: "https://tmsearch.uspto.gov/search/search-information" },
+  { title: "European Union", url: "https://euipo.europa.eu/eSearch/" },
+];
 export const NOT_CHECKED = [
-  "Trademarks are not checked.",
+  "Trademark registers are not searched.",
+  "Similar names are not searched, only this exact one.",
   "Social media handles are not checked.",
   "App stores' own lists are not checked.",
+  "\"Cannot be registered\" is the registrar's answer about a domain. It can also mean that the registrar could not confirm the domain just then.",
   "The legal register covers only firms with an LEI, a number mostly held by firms that trade on financial markets.",
 ];
 
 const STRONG_STARS = 1000;
-const CLASHES_FOR_AVOID = 4;
 const ENDINGS_FOR_CLASH = 3;
 const PAGES_FOR_CLASH = 5;
-const CHECKS_FOR_CLEAR = 5;
+const CHECKS_FOR_NO_MATCH = 5;
 const LEVELS = ["strong", "clash", "note"];
 /** Who holds the name comes first, in this order; then domains, then everything else. */
-const HOLDERS: Reason["check"][] = ["companies", "legal", "encyclopedia", "code", "web"];
+const HOLDERS: Reason["check"][] = ["places", "companies", "legal", "encyclopedia", "code", "web"];
+/** A game is another trade than software for work, even if both are programs. */
+const GAME = /\bgame\)$|\bgames?\b(?! (?:developer|publisher|studio|engine|compan|platform|console|maker))/i;
+const TECH_TITLE = /\((?:[^()]*\b)?(?:software|apps?|application|website|web|search engine|internet|online|platform|operating system|programming|database|computing|technology)\b[^()]*\)$/i;
+
+/** "…/wiki/Name_(company)" is about something called Name. */
+function pageTitle(url: string | null): string {
+  try {
+    return decodeURIComponent(url?.split("/wiki/")[1] ?? "").replaceAll("_", " ");
+  } catch {
+    return "";
+  }
+}
 /** Capitals count: two titles that differ only in them are two pages. */
 function samePage(a: string, b: string | undefined): boolean {
   try {
@@ -63,7 +91,20 @@ export function judge(answer: Answer): Verdict {
     const result = checks[id];
     return result.state === "answered" ? (result.facts as FactsOf[Id]) : null;
   };
-  /** Set when an answer is too incomplete for the word Clear. */
+  /** A firm that also has a code account under its name works in software. No service tells us a firm's trade. */
+  const inCode = facts("code")?.account != null;
+  const isNamed = (title: string) => sameName(title.replace(/ \([^()]*\)$/, ""), answer.name);
+
+  for (const p of answer.places ?? []) {
+    if (p.state === "failed" || !p.page) continue;
+    if (countsForVerdict(p)) add("clash", "places", `Because of the site you added: ${p.place} has a page for exactly this name, "${p.page.title}"`, p.page.url);
+    else if (p.exact && p.readBack) {
+      const why = p.readBack.state === "failed" ? `it could not be read again (${p.readBack.why})` : p.readBack.works ? "" : p.readBack.why;
+      add("note", "places", `${p.place} was found to have a page "${p.page.title}", but it does not count, because ${why}`, p.page.url);
+    } else add("note", "places", `A page on ${p.place} mentions the name, which does not count: "${p.page.title}"`, p.page.url);
+  }
+
+  /** Set when an answer is too incomplete for the best verdict. */
   let unsure = false;
 
   const domains = facts("domains")?.domains;
@@ -84,7 +125,7 @@ export function judge(answer: Answer): Verdict {
     const shown = active[0] ?? legal.entities[0];
     if (shown) {
       const more = (active.length || legal.entities.length) - 1;
-      const text = `${shown.name}${shown.country && ` (${shown.country})`} is ${shown.active ? "an active" : "an inactive"} registered firm${more ? `, and ${more} more with this name` : ""}`;
+      const text = `${shown.name}${shown.country && ` (${shown.country})`} is ${shown.active ? "an active" : "an inactive"} registered firm${more ? `, and ${more} more with this name` : ""}; the register does not say its trade`;
       add(shown.active ? "clash" : "note", "legal", text, shown.url);
     }
     if (legal.total > legal.read) {
@@ -95,7 +136,8 @@ export function judge(answer: Answer): Verdict {
 
   const entry = facts("encyclopedia")?.entry;
   if (entry?.kind === "organisation") {
-    if (entry.exact) add("strong", "encyclopedia", `${entry.title} has an encyclopedia entry: ${entry.description || "an organisation or product"}`, entry.url);
+    // The encyclopedia's main article under the bare name: known widely, so strong in any trade.
+    if (entry.exact) add("strong", "encyclopedia", `${entry.title} is the encyclopedia's main entry for this name: ${entry.description || "an organisation or product, trade not stated"}`, entry.url);
     else add("clash", "encyclopedia", `The name leads to the encyclopedia entry ${entry.title}: ${entry.description}`, entry.url);
   } else if (entry?.kind === "common") {
     add("note", "encyclopedia", "A common word with several meanings, so it is hard to own", entry.url, false);
@@ -103,7 +145,7 @@ export function judge(answer: Answer): Verdict {
     add("note", "encyclopedia", `${entry.exact ? "Already a word or subject" : `Leads to the subject ${entry.title}`}${entry.description && `: ${entry.description}`}`, entry.url, false);
   }
   const { meanings } = followUps;
-  // Unread meanings may hide a holder, so the word Clear is not allowed.
+  // Unread meanings may hide a holder, so the best verdict is not allowed.
   if (meanings?.state === "failed") unsure = true;
   const webEntry = facts("web")?.entry?.url;
   /** The entry the web search found is also in the list, which says what it is. */
@@ -111,18 +153,20 @@ export function judge(answer: Answer): Verdict {
   if (meanings?.state === "answered" && meanings.page) {
     let { more } = meanings;
     for (const m of meanings.shown) {
+      const exact = m.exact || isNamed(pageTitle(m.url));
       // Another trade under a longer name matters little: it stays in the tile and is counted here.
-      if (!m.tech && !m.exact) {
+      if (!m.tech && !exact) {
         more++;
         continue;
       }
       const url = m.url ?? meanings.page.url;
       // One holder counts once: this page may already be named by another check.
       if (m.url && samePage(m.url, entry?.url)) continue;
-      const text = `${m.title}${m.description && `${m.description.startsWith("(") ? " " : ", "}${m.description}`}`;
-      const alsoOnWeb = m.url !== null && samePage(m.url, webEntry);
-      webEntryListed ||= alsoOnWeb;
-      if (alsoOnWeb && !m.past) add("strong", "encyclopedia", text, url);
+      const trade = m.description || (/\(.+\)$/.test(m.title) ? "" : "trade not stated");
+      const text = `${m.title}${trade && `${trade.startsWith("(") ? " " : ", "}${trade}`}`;
+      webEntryListed ||= m.url !== null && samePage(m.url, webEntry);
+      // Software known well enough for the encyclopedia, with exactly this name.
+      if (m.tech && exact && !m.past && !GAME.test(m.title) && !GAME.test(m.description)) add("strong", "encyclopedia", text, url);
       else if (m.past) add("note", "encyclopedia", `Listed as former or dated: ${text}`, url);
       else add("clash", "encyclopedia", text, url);
     }
@@ -133,8 +177,10 @@ export function judge(answer: Answer): Verdict {
   if (companies.length > 0) {
     const onCom = companies.find((c) => c.domain === domains?.find((d) => d.domain.endsWith(".com"))?.domain);
     const shown = onCom ?? companies[0]!;
-    const more = companies.length > 1 ? `, and ${companies.length - 1} more companies use the name` : "";
-    add(onCom ? "strong" : "clash", "companies", `The company ${shown.name} is on ${shown.domain}${more}`, shown.url);
+    const others = companies.length - 1;
+    const more = others > 0 ? `, and ${others} more ${others === 1 ? "company uses" : "companies use"} the name` : "";
+    const trade = onCom && inCode ? "it has a code account too, so it works in software" : "the source does not say its trade";
+    add(onCom && inCode ? "strong" : "clash", "companies", `The company ${shown.name} is on ${shown.domain}${more}; ${trade}`, shown.url);
   }
 
   const code = facts("code");
@@ -153,27 +199,27 @@ export function judge(answer: Answer): Verdict {
   }
 
   const web = facts("web");
-  if (web?.entry && !webEntryListed) add("strong", "web", `The web search found the encyclopedia entry ${web.entry.title}`, web.entry.url);
+  if (web?.entry && !webEntryListed) {
+    const title = pageTitle(web.entry.url);
+    const known = TECH_TITLE.test(title) || inCode;
+    add(known ? "strong" : "clash", "web", `The web search found the encyclopedia entry ${web.entry.title}${known ? "" : "; its trade is not stated"}`, web.entry.url);
+  }
   if (web?.site) {
     // One holder counts once: this domain may already be a clash above.
     const site = web.site.title;
     const counted = companies.some((c) => c.domain === site) || domains?.some((d) => d.domain === site && d.domain.endsWith(".com") && d.state === "held");
     add(counted ? "note" : "clash", "web", `The website ${site} has this name`, web.site.url);
   }
-  // A page on a chosen place is a note to look at. It can only weigh as one more web page.
-  // "No page found" adds nothing here, so it can never improve the verdict.
-  const onPlaces = (answer.places ?? []).flatMap((p) => (p.state === "answered" && p.page ? [{ ...p.page, place: p.place }] : []));
-  for (const page of onPlaces) add("note", "places", `A page on ${page.place} uses the name: "${page.title}"`, page.url);
   const siteHost = web?.site && new URL(web.site.url).hostname;
-  const pages = new Map([...(web?.mentions ?? []), ...onPlaces].map((page) => [page.url, page]));
-  const byOthers = [...pages.values()].filter((m) => new URL(m.url).hostname !== siteHost && m.url !== web?.entry?.url);
+  const byOthers = (web?.mentions ?? []).filter((m) => new URL(m.url).hostname !== siteHost && m.url !== web?.entry?.url);
   if (byOthers.length >= PAGES_FOR_CLASH) {
     // Pages about a common word say little about who holds it.
     const everyday = entry?.kind === "word" || entry?.kind === "common";
     add(everyday ? "note" : "clash", "web", `${byOthers.length} web pages by others use the name, for example "${byOthers[0]!.title}"`, byOthers[0]!.url, !everyday);
   }
 
-  const group = (r: { place: number }) => Math.max(0, r.place - HOLDERS.length + 1);
+  /** What counts on the visitor's own places comes before everything else. */
+  const group = (r: Reason & { place: number }) => (r.check === "places" && r.level !== "note" ? -1 : Math.max(0, r.place - HOLDERS.length + 1));
   const reasons: Reason[] = found
     .sort((a, b) => group(a) - group(b) || LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level) || a.place - b.place)
     .map(({ place: _place, ...reason }) => reason);
@@ -185,17 +231,20 @@ export function judge(answer: Answer): Verdict {
   });
   const restsOn = CHECK_IDS.length - missing.length;
   const strong = reasons.filter((r) => r.level === "strong").length;
-  const clashes = reasons.filter((r) => r.level === "clash").length;
-  const mayBeClear = !unsure && domains !== undefined && legal !== null && restsOn >= CHECKS_FOR_CLEAR;
+  const clashes = reasons.filter((r) => r.level === "clash");
+  const enough = !unsure && domains !== undefined && legal !== null && restsOn >= CHECKS_FOR_NO_MATCH;
 
-  const label = strong > 0 || clashes >= CLASHES_FOR_AVOID ? "Avoid" : clashes > 0 ? "Crowded" : mayBeClear ? "Clear" : null;
+  // Many weak holders make a name crowded. Only a strong one makes it one to avoid.
+  const label = strong > 0 ? "Avoid" : clashes.length > 0 ? "Crowded" : enough ? NO_MATCH : null;
   const rests = `rests on ${restsOn} of ${CHECK_IDS.length} checks`;
+  const crowded = missing.length > 0 ? "At least Crowded" : "Crowded";
   const line =
     label === null ? `No verdict: too little could be confirmed (${rests})`
-    : label === "Crowded" && missing.length > 0 ? `At least Crowded, ${rests}`
-    : `${label}, ${rests}`;
+    : label !== "Crowded" ? `${label}, ${rests}`
+    : clashes.every((r) => r.check === "places") ? `${crowded} because of the site you added: ${clashes[0]!.text.replace(/^[^:]*: /, "")} (${rests})`
+    : `${crowded}, ${rests}`;
   const cells = Object.fromEntries(CHECK_IDS.map((id) => [id, cellOf(id, answer, reasons, missing)])) as Verdict["cells"];
-  return { label, line, restsOn, of: CHECK_IDS.length, reasons, missing, cells, notChecked: NOT_CHECKED };
+  return { label, line, caution: CAUTION, trademarks: TRADEMARK_SEARCHES, restsOn, of: CHECK_IDS.length, reasons, missing, cells, notChecked: NOT_CHECKED };
 }
 
 /** The strongest thing found in one check. A failure is always in the text. */

@@ -49,7 +49,7 @@ test("K2 K3 a made-up name: real nothing-found answers, and near names are never
 
 test("K2 an empty or strangely shaped answer is a failure, never nothing found", async () => {
   for (const id of ["domains", "legal", "encyclopedia", "companies", "code", "web"] as const) {
-    const prefix = { domains: "vercel", legal: "gleif", encyclopedia: "wikipedia", companies: "companyenrich", code: "exa", web: "" }[id];
+    const prefix = { domains: "vercel", legal: "gleif", encyclopedia: "wikipedia", companies: "companyenrich", code: "", web: "" }[id];
     for (const body of [null, {}, { unexpected: [] }]) {
       const { checker } = setup({ override: (s) => (s.route_id.startsWith(prefix) ? reply(200, body) : undefined) });
       const answer = await checker.check(LINEAR);
@@ -68,13 +68,15 @@ test("K4 one failing service leaves the others intact and says why", async () =>
   }
 });
 
-test("K5 web mentions move to the second service when the first fails", async () => {
-  const answer = await setup({ fail: "exa:500" }).checker.check(LINEAR);
-  assert.equal(answer.checks.code.state, "failed");
-  assert.equal(answer.checks.web.state, "answered");
-  assert.equal(answer.checks.web.service, "tavily");
+test("K5 a web search moves to the next service the router returned when the first fails, and says so", async () => {
+  const answer = await setup({ fail: "tavily:500" }).checker.check(LINEAR);
+  for (const id of ["web", "code"] as const) {
+    assert.equal(answer.checks[id].state, "answered");
+    assert.equal(answer.checks[id].service, "exa");
+    assert.deepEqual(calls(answer, id).map((r) => [r.service, r.outcome, r.attempts.length, r.switchedFrom, r.caused]),
+      [["tavily", "server_error", 2, undefined, true], ["exa", "ok", 1, "tavily", undefined]]);
+  }
   assert.ok(facts(answer, "web").mentions.length > 0);
-  assert.deepEqual(calls(answer, "web").map((r) => [r.service, r.outcome, r.attempts.length]), [["exa", "server_error", 3], ["tavily", "ok", 1]]);
 });
 
 const calls = (answer: Answer, part: Part) => answer.ran.filter((r) => r.step === "call" && r.part === part) as CallRow[];
@@ -89,11 +91,12 @@ test("D1 the record says which services a live search found, what was picked and
     assert.equal(search!.pinnedBecause, null);
     for (const pick of search!.picked) {
       assert.ok(search!.servicesFound.includes(pick.service));
-      assert.match(pick.why, /^result \d of \d from \w+; access is (public|instant); takes ./);
+      assert.match(pick.why, /^the router ranked it \d of \d for this goal, and it is the (first|next) one that we may call and can read$/);
+      assert.match(pick.detail, /^route \d of \d from \w+; access is (public|instant); takes ./);
     }
   }
   const web = searches(answer, "web")[0]!;
-  assert.deepEqual(web.picked.map((p) => p.service), ["exa", "tavily"]);
+  assert.deepEqual(web.picked.map((p) => p.service), web.servicesFound.filter((s) => ["exa", "tavily"].includes(s)), "the router's order, not ours");
   assert.ok(web.passedOver.some((p) => p.why === "we have no reader for this service"));
 });
 
@@ -109,20 +112,20 @@ test("D2 a plan or answer that was not made in this run is never shown as live",
 test("D2 a check that waited for another one says so", async () => {
   const { checker } = setup();
   const [, second] = await Promise.all([checker.check(MADE_UP), checker.check(MADE_UP)]);
-  assert.deepEqual(calls(second!, "web").map((r) => [r.source, r.service, r.attempts.length]), [["shared", "exa", 0]]);
+  assert.deepEqual(calls(second!, "web").map((r) => [r.source, r.service, r.attempts.length]), [["shared", "tavily", 0]]);
 });
 
 test("D3 every try is in the record, with what happened and how long we waited", async () => {
   const answer = await setup({ fail: "gleif:429" }).checker.check(LINEAR);
   const [call] = calls(answer, "legal");
-  assert.deepEqual(call!.attempts.map((a) => [a.outcome, a.status, a.waitedMs]), [["rate_limited", 429, 0], ["rate_limited", 429, 1000], ["rate_limited", 429, 1000]]);
+  assert.deepEqual(call!.attempts.map((a) => [a.outcome, a.status, a.waitedMs]), [["rate_limited", 429, 0], ["rate_limited", 429, 1000]]);
 });
 
 test("D4 when search fails the record shows its tries and that the route was written down", async () => {
   const answer = await setup({ fail: "search:500" }).checker.check(LINEAR);
   const [search] = searches(answer, "legal");
   assert.match(search!.pinnedBecause!, /search failed/);
-  assert.equal(search!.attempts.length, 3);
+  assert.equal(search!.attempts.length, 2);
   assert.deepEqual(search!.servicesFound, []);
   assert.equal(answer.checks.legal.state, "answered");
 });
@@ -201,7 +204,7 @@ test("a name without Latin letters skips domains and companies, and says so", as
 });
 
 test("links from services are only kept when they are web links", async () => {
-  const { checker } = setup({ override: (s) => (s.route_id.startsWith("exa")
+  const { checker } = setup({ override: (s) => (s.route_id.startsWith("tavily")
     ? reply(200, { results: [{ title: "Linear", url: "javascript:alert(1)" }, { title: "Linear", url: "https://ok.example/linear" }] }) : undefined) });
   const web = facts(await checker.check(LINEAR), "web");
   assert.deepEqual(web.mentions.map((m) => m.url), ["https://ok.example/linear"]);

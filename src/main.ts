@@ -27,7 +27,9 @@ const faults = parseFaults(FAIL, NODE_ENV);
 const credits = new DailyCredits(`${cacheFolder}credits.json`, { daily: whole("DAILY_CREDITS", 60), perStart: whole("START_CREDITS", 15) });
 if (credits.problem) console.error(credits.problem);
 const router = new RouterClient({ tools: new McpTools("https://agentic.tryproduck.com/mcp", PRODUCK_API_KEY), credits, faults });
-const checker = new Checker({ router, planner: new Planner(router), cache: new AnswerCache(`${cacheFolder}answers.json`) });
+const checker = new Checker({
+  router, planner: new Planner(router), cache: new AnswerCache(`${cacheFolder}answers.json`), placesCount: process.env.PLACES_COUNT !== "off",
+});
 const port = whole("PORT", 3000);
 
 const server = createApp({ checker, credits, visitorCredits: whole("VISITOR_CREDITS", 30), addressHeader: process.env.ADDRESS_HEADER?.trim() || undefined });

@@ -5,7 +5,7 @@ const HOUR = 3_600_000;
 /** About 100 names. The whole file is written each time, on a host with little power. */
 const MAX_ENTRIES = 1000;
 /** Raise this when the shape of the facts changes. */
-const VERSION = 1;
+const VERSION = 2;
 
 interface Entry { until: number; value: unknown }
 

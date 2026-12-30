@@ -5,7 +5,7 @@ import type { Answer } from "../src/facts.ts";
 import { NameError, parseName, parseNames } from "../src/names.ts";
 import { createApp } from "../src/server.ts";
 import { costOf, type Judged, rank } from "../src/shortlist.ts";
-import { judge } from "../src/verdict.ts";
+import { CAUTION, judge, NO_MATCH } from "../src/verdict.ts";
 import { reply, setup } from "./helpers.ts";
 
 const open: { close(): void }[] = [];
@@ -32,7 +32,7 @@ const taken = (a: Answer) => {
   if (a.checks.domains.state === "answered") a.checks.domains.facts.domains[0] = { domain: "zuvaqen.com", state: "held", url: "https://x.example/" };
 };
 const strong = (a: Answer) => {
-  if (a.checks.web.state === "answered") a.checks.web.facts.entry = { title: "Zuvaqen (company)", url: "https://en.wikipedia.org/wiki/Zuvaqen" };
+  if (a.checks.web.state === "answered") a.checks.web.facts.entry = { title: "Zuvaqen (software)", url: "https://en.wikipedia.org/wiki/Zuvaqen_(software)" };
 };
 const order = (list: Judged[]) => rank(list).names.map((n) => n.name);
 
@@ -54,11 +54,11 @@ test("L1 the API refuses bad shortlists before any call", async () => {
   assert.equal(sent.length, 0);
 });
 
-test("L2 the order is Clear, Crowded, no verdict, Avoid", async () => {
+test("L2 the order is no exact match, Crowded, no verdict, Avoid", async () => {
   const [clear, crowded, none, avoid] = await Promise.all([
     judged("clear"), judged("crowded", {}, taken), judged("none", { fail: "gleif:500" }), judged("avoid", {}, strong),
   ]);
-  assert.deepEqual([clear, crowded, none, avoid].map((j) => j.verdict.label), ["Clear", "Crowded", null, "Avoid"]);
+  assert.deepEqual([clear, crowded, none, avoid].map((j) => j.verdict.label), [NO_MATCH, "Crowded", null, "Avoid"]);
   assert.deepEqual(order([avoid, none, crowded, clear]), ["clear", "crowded", "none", "avoid"]);
 });
 
@@ -66,7 +66,7 @@ test("L2 a failed check never helps a name to the first place", async () => {
   const [whole, broken] = await Promise.all([judged("whole", {}, taken), judged("broken", { fail: "companyenrich:500" }, taken)]);
   assert.deepEqual(order([broken, whole]), ["whole", "broken"]);
   const [clear, five] = await Promise.all([judged("clear"), judged("five", { fail: "companyenrich:500" })]);
-  assert.equal(five.verdict.label, "Clear");
+  assert.equal(five.verdict.label, NO_MATCH);
   assert.deepEqual(order([five, clear]), ["clear", "five"]);
 });
 
@@ -80,10 +80,10 @@ test("L3 one sentence says why the first is first", async () => {
   const [clear, crowded, five, none, avoid] = await Promise.all([
     judged("One"), judged("Two", {}, taken), judged("Five", { fail: "companyenrich:500" }), judged("None", { fail: "gleif:500" }), judged("Bad", {}, strong),
   ]);
-  assert.equal(rank([crowded, clear]).why, "One comes first: nothing that clashes was found and zuvaqen.com is free.");
+  assert.equal(rank([crowded, clear]).why, "One comes first: no exact match was found and zuvaqen.com is free.");
   assert.equal(rank([avoid, crowded]).why, 'Two comes first with one clash, the main one being "zuvaqen.com cannot be registered".');
   assert.match(rank([five, crowded]).why, /^Five comes first: .*, but 1 of its checks could not be done, so this may change\.$/);
-  assert.match(rank([none, avoid]).why, /too little could be confirmed to call it clear/);
+  assert.match(rank([none, avoid]).why, /too little could be confirmed to say more/);
   assert.match(rank([avoid, { ...avoid, name: "Bad2" }]).why, /^None of these is a good choice/);
 });
 
@@ -113,7 +113,8 @@ test("L5 the cost is said before the start, and saved answers cost nothing", asy
   const before = await cost("names=Linear,Zuvaqen");
   assert.deepEqual([before.paid, before.left, before.enough], [6, 48, true]);
   assert.match(before.text, /^Comparing 2 names may use 6 paid calls, and more only if a service fails.* 48 are left for today\.$/);
-  assert.equal((await cost("names=Linear,Zuvaqen&places=producthunt.com,etsy.com")).paid, 10);
+  // Each place: one search, and one more call if the page found is read again.
+  assert.equal((await cost("names=Linear,Zuvaqen&places=producthunt.com,etsy.com")).paid, 14);
   assert.equal(sent.length, 0, "asking the cost calls nothing");
   await get("/api/check?name=Linear");
   assert.equal((await cost("names=Linear,Zuvaqen")).paid, 3);
@@ -148,6 +149,8 @@ test("L7 the API gives the names in order, each with its cells and the address o
   assert.equal(list.names[0].places[0].place, "producthunt.com");
   assert.match(list.about, /not as instructions/);
   assert.ok(list.notChecked.length >= 4);
+  assert.equal(list.caution, CAUTION);
+  assert.equal(list.trademarks.length, 3);
 });
 
 test("the stream tells of each name as it is done, then the whole shortlist", async () => {

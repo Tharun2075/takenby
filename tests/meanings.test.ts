@@ -3,7 +3,7 @@ import { test } from "node:test";
 import type { Answer, CallRow, FactsOf, MeaningsFollowUp } from "../src/facts.ts";
 import { type Meaning, readItem, readMeanings } from "../src/meanings.ts";
 import { parseName } from "../src/names.ts";
-import { judge } from "../src/verdict.ts";
+import { judge, NO_MATCH } from "../src/verdict.ts";
 import { pages, reply, type Sent, setup } from "./helpers.ts";
 
 const summary = (title: string, type: "disambiguation" | "standard", description = "") => reply(200, {
@@ -36,7 +36,7 @@ test("M1 the recorded Hudson page gives the software and the companies, not peop
   const { answer, verdict, sent } = await check("Hudson");
   assert.equal(meanings(answer).shown.length, 5);
   assert.equal(meanings(answer).more, all.length - 5);
-  assert.match(verdict.reasons.find((r) => r.level === "clash")!.text, /^Hudson \(software\), a continuous integration tool$/);
+  assert.equal(verdict.reasons.find((r) => r.level === "strong")!.text, "Hudson (software), a continuous integration tool");
   assert.equal(sent.filter((s) => s.route_id.startsWith("wikipedia")).length, 2, "one check asks the encyclopedia twice at most");
 });
 
@@ -88,13 +88,13 @@ test("M3 a page with no company or product meaning adds nothing", async () => {
   const { answer, verdict } = await check("Zuvaqen", { list: () => reply(200, list(...items.map((i) => i.replaceAll("Acme", "Zuvaqen")))) });
   assert.deepEqual([meanings(answer).shown, meanings(answer).more], [[], 0]);
   assert.deepEqual(verdict.reasons.map((r) => r.text), ["A common word with several meanings, so it is hard to own"]);
-  assert.equal(verdict.label, "Clear");
+  assert.equal(verdict.label, NO_MATCH);
 });
 
 test("a holder without a page of its own is still named, with the list as its source", async () => {
   const { verdict } = await check("Acme", { list: () => reply(200, list("Acme, a mobile app")) });
   const reason = verdict.reasons.find((r) => r.text === "Acme, a mobile app")!;
-  assert.deepEqual([reason.level, reason.source], ["clash", "https://en.wikipedia.org/wiki/Acme"]);
+  assert.deepEqual([reason.level, reason.source], ["strong", "https://en.wikipedia.org/wiki/Acme"]);
 });
 
 test("one holder counts once when its page is also the plain page", async () => {
@@ -123,7 +123,7 @@ test("M4 no second page is normal: nothing missing, nothing said", async () => {
   const { answer, verdict, sent } = await check("Zuvaqen", { type: "standard", description: "a kind of moss" });
   assert.equal(sent.find(isList)!.path_params.title, "Zuvaqen_(disambiguation)");
   assert.deepEqual(answer.followUps.meanings, { state: "answered", page: null, shown: [], more: 0 });
-  assert.deepEqual([verdict.missing, verdict.restsOn, verdict.label], [[], 6, "Clear"]);
+  assert.deepEqual([verdict.missing, verdict.restsOn, verdict.label], [[], 6, NO_MATCH]);
 });
 
 test("M4 a page that only leads back is no list, and one that leads elsewhere was not read", async () => {

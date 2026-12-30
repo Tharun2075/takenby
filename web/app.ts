@@ -170,8 +170,8 @@ function showVariants(result: VariantsFollowUp): void {
   else showFree(result.free, result.free.length ? "" : `None of these is confirmed free: ${result.tried.join(", ")}.`);
 }
 
-/** The tile that tells the story of a part. */
-const TILE_OF: Record<Exclude<Part, "places">, CheckId> = {
+/** The tile that tells the story of a part. Places have tiles of their own. */
+const TILE_OF: Record<Exclude<Part, "places" | "readback">, CheckId> = {
   domains: "domains", variants: "domains", legal: "legal", encyclopedia: "encyclopedia", meanings: "encyclopedia", companies: "companies", code: "code", repo: "code", web: "web",
 };
 const FOLLOW_UPS: Partial<Record<Part, string>> = {

@@ -1,142 +1,4 @@
 {
- "legal": {
-  "result": {
-   "services": [
-    "gleif",
-    "tavily",
-    "firecrawl",
-    "spotify",
-    "exa",
-    "companyenrich",
-    "openalex",
-    "apollo"
-   ],
-   "routes": [
-    {
-     "routeId": "gleif:get:/lei-records",
-     "service": "gleif",
-     "auth": "public",
-     "schema": {
-      "accepts": [
-       "query:page[number]",
-       "query:page[size]",
-       "query:filter[fulltext]",
-       "query:filter[entity.legalName]",
-       "query:filter[entity.status]",
-       "query:filter[registration.status]",
-       "query:filter[entity.jurisdiction]",
-       "query:filter[entity.legalForm.id]",
-       "query:filter[registration.managingLou]",
-       "query:sort"
-      ],
-      "requires": [],
-      "gives": [
-       "application/vnd.api+json"
-      ]
-     }
-    },
-    {
-     "routeId": "gleif:get:/lei-records/{lei}/direct-children",
-     "service": "gleif",
-     "auth": "connect_required",
-     "schema": null
-    },
-    {
-     "routeId": "gleif:get:/lei-records/{lei}/ultimate-children",
-     "service": "gleif",
-     "auth": "connect_required",
-     "schema": null
-    },
-    {
-     "routeId": "gleif:get:/lei-records/{lei}",
-     "service": "gleif",
-     "auth": "public",
-     "schema": {
-      "accepts": [
-       "path:lei"
-      ],
-      "requires": [
-       "path:lei"
-      ],
-      "gives": [
-       "application/vnd.api+json"
-      ]
-     }
-    },
-    {
-     "routeId": "gleif:get:/lei-records/{lei}/lei-issuer",
-     "service": "gleif",
-     "auth": "connect_required",
-     "schema": null
-    }
-   ]
-  },
-  "error": null,
-  "logs": [],
-  "latency_ms": 1125
- },
- "meanings": {
-  "result": {
-   "services": [
-    "wikipedia",
-    "notion",
-    "tavily",
-    "firecrawl",
-    "exa",
-    "finnhub",
-    "open-meteo"
-   ],
-   "routes": [
-    {
-     "routeId": "wikipedia:get:/page/html/{title}",
-     "service": "wikipedia",
-     "auth": "public",
-     "schema": {
-      "accepts": [
-       "path:title",
-       "query:redirect",
-       "query:stash",
-       "header:Accept-Language"
-      ],
-      "requires": [
-       "path:title"
-      ],
-      "gives": [
-       "application/json",
-       "text/html; charset=utf-8; profile=\"https://www.mediawiki.org/wiki/Specs/HTML/2.1.0\""
-      ]
-     }
-    },
-    {
-     "routeId": "wikipedia:get:/page/mobile-html-offline-resources/{title}",
-     "service": "wikipedia",
-     "auth": "connect_required",
-     "schema": null
-    },
-    {
-     "routeId": "wikipedia:get:/page/mobile-html-offline-resources/{title}/{revision}",
-     "service": "wikipedia",
-     "auth": "connect_required",
-     "schema": null
-    },
-    {
-     "routeId": "wikipedia:get:/page/mobile-html/{title}",
-     "service": "wikipedia",
-     "auth": "connect_required",
-     "schema": null
-    },
-    {
-     "routeId": "wikipedia:get:/page/mobile-html/{title}/{revision}",
-     "service": "wikipedia",
-     "auth": "connect_required",
-     "schema": null
-    }
-   ]
-  },
-  "error": null,
-  "logs": [],
-  "latency_ms": 1097
- },
  "encyclopedia": {
   "result": {
    "services": [
@@ -207,15 +69,15 @@
   },
   "error": null,
   "logs": [],
-  "latency_ms": 1247
+  "latency_ms": 1067
  },
  "repo": {
   "result": {
    "services": [
     "github",
     "open-meteo-geocoding",
-    "finnhub",
     "gitlab",
+    "openalex",
     "gleif"
    ],
    "routes": [
@@ -241,7 +103,68 @@
   },
   "error": null,
   "logs": [],
-  "latency_ms": 995
+  "latency_ms": 1142
+ },
+ "meanings": {
+  "result": {
+   "services": [
+    "wikipedia",
+    "notion",
+    "tavily",
+    "exa",
+    "firecrawl",
+    "parallel"
+   ],
+   "routes": [
+    {
+     "routeId": "wikipedia:get:/page/html/{title}",
+     "service": "wikipedia",
+     "auth": "public",
+     "schema": {
+      "accepts": [
+       "path:title",
+       "query:redirect",
+       "query:stash",
+       "header:Accept-Language"
+      ],
+      "requires": [
+       "path:title"
+      ],
+      "gives": [
+       "application/json",
+       "text/html; charset=utf-8; profile=\"https://www.mediawiki.org/wiki/Specs/HTML/2.1.0\""
+      ]
+     }
+    },
+    {
+     "routeId": "wikipedia:get:/page/mobile-html-offline-resources/{title}",
+     "service": "wikipedia",
+     "auth": "connect_required",
+     "schema": null
+    },
+    {
+     "routeId": "wikipedia:get:/page/mobile-html-offline-resources/{title}/{revision}",
+     "service": "wikipedia",
+     "auth": "connect_required",
+     "schema": null
+    },
+    {
+     "routeId": "wikipedia:get:/page/mobile-html/{title}",
+     "service": "wikipedia",
+     "auth": "connect_required",
+     "schema": null
+    },
+    {
+     "routeId": "wikipedia:get:/page/mobile-html/{title}/{revision}",
+     "service": "wikipedia",
+     "auth": "connect_required",
+     "schema": null
+    }
+   ]
+  },
+  "error": null,
+  "logs": [],
+  "latency_ms": 1147
  },
  "domains": {
   "result": {
@@ -249,10 +172,10 @@
     "cal-com",
     "resend",
     "vercel",
-    "twelve-data",
-    "coingecko",
     "companyenrich",
+    "twelve-data",
     "gleif",
+    "coingecko",
     "open-meteo-geocoding"
    ],
    "routes": [
@@ -292,6 +215,23 @@
      }
     },
     {
+     "routeId": "vercel:get:/v1/registrar/domains/{domain}/availability",
+     "service": "vercel",
+     "auth": "public",
+     "schema": {
+      "accepts": [
+       "path:domain",
+       "query:teamId"
+      ],
+      "requires": [
+       "path:domain"
+      ],
+      "gives": [
+       "application/json"
+      ]
+     }
+    },
+    {
      "routeId": "vercel:post:/v1/registrar/domains/price",
      "service": "vercel",
      "auth": "public",
@@ -303,23 +243,6 @@
       ],
       "requires": [
        "body:domains"
-      ],
-      "gives": [
-       "application/json"
-      ]
-     }
-    },
-    {
-     "routeId": "vercel:get:/v1/registrar/domains/{domain}/availability",
-     "service": "vercel",
-     "auth": "public",
-     "schema": {
-      "accepts": [
-       "path:domain",
-       "query:teamId"
-      ],
-      "requires": [
-       "path:domain"
       ],
       "gives": [
        "application/json"
@@ -347,56 +270,76 @@
   },
   "error": null,
   "logs": [],
-  "latency_ms": 1862
+  "latency_ms": 1169
  },
- "companies": {
+ "legal": {
   "result": {
    "services": [
-    "companyenrich",
     "gleif",
+    "tavily",
+    "companyenrich",
+    "firecrawl",
+    "openalex",
+    "perplexity",
     "apollo",
-    "finnhub",
-    "hubspot",
-    "cal-com"
+    "spotify",
+    "exa"
    ],
    "routes": [
     {
-     "routeId": "companyenrich:get:/v2/companies/autocomplete",
-     "service": "companyenrich",
-     "auth": "instant",
+     "routeId": "gleif:get:/lei-records",
+     "service": "gleif",
+     "auth": "public",
      "schema": {
       "accepts": [
-       "query:query"
+       "query:page[number]",
+       "query:page[size]",
+       "query:filter[fulltext]",
+       "query:filter[entity.legalName]",
+       "query:filter[entity.status]",
+       "query:filter[registration.status]",
+       "query:filter[entity.jurisdiction]",
+       "query:filter[entity.legalForm.id]",
+       "query:filter[registration.managingLou]",
+       "query:sort"
       ],
-      "requires": [
-       "query:query"
-      ],
+      "requires": [],
       "gives": [
-       "application/json"
+       "application/vnd.api+json"
       ]
      }
     },
     {
-     "routeId": "companyenrich:post:/v2/companies/search",
-     "service": "companyenrich",
+     "routeId": "gleif:get:/lei-records/{lei}/direct-children",
+     "service": "gleif",
      "auth": "connect_required",
      "schema": null
     },
     {
-     "routeId": "companyenrich:get:/v2/companies/enrich",
-     "service": "companyenrich",
+     "routeId": "gleif:get:/lei-records/{lei}/ultimate-children",
+     "service": "gleif",
      "auth": "connect_required",
      "schema": null
     },
     {
-     "routeId": "companyenrich:get:/v2/keywords/autocomplete",
-     "service": "companyenrich",
-     "auth": "connect_required",
-     "schema": null
+     "routeId": "gleif:get:/lei-records/{lei}",
+     "service": "gleif",
+     "auth": "public",
+     "schema": {
+      "accepts": [
+       "path:lei"
+      ],
+      "requires": [
+       "path:lei"
+      ],
+      "gives": [
+       "application/vnd.api+json"
+      ]
+     }
     },
     {
-     "routeId": "companyenrich:get:/v2/technologies/autocomplete",
-     "service": "companyenrich",
+     "routeId": "gleif:get:/lei-records/{lei}/lei-issuer",
+     "service": "gleif",
      "auth": "connect_required",
      "schema": null
     }
@@ -404,17 +347,18 @@
   },
   "error": null,
   "logs": [],
-  "latency_ms": 3162
+  "latency_ms": 1316
  },
- "places": {
+ "code": {
   "result": {
    "services": [
     "spotify",
     "firecrawl",
+    "openalex",
     "tavily",
     "exa",
-    "parallel",
-    "perplexity"
+    "perplexity",
+    "parallel"
    ],
    "routes": [
     {
@@ -550,7 +494,7 @@
   },
   "error": null,
   "logs": [],
-  "latency_ms": 3623
+  "latency_ms": 3200
  },
  "web": {
   "result": {
@@ -695,19 +639,235 @@
   },
   "error": null,
   "logs": [],
-  "latency_ms": 4350
+  "latency_ms": 3571
  },
- "code": {
+ "readback": {
   "result": {
    "services": [
     "spotify",
-    "firecrawl",
     "tavily",
+    "firecrawl",
+    "notion",
     "exa",
     "parallel",
-    "perplexity"
+    "assemblyai"
    ],
    "routes": [
+    {
+     "routeId": "firecrawl:post:/crawl",
+     "service": "firecrawl",
+     "auth": "connect_required",
+     "schema": null
+    },
+    {
+     "routeId": "firecrawl:post:/map",
+     "service": "firecrawl",
+     "auth": "connect_required",
+     "schema": null
+    },
+    {
+     "routeId": "firecrawl:post:/scrape",
+     "service": "firecrawl",
+     "auth": "instant",
+     "schema": {
+      "accepts": [
+       "body:url",
+       "body:proxy",
+       "body:maxAge",
+       "body:minAge",
+       "body:mobile",
+       "body:actions",
+       "body:formats",
+       "body:headers",
+       "body:parsers",
+       "body:profile",
+       "body:timeout",
+       "body:waitFor",
+       "body:blockAds",
+       "body:location",
+       "body:lockdown",
+       "body:viewport",
+       "body:redactPII",
+       "body:webBotAuth",
+       "body:colorScheme",
+       "body:excludeTags",
+       "body:includeTags",
+       "body:storeInCache",
+       "body:auditMetadata",
+       "body:dismissPopups",
+       "body:includeFrames",
+       "body:dismissCookies",
+       "body:onlyMainContent",
+       "body:timeoutBehavior",
+       "body:onlyCleanContent",
+       "body:threatProtection",
+       "body:removeBase64Images",
+       "body:skipTlsVerification",
+       "body:checkPromptInjection",
+       "body:zeroDataRetention",
+       "body:alexandria",
+       "body:toolDetail",
+       "body:domainTools"
+      ],
+      "requires": [
+       "body:url"
+      ],
+      "gives": [
+       "application/json"
+      ]
+     }
+    },
+    {
+     "routeId": "firecrawl:post:/batch/scrape",
+     "service": "firecrawl",
+     "auth": "connect_required",
+     "schema": null
+    },
+    {
+     "routeId": "firecrawl:post:/monitor",
+     "service": "firecrawl",
+     "auth": "connect_required",
+     "schema": null
+    }
+   ]
+  },
+  "error": null,
+  "logs": [],
+  "latency_ms": 3903
+ },
+ "companies": {
+  "result": {
+   "services": [
+    "companyenrich",
+    "gleif",
+    "apollo",
+    "finnhub",
+    "cal-com",
+    "hubspot"
+   ],
+   "routes": [
+    {
+     "routeId": "companyenrich:get:/v2/companies/autocomplete",
+     "service": "companyenrich",
+     "auth": "instant",
+     "schema": {
+      "accepts": [
+       "query:query"
+      ],
+      "requires": [
+       "query:query"
+      ],
+      "gives": [
+       "application/json"
+      ]
+     }
+    },
+    {
+     "routeId": "companyenrich:post:/v2/companies/search",
+     "service": "companyenrich",
+     "auth": "connect_required",
+     "schema": null
+    },
+    {
+     "routeId": "companyenrich:get:/v2/companies/enrich",
+     "service": "companyenrich",
+     "auth": "connect_required",
+     "schema": null
+    },
+    {
+     "routeId": "companyenrich:get:/v2/keywords/autocomplete",
+     "service": "companyenrich",
+     "auth": "connect_required",
+     "schema": null
+    },
+    {
+     "routeId": "companyenrich:get:/v2/technologies/autocomplete",
+     "service": "companyenrich",
+     "auth": "connect_required",
+     "schema": null
+    }
+   ]
+  },
+  "error": null,
+  "logs": [],
+  "latency_ms": 4147
+ },
+ "places": {
+  "result": {
+   "services": [
+    "firecrawl",
+    "spotify",
+    "tavily",
+    "perplexity",
+    "exa",
+    "parallel"
+   ],
+   "routes": [
+    {
+     "routeId": "tavily:post:/map",
+     "service": "tavily",
+     "auth": "connect_required",
+     "schema": null
+    },
+    {
+     "routeId": "tavily:post:/search",
+     "service": "tavily",
+     "auth": "instant",
+     "schema": {
+      "accepts": [
+       "body:query",
+       "body:topic",
+       "body:country",
+       "body:end_date",
+       "body:language",
+       "body:start_date",
+       "body:time_range",
+       "body:exact_match",
+       "body:max_results",
+       "body:safe_search",
+       "body:search_depth",
+       "body:include_usage",
+       "body:max_age_hours",
+       "body:include_answer",
+       "body:include_images",
+       "body:auto_parameters",
+       "body:exclude_domains",
+       "body:include_domains",
+       "body:include_favicon",
+       "body:chunks_per_source",
+       "body:filter_by_language",
+       "body:include_raw_content",
+       "body:include_domains_mode",
+       "body:include_published_date",
+       "body:filter_by_published_date",
+       "body:include_image_descriptions"
+      ],
+      "requires": [
+       "body:query"
+      ],
+      "gives": [
+       "application/json"
+      ]
+     }
+    },
+    {
+     "routeId": "tavily:get:/research/{request_id}",
+     "service": "tavily",
+     "auth": "connect_required",
+     "schema": null
+    },
+    {
+     "routeId": "tavily:post:/feedback",
+     "service": "tavily",
+     "auth": "connect_required",
+     "schema": null
+    },
+    {
+     "routeId": "tavily:post:/extract",
+     "service": "tavily",
+     "auth": "connect_required",
+     "schema": null
+    },
     {
      "routeId": "exa:post:/search",
      "service": "exa",
@@ -776,6 +936,6 @@
   },
   "error": null,
   "logs": [],
-  "latency_ms": 5105
+  "latency_ms": 4083
  }
 }

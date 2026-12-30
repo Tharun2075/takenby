@@ -55,9 +55,9 @@ export class VisitorLimit {
     return DAY / 1000;
   }
 
-  /** Counts calls that were made without having been expected, such as a second try. */
+  /** Counts calls that were not expected, such as a second try, or gives back those not made. */
   add(visitor: string, n: number, now = Date.now()): void {
-    if (n <= 0) return;
+    if (n === 0) return;
     const entries = [...this.#used(visitor, now), { at: now, n }];
     this.#spent.delete(visitor);
     this.#spent.set(visitor, entries);

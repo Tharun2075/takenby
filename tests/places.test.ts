@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import type { AddressInfo } from "node:net";
 import { test } from "node:test";
-import type { Answer, PlaceResult } from "../src/facts.ts";
+import type { Answer, CallRow, PlaceResult, SearchRow } from "../src/facts.ts";
 import { parseName } from "../src/names.ts";
 import { isOnPlace, MOST_PLACES, parsePlaces, PlacesError, READY_SETS } from "../src/places.ts";
-import { exaPlace } from "../src/readers.ts";
+import { exaPlace, firecrawl } from "../src/readers.ts";
 import { createApp } from "../src/server.ts";
-import { judge } from "../src/verdict.ts";
-import { places as recorded, setup } from "./helpers.ts";
+import { judge, NO_MATCH } from "../src/verdict.ts";
+import { places as recorded, readBacks, reply, setup } from "./helpers.ts";
 
 const RAYCAST = parseName("Raycast");
 const MADE_UP = parseName("Zuvaqen");
@@ -20,8 +20,85 @@ test("P1 recorded: Raycast is found on producthunt.com, with its link", async ()
   const found = page(answer.places?.[0]);
   assert.equal(new URL(found!.url).hostname, "www.producthunt.com");
   assert.match(found!.title, /\bRaycast\b/);
-  const note = judge(answer).reasons.find((r) => r.check === "places")!;
-  assert.deepEqual([note.level, note.source], ["note", found!.url]);
+  const [first] = judge(answer).reasons;
+  assert.deepEqual([first!.check, first!.level, first!.source], ["places", "clash", found!.url], "the visitor's own places come first");
+});
+
+/** A name nobody else holds, with what the search and the read-back answer for one place. */
+async function placed(options: { results?: object[]; again?: unknown; placesCount?: boolean; fail?: string }) {
+  const { checker, sent } = setup({
+    ...(options.placesCount !== undefined && { placesCount: options.placesCount }), ...(options.fail && { fail: options.fail }),
+    override: (s) => {
+      if (s.route_id.startsWith("firecrawl")) return options.again;
+      const sites = s.body?.includeDomains ?? s.body?.include_domains;
+      return sites?.[0] === "etsy.com" && options.results ? reply(200, { results: options.results }) : undefined;
+    },
+  });
+  const answer = await checker.check(MADE_UP, undefined, ["etsy.com"]);
+  return { answer, sent, verdict: judge(answer), place: answer.places![0]!, readBacks: sent.filter((s) => s.route_id.startsWith("firecrawl")).length };
+}
+const HIT = { title: "Zuvaqen: lamps by hand - Etsy", url: "https://www.etsy.com/shop/Zuvaqen" };
+const again = (over: object = {}, markdown = "# Zuvaqen") =>
+  reply(200, { success: true, data: { markdown, metadata: { statusCode: 200, title: "Zuvaqen - Etsy", url: HIT.url, sourceURL: HIT.url, ...over } } });
+
+test("P9 an exact page whose link works moves the verdict, and the line says it is because of that site", async () => {
+  const { verdict, readBacks } = await placed({ results: [HIT], again: again() });
+  assert.equal(readBacks, 1);
+  assert.equal(verdict.label, "Crowded");
+  assert.equal(verdict.line, `Crowded because of the site you added: etsy.com has a page for exactly this name, "${HIT.title}" (rests on 6 of 6 checks)`);
+  assert.equal(verdict.reasons[0]!.source, HIT.url);
+});
+
+test("P9 with the rule turned off the same page moves nothing, and is not read again", async () => {
+  const { verdict, readBacks, place } = await placed({ results: [HIT], again: again(), placesCount: false });
+  assert.equal(readBacks, 0);
+  assert.equal(verdict.label, NO_MATCH);
+  assert.ok(page(place), "the page is still shown");
+  assert.deepEqual(verdict.reasons.map((r) => r.level), ["note"]);
+});
+
+test("P9 a dead link, one that leads away, a page under another name, or one that cannot be read never moves it", async () => {
+  const cases: [unknown, RegExp][] = [
+    [again({ statusCode: 404 }), /the link answers 404/],
+    [again({ url: "https://evil.example/Zuvaqen" }), /leads to another site/],
+    [again({ title: "Lamps - Etsy" }, "# Lamps"), /does not carry exactly this name/],
+    [reply(500, null), /could not be read again.*500/],
+    [reply(200, {}), /could not be read again/],
+  ];
+  for (const [answer, why] of cases) {
+    const { verdict } = await placed({ results: [HIT], again: answer });
+    assert.equal(verdict.label, NO_MATCH, String(why));
+    assert.match(verdict.reasons.find((r) => r.check === "places")!.text, why);
+  }
+});
+
+test("P9 a similar name, or a page that only mentions the word, never moves it and is not read again", async () => {
+  for (const result of [
+    { title: "Zuvaqen Labs - Etsy", url: "https://www.etsy.com/shop/ZuvaqenLabs" },
+    { title: "Zuvaqen Labs - Etsy", url: "https://www.etsy.com/shop/zuvaqen-labs" },
+    { title: "Lamp in the style of Zuvaqen - Etsy", url: "https://www.etsy.com/listing/1/lamp-zuvaqen" },
+    { title: "Zuvaqen - Etsy", url: "https://www.etsy.com/market/zuvaqen" },
+    { title: "Zuvaqen - Etsy", url: "https://www.etsy.com/search?q=zuvaqen" },
+    { title: "Zuvaqen: what the word means", url: "https://www.etsy.com/blog/zuvaqen" },
+  ]) {
+    const { verdict, readBacks } = await placed({ results: [result], again: again() });
+    assert.deepEqual([verdict.label, readBacks], [NO_MATCH, 0], `${result.title} ${result.url}`);
+  }
+});
+
+test("P9 an exact page is preferred to one that only mentions the name", async () => {
+  const { place } = await placed({ results: [{ title: "About Zuvaqen", url: "https://www.etsy.com/listing/1" }, HIT], again: again() });
+  assert.equal(page(place)!.url, HIT.url);
+});
+
+test("P9 the recorded read-backs: a real product page works, a real dead link does not", async () => {
+  const answer = await setup().checker.check(RAYCAST, undefined, ["producthunt.com"]);
+  const place = answer.places![0]!;
+  assert.deepEqual(place.state === "answered" && place.readBack, { state: "answered", works: true });
+  const row = answer.ran.find((r) => r.step === "call" && r.part === "readback")!;
+  assert.deepEqual([row.place, row.step === "call" && row.service], ["producthunt.com", "firecrawl"]);
+  const dead = firecrawl.read(readBacks.dead.result.body, { name: MADE_UP, place: "npmjs.com", url: "https://www.npmjs.com/package/zuvaqen" });
+  assert.deepEqual(dead, { works: false, why: "the link answers 404" });
 });
 
 test("P2 recorded: Zuvaqen is not found there, and nothing calls the place free or available", async () => {
@@ -109,10 +186,16 @@ test("P6 with both searches failing, each place could not be checked and the oth
   for (const id of ["domains", "legal", "encyclopedia", "companies"] as const) assert.equal(answer.checks[id].state, "answered", id);
 });
 
-test("P6 when only the first search fails, the second one answers for the place", async () => {
-  const answer = await setup({ fail: "exa:500" }).checker.check(RAYCAST, undefined, ["producthunt.com"]);
-  assert.equal(answer.places?.[0]?.service, "tavily");
+test("P6 when the chosen search fails, the next one the router returned answers, and the switch is in the record", async () => {
+  const answer = await setup({ fail: "tavily:500" }).checker.check(RAYCAST, undefined, ["producthunt.com"]);
+  assert.equal(answer.places?.[0]?.service, "exa");
   assert.ok(page(answer.places?.[0]));
+  const rows = answer.ran.filter((r) => r.part === "places");
+  const [search, first, second] = rows as [SearchRow, CallRow, CallRow];
+  assert.deepEqual(search.picked.map((p) => p.service), ["tavily", "exa"]);
+  assert.ok(search.asked.every((goal) => /website/.test(goal)));
+  assert.deepEqual([first.service, first.outcome, first.attempts.length], ["tavily", "server_error", 2]);
+  assert.deepEqual([second.service, second.outcome, second.switchedFrom], ["exa", "ok", "tavily"]);
 });
 
 test("P7 without places no extra call is made and the answer is the same", async () => {
@@ -128,12 +211,12 @@ test("P7 without places no extra call is made and the answer is the same", async
   assert.deepEqual(facts(more), facts(plain));
 });
 
-test("a found page can only weigh under the rule for web pages", async () => {
+test("P9 many pages that only mention the name do not add up to a clash", async () => {
   const answer = await setup().checker.check(MADE_UP);
-  const pages = (n: number): Answer => ({ ...answer, places: Array.from({ length: n }, (_, i) =>
-    ({ place: `p${i}.example`, service: "exa", ms: 1, cached: false, state: "answered" as const, page: { title: "Zuvaqen", url: `https://p${i}.example/` } })) });
-  assert.equal(judge(pages(4)).label, "Clear");
-  assert.equal(judge(pages(5)).label, "Crowded");
+  const places = Array.from({ length: 5 }, (_, i) => ({
+    place: `p${i}.example`, service: "exa", ms: 1, cached: false, state: "answered" as const, exact: false, readBack: null, page: { title: "About Zuvaqen", url: `https://p${i}.example/` },
+  }));
+  assert.equal(judge({ ...answer, places }).label, NO_MATCH);
 });
 
 test("one search per place: in the recorded shared search, two of five places were pushed out", () => {

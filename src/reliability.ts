@@ -47,9 +47,9 @@ export class CallError extends Error {
     this.retryAfterMs = more.retryAfterMs;
   }
 
-  /** 429, 5xx and network faults only. A timeout may already have cost a credit. */
+  /** Faults that may pass: 429, 5xx, a timeout and a broken connection. Never 400, 401, 403 or 404. */
   get retryable(): boolean {
-    return this.kind === "network" || this.status === 429 || (this.status !== undefined && this.status >= 500);
+    return this.kind === "timeout" || this.kind === "network" || this.status === 429 || (this.status !== undefined && this.status >= 500);
   }
 }
 
@@ -88,7 +88,7 @@ export interface Policy {
 
 export const defaultPolicy: Policy = {
   timeoutMs: 6000,
-  retries: 2,
+  retries: 1,
   baseMs: 300,
   maxWaitMs: 3000,
   random: Math.random,
