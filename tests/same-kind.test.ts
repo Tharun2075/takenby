@@ -17,7 +17,6 @@ async function look({ title = "Zuvaqen", type = "standard", description, fail }:
   } });
   return judge(await checker.check(parseName("Zuvaqen"), undefined, places, kind ? { kind } : undefined));
 }
-const plain = ({ line, reasons, label, advice }: Awaited<ReturnType<typeof look>>) => ({ line, reasons, label, advice });
 
 test("K20 an entry that says the name is what the visitor is naming leads the advice, with its link", async () => {
   const cases: [string, string, string][] = [
@@ -40,13 +39,17 @@ test("K21 it counts too when the visitor chose the websites by hand", async () =
   assert.match((await look({ description: "Musical by Ada Quill" }, "musical", ["etsy.com"])).line, /^Avoid\. Zuvaqen is already a musical: /);
 });
 
-test("K22 a description that only mentions the kind changes nothing", async () => {
+test("K22 a description that only mentions the kind changes nothing but the words of its own line", async () => {
+  // Beside a kind the line says that it is an article about something (O60 to O65).
+  const inOneWay = (reasons: Awaited<ReturnType<typeof look>>["reasons"]) => reasons.map((r) => ({ ...r, text: r.text.replace(/^The encyclopedia has “Zuvaqen”, an article about [^:]+:/, "Zuvaqen is in the encyclopedia:") }));
   for (const description of [
     "Song from a musical", "Actor in musicals", "City known for its musical theatre", "Musical theatre venue", "Musical instrument",
     "Film based on the musical", "Character in the musical", "Former musical", "Cancelled musical", "Producer, best known for a musical", "",
   ]) {
     assert.equal(saysItIs(description, "musical"), null, description);
-    assert.deepEqual(plain(await look({ description }, "musical")).reasons, plain(await look({ description })).reasons, description);
+    const [withKind, without] = [await look({ description }, "musical"), await look({ description })];
+    assert.deepEqual(inOneWay(withKind.reasons), without.reasons, description);
+    assert.deepEqual([withKind.label, withKind.advice], [without.label, without.advice], description);
   }
   assert.equal(saysItIs("Garden in Norway", "garden lamp"), null);
   assert.equal(saysItIs("Oil lamp", "garden lamp"), null);

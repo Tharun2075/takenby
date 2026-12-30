@@ -99,7 +99,7 @@ what you are naming, this happens ([src/checker.ts:212](src/checker.ts#L212)):
 4. Each website goes back to the router's search for a service of its own, and your name is searched there.
 
 A page there counts as a clear holder only when its title is exactly the name and its link works
-([src/kind.ts:112](src/kind.ts#L112)). The websites found for a kind are kept for a day. Websites that you type yourself
+([src/kind.ts:129](src/kind.ts#L129)). The websites found for a kind are kept for a day. Websites that you type yourself
 win over found ones.
 
 **What we saw live.** The websites are only as good as the web search's answers. In the board game run a fourth

@@ -80,6 +80,23 @@ export function saysItIs(description: string, kind: string): string | null {
   return /(?:series|species)$/.test(said) ? `${/^[aeiou]/i.test(said) ? "an" : "a"} ${said}` : oneKind(said);
 }
 
+/** "Song from a musical" and "Book about a podcast": the visitor's word stands there, but for another thing. "Type of" and "in the … family" do not tell. */
+function saysAnother(description: string, kind: string): boolean {
+  const [words, wanted] = [description.split(/[,;:(]/)[0]!, kind].map((text) => wordsIn(text).map(oneOf)) as [string[], string[]];
+  const at = words.findIndex((_, i) => wanted.every((w, j) => words[i + j] === w));
+  return wanted.length > 0 && at > 0 && words.slice(1, at).some((w) => w === "from" || w === "about");
+}
+/**
+ * What follows the title of the encyclopedia's article in its line. When it is not plainly one of the kind, the line must not
+ * read as a finding about the kind. "Something else" is said only when it is proven, because two words may mean the same.
+ * `ownPage`: the encyclopedia has another page for the name and the kind.
+ */
+export function articleSaid(description: string, kind: string, ownPage = false): string {
+  if (!description) return "";
+  if (!kind || saysItIs(description, kind)) return `: ${description}`;
+  return `, an article about ${ownPage || saysAnother(description, kind) ? `something else than ${oneKind(kind)}` : "this"}: ${description}`;
+}
+
 /**
  * What pages of every trade say after the name of a thing: what one can do there. Such words name nothing. Left out on
  * purpose are words of lists and articles, such as "best", "similar", "alternatives", "review", "guide" and "how".

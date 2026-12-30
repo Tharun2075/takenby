@@ -1,7 +1,7 @@
 /** Plain written rules. The same rules are in PLAN.md, in words. */
 import { type Answer, CHECK_IDS, type CheckId, type CheckResult, type DomainFact, type FactsOf, type Failed, type Link, type PlaceResult, type SitesResult } from "./facts.ts";
 import { madeFor } from "./code-project.ts";
-import { hasNoPage, isUnopened, isUnsure, oneKind, saysItIs, unopenedSaid, unsureSaid } from "./kind.ts";
+import { articleSaid, hasNoPage, isUnopened, isUnsure, oneKind, saysItIs, unopenedSaid, unsureSaid } from "./kind.ts";
 import { isGame, TECH_WORDS } from "./meanings.ts";
 import { domainLabel, projectName, sameName, spellingsOf } from "./names.ts";
 import { CODE_PLACE } from "./needs.ts";
@@ -238,7 +238,8 @@ export function judge(answer: Answer): Verdict {
   } else if (entry?.kind === "common") {
     addUse("encyclopedia", "A common word with several meanings, so it is hard to own", entry.url, `${entry.title}, a word with several meanings`, { holder: false });
   } else if (entry && entry.kind !== "word") {
-    const text = `${entry.exact ? "" : "The name leads to: "}${entry.title} is in the encyclopedia${entry.description && `: ${entry.description}`}`;
+    const text = wanted && entry.exact && entry.description ? `The encyclopedia has “${entry.title}”${articleSaid(entry.description, wanted, hasOwnPage(answer))}`
+      : `${entry.exact ? "" : "The name leads to: "}${entry.title} is in the encyclopedia${entry.description && `: ${entry.description}`}`;
     if (entry.kind === "made" && entry.exact && together) {
       add("strong", "encyclopedia", `${text}. ${together.text}`, entry.url, { lead: 0, aside: together.aside });
     } else if (entry.kind === "made" || !entry.exact) add(entry.kind === "made" ? "clash" : "note", "encyclopedia", text, entry.url);
@@ -528,6 +529,12 @@ export function judge(answer: Answer): Verdict {
   };
 }
 
+/** The encyclopedia has another page for the name and what is being named, so its main article is about something else. */
+export function hasOwnPage({ checks, followUps }: Pick<Answer, "checks" | "followUps">): boolean {
+  const { encyclopedia } = checks;
+  const page = followUps.sameKind?.state === "answered" ? followUps.sameKind.page : null;
+  return page?.says != null && !page.past && encyclopedia.state === "answered" && !samePage(page.url, encyclopedia.facts.entry?.url);
+}
 /** One for each spelling of the name; most names have one. */
 const comsOf = (domains: DomainFact[]): DomainFact[] => domains.filter((d) => d.domain.endsWith(".com"));
 /** "a.com is taken; b.com and c.com cannot be registered". A domain is called taken only when a website is known there. */

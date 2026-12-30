@@ -218,6 +218,8 @@ Each has an id used in the test names. A step is done when its checks pass.
   gone counts, and a website on either is the name's own.
 - O54 With the budget closed such a name makes no paid call either.
 - O55 to O57 Each reason is told once on the page.
+- O60 to O65 Beside a kind, the encyclopedia's line says what its article is about. "Something else than a <kind>" stands
+  there only when the text proves it.
 - I7 Two or three short lines tell how the websites were found, which words were asked and how often each came up.
 - I8 The cost holds these calls, in a comparison only once. The limits hold, and with none left the field says so.
 - I9 The field stands right after the names, and the websites chosen by hand are in a fold.

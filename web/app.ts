@@ -1,7 +1,7 @@
 import type {
   AskedAgain, Asking, CallRow, CheckId, CheckResult, DomainFact, FactsOf, Link, MeaningsFollowUp, Part, PlaceResult, RanRow, RepoFollowUp, SameKindFollowUp, SearchRow, SitesResult, VariantsFollowUp,
 } from "../src/facts.ts";
-import { comparedSaid, KindError, parseKind, sitesSaid } from "../src/kind.ts";
+import { articleSaid, comparedSaid, KindError, oneKind, parseKind, sitesSaid } from "../src/kind.ts";
 import { NameError, parseNames, projectName } from "../src/names.ts";
 import { parsePlaces, PlacesError } from "../src/places.ts";
 import type { Attempt } from "../src/reliability.ts";
@@ -85,6 +85,8 @@ const country = (code: string) => (/^[A-Z]{2}$/.test(code) ? (countries.of(code)
 const nearNames = (n: number) => (n > 0 ? [quiet(n === 1 ? "1 result with another name was left out." : `${n} results with other names were left out.`)] : []);
 const linkRow = (l: Link) => item(link(l.title, l.url));
 
+/** What is being named in the check on the page. */
+let kindNow = "";
 /** What each tile shows when its check was answered. */
 const BODIES: { [Id in CheckId]: (facts: FactsOf[Id]) => Node[] } = {
   domains: ({ domains, spelled }) => [...(spelled ? [quiet(spelled)] : []), el("div", { class: "domain-list" }, ...domainNodes(domains))],
@@ -94,7 +96,7 @@ const BODIES: { [Id in CheckId]: (facts: FactsOf[Id]) => Node[] } = {
   ],
   encyclopedia: ({ entry, meanings }) => meanings && !entry ? [el("p", {}, "A search of the encyclopedia found no entry under the bare name, and these with an addition.")]
     : entry
-    ? [el("p", {}, link(entry.title, entry.url), entry.description ? `: ${entry.description}` : ""), ...(entry.kind === "common" ? [quiet("A common word with several meanings.")] : [])]
+    ? [el("p", { class: "article" }, link(entry.title, entry.url), entry.kind === "common" ? entry.description && `: ${entry.description}` : articleSaid(entry.description, kindNow)), ...(entry.kind === "common" ? [quiet("A common word with several meanings.")] : [])]
     : [el("p", {}, "No entry with this title.")],
   companies: ({ companies, nearNames: near }) => [
     ...(companies.length ? list(companies, (c) => item(`${c.name}, `, link(c.domain, c.url))) : [el("p", {}, "No company with this name.")]), ...nearNames(near),
@@ -258,6 +260,11 @@ function showMeanings(result: MeaningsFollowUp): void {
 /** The page titled "Name (kind)", with the visitor's own words for what is being named. */
 function showSameKind(result: SameKindFollowUp): void {
   const { title } = result;
+  // A page of its own for the kind proves that the main article is about something else.
+  const article = tile("encyclopedia").querySelector(".article");
+  if (article && result.state === "answered" && result.page?.says && !result.page.past) {
+    article.replaceChildren(...[...article.childNodes].map((n) => (n instanceof Text ? n.data.replace(", an article about this: ", `, an article about something else than ${oneKind(kindNow)}: `) : n)));
+  }
   tile("encyclopedia").querySelector(".body")!.append(result.state === "failed" ? el("p", {}, word("Could not check", "unknown"), `: the page titled “${title}” could not be read. Reason: ${result.why}.`)
     : result.page ? el("p", {}, "Looked for the kind you named: ", link(result.page.title, result.page.url), result.page.description && `: ${result.page.description}`,
       result.page.says && !result.page.past ? "" : result.page.past ? " (former or dated)" : ". Its own words do not say plainly that it is that kind, so it does not count as one.")
@@ -580,6 +587,7 @@ function clear(): void {
 
 function reset({ places, kind }: Wish): void {
   clear();
+  kindNow = kind;
   early = false;
   get("outcome").hidden = false;
   get("not-run").hidden = true;
