@@ -109,6 +109,8 @@ const pageBody = z.object({
 
 const wikiUrl = (title: string) => WIKI + encodeURIComponent(title.replaceAll(" ", "_")).replaceAll("%2F", "/");
 const bare = (title: string) => title.replace(/ \(.*\)$/, "");
+/** "garden lamp" of "Name (garden lamp)". */
+const inBrackets = (title: string) => / \((.*)\)$/.exec(title)?.[1] ?? "";
 
 /** `trace` is all the text in which an entry with another title may say why the name leads to it. */
 function entryFrom(page: { title: string; description: string; extract: string; isList: boolean; url: string }, name: Name, trace: string | null): NonNullable<FactsOf["encyclopedia"]["entry"]> {
@@ -255,7 +257,7 @@ export const kindPage: Reader<KindInput, MeaningsFacts> = {
     if (what === "word" || (!own && what === "unknown")) return none;
     const meaning = readItem(`${kindTitle(input)}, ${about}`, "", input.name.display);
     if (!meaning) return none;
-    const past = meaning.past || wasOne(page.extract, bare(page.title));
+    const past = meaning.past || wasOne(page.extract, bare(page.title), [inBrackets(kindTitle(input)), page.description]);
     return { ...none, shown: [{ ...meaning, past, description: own ? about : `which leads to the entry ${page.title}, ${about}`, url: page.url }] };
   },
 };
@@ -275,7 +277,7 @@ export const sameKindPage: Reader<SameKindInput, SameKindFacts> = {
     const said = phraseOf(extract);
     return { page: {
       title, url, description: description || said, says: (description && saysItIs(description, kind)) || saysItIs(said, kind),
-      ...(wasOne(extract, bare(title)) && { past: true as const }),
+      ...(wasOne(extract, bare(title), [kind, inBrackets(title), description ?? ""]) &&{ past: true as const }),
     } };
   },
 };
@@ -448,6 +450,9 @@ export const exampleHosts: Reader<{ text: string }, string[]> = {
 
 // ---- Places the visitor chose, or that were found --------------------------
 
+/** What a search result holds of the page's own text, whatever the service calls it. */
+const textOf = (from: Record<string, unknown>): string => ["content", "text", "snippet", "description", "excerpt"].map((field) => from[field]).filter((value) => typeof value === "string").join("\n").slice(0, 2000);
+
 /** `kind` is what the visitor is naming, when the place was found for it. Its titles are then read more strictly. */
 export interface PlaceInput { name: Name; place: string; kind?: string | undefined }
 
@@ -467,13 +472,14 @@ export const placePages: Reader<PlaceInput, PlaceFact> = {
     let mentioned: PlaceFact | null = null;
     /** "Name Kind" tells more than any other page that only mentions the name. */
     let withKind: PlaceFact | null = null;
-    for (const { title, url } of items) {
+    for (const { title, url, from } of items) {
       if (isSearchPage(url)) continue;
-      const titled = kind === undefined ? undefined : whatPageSays([title], url, { name: name.display, kind, place, usual });
+      const text = textOf(from);
+      const titled = kind === undefined ? undefined : whatPageSays([title], url, { name: name.display, kind, place, usual, text });
       const fact = { page: { title: titleOf(title, url), url: url.href }, own, ...(titled && { titled }) };
       // The site's address may be a number, so a title of nothing but the name is enough.
       if (titled?.exact && mayHold(url, kind)) return { ...fact, exact: true };
-      const quoted = kind !== undefined && isNameWithKind(title, name.display, kind, place);
+      const quoted = kind !== undefined && isNameWithKind(title, name.display, kind, place, text);
       if (!quoted && isExactPage(title, url, name, place, kind)) {
         if (!titled) return { ...fact, exact: true };
         exact ??= { ...fact, exact: true };

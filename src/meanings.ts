@@ -135,21 +135,36 @@ export function phraseOf(extract: string): string {
   return said.length > MOST_TEXT ? `${said.slice(0, MOST_TEXT).replace(/\s+\S*$/, "")}…` : said;
 }
 
+/** With one of these a new sentence can begin that is not about the name, or that says when: "In 2003 …". */
+const WHEN = "(?:In|On|At|By|During|Since|After|Before|From|Until|When|While|As|For|With|Around)";
 /** More of a firm's name: "Inc.", "& Co. KG", "plc". A pronoun with a capital begins a new sentence. */
-const LONGER_NAME = String.raw`(?:[\s,]+(?!(?:It|He|She|They|This|That|These|Those|There|Its|His|Her|Their|The|An?)\b)(?:[\p{Lu}\p{N}&][\p{L}\p{M}\p{N}.&'’/-]*|(?:plc|ltd|inc|llc|gmbh|a\.?s|s\.?a|s\.?r\.?o)\b\.?))*`;
-/** ", also known as Other," or ", originally called Other until 1990,". */
-const OTHER_NAME = String.raw`(?:,\s+(?:\p{L}+\s+){0,3}(?:known|called|named|styled|stylized|abbreviated|spelled|written|titled|trading|shortened)\b[^,]*(?=,))*`;
+const LONGER_NAME = String.raw`(?:[\s,]+(?!(?:It|He|She|They|This|That|These|Those|There|Its|His|Her|Their|The|An?)\b)(?!${WHEN}\s+(?:the\s+)?\d)(?!(?<=\.\s+)${WHEN}\b)(?:[\p{Lu}\p{N}&][\p{L}\p{M}\p{N}.&'’/-]*|(?:plc|ltd|inc|llc|gmbh|a\.?s|s\.?a|s\.?r\.?o)\b\.?))*`;
+/** ", also known as Other," or ", originally called Other until 1990,", and not ", known for its lamps,". */
+const OTHER_NAME = String.raw`(?:,\s+(?:\p{L}+\s+){0,3}(?:(?:called|named|styled|stylized|abbreviated|spelled|titled|shortened)\b(?!\s+(?:for|by)\b)|(?:known|written|trading)\b(?!\s+(?:for|by)\b)(?:\s+[\p{L}\p{M}]+){0,4}?\s+as\b)[^,]*(?=,))*`;
 const WAS_ONE = new RegExp(String.raw`^${LONGER_NAME}${OTHER_NAME}[\s,]+(?:was|were) (?:an?|the) `, "u");
+/** "First to sell lamps", "the only shop to open": what happened once, and no word on whether the thing is gone. */
+const ONE_EVENT = /^(?:(?:very|second|third)[- ])?(?:first|last|only|most|\p{L}+est)\b[^,;]*?\sto\s\p{Ll}/u;
+/** After the noun, what only a thing has: a seat, or a time in which it was there. */
+const WAS_THERE = /^(?:based|headquartered|located|founded|established|operated|operating|active|(?:that|which) (?:existed|operated|traded))\b/i;
+/** The noun at the end of what something is called. */
+const nounOf = (phrase: string): string => fold(`${phrase} `.split(ENDS_PHRASE)[0]!.split(/[,;:(]/)[0]!.replace(/\.\s*$/, "").trim().split(/\s+/).at(-1)!);
 /**
  * The text says of the thing itself that it was one: "Name was a …". Only when "was" is the first verb after the name, with
  * nothing between them but the rest of the name, a bracket, or another name for it. "Name opened in 2003 and was a hit"
- * is no proof, nor is a sentence that begins with something else.
+ * is no proof, nor is a sentence that begins with something else, that says "still", or that tells one event: "was a sponsor
+ * in 2012", "was the first to sell lamps". What it was must be a kind of thing: one we know, one that `called` (the words in
+ * the title's bracket, the description) names too, or one that had a seat.
  */
-export function wasOne(extract: string, title: string): boolean {
+export function wasOne(extract: string, title: string, called: string[] = []): boolean {
   let text = extract.replace(/["“”„«»]/g, "").trim().replace(/^the\s+/i, "");
   for (let i = 0; i < 3; i++) text = text.replace(/\s*\([^()]*\)/g, "");
   const end = endOfName(text, title.replace(/^the\s+/i, ""));
-  return end > 0 && WAS_ONE.test(text.slice(end));
+  const start = end > 0 ? WAS_ONE.exec(text.slice(end))?.[0] : undefined;
+  if (start === undefined) return false;
+  const said = text.slice(end + start.length).split(/(?<=\p{Ll}{2})[.!?](?:\s|$)/u)[0]!;
+  if (/\bstill\b/i.test(start + said) || ONE_EVENT.test(said)) return false;
+  const noun = nounOf(said);
+  return kindOf(said) !== undefined || called.some((c) => c !== "" && nounOf(c) === noun) || WAS_THERE.test(said.slice(`${said} `.split(ENDS_PHRASE)[0]!.length).trimStart());
 }
 
 /** "A lantern is …", or "marble" in lower case although a sentence can begin with "Marble". */

@@ -98,6 +98,9 @@ If the plain page is a list of meanings, that list is read. If it is about one s
 - Clash: a technology holder, or any company or product with exactly this name, unless
   the text calls it former or gives it a date. Those are notes. A founding or release
   year ("founded in 2009") is not such a date. We never claim that a holder is active.
+- An entry's text makes it former only with "Name was a …", "was" being its first verb. Not when that sentence says "still",
+  nor when it tells one event ("was a sponsor in 2012", "was the first to sell lamps"): what it was must be a kind of thing
+  we know, one that the title's bracket or the description names too, or one that had a seat. In doubt it is not former.
 - A listed holder whose own page the web search found too is one strong holder, not two.
 - Other trades under a longer name ("Name Foods") are in the tile, and only counted in
   the verdict.
@@ -170,6 +173,10 @@ The visitor's own words decide which websites are searched. Rules in `src/kind.t
   ends in: "Name Lens" for a lens, "Name News" for news.
 - The name, a separator, and the kind in the form for **several** ("Lisbon | Hotels") is quoted in the same way. It may be
   the part of a shop where the page stands. One of the kind there ("Name | Font") still says that the thing is one.
+- Where the ending does not tell one from several ("Name | Series", "Name - Software", "Name | Chess") it is quoted too. The
+  thing is one of the kind only when the title says so ("Name (TV series)", "Name, a series") or the page's own text in the
+  search result does ("Name is a crime series"). Read from the endings -series, -species, -ss and -ware, with no list of
+  words, so "Name | Music" is not covered, and "Name | Glass" gets the careful answer as well.
 - The name with **several** of the kind behind it ("Paris Hotels" for a hotel) is a list. It is a page that mentions the name.
 - None of these is exact, so none starts the second, paid reading that an exact title starts.
 - A page that has the name in it, but of which we are not sure, is never told as "no page": the visitor is sent to it.
@@ -230,7 +237,8 @@ from it, one reason, and everything else under it in normal size (`advice`, `rea
 
 These three are values for programs. A person reads `shown` and `line`: "Avoid", "Look closer", or, when no exact page was
 found, "No exact page found". That stands as a sentence of its own only when all six checks and every website answered.
-Otherwise what is missing is named in the same sentence: "No exact page found, but companies were not checked." Nobody is
+Otherwise what is missing is named in the same sentence: "No exact page found, but companies were not checked." So is a lost
+search for websites: "…, but 1 of the 3 searches for websites got no answer." The advice is then not "Take it". Nobody is
 told to take a name, and no name is called free; a domain "can be registered". A page that was found and only mentions the
 name, or could not be read again, is named there too, so it is never denied.
 

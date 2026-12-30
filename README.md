@@ -23,7 +23,7 @@ all labelled with their date and "not live". It checks no new name until you add
 
 Three numbers from the saved test output, [docs/test-output.txt](docs/test-output.txt):
 
-- **521** automatic tests, and none fails
+- **527** automatic tests, and none fails
 - **1 of 1** failed searches in the saved run was answered by another service (a refusal that we did
   not cause)
 - **4** paid calls for that whole check, three chosen websites included
@@ -99,7 +99,7 @@ what you are naming, this happens ([src/checker.ts:253](src/checker.ts#L253)):
 4. Each website goes back to the router's search for a service of its own, and your name is searched there.
 
 A page there counts as a clear holder only when its title is exactly the name and its link works
-([src/kind.ts:168](src/kind.ts#L168)). The websites found for a kind are kept for a day. Websites that you type yourself
+([src/kind.ts:187](src/kind.ts#L187)). The websites found for a kind are kept for a day. Websites that you type yourself
 win over found ones.
 
 **What we saw live.** The websites are only as good as the web search's answers. In the board game run a fourth

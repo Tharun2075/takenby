@@ -487,7 +487,9 @@ export function judge(answer: Answer): Verdict {
   const unproven = places.filter((p) => p.state === "answered" && p.readBack?.state === "failed").map((p) => p.place);
   const without = places.filter((p) => p.kind !== undefined && hasNoPage(p)).map((p) => p.place);
   const unsought = answer.sites?.state === "failed" ? answer.sites.kind : "";
-  const gaps = [...unread, ...unproven.map((place) => `the page found on ${place}`), ...(unsought ? [`sites for “${unsought}”`] : [])];
+  // One of the searches that find the websites was lost: another website may have come up.
+  const lostSearches = answer.sites?.state === "answered" && answer.sites.of < answer.sites.words.length ? `${answer.sites.words.length - answer.sites.of} of the ${answer.sites.words.length} searches for websites got no answer` : "";
+  const gaps = [...unread, ...unproven.map((place) => `the page found on ${place}`), ...(unsought ? [`sites for “${unsought}”`] : []), ...(lostSearches ? [lostSearches] : [])];
   // Checks that asked nobody at all. This stands before everything else.
   const idle: [string, Failed][] = [
     ...CHECK_IDS.map((id): [string, CheckResult] => [SPOKEN[id], checks[id]]),
@@ -514,7 +516,7 @@ export function judge(answer: Answer): Verdict {
   // A page that was found is never denied, whether it counts or not.
   const unconfirmedOn = places.filter((p) => p.state === "answered" && p.page && (p.exact || p.titled?.exact) && !isUnsure(p) && (!p.readBack || p.readBack.state === "failed")).map((p) => p.place);
   const unsure = unsureSaid(places, answer.name, answer.kind ?? "");
-  const but = [...(unseen ? [unseen] : []), ...unsure.map((text) => `${text[0]!.toLowerCase()}${text.slice(1).replace(/\.$/, "")}`)].join(", and ");
+  const but = [...(unseen ? [unseen] : []), ...(lostSearches ? [lostSearches] : []), ...unsure.map((text) => `${text[0]!.toLowerCase()}${text.slice(1).replace(/\.$/, "")}`)].join(", and ");
   const denied = withKind.length === 0 && unconfirmedOn.length === 0;
   const nobody = withKind.length > 0 ? withKind[0]!
     : unconfirmedOn.length > 0 ? `a page with this name was found on ${spoken(unconfirmedOn)}, but it was not confirmed`
