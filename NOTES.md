@@ -161,6 +161,30 @@ Limit: 10 paid calls. All on 2026-12-30. Wikipedia's failure was caused with the
 - GitHub's search reads `_` as a space and also searches descriptions. With `"better_errors" in:name` it returned
   56 projects in place of 685, the exact name first.
 
+### Sixth session, second part
+
+Limit: 12 paid calls. All on 2026-12-30, with the final words and rules.
+
+| # | What | Paid (`instant`) |
+| --- | --- | --- |
+| 1 | `runs/saved-comparison.json`: Spotify, Marrow, Veltromi, 7.7 s | 6 |
+| 2 | `runs/saved-run.json`: Marrow with github.com, wikipedia.org, replicate.com. Replicate's 401 came by itself | 4 |
+| 3 | `runs/caused-failure.json`: Tidepool with `FAIL=tavily:500` | 2 |
+
+The local count for 2026-12-30 says 90.
+
+**Which well-known sites have a service of their own that we can ask?** 21 more sites through the free search,
+besides github.com and wikipedia.org, which have one:
+
+- A service exists, but every route that finds a name there needs an account or takes no name: huggingface.co,
+  spotify.com, youtube.com, coingecko.com, openalex.org.
+- The search returned no service of the site: npmjs.com, pypi.org, gitlab.com, arxiv.org, reddit.com,
+  stackoverflow.com, producthunt.com, etsy.com, apps.apple.com, hub.docker.com, themoviedb.org, linkedin.com,
+  openlibrary.org, news.ycombinator.com, defillama.com, osv.dev. The router does know services for Hacker News,
+  DefiLlama and OSV, but did not return them for our goal in words.
+
+All of them get a web search limited to the site. No special case was written.
+
 ## Meanings: how the rule was made
 
 The rule was written while looking at 10 list pages, then tried on 10 list pages not seen

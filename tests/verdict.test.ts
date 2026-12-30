@@ -41,7 +41,7 @@ const listed = (over: object): Partial<Answer["followUps"]> => ({ meanings: {
 test("V1 nothing found and everything answered is the best verdict, which never says that a name is clear or free", () => {
   assert.equal(NO_MATCH, "No exact match found");
   const verdict = judge(answer());
-  assert.equal(verdict.line, "No exact match found, rests on 6 of 6 checks");
+  assert.equal(verdict.line, "No exact match found. All 6 checks answered.");
   assert.equal(verdict.label, NO_MATCH);
   assert.deepEqual([verdict.restsOn, verdict.of], [6, 6]);
 });
@@ -82,8 +82,9 @@ test("V1 a holder in another trade, or whose trade nobody states, is a weak one"
 
 test("V1 the trade of a holder is said, or that the source does not say it", () => {
   const text = (a: Answer) => judge(a).reasons.find((r) => r.level !== "note")!.text;
-  assert.match(text(answer({ companies: company("acme.com") })), /the source does not say its trade/);
-  assert.match(text(answer({ legal: entity(true) })), /the register does not say its trade/);
+  const aside = (a: Answer) => judge(a).reasons.find((r) => r.level !== "note")!.aside;
+  assert.equal(aside(answer({ companies: company("acme.com") })), "The source does not say a company's trade.");
+  assert.equal(aside(answer({ legal: entity(true) })), "The register does not say a firm's trade.");
   assert.equal(text(answer({ encyclopedia: entry("common") }, [], listed({ title: "Acme", description: "a maker of boats", tech: false }))), "Acme, a maker of boats");
   assert.equal(text(answer({ encyclopedia: entry("common") }, [], listed({ title: "Acme", description: "", tech: false }))), "Acme, trade not stated");
 });

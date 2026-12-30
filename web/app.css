@@ -50,6 +50,8 @@ section > h2 + * { margin-top: 8px; }
 .verdict { font-size: 1.75rem; font-weight: 700; }
 .reasons { margin-top: 16px; }
 .reasons li + li { margin-top: 8px; }
+details.more { margin-top: 0; }
+details.more ul { margin-top: 8px; }
 .missing { margin-top: 16px; padding: 12px; border: 1px dashed var(--muted); border-radius: var(--radius); }
 
 .word { font-weight: 600; }

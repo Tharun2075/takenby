@@ -5,6 +5,8 @@
 
 export const MOST_PLACES = 5;
 
+/** Single websites to add with one click. */
+export const EXAMPLE_PLACES = ["github.com", "wikipedia.org", "producthunt.com"];
 /** Starting points. Each is a plain list that the visitor can edit. */
 export const READY_SETS: Record<string, string[]> = {
   Makers: ["etsy.com"],

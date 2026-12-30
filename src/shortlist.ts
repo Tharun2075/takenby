@@ -1,5 +1,6 @@
 /** Puts two to five judged names in order by plain rules, and says in one sentence why the first is first. */
 import type { CheckId, PlaceResult } from "./facts.ts";
+import { inWords } from "./place-said.ts";
 import { type Cell, FEW_USES, NO_MATCH, unconfirmed, type Verdict } from "./verdict.ts";
 
 export interface Judged { name: string; verdict: Verdict; places?: PlaceResult[] }
@@ -35,32 +36,30 @@ function compare(a: Judged, b: Judged): number {
   return at < 0 ? 0 : left[at]! - right[at]!;
 }
 
-function why(first: Judged, second: Judged): string {
+/** First whether any name is clear, then the one to look at, then what was found about it. */
+function why(sorted: Judged[]): string {
+  const [first, second] = sorted as [Judged, Judged];
   const { name, verdict } = first;
-  const against = mainPoint(verdict);
-  const weak = verdict.reasons.filter((r) => r.level === "clash" && r.check !== "domains").length;
-  const domainsGone = verdict.reasons.some((r) => r.level === "clash" && r.check === "domains");
-  const with_ = [weak > 0 && `${weak} weak ${weak === 1 ? "holder" : "holders"}`, domainsGone && "domains that are not available"].filter(Boolean).join(" and ");
-  const level = compare(first, second) === 0 ? `, level with ${second.name}` : "";
-  const failed = verdict.missing.length;
-  const open = failed > 0 ? `, but ${failed} of its checks could not be done, so this may change` : "";
-  switch (verdict.label) {
-    case NO_MATCH: {
-      const domain = verdict.cells.domains;
-      return `${name} comes first${level}: no exact match was found${domain.state === "free" ? ` and ${domain.text}` : ""}${open}.`;
-    }
-    case FEW_USES: {
-      const n = verdict.uses.length;
-      return `${name} comes first${level} with only ${n} exact ${n === 1 ? "use" : "uses"} found, too few to call it crowded. The first: ${against}.`;
-    }
-    case "Crowded":
-      return `${name} comes first${level} with ${with_}. The main point: ${against}${open}.`;
-    case "Avoid":
-      return `None of these is a good choice, and ${name} comes first${level} only because it has the least against it, the main point being "${against}"${open}.`;
-    default:
-      return `${name} comes first${level} because no holder was found, but ${unconfirmed(verdict.missing)} could not be confirmed.`;
+  const clear = sorted.filter((j) => j.verdict.label === NO_MATCH).map((j) => j.name);
+  const domain = verdict.cells.domains;
+  if (clear.length > 0) {
+    const free = domain.state === "free" ? ` ${clear.length > 1 ? `For ${name}, ` : ""}${domain.text}.` : "";
+    return `${clear.length === 1 ? "One of these has no exact match" : `${clear.length} of these have no exact match`}: ${inWords(clear)}.${free}`;
   }
+  const level = compare(first, second) === 0 ? `, level with ${second.name}` : "";
+  if (verdict.label === null) return `None of these is confirmed as clear. ${name} is the closest${level}: no holder was found, but ${unconfirmed(verdict.missing)} could not be confirmed.`;
+  const failed = verdict.missing.length;
+  const open = failed > 0 ? ` But ${failed} of its checks could not be done, so this may change.` : "";
+  const n = verdict.label === FEW_USES ? verdict.uses.length : verdict.reasons.filter((r) => r.level !== "note" && r.check !== "domains").length;
+  const domainsGone = verdict.reasons.some((r) => r.level === "clash" && r.check === "domains");
+  const uses = `${n} ${verdict.label === FEW_USES ? "exact " : ""}${n === 1 ? "use" : "uses"}`;
+  const found = verdict.label === FEW_USES ? `${uses} ${n === 1 ? "was" : "were"} found, too few to call it crowded`
+    : n === 0 ? "no use was found, only domains that are not available"
+    : `${uses} of the name ${n === 1 ? "was" : "were"} found${domainsGone ? ", and domains are not available" : ""}`;
+  return `None of these is clear${verdict.label === "Avoid" ? ", and each is clearly in use" : ""}. ${name} is the least taken${level}: ${found}. ${capital(mainPoint(verdict) ?? "")}.${open}`;
 }
+/** A sentence begins with a capital, but an address or a project's path stays as it is. */
+const capital = (text: string) => (/^\p{L}+[ ,]/u.test(text) ? text[0]!.toUpperCase() + text.slice(1) : text);
 
 export function rank(all: Judged[]): Shortlist {
   const sorted = [...all].sort(compare); // equal names keep the order they were typed in
@@ -69,7 +68,7 @@ export function rank(all: Judged[]): Shortlist {
       name, label: verdict.label, line: verdict.line, main: mainPoint(verdict) ?? null, missing: verdict.missing, cells: verdict.cells, ...(places && { places }),
       full: `/api/check?name=${encodeURIComponent(name)}${places ? `&places=${places.map((p) => p.place).join(",")}` : ""}`,
     })),
-    why: why(sorted[0]!, sorted[1]!),
+    why: why(sorted),
     caution: sorted[0]!.verdict.caution,
     trademarks: sorted[0]!.verdict.trademarks,
     notChecked: sorted[0]!.verdict.notChecked,

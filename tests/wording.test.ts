@@ -20,7 +20,8 @@ test("T1 pages that use the name are not said to be by others, and the holder's 
   const web = (hosts: string[]) => setup({ override: (s) => (s.route_id === "tavily:post:/search" && !s.body.include_domains
     ? reply(200, { results: hosts.map((host, i) => ({ title: `What is Zuvaqen? ${i}`, url: `https://${host}/${i}` })) }) : undefined) }).checker.check(MADE_UP);
   const others = judge(await web(["a.example", "b.example", "c.example", "d.example", "e.example"])).reasons.find((r) => r.check === "web")!;
-  assert.equal(others.text, '5 web pages use the name, for example "What is Zuvaqen? 0"; the source does not say who runs them');
+  assert.equal(others.text, '5 web pages use the name, for example "What is Zuvaqen? 0"');
+  assert.equal(others.aside, "The source does not say who runs these pages.");
   const own = judge(await web(["help.zuvaqen.com", "www.zuvaqen.com", "learn.zuvaqen.com", "zuvaqen.com", "docs.zuvaqen.com", "a.example"]));
   assert.ok(!own.reasons.some((r) => /web pages use the name/.test(r.text)), "one holder counts once");
 });
@@ -53,9 +54,10 @@ test("T4 the comparison and the single view use the same words, and a domain is 
   const held = { override: (s: any) => (s.route_id.startsWith("vercel") ? reply(200, { results: s.body.domains.map((domain: string) => ({ domain, available: false })) }) : undefined) };
   const crowded = await judged("Zuvaqen", held);
   const { why } = rank([crowded, crowded]);
-  assert.match(why, /with domains that are not available\. The main point: zuvaqen\.com cannot be registered/);
+  assert.match(why, /only domains that are not available\. zuvaqen\.com cannot be registered/);
   for (const text of [why, rank([await judged("Linear"), await judged("Linear")]).why, page, script.replace(/\bclash\b(?=:|"|\s*\|)/g, "")].map((t) => t.replace(/\/\*\*.*?\*\//gs, ""))) assert.doesNotMatch(text, /clash/i);
-  assert.match(script, /domains[^\n]*"Not available"/);
+  assert.equal(crowded.verdict.cells.domains.word, "Not available");
+  assert.ok(crowded.verdict.reasons.every((r) => r.check !== "domains" || r.word === "Not available"));
 });
 
 test("T5 the page says who it is for, invites several names, and claims no more than is true", () => {

@@ -1,7 +1,7 @@
 # TakenBy
 
 For people about to name a product, app or shop: compare up to 5 names and see who already holds
-each one, how strong they are, and the evidence, on the open web and on the websites that matter to you.
+each one, which one is least taken, and the evidence, on the open web and on the websites that matter to you.
 
 **Live:** _to be filled_ · **Video:** _to be filled_ · **Produck proof:** _to be filled_, and
 [one saved real run](runs/saved-run.json) in this repository
@@ -11,17 +11,17 @@ Produck router's search chooses the service, and the next one takes over when th
 encyclopedia has a second way too. The other questions have one usable service each, listed below. A
 search answer is kept for 10 minutes.
 
-![The first screen: a saved comparison of Veltromi, Marrow and Figma, with its date and the service that answered each check](docs/screenshot.png)
+![The first screen: a saved comparison of Veltromi, Marrow and Spotify, with its date and the service that answered each check](docs/screenshot.png)
 
 **No Produck key?** `npm ci`, then `npm start`: the page opens with this saved comparison and two saved runs,
 labelled with their date and "not live". It checks no new name until you add a key: `PRODUCK_API_KEY=your-key npm start`.
 
 Three numbers from the saved test output, [docs/test-output.txt](docs/test-output.txt):
 
-- **262** automatic tests, and none fails
+- **278** automatic tests, and none fails
 - **1 of 1** failed searches in the saved run was answered by another service (a refusal that we did
   not cause)
-- **5** paid calls for that whole check, four chosen websites included
+- **4** paid calls for that whole check, three chosen websites included
 
 An agent can call TakenBy too. Copy this, with the live address in place of localhost:
 
@@ -62,11 +62,12 @@ call, with no change in the code.
 For a website, a service that belongs to it by its address comes first. Otherwise the router's ranking decides
 ([src/planner.ts:193](src/planner.ts#L193)). Routes written in the code are tried last, when the found ones fail, and are
 shown as such ([src/planner.ts:235](src/planner.ts#L235)). The searches run when the server starts
-([src/checker.ts:173](src/checker.ts#L173)) and are kept for 10 minutes.
+([src/checker.ts:176](src/checker.ts#L176)) and are kept for 10 minutes.
 
 **What the router allows today** (recorded in `tests/fixtures/plans.json`): for github.com and wikipedia.org the
 search returns the site's own service, and it answers us. For replicate.com it does too, but that service
-refuses us with a 401. For shops, package registries, app stores, launch sites, music and video nothing of the
+refuses us with a 401. The page says for each website, in one sentence, what the search offered and what was
+taken ([src/place-said.ts:7](src/place-said.ts#L7)). For shops, package registries, app stores, launch sites, music and video nothing of the
 site itself is open to us, so these places get a web search limited to the site. For the encyclopedia the search
 ranks Wikipedia's own service first and also returns two others. When Wikipedia's service fails or asks for a
 pause, a web search limited to wikipedia.org gives the entry with the start of its text. If that finds nothing, the
@@ -75,15 +76,15 @@ firms, companies, repository details and reading a page again have one usable se
 
 ### Execute: which answer starts which next call
 
-Six checks and the chosen websites start at the same time ([src/checker.ts:111](src/checker.ts#L111)):
+Six checks and the chosen websites start at the same time ([src/checker.ts:113](src/checker.ts#L113)):
 domains, registered firms, encyclopedia, companies, code projects, web mentions. Then:
 
 | This answer | starts this call |
 | --- | --- |
-| .com cannot be registered | prices for four variants, such as get- and -hq ([src/checker.ts:115](src/checker.ts#L115)) |
-| the encyclopedia has an entry | the page that lists all meanings of the word ([src/checker.ts:127](src/checker.ts#L127)) |
-| a code project has exactly the name | its stars, last change and archived state ([src/checker.ts:138](src/checker.ts#L138)) |
-| a page for exactly the name on a chosen website | that page is read again, to see that the link works ([src/checker.ts:205](src/checker.ts#L205)) |
+| .com cannot be registered | prices for four variants, such as get- and -hq ([src/checker.ts:117](src/checker.ts#L117)) |
+| the encyclopedia has an entry | the page that lists all meanings of the word ([src/checker.ts:129](src/checker.ts#L129)) |
+| a code project has exactly the name | its stars, last change and archived state ([src/checker.ts:141](src/checker.ts#L141)) |
+| a page for exactly the name on a chosen website | that page is read again, to see that the link works ([src/checker.ts:213](src/checker.ts#L213)) |
 
 Only a page that passes the last step may move the verdict ([src/place-rule.ts:16](src/place-rule.ts#L16)).
 
@@ -98,10 +99,10 @@ Only a page that passes the last step may move the verdict ([src/place-rule.ts:1
   ([src/reliability.ts:54](src/reliability.ts#L54), [src/reliability.ts:96](src/reliability.ts#L96)). Retry-After is
   respected; if it asks for more than 3 seconds we stop ([src/reliability.ts:146](src/reliability.ts#L146)).
 - **Next service.** When a service still fails, the next one the search returned is used
-  ([src/checker.ts:318](src/checker.ts#L318)). Web, code and website searches have two or three, the
+  ([src/checker.ts:326](src/checker.ts#L326)). Web, code and website searches have two or three, the
   encyclopedia has three and its list of meanings two, and the other needs have one.
 - **A pause when we are asked for one.** After a 429 a service is left alone for as long as it says, or for one
-  minute, and the names that follow go to the next service at once ([src/checker.ts:372](src/checker.ts#L372)). The page
+  minute, and the names that follow go to the next service at once ([src/checker.ts:380](src/checker.ts#L380)). The page
   says so. Calls to the encyclopedia start a quarter of a second apart, and no question is sent twice in one check.
 - **Paid calls.** Each try is counted before it is sent, a second try too ([src/router.ts:79](src/router.ts#L79)).
   Routes labelled `instant`, and all of a service we know to cost money, count as paid. We found nothing from
@@ -111,8 +112,9 @@ Only a page that passes the last step may move the verdict ([src/place-rule.ts:1
 ### One saved real run
 
 [runs/saved-run.json](runs/saved-run.json) is the full record, and `/saved-run` shows it without any call. Name:
-Marrow, with github.com, wikipedia.org, replicate.com and producthunt.com, on 2026-12-30 at 17:06 UTC.
-Verdict: Crowded, rests on 6 of 6 checks. Cost: 5 paid calls. Nothing in it was made to fail.
+Marrow, with github.com, wikipedia.org and replicate.com, on 2026-12-30 at 17:56 UTC.
+Verdict: Crowded. All 6 checks answered. Cost: 4 paid calls. Nothing in it was made to fail.
+A question that two parts share, such as the code search, was sent once.
 
 | Part | Route | Answer | Paid |
 | --- | --- | --- | --- |
@@ -129,7 +131,6 @@ Verdict: Crowded, rests on 6 of 6 checks. Cost: 5 paid calls. Nothing in it was 
 | wikipedia.org | `wikipedia:get:/page/summary/{title}` | 200 | 0 |
 | replicate.com | `replicate:get:/search` | 401, by itself | 0 |
 | replicate.com | `tavily:post:/search` | 200, in place of Replicate's own service | 1 |
-| producthunt.com | `tavily:post:/search` | 200 | 1 |
 
 **Different places, different services:** github.com and wikipedia.org answered through their own service,
 because the router's search returned one. Replicate's own service refused our sign-in, so the next service

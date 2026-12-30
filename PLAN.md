@@ -140,8 +140,10 @@ for this on Hacker News (item 37315942).
   answered, is still on that site and carries exactly the name. A similar name, a dead link or
   a page that only mentions the word is a note. The rule is in `src/place-rule.ts` and
   `PLACES_COUNT=off` turns it off. "No page found" adds nothing, so it cannot improve the verdict.
-- The places come first in the result. Without opening anything each one shows the goal we
-  searched for, the services returned, the one chosen and why, the call, and any switch.
+- The places come first in the result. Without opening anything each one says in one sentence what the
+  search offered, what was taken and why, and any switch (`src/place-said.ts`, `how` in the JSON answer).
+  Below it stand the goal, the services returned and the calls.
+- Three websites can be added with one click. They were chosen because today they lead to three services.
 - Only plain site names are accepted. The page and the server check them with the same
   code, `src/places.ts`. Our server never opens these sites. A service of the router reads
   the found page again.
@@ -170,7 +172,7 @@ account with this name, web pages when the encyclopedia did not answer, web page
 about a name that is a common word.
 
 - **Avoid**: at least one strong clash. Many weak ones never add up to it.
-- **Crowded**: at least one clash. If only chosen places clash, it says "because of the site you added".
+- **Crowded**: at least one clash. If only chosen places clash, it says so and names the site.
 - **A few exact uses**: no clash, all 6 checks answered, and at least one remark names an exact use: an
   inactive firm, an account, an abandoned project, a former meaning, an entry or a word in the encyclopedia,
   or one to four web pages. The line gives their number, and the links stand beside it.
@@ -191,12 +193,25 @@ If a check is missing, Crowded reads "at least Crowded". The trade of a holder i
 the source does not say it. Beside every verdict stands that similar names and trademark registers
 were not checked, with links to the official searches of India, the United States and the EU.
 
-Order of reasons: who holds the name (strongest first, then company, registered firm,
-encyclopedia, code project, web), then domains, then remarks that name nobody.
+**The leading holder.** When the name has any strong clash, the company on the name's own .com counts as strong
+too. The verdict is Avoid already, so this only keeps that company from standing below a code project. A
+company that the encyclopedia lists under the same longer name is named once, with its trade.
 
-On the page a strong clash is called "Strong holder" and a clash "Weak holder". Every
-state is a word first, and its colour only repeats the word: strong holder, weak
-holder, free, could not check.
+**Made for the name** (`src/code-project.ts`). A code project whose own description says that it is a client,
+wrapper, library, plugin, theme, clone or the like for or of the name holds nothing. It is a remark, whatever
+its stars, and it points at the holder. "Name client" and "Name theme" decide nothing, because the project
+itself may be called that. A project under an account with the name is the holder's own. Without a clear
+description it is "a code project with this name".
+
+Order of reasons: strongest first. Among the strong ones the encyclopedia's main entry leads, then the company
+on .com. Within a level: chosen places, companies, registered firms, encyclopedia, code projects, web, domains,
+remarks that name nobody. The page shows five and folds the rest under "N more", together with what the
+sources leave open.
+
+Words on the page and in the JSON answer (`word`): "Clearly in use" for a strong clash, "In use" for a clash,
+"Longer name" for a holder whose name only begins with this one, "Not available" for a domain, "Not a holder"
+for a project made for the name, "Note", "Free", "No holder found", "Could not check". They say what was found,
+not how good a company is. The colour only repeats the word.
 
 ## Shortlist
 
@@ -208,7 +223,8 @@ saved and costs nothing. Rules in `src/shortlist.ts`:
 - Order: No exact match found, Crowded, no verdict, Avoid. Then fewer strong holders, then fewer
   clashes, then a free .com. A failed check counts as a possible clash, so a name never
   comes first because something broke. Equal names keep the order they were typed in.
-- One sentence says why the first is first. If all are Avoid it says that none is good.
+- The headline says first whether any name is without an exact match. If none is: "None of these is clear.
+  X is the least taken", with how many uses were found and the leading one.
 - A failed check is named under its name and in its cell, with the reason.
 - Before the start the page says how many paid calls it may use: up to 2 per name and 2
   per name and place, less what is saved and what a site's own free search answers. A failed call that is tried again costs more, and

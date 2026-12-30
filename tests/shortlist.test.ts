@@ -73,24 +73,26 @@ test("L2 a failed check never helps a name to the first place", async () => {
 test("L2 equal names keep the order they were typed in, and are called level", async () => {
   const [a, b] = await Promise.all([judged("a"), judged("b")]);
   assert.deepEqual(order([b, a]), ["b", "a"]);
-  assert.match(rank([b, a]).why, /^b comes first, level with a:/);
+  assert.match(rank([b, a]).why, /^2 of these have no exact match: b and a\./);
+  const [c, d] = await Promise.all([judged("c", {}, taken), judged("d", {}, taken)]);
+  assert.match(rank([d, c]).why, /d is the least taken, level with c:/);
 });
 
 test("L3 one sentence says why the first is first", async () => {
   const [clear, crowded, five, none, avoid] = await Promise.all([
     judged("One"), judged("Two", {}, taken), judged("Five", { fail: "companyenrich:500" }, taken),judged("None", { fail: "gleif:500" }), judged("Bad", {}, strong),
   ]);
-  assert.equal(rank([crowded, clear]).why, "One comes first: no exact match was found and zuvaqen.com is free.");
-  assert.equal(rank([avoid, crowded]).why, "Two comes first with domains that are not available. The main point: zuvaqen.com cannot be registered.");
-  assert.match(rank([five, avoid]).why, /^Five comes first .*, but 1 of its checks could not be done, so this may change\.$/);
-  assert.equal(rank([none, avoid]).why, "None comes first because no holder was found, but registered firms could not be confirmed.");
-  assert.match(rank([avoid, { ...avoid, name: "Bad2" }]).why, /^None of these is a good choice/);
+  assert.equal(rank([crowded, clear]).why, "One of these has no exact match: One. zuvaqen.com is free.");
+  assert.equal(rank([avoid, crowded]).why, "None of these is clear. Two is the least taken: no use was found, only domains that are not available. zuvaqen.com cannot be registered.");
+  assert.match(rank([five, avoid]).why, /^None of these is clear\. Five is the least taken: .* But 1 of its checks could not be done, so this may change\.$/);
+  assert.equal(rank([none, avoid]).why, "None of these is confirmed as clear. None is the closest: no holder was found, but registered firms could not be confirmed.");
+  assert.match(rank([avoid, { ...avoid, name: "Bad2" }]).why, /^None of these is clear, and each is clearly in use/);
 });
 
 test("L4 a failed check is in its cell with the reason, and never reads as free or no holder", async () => {
   for (const [service, id] of [["vercel", "domains"], ["gleif", "legal"], ["wikipedia", "encyclopedia"], ["companyenrich", "companies"]] as const) {
     const { verdict } = await judged("x", { fail: `${service}:500` });
-    assert.deepEqual(verdict.cells[id], { state: "unknown", text: "the service had an error (500)", source: null }, id);
+    assert.deepEqual(verdict.cells[id], { state: "unknown", word: "Could not check", text: "the service had an error (500)", source: null }, id);
   }
   const both = await judged("x", { fail: "exa:500,tavily:500" });
   assert.equal(both.verdict.cells.web.state, "unknown");

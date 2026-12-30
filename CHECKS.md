@@ -135,6 +135,18 @@ Each has an id used in the test names. A step is done when its checks pass.
 - Z3 A name with `_`, `-`, `.` or `:` is asked for as one name in the code search.
 - Z4 In a comparison "a few exact uses" stands between "no exact match" and Crowded.
 
+## Words a stranger reads (`tests/labels.test.ts`)
+- J1 A code project made for the name, by its own description, is "Not a holder", makes no verdict stronger and
+  points at the holder. Without such words it is "a code project with this name".
+- J2 The company on the name's .com is never below a code project. The leading holder comes first, then the
+  strongest; five are shown and none is lost. A holder with a longer name is called so.
+- J3 A firm, an ordinary word and an invented name each get words that fit.
+- J4 A comparison says first whether any name is clear, and does not praise and warn in one breath.
+- J5 No "and 1 more" without saying of what, one label for each finding, no line that nobody can act on, and
+  no old words in the saved runs.
+- J6 Each chosen website says what the search offered and what was taken. A saved answer claims no search.
+- J7 The three websites to add with one click go to three different services.
+
 ## First screen and sentences
 - T1 Pages that use a name are not said to be "by others", and a site named after the product is left out.
 - T2 A project under the account's name is not said to have the name itself.
@@ -156,8 +168,8 @@ Each has an id used in the test names. A step is done when its checks pass.
   A name typed twice counts once.
 - L2 Order: No exact match found, Crowded, no verdict, Avoid; then the least against it. A failed check
   counts as a possible clash, so a name never wins because a check failed.
-- L3 One sentence says why the first is first. If every name is Avoid it says that none is
-  a good choice.
+- L3 The headline says whether any name is without an exact match, or that none is clear and which is the
+  least taken.
 - L4 A failed check is in its cell with the reason, and never reads as free or no holder.
 - L5 The cost in paid calls is said before the start. Saved answers cost nothing.
 - L6 If today's credits do not cover it, it is refused before any call, and says what would fit.

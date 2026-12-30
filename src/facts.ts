@@ -60,6 +60,8 @@ export interface RepoFacts {
   archived: boolean;
   /** Alive: a push within a year. Abandoned: archived, or no push for two years. */
   life: "alive" | "quiet" | "abandoned";
+  /** The project's description of itself, shortened. */
+  about?: string;
 }
 /** Holders of the name listed on the encyclopedia's page of meanings. No page means there is no such list. */
 export interface MeaningsFacts {
@@ -83,7 +85,7 @@ export interface PlaceFact {
 export type ReadBackFacts = { works: true } | { works: false; why: string };
 export type ReadBack = ({ state: "answered" } & ReadBackFacts) | Failed;
 /** One website the visitor chose. `readBack` is null when there was no exact page to read, or the rule is off. */
-export type PlaceResult = { place: string; service: string; ms: number; cached: boolean } &
+export type PlaceResult = { place: string; service: string; ms: number; cached: boolean; /** What the search offered and what was taken, in a sentence. */ how: string } &
   (({ state: "answered"; readBack: ReadBack | null } & PlaceFact) | Failed);
 
 /** What a step was for. "variants" uses the domains need a second time. */
@@ -103,7 +105,7 @@ export interface SearchRow {
   /** In the router's order, the best match first. */
   servicesFound: string[];
   /** In the order they are tried. */
-  picked: { service: string; routeId: string; why: string; detail: string }[];
+  picked: { service: string; routeId: string; why: string; detail: string; /** It belongs to the place itself. */ own?: true; /** Written in our code, not found. */ pinned?: true }[];
   passedOver: { routeId: string; why: string }[];
   /** Why written-down routes were used in place of found ones. */
   pinnedBecause: string | null;

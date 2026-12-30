@@ -17,10 +17,10 @@ const run = (results: object[], more: (s: Sent) => unknown = () => undefined) =>
 test("Z1 a few pages that use exactly the name are said in the verdict, with their number and links", async () => {
   const three = judge(await run([page(1), page(2), page(3), page(4, "Something else")]));
   assert.equal(three.label, FEW_USES);
-  assert.equal(three.line, "3 exact uses found, too few for Crowded, rests on 6 of 6 checks");
+  assert.equal(three.line, "3 exact uses found, too few for Crowded. All 6 checks answered.");
   assert.deepEqual(three.uses.map((u) => u.url), [1, 2, 3].map((n) => page(n).url));
   assert.deepEqual(three.reasons.filter((r) => r.check === "web").map((r) => r.source), three.uses.map((u) => u.url), "each with its own link");
-  assert.equal(judge(await run([page(1)])).line, "1 exact use found, too few for Crowded, rests on 6 of 6 checks");
+  assert.equal(judge(await run([page(1)])).line, "1 exact use found, too few for Crowded. All 6 checks answered.");
   assert.equal(judge(await run([1, 2, 3, 4, 5].map((n) => page(n)))).label, "Crowded");
 });
 
@@ -39,7 +39,7 @@ test("Z1 other exact uses that are only remarks count too: an old firm, an accou
 
 test("Z1 with a check missing there is still no verdict, and the uses are said", async () => {
   const answer = await run([page(1), page(2)], (s) => (s.route_id.startsWith("gleif") ? reply(500, null) : undefined));
-  assert.equal(judge(answer).line, "No verdict: registered firms could not be confirmed, but 2 exact uses were found (rests on 5 of 6 checks)");
+  assert.equal(judge(answer).line, "No verdict: registered firms could not be confirmed, but 2 exact uses were found. 5 of 6 checks answered in full.");
 });
 
 test("Z2 a page on a code host whose address is a project of this name is that project", () => {
@@ -62,11 +62,11 @@ test("Z2 such a project counts although the code search did not list it, once, a
   assert.equal(known.label, "Crowded");
   const reasons = known.reasons.filter((r) => r.level === "clash");
   assert.deepEqual(reasons.map((r) => [r.check, r.source]), [["code", github.url]]);
-  assert.match(reasons[0]!.text, /^The code project someone\/zuva_qen is alive, .*found by the web check$/);
+  assert.match(reasons[0]!.text, /^someone\/zuva_qen, a code project with this name, is alive, .*found by the web check$/);
   assert.equal(judge(await run([github], details({ stargazers_count: 9000 }))).label, "Avoid");
 
   const elsewhere = judge(await run([{ title: "Folding tools", url: "https://codeberg.org/someone/zuva_qen" }]));
-  assert.deepEqual(elsewhere.reasons.filter((r) => r.level === "clash").map((r) => r.text), ["The code project someone/zuva_qen on codeberg.org has this name, found by the web check"]);
+  assert.deepEqual(elsewhere.reasons.filter((r) => r.level === "clash").map((r) => r.text), ["someone/zuva_qen on codeberg.org is a code project with this name, found by the web check"]);
 });
 
 test("Z3 a name with signs is asked for as one name in the code search", async () => {
@@ -84,7 +84,7 @@ test("Z4 in a comparison a few uses stand between none and crowded, and the firs
   const [none, few, many] = await Promise.all([judged("None", []), judged("Few", [page(1), page(2)]), judged("Many", [1, 2, 3, 4, 5].map((n) => page(n)))]);
   const { names } = rank([many, few, none]);
   assert.deepEqual(names.map((n) => n.name), ["None", "Few", "Many"]);
-  assert.match(rank([many, few]).why, /^Few comes first with only 2 exact uses found, too few to call it crowded\. The first: .*page 1/);
+  assert.match(rank([many, few]).why, /^None of these is clear\. Few is the least taken: 2 exact uses were found, too few to call it crowded\. .*page 1/);
   assert.match(names[1]!.main!, /page 1/);
 });
 

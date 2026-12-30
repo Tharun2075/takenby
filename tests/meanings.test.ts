@@ -196,5 +196,5 @@ test("M9 a failed look at GitHub is not in the verdict's reason", async () => {
   const answer = await setup({ override: noCodeSearch }).checker.check(parseName("Linear")); // the recorded answer is a 403
   assert.equal(answer.followUps.repo?.state, "failed");
   const code = judge(answer).reasons.find((r) => r.check === "code")!;
-  assert.deepEqual([code.text, code.source], ["The code project linear/linear has this name", "https://github.com/linear/linear"]);
+  assert.deepEqual([code.text, code.source], ["linear/linear is a code project with this name", "https://github.com/linear/linear"]);
 });

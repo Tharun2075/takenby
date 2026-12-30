@@ -11,7 +11,9 @@ import {
   type PlaceInput, placePages, type ReadBackInput, type Reader, repoDetails, webMentions,
 } from "./readers.ts";
 import { CallError } from "./reliability.ts";
+import { madeFor } from "./code-project.ts";
 import { projectAt } from "./place-rule.ts";
+import { howFound } from "./place-said.ts";
 import type { RouteAnswer, RouterClient } from "./router.ts";
 
 interface Job<Input, Facts> {
@@ -131,7 +133,8 @@ export class Checker {
       }),
       run("companies", noLabel("company")),
       run("code").then(async (result) => {
-        const listed = result.state === "answered" ? result.facts.repos[0] : undefined;
+        const repos = result.state === "answered" ? result.facts.repos : [];
+        const listed = repos.find((r) => !madeFor(r.details?.about, r.path, name.display)) ?? repos[0];
         const top = listed?.sameRepoName ? listed : ((await projectOnWeb()) ?? listed);
         if (top) {
           // The code host's own search tells the details at once. A web search does not.
@@ -200,12 +203,17 @@ export class Checker {
       nothing: { page: null, exact: false, own: true }, // only a service of the place itself is asked by title
     };
     let result: PlaceResult;
+    const rows: RanRow[] = [];
+    const how = () => howFound(place, rows);
     try {
-      const { facts, service, cached } = await this.#run(job, report);
+      const { facts, service, cached } = await this.#run(job, Object.assign((event: CheckEvent) => {
+        if (event.type === "ran") rows.push(event.row);
+        report(event);
+      }, { asked: report.asked }));
       const readBack = this.#placesCount && facts.exact && facts.page ? await this.#readBack({ name, place, url: facts.page.url, named: facts.own }, report) : null;
-      result = { place, service, ms: took(), cached, state: "answered", ...facts, readBack };
+      result = { place, service, ms: took(), cached, how: how(), state: "answered", ...facts, readBack };
     } catch (error) {
-      result = { place, service: "", ms: took(), cached: false, ...failed(error) };
+      result = { place, service: "", ms: took(), cached: false, how: how(), ...failed(error) };
     }
     report({ type: "place", result });
     return result;
@@ -305,7 +313,7 @@ export class Checker {
     const { plan, reused } = await this.#planner.plan(job.need, job.need === "code" ? CODE_PLACE : place);
     report({ type: "ran", row: {
       step: "search", part, place, source: reused ? "kept" : "live", searchedAt: plan.searchedAt, asked: plan.words, servicesFound: plan.services,
-      picked: plan.routes.map(({ service, routeId, why, detail }) => ({ service, routeId, why, detail })), passedOver: plan.skipped,
+      picked: plan.routes.map(({ service, routeId, why, detail, way, origin }) => ({ service, routeId, why, detail, ...(way.own && { own: true as const }), ...(origin === "pinned" && { pinned: true as const }) })), passedOver: plan.skipped,
       pinnedBecause: plan.pinnedBecause ?? null, ms: reused ? 0 : plan.ms, attempts: reused ? [] : plan.attempts,
     } });
 

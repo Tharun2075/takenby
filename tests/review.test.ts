@@ -27,13 +27,13 @@ test("X1 when the details of a project fail, the check is not complete, the reas
     return noCodeSearch(s);
   } }).checker.check(MADE_UP));
   const whole = await run(reply(200, repoBody({ full_name: "zuvaqen/zuvaqen", html_url: "https://github.com/zuvaqen/zuvaqen", stargazers_count: 90_000 })));
-  assert.equal(whole.line, "Avoid, rests on 6 of 6 checks");
+  assert.equal(whole.line, "Avoid. All 6 checks answered.");
   assert.deepEqual(whole.reasons.filter((r) => r.level !== "note").map((r) => r.check), ["code"]);
 
   const partly = await run(reply(500, null));
   assert.equal(partly.restsOn, 5);
   assert.deepEqual(partly.missing, [{ check: "code", why: "a project was found; details not available right now, because the service had an error (500)" }]);
-  assert.match(partly.line, /^At least Crowded, rests on 5 of 6 checks$/);
+  assert.match(partly.line, /^At least Crowded\. 5 of 6 checks answered in full\.$/);
   assert.match(partly.cells.code.text, /details not available right now/);
   assert.match(rank([{ name: "a", verdict: partly }, { name: "b", verdict: partly }]).why, /1 of its checks could not be done, so this may change/);
 });
@@ -130,13 +130,13 @@ test("X9 no verdict names what was not confirmed, and such a check does not coun
     return judge(copy);
   };
   const com = changed((a) => { if (a.checks.domains.state === "answered") a.checks.domains.facts.domains[0]!.state = "unknown"; });
-  assert.equal(com.line, "No verdict: domains could not be confirmed (rests on 5 of 6 checks)");
+  assert.equal(com.line, "No verdict: domains could not be confirmed. 5 of 6 checks answered in full.");
   assert.deepEqual(com.missing, [{ check: "domains", why: "the registrar's answer about zuvaqen.com says nothing" }]);
   const register = changed((a) => { if (a.checks.legal.state === "answered") Object.assign(a.checks.legal.facts, { entities: [], total: 300, read: 50 }); });
-  assert.equal(register.line, "No verdict: registered firms could not be confirmed (rests on 5 of 6 checks)");
+  assert.equal(register.line, "No verdict: registered firms could not be confirmed. 5 of 6 checks answered in full.");
   assert.match(register.missing[0]!.why, /only the first 50 of 300/);
   const two = judge(await setup({ fail: "gleif:500,companyenrich:500" }).checker.check(MADE_UP));
-  assert.equal(two.line, "No verdict: registered firms and companies could not be confirmed (rests on 4 of 6 checks)");
+  assert.equal(two.line, "No verdict: registered firms and companies could not be confirmed. 4 of 6 checks answered in full.");
 });
 
 test("X10 the README does not call ready routes free", async () => {

@@ -41,7 +41,7 @@ const run: SavedRun = { recordedAt, name: name.display, places, failureSwitch: f
 writeFileSync(new URL(failureSwitch ? "../runs/caused-failure.json" : "../runs/saved-run.json", import.meta.url),`${JSON.stringify(run, null, 1)}\n`);
 await tools.close();
 
-console.log(`${name.display} at ${recordedAt}: ${answer.verdict.line}. ${paidCalls} paid calls.`);
+console.log(`${name.display} at ${recordedAt}: ${answer.verdict.line} ${paidCalls} paid calls.`);
 for (const row of answer.ran) {
   const what = `${row.part}${row.place ? ` (${row.place})` : ""}`;
   if (row.step === "search") console.log(`search  ${what}: ${row.servicesFound.join(", ")} -> ${row.picked.map((p) => p.service).join(", ")}`);

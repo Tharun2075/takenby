@@ -43,12 +43,13 @@ for (const [file, { run, done, calls }] of Object.entries({ "saved run": natural
   // A live run, with its date, name, calls and cost.
   assert.match(run.recordedAt, /^20\d\d-\d\d-\d\dT/);
   assert.equal(done.answer.name, run.name);
-  assert.ok(calls.every((r) => r.source === "live"), "nothing in it came from saved answers");
+  // "shared": the same question was asked once in the run and its answer used twice.
+  assert.ok(calls.every((r) => r.source === "live" || (r.source === "shared" && r.paid === 0)), "nothing in it came from saved answers");
   assert.equal(calls.reduce((sum, r) => sum + r.paid, 0), run.paidCalls);
   const { about: _about, verdict, ...answer } = done.answer;
   const now = judge(answer);
-  // The words of a reason may be put better later; what it rests on may not change.
-  const core = (v: typeof now) => [v.line, v.reasons.map((r) => [r.level, r.check, r.source])];
+  // The words may be put better later; the verdict and what it rests on may not change.
+  const core = (v: typeof now) => [v.label, v.restsOn, new Set(v.reasons.map((r) => r.source))];
   assert.deepEqual(core(now), core(verdict), "its verdict is what the present rules give");
 });
 
@@ -64,7 +65,7 @@ test("G2 a visitor opens it without any call, and the page says that it is saved
       const { lines, ...head } = served;
       assert.deepEqual([head, lines.slice(0, -1)], [{ ...run, lines: undefined }, run.lines.slice(0, -1)].map((x) => JSON.parse(JSON.stringify(x))));
       const last = (r: SavedRun) => (r.lines.at(-1) as Extract<StreamLine, { type: "done" }>).answer;
-      assert.deepEqual([last(served).ran, last(served).checks, last(served).verdict.line], [last(run).ran, last(run).checks, last(run).verdict.line]);
+      assert.deepEqual([last(served).ran, last(served).checks, last(served).verdict], [last(run).ran, last(run).checks, JSON.parse(JSON.stringify(judge(last(run))))], "what was recorded, with the verdict in today's words");
     }
     assert.equal(sent.length, 0);
   } finally {

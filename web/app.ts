@@ -2,26 +2,21 @@ import type {
   CallRow, CheckId, CheckResult, DomainFact, FactsOf, Link, MeaningsFollowUp, Part, PlaceResult, RanRow, RepoFollowUp, SearchRow, VariantsFollowUp,
 } from "../src/facts.ts";
 import { NameError, parseNames, projectName } from "../src/names.ts";
-import { parsePlaces, PlacesError, READY_SETS } from "../src/places.ts";
+import { EXAMPLE_PLACES, parsePlaces, PlacesError, READY_SETS } from "../src/places.ts";
 import type { Attempt } from "../src/reliability.ts";
 import type { FullAnswer, FullShortlist, SavedRun, ShortlistLine, ShownComparison, StreamLine } from "../src/server.ts";
 import type { Cost } from "../src/shortlist.ts";
-import type { Cell } from "../src/verdict.ts";
+import type { Cell, Reason } from "../src/verdict.ts";
 
 const TITLES: Record<CheckId, string> = {
   domains: "Domains", legal: "Registered firms", encyclopedia: "Encyclopedia", companies: "Companies", code: "Code projects", web: "Web mentions",
 };
 /** A state is always a word; its colour only repeats the word. */
 type State = "strong" | "weak" | "free" | "unknown" | "plain";
-const LEVELS: Record<"strong" | "clash" | "note", [string, State]> = {
-  strong: ["Strong holder", "strong"], clash: ["Weak holder", "weak"], note: ["Note", "plain"],
-};
-const CELLS: Record<Cell["state"], [string, State]> = {
-  ...LEVELS, free: ["Free", "free"], none: ["No holder found", "free"], unknown: ["Could not check", "unknown"],
-};
-/** A domain is not a holder, so it gets a word of its own. */
-const levelWord = (check: string, level: "strong" | "clash" | "note") => (check === "domains" && level !== "note" ? ["Not available", "weak"] as [string, State] : LEVELS[level]);
-const cellWord = (id: CheckId, state: Cell["state"]) => (state === "clash" ? levelWord(id, state) : CELLS[state]);
+const COLOURS: Record<Cell["state"], State> = { strong: "strong", clash: "weak", note: "plain", free: "free", none: "free", unknown: "unknown" };
+/** The words come with the verdict, so the page and the JSON answer say the same. */
+const cellWord = (c: Cell): [string, State] => [c.word, COLOURS[c.state]];
+const UNKNOWN: [string, State] = ["Could not check", "unknown"];
 const RESTING: [string, State] = ["Resting, not checked", "unknown"];
 /** "No exact match found" stays without a colour: it does not say that a name is free to use. */
 const VERDICTS: Record<string, State> = { Avoid: "strong", Crowded: "weak", "A few exact uses": "plain", "No exact match found": "plain" };
@@ -88,7 +83,7 @@ const BODIES: { [Id in CheckId]: (facts: FactsOf[Id]) => Node[] } = {
     ...(companies.length ? list(companies, (c) => item(`${c.name}, `, link(c.domain, c.url))) : [el("p", {}, "No company with this name.")]), ...nearNames(near),
   ],
   code: ({ repos, account, nearNames: near }) => [
-    ...(repos.length ? list(repos, (r) => item(link(projectName(r.path).replace(/^The code project /, ""), r.url))) : account ? [el("p", {}, "Account ", link(account.title, account.url))] : [el("p", {}, "The code search listed no project with this name.")]),
+    ...(repos.length ? list(repos, (r) => item(link(projectName(r.path), r.url), r.details?.about ? `: ${r.details.about}` : "")) : account ? [el("p", {}, "Account ", link(account.title, account.url))] : [el("p", {}, "The code search listed no project with this name.")]),
     ...nearNames(near),
   ],
   web: ({ site, mentions, nearNames: near }) => [
@@ -132,13 +127,13 @@ function showPlace(result: PlaceResult): void {
     const again = el("button", { type: "button", class: "small" }, "Try again");
     // Good answers are saved, so this only asks again for what failed.
     again.addEventListener("click", () => form.requestSubmit());
-    state.replaceChildren(word(...(result.resting ? RESTING : CELLS.unknown)));
-    body.replaceChildren(el("p", {}, `Reason: ${result.why}.`), ...(result.resting ? [] : [again]));
+    state.replaceChildren(word(...(result.resting ? RESTING : UNKNOWN)));
+    body.replaceChildren(el("p", {}, `Reason: ${result.why}.`), quiet(result.how), ...(result.resting ? [] : [again]));
   } else {
     state.replaceChildren(word(...placeState(result)));
     body.replaceChildren(
       ...(result.page ? [el("p", {}, link(result.page.title, result.page.url)), el("p", {}, placeWeight(result))] : []),
-      quiet(result.own ? "From the site's own search." : "From a web search limited to this site."),
+      quiet(result.how),
     );
   }
 }
@@ -160,7 +155,7 @@ function showCheck(result: CheckResult): void {
   node.querySelector(".body")!.replaceChildren(...(answered
     ? (BODIES[result.id] as (facts: unknown) => Node[])(result.facts)
     : [el("p", {}, `Reason: ${result.why}.`)]));
-  node.querySelector(".state")!.replaceChildren(word(...(answered ? ["Answered", "plain"] as [string, State] : result.resting ? RESTING : CELLS.unknown)));
+  node.querySelector(".state")!.replaceChildren(word(...(answered ? ["Answered", "plain"] as [string, State] : result.resting ? RESTING : UNKNOWN)));
   const waiting = tiles.querySelectorAll('[data-state="waiting"]').length;
   // A verdict that is already known stays in place.
   if (waiting > 0 && !early) get("verdict").textContent = `Checking, ${6 - waiting} of 6 done`;
@@ -186,8 +181,8 @@ function showMeanings(result: MeaningsFollowUp): void {
 
 function showRepo(repo: RepoFollowUp): void {
   const text = repo.state === "answered"
-    ? `${repo.path}: ${repo.stars.toLocaleString("en")} stars, last changed ${repo.pushedAt.slice(0, 10)}, ${repo.archived ? "archived" : repo.life}`
-    : `${repo.path}: ${repo.why}`;
+    ? `${projectName(repo.path)}: ${repo.stars.toLocaleString("en")} stars, last changed ${repo.pushedAt.slice(0, 10)}, ${repo.archived ? "archived" : repo.life}`
+    : `${projectName(repo.path)}: ${repo.why}`;
   tile("code").querySelector(".body")!.append(quiet(text));
 }
 
@@ -300,8 +295,18 @@ function showStates({ verdict, checks }: FullAnswer): void {
   for (const id of Object.keys(TITLES) as CheckId[]) {
     const result = checks[id];
     const resting = result.state === "failed" && result.resting;
-    tile(id).querySelector(".state")!.replaceChildren(word(...(resting ? RESTING : cellWord(id, verdict.cells[id].state))));
+    tile(id).querySelector(".state")!.replaceChildren(word(...(resting ? RESTING : cellWord(verdict.cells[id]))));
   }
+}
+
+/** The strongest five in sight. The rest, and what the sources leave open, are in the fold. */
+function showReasons(reasons: Reason[]): void {
+  const row = (r: Reason) => item(word(r.word, COLOURS[r.level]), `: ${r.text}. `, link("Source", r.source));
+  const more = reasons.slice(MOST_SHOWN);
+  const asides = [...new Set(reasons.flatMap((r) => (r.aside ? [r.aside] : [])))];
+  get("reasons").replaceChildren(...reasons.slice(0, MOST_SHOWN).map(row), ...(more.length + asides.length > 0 ? [item(el("details", { class: "more" },
+    el("summary", {}, more.length > 0 ? `${more.length} more` : "What the sources leave open"),
+    el("ul", {}, ...more.map(row), ...asides.map((text) => el("li", { class: "quiet" }, text)))))] : []));
 }
 
 function showAnswer(answer: FullAnswer): void {
@@ -314,8 +319,7 @@ function showAnswer(answer: FullAnswer): void {
   if (source && /, found by the web check/.test(text)) tile("code").querySelector(".body")!.append(el("p", {}, "Found by the web check, not by the code search: ", link(source.replace("https://", ""), source)));
   get("verdict").className = `verdict is-${verdict.label ? VERDICTS[verdict.label] : "unknown"}`;
   showCaution("caution", verdict);
-  get("reasons").replaceChildren(...verdict.reasons.map((r) =>
-    item(word(...levelWord(r.check, r.level)), `: ${r.text}. `, link("Source", r.source))));
+  showReasons(verdict.reasons);
   const missing = get("missing");
   const resting = [
     ...Object.values(answer.checks).filter((c) => c.state === "failed" && c.resting).map((c) => TITLES[c.id]),
@@ -425,10 +429,10 @@ function showShortlist(shortlist: Omit<FullShortlist, "cost" | "about">, places:
   get("side-rows").replaceChildren(
     ...places.map((place) => row(place, names.map((n) => {
       const found = n.places!.find((p) => p.place === place)!;
-      if (found.state === "failed") return cell(n.name, CELLS.unknown, found.why, null);
+      if (found.state === "failed") return cell(n.name, UNKNOWN, found.why, null);
       return cell(n.name, placeState(found), found.page?.title ?? "", found.page?.url ?? null);
     }))),
-    ...(Object.keys(TITLES) as CheckId[]).map((id) => row(TITLES[id], names.map((n) => cell(n.name, cellWord(id, n.cells[id].state), n.cells[id].text, n.cells[id].source)), answeredBy(id))),
+    ...(Object.keys(TITLES) as CheckId[]).map((id) => row(TITLES[id], names.map((n) => cell(n.name, cellWord(n.cells[id]), n.cells[id].text, n.cells[id].source)), answeredBy(id))),
   );
   get("side").hidden = false;
   get("not-checked").hidden = false;
@@ -563,7 +567,7 @@ form.addEventListener("submit", (event) => {
   }
 });
 
-for (const [title, sites] of Object.entries(READY_SETS)) {
+for (const [title, sites] of [...EXAMPLE_PLACES.map((place) => [place, [place]] as const), ...Object.entries(READY_SETS)]) {
   const add = el("button", { type: "button", class: "small", title: sites.join(", ") }, title);
   add.addEventListener("click", () => {
     const typed = placesInput.value.split(/[\s,;]+/).filter(Boolean);

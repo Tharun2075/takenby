@@ -47,7 +47,7 @@ test("P9 an exact page whose link works moves the verdict, and the line says it 
   const { verdict, readBacks } = await placed({ results: [HIT], again: again() });
   assert.equal(readBacks, 1);
   assert.equal(verdict.label, "Crowded");
-  assert.equal(verdict.line, `Crowded because of the site you added: etsy.com has a page for exactly this name, "${HIT.title}" (rests on 6 of 6 checks)`);
+  assert.equal(verdict.line, `Crowded, because etsy.com, which you added, has a page for exactly this name, "${HIT.title}". All 6 checks answered.`);
   assert.equal(verdict.reasons[0]!.source, HIT.url);
 });
 
@@ -216,7 +216,7 @@ test("P7 without places no extra call is made and the answer is the same", async
 test("P9 many pages that only mention the name do not add up to a clash", async () => {
   const answer = await setup().checker.check(MADE_UP);
   const places = Array.from({ length: 5 }, (_, i) => ({
-    place: `p${i}.example`, service: "exa", ms: 1, cached: false, state: "answered" as const, exact: false, own: false, readBack: null, page: { title: "About Zuvaqen", url: `https://p${i}.example/` },
+    place: `p${i}.example`, service: "exa", ms: 1, cached: false, how: "", state: "answered" as const, exact: false, own: false, readBack: null, page: { title: "About Zuvaqen", url: `https://p${i}.example/` },
   }));
   assert.equal(judge({ ...answer, places }).label, NO_MATCH);
 });

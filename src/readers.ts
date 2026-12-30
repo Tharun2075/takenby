@@ -8,7 +8,7 @@ import type { DomainFact, FactsOf, Link, MeaningsFacts, PlaceFact, ReadBackFacts
 import { type Item, itemsOf } from "./items.ts";
 import { PAGE_START, readEntries, type Searched, WIKI } from "./entry-search.ts";
 import { ENTRY_TAGS, isEncyclopediaPage, kindOfPage, type Meaning, movedTo, namesHolder, type OrdinaryPage, phraseOf, readMeanings, readOrdinaryPage } from "./meanings.ts";
-import { domainLabel, mentions, type Name, sameLegalName, sameName, webLink, wordsOf } from "./names.ts";
+import { domainLabel, mentions, type Name, sameLegalName, sameName, webLink, withoutHidden, wordsOf } from "./names.ts";
 import { CODE_PLACE, type Said, type Way } from "./needs.ts";
 import { isAccount, isExactPage, isSearchPage, judgeReadBack, projectAt, readableAddress } from "./place-rule.ts";
 import { isOnPlace } from "./places.ts";
@@ -248,12 +248,15 @@ function onlyOn(place: string, items: Item[]): (Omit<Item, "url"> & { url: URL }
 }
 
 const repoBody = z.object({
-  full_name: z.string(), html_url: z.string(), stargazers_count: z.number(), pushed_at: z.string(), archived: z.boolean(),
+  full_name: z.string(), html_url: z.string(), stargazers_count: z.number(), pushed_at: z.string(), archived: z.boolean(), description: z.string().nullish(),
 });
+const MOST_ABOUT = 160;
 const DAY = 86_400_000;
 function repoFacts(repo: z.infer<typeof repoBody>, now: number): RepoFacts {
   const quietDays = (now - Date.parse(repo.pushed_at)) / DAY;
+  const about = withoutHidden(repo.description ?? "").replace(/\s+/g, " ").trim();
   return {
+    ...(about && { about: about.length > MOST_ABOUT ? `${about.slice(0, MOST_ABOUT).replace(/\s+\S*$/, "")}…` : about }),
     path: repo.full_name,
     url: `https://${CODE_PLACE}/${repo.full_name}`,
     stars: repo.stargazers_count,

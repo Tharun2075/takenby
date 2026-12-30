@@ -45,7 +45,7 @@ test("W2 the three numbers in the README are in the saved test output", (t) => {
 test("W3 what the README tells about the saved run is what the file holds", () => {
   assert.ok(readme.includes(run.name) && run.places.every((p) => readme.includes(p)));
   assert.ok(readme.includes(`${run.recordedAt.slice(0, 10)} at ${run.recordedAt.slice(11, 16)} UTC`));
-  assert.ok(readme.replaceAll("\n", " ").includes(`Verdict: ${answer.verdict.line}.`));
+  assert.ok(readme.replaceAll("\n", " ").includes(`Verdict: ${answer.verdict.line}`));
   assert.equal(run.failureSwitch, null);
   assert.ok(readme.includes(`FAIL=${(JSON.parse(read("runs/caused-failure.json")) as SavedRun).failureSwitch}`));
   const table = readme.split("### One saved real run")[1]!.split("## Run it")[0]!;
