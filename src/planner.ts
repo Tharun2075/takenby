@@ -1,0 +1,162 @@
+import { z } from "zod";
+import { NEEDS, type Need, type NeedId, type ServiceReader } from "./needs.ts";
+import { CallError } from "./reliability.ts";
+import type { RouterClient } from "./router.ts";
+
+const PLAN_MS = 10 * 60_000;
+/** A written-down plan is kept briefly, so search is tried again soon. */
+const PINNED_MS = 30_000;
+const SEARCH_TIMEOUT_MS = 8000;
+const CALLABLE = ["public", "instant", "ready"];
+
+const schemaFacts = z.object({
+  /** "path:title", "query:page[size]", "body:query" */
+  accepts: z.array(z.string()),
+  requires: z.array(z.string()),
+});
+const searchFacts = z.object({
+  services: z.array(z.string()),
+  routes: z.array(z.object({
+    routeId: z.string(),
+    service: z.string(),
+    auth: z.string(),
+    /** Read with getRoute; absent when it was not worth reading or failed. */
+    schema: schemaFacts.nullish(),
+  })),
+});
+type SearchFacts = z.infer<typeof searchFacts>;
+
+export interface PlannedRoute {
+  service: string;
+  routeId: string;
+  paid: boolean;
+  origin: "search" | "pinned";
+}
+
+export interface Plan {
+  need: NeedId;
+  words: string;
+  services: string[];
+  /** In the order they should be tried. */
+  routes: PlannedRoute[];
+  skipped: { routeId: string; why: string }[];
+  /** Why the written-down route was used, if it was. */
+  pinnedBecause?: string;
+  tries: number;
+  ms: number;
+}
+
+/**
+ * Runs inside the router's search tool: services for the need, their routes, and
+ * the parameters of each callable route of a service we can read. It is sent as
+ * text, so it may use nothing from this file.
+ */
+async function gather(produck: any, words: string, routeWords: string, readable: string[], callable: string[]) {
+  const found = await produck.search(words, { limit: 5 });
+  const services: string[] = found.providers.map((p: any) => p.id);
+  const names = (prefix: string, list: string[]) => list.map((name) => prefix + ":" + name);
+  const read = async (routeId: string) => {
+    const { schema } = await produck.getRoute(routeId);
+    const parameters = schema.parameters ?? [];
+    const follow = (s: any): any => (s && s.$ref ? follow((schema.references ?? {})[s.$ref]) : s);
+    const content = Object.values(follow(schema.requestBody)?.content ?? {}) as any[];
+    const body = follow(content[0]?.schema) ?? {};
+    const parts = [body, ...(body.allOf ?? []).map(follow)];
+    return {
+      accepts: [
+        ...parameters.map((p: any) => p.in + ":" + p.name),
+        ...names("body", parts.flatMap((p: any) => Object.keys(p.properties ?? {}))),
+      ],
+      requires: [
+        ...parameters.filter((p: any) => p.required).map((p: any) => p.in + ":" + p.name),
+        ...names("body", parts.flatMap((p: any) => p.required ?? [])),
+      ],
+    };
+  };
+  const perService = await Promise.all(services.map(async (service) => {
+    const { candidates } = await produck.search(routeWords, { provider: service, limit: 5 });
+    return Promise.all(candidates.map(async (c: any) => {
+      const useful = readable.includes(service) && callable.includes(c.auth_status);
+      const schema = useful ? await read(c.routeId).catch(() => null) : null;
+      return { routeId: c.routeId, service, auth: c.auth_status, schema };
+    }));
+  }));
+  return { services, routes: perService.flat() };
+}
+
+/** Our `any`-typed script, as the JavaScript text the search tool runs. */
+export function searchScript(need: Need): string {
+  const args = [need.words, need.routeWords, need.readers.map((r) => r.service), CALLABLE];
+  return `async () => (${gather.toString()})(produck, ${args.map((a) => JSON.stringify(a)).join(", ")})`;
+}
+
+function filled(reader: ServiceReader): string[] {
+  const { path = [], query = [], body = [] } = reader.fills;
+  return [...path.map((n) => `path:${n}`), ...query.map((n) => `query:${n}`), ...body.map((n) => `body:${n}`)];
+}
+
+/** Keeps the best fitting route of each service we can read, and says why others were dropped. */
+export function choose(need: Need, facts: SearchFacts): Pick<Plan, "routes" | "skipped"> {
+  const chosen = new Map<string, PlannedRoute>();
+  const skipped: Plan["skipped"] = [];
+  for (const { routeId, service, auth, schema } of facts.routes) {
+    const reader = need.readers.find((r) => r.service === service);
+    const skip = (why: string) => skipped.push({ routeId, why });
+    if (!CALLABLE.includes(auth)) skip("needs an account we have not connected");
+    else if (!reader) skip("we have no reader for this service");
+    else if (chosen.has(service)) skip("a better match from this service was chosen");
+    else if (!schema) skip("its description could not be read");
+    else {
+      const ours = filled(reader);
+      const missing = ours.filter((p) => !schema.accepts.includes(p));
+      const unmet = schema.requires.filter((p) => !ours.includes(p));
+      if (missing.length) skip(`does not accept ${missing.join(", ")}`);
+      else if (unmet.length) skip(`also requires ${unmet.join(", ")}`);
+      else chosen.set(service, { service, routeId, paid: auth === "instant", origin: "search" });
+    }
+  }
+  return { routes: need.readers.flatMap((r) => chosen.get(r.service) ?? []), skipped };
+}
+
+export class Planner {
+  readonly #router: RouterClient;
+  readonly #now: () => number;
+  readonly #plans = new Map<NeedId, { plan: Promise<Plan>; until: number }>();
+
+  constructor(router: RouterClient, now: () => number = Date.now) {
+    this.#router = router;
+    this.#now = now;
+  }
+
+  /** Never fails: the last resort is the written-down route. */
+  async plan(id: NeedId): Promise<{ plan: Plan; reused: boolean }> {
+    const kept = this.#plans.get(id);
+    if (kept && kept.until > this.#now()) return { plan: await kept.plan, reused: true };
+    const entry = { plan: this.#make(NEEDS[id]), until: this.#now() + PLAN_MS };
+    this.#plans.set(id, entry);
+    const plan = await entry.plan;
+    if (plan.pinnedBecause) entry.until = this.#now() + PINNED_MS;
+    return { plan, reused: false };
+  }
+
+  async #make(need: Need): Promise<Plan> {
+    const started = performance.now();
+    const base = { need: need.id, words: need.words, services: [] as string[], skipped: [] as Plan["skipped"], tries: 1 };
+    const took = () => Math.round(performance.now() - started);
+    const pinned = need.readers.map((r): PlannedRoute => ({ service: r.service, routeId: r.pinned, paid: r.paid, origin: "pinned" }));
+    try {
+      const { value, attempts } = await this.#router.search(searchScript(need), SEARCH_TIMEOUT_MS);
+      const facts = searchFacts.safeParse(value);
+      if (!facts.success) {
+        return { ...base, routes: pinned, tries: attempts.length, ms: took(), pinnedBecause: "the search answer could not be read" };
+      }
+      const { routes, skipped } = choose(need, facts.data);
+      const plan = { ...base, services: facts.data.services, skipped, tries: attempts.length, ms: took() };
+      return routes.length > 0 ? { ...plan, routes } : { ...plan, routes: pinned, pinnedBecause: "search found no route that fits" };
+    } catch (error) {
+      const why = error instanceof CallError ? error.message : "unexpected fault";
+      const tries = error instanceof CallError ? error.attempts.length : 1;
+      return { ...base, routes: pinned, tries, ms: took(), pinnedBecause: `search failed: ${why}` };
+    }
+  }
+}
