@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import type { Answer, CallRow, RanRow } from "../src/facts.ts";
 import { parseName } from "../src/names.ts";
-import { basicLine, chosenLine, comparedLine, failedSaid, firstFailure, leftSaid, notCheckedLine, routerExample, routerSaid, sideLine, siteSaid, sitesFrom, triedSaid, whoAnswered } from "../src/page-lines.ts";
+import { addressParts, basicLine, chosenLine, comparedLine, failedSaid, firstFailure, leftSaid, notCheckedLine, routerExample, routerSaid, sideLine, siteSaid, sitesFrom, triedSaid, whoAnswered } from "../src/page-lines.ts";
 import { type SavedComparison, type SavedRun, shownComparison, savedRecords, type StreamLine } from "../src/server.ts";
 import { type Judged, rank } from "../src/shortlist.ts";
 import { judge, NOT_CHECKED, NOT_CONFIRMED } from "../src/verdict.ts";
@@ -130,4 +130,13 @@ test("PG11 which service answers is read from the saved runs: three checks have 
   assert.deepEqual([who.domains, who.legal, who.companies], ["vercel", "gleif", "companyenrich"]);
   assert.deepEqual(who.sites, { service: "tavily", count: 7, of: 9 });
   assert.equal(whoAnswered([]).domains, null);
+});
+
+test("PG17 a web address in a large heading is cut only behind a dot or a hyphen, and nothing else is cut", () => {
+  assert.deepEqual(addressParts("boardgameguys.com already lists a board game called Everdell."), [["boardgameguys.", "com"], " already lists a board game called Everdell."]);
+  assert.deepEqual(addressParts("Avoid. The company X is on board-game-rules.co.uk."), ["Avoid. The company X is on ", ["board-", "game-", "rules.", "co.", "uk"], "."]);
+  assert.deepEqual(addressParts("a.example and b.example"), [["a.", "example"], " and ", ["b.", "example"]]);
+  for (const text of ["Look closer. No page was found.", "It took 7.7 seconds, e.g. here", ""]) assert.deepEqual(addressParts(text), text ? [text] : []);
+  const script = readFileSync(new URL("../web/app.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(script, /get\("(?:verdict|why|hero-found)"\)\.(?:textContent|replaceChildren)/, "every large heading is set in the one way that keeps an address whole");
 });

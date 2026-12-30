@@ -272,6 +272,7 @@ Each has an id used in the test names. A step is done when its checks pass.
 - PG12 "No exact page found." stands alone only when all six checks and every website answered. Otherwise what is missing
   is named in the same sentence. No name is called free, and a page that was found is never denied.
 - PG16 (`tests/small-faults.test.ts`) A lost search for websites is named there too, and the advice is not "Take it".
+- PG17 (`tests/page-lines.test.ts`) A web address in a large heading breaks only behind a dot or a hyphen. How it looks: A5.
 - PG13 "Weaker conflicts" is said only when every check answered for every name. Names of the same strength are level.
   Without equal checks there is no winner and the order is the typed one.
 

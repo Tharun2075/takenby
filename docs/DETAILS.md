@@ -5,7 +5,7 @@ For developers. The [README](../README.md) says what TakenBy does and shows one 
 Three numbers. The first is from the saved test output, [test-output.txt](test-output.txt), the others from
 [the saved run](../runs/saved-run.json):
 
-- **524** automatic tests, and none fails
+- **533** automatic tests, and none fails
 - **1 of 1** failed searches in the saved run was answered by another service (a refusal that we did
   not cause)
 - **4** paid calls for that whole check, three chosen websites included
@@ -66,8 +66,8 @@ details have one usable service each: there the search confirms the route and fi
 
 There is no list of websites in the code; a test (`tests/naming.test.ts`, I3) looks for one. You type up to 5. For each
 one, the router's search looks for a service of that website, and your name is searched there. A page there counts as a
-clear holder only when its title is exactly the name and its link works. What you say you are naming is used for a free
-lookup in the encyclopedia, "Name (kind)".
+use of the name when it has exactly that name and its link works. Alone it gives "Look closer", not "Avoid". What you say
+you are naming is used for a free lookup in the encyclopedia, "Name (kind)".
 
 ### Execute: which answer starts which next call
 
@@ -162,8 +162,7 @@ read before a visitor checks a name. It took 7.7 seconds and 6 paid calls. It is
 When you say what you are naming, TakenBy looks for websites about it. It asks a web search three times, for example
 for a board game called feather, willow and harbour. A website that comes up for at least two of the three words is
 kept, three at most. The words come from a pool of ordinary words, never from the name being checked. When it finds none,
-it says so. It does not find every website that matters. We also tested a stricter way that proves each website first;
-it missed boardgamegeek.com too, so that way is not in here.
+it says so. It does not find every website that matters.
 
 - **"board game"**, with the name Everdell ([runs/one-kind.json](../runs/one-kind.json), 11 paid calls): it found
   boardgameguys.com, board-game-rules.com and boardgame.tips. It missed the largest site for board games,

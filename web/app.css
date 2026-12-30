@@ -61,6 +61,10 @@ section > h2 + * { margin-top: 8px; }
 .plate::after { right: 12px; }
 .verdict { font-size: 1.75rem; font-weight: 700; }
 .verdict .word { font-weight: 800; }
+/* A web address stays whole, or breaks only between its parts. The script says which, and makes the heading smaller. */
+.verdict .address, .verdict .part { white-space: nowrap; }
+.verdict .address:not(.open) wbr { display: none; } /* it breaks even where nothing else may */
+.verdict .address.open, .verdict.too-long .part { white-space: normal; }
 .after { margin-top: 8px; }
 /* Checks that did not run, said before the result. */
 .not-run { margin-bottom: 12px; padding: 8px 12px; background: var(--tint); border: 1px solid var(--muted); border-radius: var(--radius); }

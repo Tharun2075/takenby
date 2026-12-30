@@ -260,3 +260,15 @@ export function whoAnswered(answers: Pick<Answer, "ran">[]): Who {
   const [most] = [...Map.groupBy(searches, (s) => s)].sort((a, b) => b[1].length - a[1].length);
   return { domains: one("domains"), legal: one("legal"), companies: one("companies"), sites: most ? { service: most[0], count: most[1].length, of: searches.length } : null };
 }
+
+const ADDRESS = /(?<![\p{L}\p{N}@.-])(?:[\p{L}\p{N}](?:[\p{L}\p{N}-]*[\p{L}\p{N}])?\.)+\p{L}{2,}(?![\p{L}\p{N}])/gu;
+/** Plain text as it is, and each web address in it as its parts, which end with a dot or a hyphen: a large heading may break only there. */
+export function addressParts(text: string): (string | string[])[] {
+  const pieces: (string | string[])[] = [];
+  let from = 0;
+  for (const { 0: address, index } of text.matchAll(ADDRESS)) {
+    pieces.push(text.slice(from, index), address.match(/[^.-]+[.-]*/g)!);
+    from = index + address.length;
+  }
+  return [...pieces, text.slice(from)].filter((piece) => piece.length > 0);
+}

@@ -48,7 +48,7 @@ Routes are chosen by what they take and what they return, not by the name of the
 
 | What happened | What we do | What the visitor sees |
 | --- | --- | --- |
-| A service refuses access (401, 402, 403) | Never ask it again in that check. Ask the next service, if there is one | Who refused, and who answered instead |
+| A service refuses access (401, 402, 403) | Never ask it the same question again. Ask the next service, if there is one | Who refused, and who answered instead |
 | A timeout, a broken connection or a server error | Try once more, then ask the next service | The answer, and the service it came from |
 | "Too many requests" (429) | Wait if the service asks for 3 seconds or less. Otherwise let it rest and ask the next one | That the service asked for a pause |
 | No service is left for a check | Mark the check as missing | Which check is missing and why, never "nothing found" |
@@ -67,7 +67,7 @@ To show a failure, we made Tavily fail on purpose in [a second saved run](runs/c
 
 You can add up to 5 websites of your own. Most websites are looked up through a web search, so "no page found" does not prove that nobody uses the name there.
 
-**It does not find every website that matters.** For "board game" it did not search the largest one, boardgamegeek.com: it came up, but fourth, and three are kept. We tested a stricter way to find and prove websites. It missed the same one, so we left that way out. Add the websites that matter to you.
+**It does not find every website that matters.** For "board game" it did not search the largest one, boardgamegeek.com: it came up, but fourth, and three are kept. Add the websites that matter to you.
 
 "Take it" means that we found nobody in the places we checked. It is not legal advice.
 
@@ -100,7 +100,7 @@ An agent can ask too, and gets JSON:
 curl "http://localhost:3000/api/check?name=Marrow&places=github.com"
 ```
 
-To test everything, run `npm run check`. It needs no key and costs nothing. The [saved output](docs/test-output.txt) shows **524** automatic tests, and none fails.
+To test everything, run `npm run check`. It needs no key and costs nothing. The [saved output](docs/test-output.txt) shows **533** automatic tests, and none fails.
 
 ## Read more
 

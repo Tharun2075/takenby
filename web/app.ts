@@ -3,7 +3,7 @@ import type {
 } from "../src/facts.ts";
 import { articleSaid, comparedSaid, isTitledWithKind, KindError, oneKind, parseKind, sitesSaid } from "../src/kind.ts";
 import { NameError, parseNames, projectName } from "../src/names.ts";
-import { basicLine, chosenLine, comparedLine, failedSaid, INDEX_ONLY, leftSaid, notCheckedLine, routerSaid, sideLine, siteSaid, triedSaid } from "../src/page-lines.ts";
+import { addressParts, basicLine, chosenLine, comparedLine, failedSaid, INDEX_ONLY, leftSaid, notCheckedLine, routerSaid, sideLine, siteSaid, triedSaid } from "../src/page-lines.ts";
 import { parsePlaces, PlacesError } from "../src/places.ts";
 import type { Attempt } from "../src/reliability.ts";
 import type { FullAnswer, FullShortlist, SavedRecords, SavedRun, ShortlistLine, ShownComparison, StreamLine } from "../src/server.ts";
@@ -53,6 +53,49 @@ function link(text: string, url: string): Node {
   if (!/^https?:\/\//.test(url)) return document.createTextNode(text);
   return el("a", { href: url, target: "_blank", rel: "noopener noreferrer" }, text);
 }
+/** An address in a large heading: whole when it can be, and otherwise broken only between its parts. */
+const withAddresses = (text: string): Node[] => addressParts(text).map((piece) => (typeof piece === "string" ? document.createTextNode(piece)
+  : el("span", { class: "address" }, ...piece.flatMap((part, i) => [...(i > 0 ? [el("wbr")] : []), el("span", { class: "part" }, part)]))));
+const LEAST_PX = 14;
+/** So much smaller a heading may get to keep an address in one piece. */
+const LITTLE = 0.8;
+/**
+ * Makes a heading smaller when an address does not fit into the column. When a little is not enough, the address may break
+ * between its parts, and the heading gets as small as its longest part asks for. Below the least size it may break anywhere.
+ */
+function fit(heading: HTMLElement): void {
+  heading.style.fontSize = "";
+  heading.classList.remove("too-long");
+  const addresses = [...heading.querySelectorAll(".address")];
+  addresses.forEach((address) => address.classList.remove("open"));
+  const room = heading.clientWidth;
+  const widthOf = (node: Element) => node.getBoundingClientRect().width;
+  const widest = Math.max(0, ...addresses.map(widthOf));
+  if (room === 0 || widest <= room) return;
+  const usual = parseFloat(getComputedStyle(heading).fontSize);
+  // A little less, for the full stop behind it.
+  const sizeFor = (width: number) => (width <= room ? usual : usual * (room / width) * 0.96);
+  let size = sizeFor(widest);
+  if (size < usual * LITTLE) {
+    size = sizeFor(Math.max(...[...heading.querySelectorAll(".part")].map(widthOf)));
+    addresses.forEach((address) => address.classList.toggle("open", widthOf(address) > room));
+  }
+  heading.style.fontSize = `${Math.max(LEAST_PX, size)}px`;
+  heading.classList.toggle("too-long", size < LEAST_PX);
+}
+function setHeading(id: string, ...nodes: Node[]): void {
+  get(id).replaceChildren(...nodes);
+  fit(get(id));
+}
+const widths = new Map<Element, number>();
+const onWidth = new ResizeObserver((all) => all.forEach(({ target, contentRect: { width } }) => {
+  // Only a new width counts: fitting changes the height itself.
+  if (widths.get(target) === width) return;
+  widths.set(target, width);
+  fit(target as HTMLElement);
+}));
+document.querySelectorAll(".verdict").forEach((heading) => onWidth.observe(heading));
+void document.fonts.ready.then(() => document.querySelectorAll<HTMLElement>(".verdict").forEach(fit));
 const item = (...children: (Node | string)[]) => el("li", {}, ...children);
 const word = (text: string, state: State) => el("span", { class: `word is-${state}` }, text);
 const quiet = (text: string) => el("p", { class: "quiet" }, text);
@@ -234,12 +277,12 @@ function showEarly(reason: string): void {
 /** The line of a verdict, with its first words standing out. A missing check follows them in the same sentence. */
 function lineNodes(shown: string, line: string, state: State): Node[] {
   const lead = line.startsWith(`${shown}.`) ? `${shown}.` : shown;
-  return [word(lead, state), document.createTextNode(line.slice(lead.length))];
+  return [word(lead, state), ...withAddresses(line.slice(lead.length))];
 }
 /** The result and its one reason stand large, and all else under them in normal size. */
 function showVerdict(shown: string, line: string, state: State, ...rest: (Node | string)[]): void {
   get("verdict").className = "verdict";
-  get("verdict").replaceChildren(...lineNodes(shown, line, state));
+  setHeading("verdict", ...lineNodes(shown, line, state));
   get("verdict-rest").replaceChildren(...rest);
 }
 
@@ -255,7 +298,7 @@ function showCheck(result: CheckResult): void {
   node.querySelector(".state")!.replaceChildren(word(...(answered ? ["Answered", "plain"] as [string, State] : result.resting ? RESTING : UNKNOWN)));
   const waiting = tiles.querySelectorAll('[data-state="waiting"]').length;
   // A verdict that is already known stays in place.
-  if (waiting > 0 && !early) get("verdict").textContent = `Checking, ${6 - waiting} of 6 done`;
+  if (waiting > 0 && !early) setHeading("verdict", document.createTextNode(`Checking, ${6 - waiting} of 6 done`));
 }
 
 /** Its text says only that it was one. */
@@ -622,7 +665,7 @@ function reset({ places, kind }: Wish): void {
   early = false;
   get("outcome").hidden = false;
   get("not-run").hidden = true;
-  get("verdict").textContent = "Checking, 0 of 6 done";
+  setHeading("verdict", document.createTextNode("Checking, 0 of 6 done"));
   get("verdict").className = "verdict";
   get("verdict-rest").textContent = "";
   tiles.replaceChildren(...(Object.keys(TITLES) as CheckId[]).map((id) => newTile(TITLES[id], { "data-check": id })));
@@ -681,7 +724,7 @@ function showShortlist(shortlist: Omit<FullShortlist, "cost" | "about">, wish: W
     if (sites.state === "failed" && sites.resting) hintResting();
   }
   const whole = (name: string) => el("a", { href: `/?${query(name, wish)}` }, name);
-  get("why").textContent = why;
+  setHeading("why", ...withAddresses(why));
   // Names that miss the same checks share one sentence.
   const idle = Map.groupBy(names.filter((n) => n.notRun), (n) => n.notRun!);
   get("list-not-run").hidden = idle.size === 0;
@@ -758,7 +801,7 @@ async function showHero(): Promise<void> {
   if (!first?.by) return;
   get("hero-label").replaceChildren(el("strong", {}, "Saved result, not live"), `, ${dated(first.recordedAt)}`);
   get("hero-asked").replaceChildren(`“${first.name}” for ${oneKind(first.kind)}: `, word(`${first.shown}.`, "strong"));
-  get("hero-found").textContent = first.by.text;
+  setHeading("hero-found", ...withAddresses(first.by.text));
   get("hero-how").textContent = triedSaid(first.kind, first.by.words);
   get("hero-sites").replaceChildren(...first.found.map((s) => item(s.url ? link(s.site, s.url) : s.site, `: ${siteSaid(s)}`)));
   get("hero-left").hidden = first.notSearched === 0;
@@ -854,7 +897,7 @@ async function check(name: string, wish: Wish): Promise<void> {
       button.disabled = false;
       return await refuse(error);
     }
-    get("verdict").textContent = problemText(error);
+    setHeading("verdict", ...withAddresses(problemText(error)));
     for (const node of document.querySelectorAll('.tile[data-state="waiting"]')) node.remove();
     if (placeTiles.childElementCount === 0) get("chosen-fold").hidden = true;
   } finally {
