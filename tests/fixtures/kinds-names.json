@@ -1,0 +1,19 @@
+{
+ "about": "Written down before any encyclopedia answer was looked at. A product is right when the encyclopedia check names a made thing (a company, product, service, software or brand) that has exactly this name. An ordinary word or place is right when its main entry is not taken for such a holder.",
+ "products": [
+  "Canva", "Framer", "Procreate", "Inkscape",
+  "Klarna", "Venmo", "Adyen", "Stripe",
+  "Deezer", "SoundCloud", "Shazam", "Bandcamp",
+  "Airbnb", "Skyscanner", "Trivago", "Tripadvisor",
+  "Evernote", "Notion", "Obsidian", "OneNote",
+  "Arduino", "Fitbit", "GoPro", "Roku",
+  "PostgreSQL", "MongoDB", "Redis", "SQLite",
+  "Minecraft", "Tetris", "Fortnite", "Balatro",
+  "DoorDash", "Deliveroo", "Swiggy", "Zomato",
+  "Duolingo", "Trello", "Grammarly", "Strava"
+ ],
+ "ordinary": [
+  "River", "Marble", "Lantern", "Harvest", "Compass", "Bridge", "Meadow", "Velvet", "Anchor", "Pepper",
+  "Copper", "Falcon", "Whisper", "Orchard", "Thunder", "Lisbon", "Oslo", "Kyoto", "Nairobi", "Tuscany"
+ ]
+}
