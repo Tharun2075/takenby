@@ -18,22 +18,16 @@
     <img src="/logo/logo-tile.svg" width="48" height="48" alt="">
     <h1>TakenBy</h1>
   </div>
-  <p class="intro">For people about to name a product, app or shop: see who already holds each name, side by side, with the evidence.</p>
+  <h2 id="headline" class="verdict">Say what you are naming. We look for websites about it while you wait.</h2>
+  <p class="intro">About to name a product, app or shop? See who already holds the name. We search those sites for it, and also domains, companies, the encyclopedia, code projects and the web. Sometimes we find no site, and then we say so.</p>
+  <p id="router-line" hidden></p>
   <div class="first">
-  <section id="hero" class="plate hero" aria-labelledby="hero-found">
-    <p id="hero-label" class="hero-label"><strong>Saved result, not live</strong></p>
-    <p id="hero-asked"></p>
-    <p id="hero-found" class="verdict"></p>
-    <p id="hero-how"></p>
-    <p id="hero-other" class="quiet"></p>
-  </section>
   <form id="form" novalidate>
     <label for="name">Names you are considering, up to 5</label>
     <input id="name" name="name" maxlength="300" placeholder="First name, second name, third name" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="name-error">
     <p id="name-error" class="problem" role="alert"></p>
     <label for="kind">What are you naming? (optional)</label>
-    <input id="kind" name="kind" maxlength="40" placeholder="A few words of your own" autocomplete="off" autocapitalize="off" aria-describedby="kind-hint kind-error">
-    <p id="kind-hint" class="quiet hint">We look for websites about it, show which ones we found, and search them for your name. When we find none, we say so.</p>
+    <input id="kind" name="kind" maxlength="40" placeholder="A few words of your own" autocomplete="off" autocapitalize="off" aria-describedby="kind-error">
     <p id="kind-error" class="problem" role="alert"></p>
     <details id="by-hand" class="by-hand">
       <summary>or choose the sites yourself</summary>
@@ -43,32 +37,46 @@
     </details>
     <button id="go">Check</button>
     <button id="example" type="button" class="second" hidden></button>
+    <p id="limits" class="quiet limits">Paid lookups are limited each day. When they are used up, the free checks still run, and the result says what is missing.</p>
   </form>
+  <section id="hero" class="plate hero" aria-labelledby="hero-found">
+    <p id="hero-label" class="hero-label"><strong>Saved result, not live</strong></p>
+    <p id="hero-asked"></p>
+    <p id="hero-found" class="verdict"></p>
+    <p id="hero-how"></p>
+    <ul id="hero-sites"></ul>
+    <p id="hero-left" class="quiet" hidden></p>
+    <p id="hero-failed" hidden></p>
+    <p id="hero-other" class="quiet"></p>
+  </section>
   </div>
-  <p class="quiet limits">Some services cost us money, so lookups there are limited each day. When they are used up, the free checks keep working, and the result says what is missing.</p>
   <p id="notice" class="problem notice" role="alert"></p>
   <div id="rest" class="missing" hidden></div>
-
-  <p id="saved" class="saved" hidden></p>
-  <p id="saved-about" class="caution" hidden></p>
 
   <section id="cost" hidden>
     <p id="cost-text" role="status"></p>
     <button id="start" type="button">Compare them</button>
   </section>
-  <section id="shortlist" class="plate" hidden>
-    <div id="list-not-run" class="not-run" hidden></div>
-    <p id="why" class="verdict" role="status"></p>
-    <p id="list-caution" class="caution"></p>
-    <ol id="order" class="reasons"></ol>
-  </section>
-  <section id="side" hidden>
-    <h2>Side by side</h2>
-    <table class="side">
-      <thead id="side-head"></thead>
-      <tbody id="side-rows"></tbody>
-    </table>
-  </section>
+  <details id="compared" hidden>
+    <summary id="compared-line"></summary>
+    <p id="saved" class="saved" hidden></p>
+    <section id="shortlist" class="plate" hidden>
+      <div id="list-not-run" class="not-run" hidden></div>
+      <p id="why" class="verdict" role="status"></p>
+      <p id="list-caution" class="caution"></p>
+      <ol id="order" class="reasons"></ol>
+    </section>
+    <details id="side-fold" hidden>
+      <summary id="side-line"></summary>
+      <section id="side">
+        <table class="side">
+          <thead id="side-head"></thead>
+          <tbody id="side-rows"></tbody>
+        </table>
+      </section>
+    </details>
+  </details>
+  <p id="saved-about" class="caution" hidden></p>
 
   <section id="outcome" class="plate" hidden>
     <p id="not-run" class="not-run" hidden></p>
@@ -88,20 +96,22 @@
     <div id="sites-said"></div>
     <div id="sites-before" hidden></div>
   </section>
-  <section id="chosen" hidden>
-    <h2 id="chosen-title">Places that matter to you</h2>
-    <p>Each tile says what Produck's search offered for the site and what was taken. "No page found" does not mean that nobody uses the name there. <a id="saved-link" href="/saved-run">See a saved run where sites answered through their own search and one service refused</a></p>
-    <div id="place-tiles" class="tiles"></div>
-  </section>
-  <section id="free" hidden>
-    <h2>Domains that can be registered</h2>
-    <ul id="free-list"></ul>
-  </section>
-  <div id="tiles" class="tiles"></div>
-  <section id="not-checked" hidden>
-    <h2>Not checked</h2>
-    <ul id="not-checked-list" class="quiet"></ul>
-  </section>
+  <details id="chosen-fold" open hidden>
+    <summary id="chosen-line"></summary>
+    <section id="chosen">
+      <h2 id="chosen-title">Places that matter to you</h2>
+      <p>Each tile says what Produck's search offered for the site and what was taken. "No page found" does not mean that nobody uses the name there. <a id="saved-link" href="/saved-run">See a saved run where sites answered through their own search and one service refused</a></p>
+      <div id="place-tiles" class="tiles"></div>
+    </section>
+  </details>
+  <details id="basic-fold" open hidden>
+    <summary id="basic-line"></summary>
+    <section id="free" hidden>
+      <h2>Domains that can be registered</h2>
+      <ul id="free-list"></ul>
+    </section>
+    <div id="tiles" class="tiles"></div>
+  </details>
   <details id="ran" hidden>
     <summary>What ran</summary>
     <div class="ran">
@@ -111,10 +121,15 @@
       </table>
     </div>
   </details>
-  <section>
-    <h2>How services are found</h2>
-    <p class="quiet">For places, web mentions and code projects the router's search chooses the service, and the next one takes over when the first fails. The encyclopedia's own service comes first for the encyclopedia; when it fails or asks for a pause, other services that the search returned read the same encyclopedia. Domains, the company register and companies have one usable service each. A search answer is kept for 10 minutes.</p>
-  </section>
+  <details id="not-fold" hidden>
+    <summary id="not-line"></summary>
+    <ul id="not-checked-list" class="quiet"></ul>
+  </details>
+  <details id="ways">
+    <summary>Which services answer: three basic checks always use the same one</summary>
+    <p class="quiet">Domains<span data-who="domains"></span>, the company register<span data-who="legal"></span> and companies<span data-who="companies"></span> always use the same service. If it fails, that check is missing and the result says so.</p>
+    <p class="quiet">For code projects and web mentions, Produck’s search offers the services, and the next one takes over when the first fails. The encyclopedia starts with wikipedia; others read it when wikipedia fails. <span id="who-sites"></span></p>
+  </details>
 </main>
 </body>
 </html>

@@ -103,7 +103,7 @@ const NOBODY = `Look closer. zuvaqen.com cannot be registered, but ${NO_PAGE}.`;
 test("U2 when only the domain is gone the name is not crowded, and the line says so", async () => {
   const { verdict } = await look({ held: ["com"] });
   assert.deepEqual([verdict.label, verdict.line, verdict.uses], [FEW_USES, NOBODY, []]);
-  assert.deepEqual([verdict.cells.domains.word, verdict.reasons[0]!.word], ["Cannot be registered", "Cannot be registered"]);
+  assert.deepEqual([verdict.cells.domains.word, verdict.reasons[0]!.word], ["Cannot be registered", "Domain"]);
   const more = (await look({ held: ["com", "dev", "io", "app", "ai"] })).verdict;
   assert.deepEqual([more.label, more.line], [FEW_USES, NOBODY], "other endings are the same check");
   assert.ok(more.reasons.some((r) => r.text === "zuvaqen.dev, zuvaqen.io, zuvaqen.app and zuvaqen.ai cannot be registered"));

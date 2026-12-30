@@ -5,6 +5,7 @@ import { articleSaid, hasNoPage, isUnopened, isUnsure, oneKind, saysItIs, titled
 import { isGame, TECH_WORDS } from "./meanings.ts";
 import { domainLabel, projectName, sameName, spellingsOf } from "./names.ts";
 import { CODE_PLACE } from "./needs.ts";
+import { type Gap, LEFT_OUT, NOT_CONFIRMED, SPOKEN } from "./page-lines.ts";
 import { countsForVerdict, projectAt, titleIs } from "./place-rule.ts";
 import { isOnPlace } from "./places.ts";
 import { wholeSite } from "./sites.ts";
@@ -21,7 +22,9 @@ export interface Reason {
   aside?: string;
 }
 const WORDS: Record<Reason["level"], string> = { strong: "Clearly in use", clash: "In use", note: "Note" };
-const NOT_AVAILABLE = "Cannot be registered";
+/** Before "x.com cannot be registered". In a table cell the words themselves stand alone. */
+const DOMAIN = "Domain";
+const CANNOT = "Cannot be registered";
 const TAKEN = "Taken";
 const LONGER_NAME = "Longer name";
 const NOT_A_HOLDER = "Not a holder";
@@ -86,16 +89,8 @@ export const TRADEMARK_SEARCHES: (Link & { note?: string })[] = [
   { title: "United States", url: "https://tmsearch.uspto.gov/search/search-information" },
   { title: "European Union", url: "https://euipo.europa.eu/eSearch/" },
 ];
-export const NOT_CHECKED = [
-  "Trademark registers are not searched.",
-  "Similar names are not searched, only this exact one.",
-  "Social media handles are not checked.",
-  "App stores' own lists are not checked.",
-  ".in domains are not checked, because the registrar's answer about them says nothing: even invented names come back as not available.",
-  "The company register covers only companies with an LEI, a number mostly held by those that trade on financial markets.",
-];
-/** Said only while a domain is on the page of which no website is known. */
-export const NOT_CONFIRMED = "\"Cannot be registered\" is the registrar's answer about a domain. It can also mean that the registrar could not confirm the domain just then.";
+export const NOT_CHECKED = LEFT_OUT.map(([, text]) => text);
+export { NOT_CONFIRMED };
 
 const STRONG_STARS = 1000;
 /** With fewer a project is somebody's own try, and tells nothing about who holds the name. */
@@ -194,7 +189,7 @@ export function judge(answer: Answer): Verdict {
     || (facts("web")?.site && isOnPlace(new URL(facts("web")!.site!.url).hostname, d.domain)))).map((d) => d.domain);
   if (domains) {
     const coms = comsOf(domains);
-    const wordFor = (all: DomainFact[]) => (all.every((d) => taken.includes(d.domain)) ? TAKEN : NOT_AVAILABLE);
+    const wordFor = (all: DomainFact[]) => (all.every((d) => taken.includes(d.domain)) ? TAKEN : DOMAIN);
     const held = coms.filter((d) => d.state === "held");
     if (held.length > 0) add("clash", "domains", heldText(held, taken), held[0]!.url, { word: wordFor(held) });
     const silent = coms.find((d) => d.state === "unknown");
@@ -574,14 +569,9 @@ const countryName = (code: string): string => (/^[A-Z]{2}$/.test(code) ? (COUNTR
 /** A sentence begins with a capital, but an address, a project's path or a company's own spelling stays as it is. */
 const capital = (text: string): string => (/^(?:no|only|a|an|the|companies|domains|registered|code|web|websites)\b(?![./])/.test(text) ? text[0]!.toUpperCase() + text.slice(1) : text);
 
-export const SPOKEN: Record<CheckId, string> = {
-  domains: "domains", legal: "the company register", encyclopedia: "the encyclopedia", companies: "companies", code: "code projects", web: "web pages",
-};
 /** "domains, companies and web pages" */
 const spoken = (all: string[]): string => all.join(", ").replace(/, ([^,]*)$/, " and $1");
 export const unconfirmed = (missing: Verdict["missing"]): string => spoken(missing.map((m) => SPOKEN[m.check]));
-/** What is missing: no service was asked, it was asked and there is no answer, or only a part of the answer is there. */
-export interface Gap { what: string; how: "unasked" | "failed" | "partly" }
 /** "companies and web pages were not checked, and domains could not be checked" */
 export function gapsSaid(all: Gap[], forWhom = ""): string {
   return (["unasked", "failed", "partly"] as const).flatMap((how) => {
@@ -610,7 +600,7 @@ function cellOf(id: CheckId, { checks }: Answer, reasons: Reason[], missing: Ver
   if (id === "domains" && checks.domains.state === "answered") {
     const { domains } = checks.domains.facts;
     const coms = comsOf(domains);
-    if (top?.level === "clash") return { state: "clash", word: top.word, text: heldText(domains.filter((d) => d.state === "held"), taken), source: top.source };
+    if (top?.level === "clash") return { state: "clash", word: top.word === DOMAIN ? CANNOT : top.word, text: heldText(domains.filter((d) => d.state === "held"), taken), source: top.source };
     const silent = coms.find((d) => d.state !== "free");
     if (silent || coms.length === 0) return unknown("the registrar's answer about .com says nothing", silent?.url ?? null);
     return { state: "free", word: "Can be registered", text: `${spoken(coms.map((d) => d.domain))} can be registered`, source: coms[0]!.url };

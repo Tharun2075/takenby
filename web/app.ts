@@ -3,6 +3,7 @@ import type {
 } from "../src/facts.ts";
 import { articleSaid, comparedSaid, isTitledWithKind, KindError, oneKind, parseKind, sitesSaid } from "../src/kind.ts";
 import { NameError, parseNames, projectName } from "../src/names.ts";
+import { basicLine, chosenLine, comparedLine, failedSaid, INDEX_ONLY, leftSaid, notCheckedLine, routerSaid, sideLine, siteSaid, triedSaid } from "../src/page-lines.ts";
 import { parsePlaces, PlacesError } from "../src/places.ts";
 import type { Attempt } from "../src/reliability.ts";
 import type { FullAnswer, FullShortlist, SavedRecords, SavedRun, ShortlistLine, ShownComparison, StreamLine } from "../src/server.ts";
@@ -203,14 +204,26 @@ function showSites(result: SitesResult, name: string, others: KindSeen[]): void 
   }
   const sites = result.sites.map((s) => s.site);
   showKinds([...others, { kind: result.kind, sites }]);
-  get("chosen").hidden = sites.length === 0;
   get("chosen-title").textContent = `The name on ${sites.length === 1 ? "that site" : "those sites"}`;
-  placeTiles.replaceChildren(...sites.map((site) => newTile(site, { "data-place": site })));
+  newPlaces(sites);
   showLines(sitesTitle(result.kind), sitesSaid(result, name, placesNow));
 }
 
-const HINT = get("kind-hint").textContent;
-const hintResting = () => { get("kind-hint").textContent = "Looking for new websites rests for now. Websites found for the same words in the last day are still used, and the free checks keep working."; };
+/** An empty tile for each website. The line of their fold says more when all have answered. */
+function newPlaces(sites: string[]): void {
+  get("chosen-fold").hidden = sites.length === 0;
+  get("chosen-line").textContent = `The name on ${sites.length} ${sites.length === 1 ? "site" : "sites"}`;
+  placeTiles.replaceChildren(...sites.map((site) => newTile(site, { "data-place": site })));
+}
+/** What is never checked, and in the closed line the same in short. */
+function showNotChecked(texts: string[]): void {
+  get("not-fold").hidden = false;
+  get("not-line").textContent = notCheckedLine(texts);
+  get("not-checked-list").replaceChildren(...texts.map((text) => item(text)));
+}
+
+const LIMITS = get("limits").textContent;
+const hintResting = () => { get("limits").textContent = "Looking for new websites rests for now. Websites found for the same words in the last day are still used, and the free checks keep working."; };
 
 /** The verdict was said before the last answer. */
 let early = false;
@@ -497,8 +510,9 @@ function showAnswer(answer: FullAnswer): void {
     const [rests] = asked.filter((r) => r.state === "failed" && r.resting);
     void restNodes((rests?.state === "failed" && rests.startsAgain) || null).then((nodes) => missing.append(...nodes));
   }
-  get("not-checked").hidden = false;
-  get("not-checked-list").replaceChildren(...verdict.notChecked.map((text) => item(text)));
+  get("basic-line").textContent = basicLine(answer);
+  if (answer.places?.length) get("chosen-line").textContent = chosenLine(answer.places, answer.name, answer.kind ?? "", answer.ran);
+  showNotChecked(verdict.notChecked);
   get("free").hidden = free.size === 0 || verdict.reasons.some((r) => r.level === "strong");
   get("free-list").replaceChildren(...[...free.values()].map((d) => domainRow(d)));
   const all = Object.values(answer.checks);
@@ -595,8 +609,8 @@ function clear(): void {
   get("checked").textContent = "";
   sitesNow = null;
   placesNow = [];
-  get("kind-hint").textContent = HINT;
-  for (const id of ["rest", "saved", "hero","saved-about", "cost", "shortlist", "side", "outcome", "sites", "sites-before", "chosen", "free", "missing", "not-checked", "ran"]) get(id).hidden = true;
+  get("limits").textContent = LIMITS;
+  for (const id of ["router-line", "rest", "saved", "hero", "saved-about", "cost", "compared", "shortlist", "side-fold", "outcome", "sites", "sites-before", "chosen-fold", "basic-fold", "free", "missing", "not-fold", "ran"]) get(id).hidden = true;
   for (const node of [tiles, placeTiles, ...["order", "side-head", "side-rows", "reasons", "caution", "list-caution", "ran-rows", "free-list"].map((id) => get(id))]) node.replaceChildren();
 }
 
@@ -613,8 +627,14 @@ function reset({ places, kind }: Wish): void {
   get("outcome").after(get("sites"));
   if (kind) showLines(sitesTitle(kind), [places.length > 0 ? "You chose the sites yourself, so none were looked for." : "We know no such sites beforehand. We are looking for them now."]);
   get("chosen-title").textContent = "Places that matter to you";
-  get("chosen").hidden = places.length === 0;
-  placeTiles.replaceChildren(...places.map((place) => newTile(place, { "data-place": place })));
+  newPlaces(places);
+  get("basic-fold").hidden = false;
+  get("basic-line").textContent = "Six basic checks";
+  setFolds(true, "chosen-fold", "basic-fold");
+}
+/** A visitor's own result stands open. What is only saved is folded. */
+function setFolds(open: boolean, ...ids: string[]): void {
+  for (const id of ids) get<HTMLDetailsElement>(id).open = open;
 }
 
 /** Hands over each line of a streamed answer as it arrives. */
@@ -643,10 +663,14 @@ function cell(name: string, [text, state]: [string, State], detail: string, sour
   return el("td", { "data-head": name }, word(text, state), detail, ...(source ? [detail ? ". " : "", link("Source", source)] : []));
 }
 
-function showShortlist(shortlist: Omit<FullShortlist, "cost" | "about">, wish: Wish): void {
+function showShortlist(shortlist: Omit<FullShortlist, "cost" | "about">, wish: Wish, saved = false): void {
   const { names, why, notChecked, sites } = shortlist;
   kindNow = wish.kind;
   const places = sites?.state === "answered" ? sites.sites.map((s) => s.site) : sites ? [] : wish.places;
+  get("compared").hidden = false;
+  get("compared-line").textContent = comparedLine(shortlist, saved, sites);
+  get("side-line").textContent = sideLine(shortlist, places.length, sites);
+  setFolds(!saved, "compared", "side-fold");
   get("shortlist").hidden = false;
   if (sites) {
     get("shortlist").after(get("sites"));
@@ -685,10 +709,8 @@ function showShortlist(shortlist: Omit<FullShortlist, "cost" | "about">, wish: W
     }))),
     ...(Object.keys(TITLES) as CheckId[]).map((id) => row(TITLES[id], names.map((n) => cell(n.name, cellWord(n.cells[id]), n.cells[id].text, n.cells[id].source)), answeredBy(id))),
   );
-  get("side").hidden = false;
-  get("not-checked").hidden = false;
-  get("not-checked-list").replaceChildren(...notChecked.map((text) => item(text)),
-    ...(places.length ? [item("Most places are looked up in a web search index, not in the site's own list. \"No page found\" does not mean that nobody uses the name there.")] : []));
+  get("side-fold").hidden = false;
+  showNotChecked([...notChecked, ...(places.length ? [INDEX_ONLY] : [])]);
   tellOnce([...(sites?.state === "failed" ? [sites.why] : []), ...names.flatMap((n) => [...n.missing.map((m) => m.why), ...whysAt(n.places)])]);
 }
 
@@ -715,7 +737,7 @@ async function showSavedComparison(): Promise<void> {
   if (!response.ok || button.disabled) return; // a check was started meanwhile
   const run = (await response.json()) as ShownComparison;
   if (button.disabled) return;
-  showShortlist(run.shortlist, { places: [], kind: "" });
+  showShortlist(run.shortlist, { places: [], kind: "" }, true);
   if (run.note) get("notice").textContent = run.note;
   get("saved").hidden = false;
   get("saved").replaceChildren(el("strong", {}, "Saved comparison, not live."), ` ${dated(run.recordedAt)}: ${run.shortlist.names.length} names, ${run.services.length} services answered in ${run.seconds} s. `,
@@ -723,30 +745,52 @@ async function showSavedComparison(): Promise<void> {
 }
 
 const savedRecords = async () => (await (await fetch("/saved.json")).json()) as SavedRecords;
-/** The first thing a stranger sees: what one real run found, on a site that nobody had named. All of it is read from the records. */
+/** The first thing a stranger sees: what one real run found, on sites that nobody had named, and what failed in it. All of it is read from the records. */
 async function showHero(): Promise<void> {
-  const { kinds } = await savedRecords();
+  const { kinds, router } = await savedRecords();
+  if (button.disabled) return;
+  get("router-line").hidden = !router;
+  if (router) get("router-line").replaceChildren(`${routerSaid(router)} `, el("a", { href: "/saved-run" }, "See that run"));
   const first = kinds.find((k) => k.by);
-  if (!first?.by || button.disabled) return void (get("hero").hidden = true);
-  const { by } = first;
+  get("hero").hidden = !first;
+  if (!first?.by) return;
   get("hero-label").replaceChildren(el("strong", {}, "Saved result, not live"), `, ${dated(first.recordedAt)}`);
-  get("hero-asked").replaceChildren(`Is “${first.name}” free for a ${first.kind}? `, word(`${first.advice}.`, "strong"));
-  get("hero-found").textContent = by.text;
-  get("hero-how").replaceChildren(`Nobody told TakenBy about ${by.site}. We typed “${first.kind}”, and it asked a web search for a ${first.kind} called ${by.words.join(", ").replace(/, ([^,]*)$/, " or $1")}. `,
-    `That site came up ${by.times} of ${by.of} times, so ${first.name} was looked up there. `, link("See the page it found", by.url), ".");
-  get("hero-other").replaceChildren(...kinds.filter((k) => k !== first).flatMap((k) =>
-    [`The same name as a “${k.kind}” led to other sites: ${k.sites.join(", ")}. `, el("a", { href: k.path }, "See that saved run"), " or ", el("a", { href: first.path }, "this one in full"), "."]));
-  get("hero").hidden = false;
+  get("hero-asked").replaceChildren(`“${first.name}” for ${oneKind(first.kind)}: `, word(`${first.shown}.`, "strong"));
+  get("hero-found").textContent = first.by.text;
+  get("hero-how").textContent = triedSaid(first.kind, first.by.words);
+  get("hero-sites").replaceChildren(...first.found.map((s) => item(s.url ? link(s.site, s.url) : s.site, `: ${siteSaid(s)}`)));
+  get("hero-left").hidden = first.notSearched === 0;
+  get("hero-left").textContent = leftSaid(first.notSearched);
+  get("hero-failed").hidden = !first.failed;
+  if (first.failed) {
+    const [lead, rest] = failedSaid(first.failed);
+    get("hero-failed").replaceChildren(el("strong", {}, lead), ` ${rest}`);
+  }
+  get("hero-other").replaceChildren(el("a", { href: first.path }, "See this run in full"), ".", ...kinds.filter((k) => k !== first).flatMap((k) =>
+    [` The same name as ${oneKind(k.kind).slice(0, -k.kind.length)}`, el("a", { href: k.path }, `“${k.kind}”`), " led to other sites."]));
+}
+/** The services behind the checks, as they answered in the saved records. */
+async function showWho(): Promise<void> {
+  const { who } = await savedRecords();
+  for (const node of document.querySelectorAll<HTMLElement>("[data-who]")) {
+    const service = who[node.dataset.who as "domains" | "legal" | "companies"];
+    node.textContent = service ? ` (${service})` : "";
+  }
+  const { sites } = who;
+  if (sites && sites.count * 2 > sites.of) get("who-sites").textContent = `In the saved runs, ${sites.service} answered for most websites.`;
 }
 
 async function compare(names: string[], wish: Wish, notice = ""): Promise<void> {
   button.disabled = true;
   clear();
   get("notice").textContent = notice;
+  get("compared").hidden = false;
+  setFolds(true, "compared", "side-fold");
   get("shortlist").hidden = false;
   get("list-not-run").hidden = true;
-  get("why").textContent = `Checking ${names.length} names, 0 done`;
-  bringUp("shortlist");
+  const progress = (done: number) => { for (const id of ["compared-line", "why"]) get(id).textContent = `Checking ${names.length} names, ${done} done`; };
+  progress(0);
+  bringUp("compared");
   startClock("why");
   try {
     await readStream<ShortlistLine>(`/api/shortlist?${listQuery(names, wish)}`, (line) => {
@@ -758,7 +802,7 @@ async function compare(names: string[], wish: Wish, notice = ""): Promise<void> 
         if (rests) void showRest(rests.startsAgain ?? null);
         return showShortlist(line.shortlist, wish);
       }
-      get("why").textContent = `Checking ${line.of} names, ${line.done} done`;
+      progress(line.done);
       get("order").append(item(`${line.name}: ${line.line}`));
     });
   } catch (error) {
@@ -810,7 +854,7 @@ async function check(name: string, wish: Wish): Promise<void> {
     }
     get("verdict").textContent = problemText(error);
     for (const node of document.querySelectorAll('.tile[data-state="waiting"]')) node.remove();
-    if (placeTiles.childElementCount === 0) get("chosen").hidden = true;
+    if (placeTiles.childElementCount === 0) get("chosen-fold").hidden = true;
   } finally {
     stopClock();
     button.disabled = false;
@@ -877,6 +921,7 @@ async function showSavedRun(): Promise<void> {
   form.hidden = true;
   document.title = "Saved run, not live: TakenBy";
   const saved = get("saved");
+  get("compared").before(saved); // always in view, so not in the folded part
   saved.hidden = false;
   saved.textContent = "Saved run, not live.";
   try {
@@ -884,6 +929,7 @@ async function showSavedRun(): Promise<void> {
     get("saved-link").hidden = true;
     const others = run.kind ? (await savedRecords()).kinds.filter((k) => k.kind !== run.kind) : [];
     reset({ places: run.places, kind: run.kind ?? "" });
+    setFolds(false, "chosen-fold", "basic-fold");
     saved.hidden = false;
     saved.replaceChildren(el("strong", {}, "Saved run, not live."), ` ${dated(run.recordedAt)}. `, el("a", { href: "/" }, "Check a name live"));
     get("saved-about").hidden = false;
@@ -897,6 +943,7 @@ async function showSavedRun(): Promise<void> {
   }
 }
 
+void showWho().catch(() => {}); // without them the sentences stand without names
 if (["/saved-run", "/caused-failure", "/saved-one-kind", "/saved-other-kind"].includes(location.pathname)) void showSavedRun();
 else {
   void offerExample().catch(() => {});

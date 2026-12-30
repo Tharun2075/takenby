@@ -126,7 +126,7 @@ test("F1 the first screen shows a finished saved result: its finding big, how it
     server.closeAllConnections();
   }
   const [html, script, styles] = ["web/index.html", "web/app.ts", "web/app.css"].map(read) as [string, string, string];
-  assert.match(html, /<div class="first">\s*<section id="hero"[\s\S]*?<strong>Saved result, not live<\/strong>[\s\S]*?<\/section>\s*<form id="form"/);
+  assert.match(html, /<div class="first">\s*<form id="form"[\s\S]*?<\/form>\s*<section id="hero"[\s\S]*?<strong>Saved result, not live<\/strong>/);
   assert.match(script, /"Saved result, not live"\), `, \$\{dated\(first\.recordedAt\)\}`/);
   for (const typed of [kinds[0]!.run.name, kinds[0]!.run.kind!, ...kinds.flatMap(({ done }) => (done.answer.sites?.state === "answered" ? done.answer.sites.sites.map((s) => s.site) : []))]) {
     assert.ok(!`${html}${script}`.toLowerCase().includes(typed.toLowerCase()), `${typed} comes from the record`);

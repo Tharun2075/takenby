@@ -191,7 +191,7 @@ test("L6 no wording on the page or in the API speaks of paid calls", async () =>
   for (const path of ["/", "/app.js", "/api/shortlist/cost?names=Linear,Zuvaqen", "/api/shortlist?names=Linear,Zuvaqen"]) {
     assert.doesNotMatch((await get(path)).text.replace(/^\s*(\/\*|\*|\/\/).*$/gm, ""), /paid (call|search|one)/i, path);
   }
-  assert.match((await get("/")).text, /the free checks keep working/);
+  assert.match((await get("/")).text, /the free checks still run/);
 });
 
 test("L7 the API gives the names in order, each with its cells and the address of its whole answer", async () => {

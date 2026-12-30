@@ -249,8 +249,8 @@ Each has an id used in the test names. A step is done when its checks pass.
 - N4 The page links both saved records with their dates.
 
 ## Advice first
-- F1 The first screen begins with a finished saved result: labelled with its date, its finding first and big, how its
-  website was found, and the form beside it. Name, words and websites are read from the record, never typed in.
+- F1 The first screen holds the form and, beside it (below it on a phone), a finished saved result: labelled with its
+  date, its finding first and big, and how its websites were found. Name, words and websites are read from the record, never typed in.
   There is one effect on the page, and none for people who asked for less movement.
 - F2 The large line holds the advice and its one reason. The rest stands under it. Times carry their zone.
 - V1 A website counts once. A longer title, "Name.Cool" or "Name Help" is not the name. Pages about a known holder are
@@ -264,11 +264,24 @@ Each has an id used in the test names. A step is done when its checks pass.
 - PG13 "Weaker conflicts" is said only when every check answered for every name. Names of the same strength are level.
   Without equal checks there is no winner and the order is the typed one.
 
+## Order and folds of the page (`tests/page-parts.test.ts`, `tests/page-lines.test.ts`)
+- PG1 PG2 The headline says what to type and what happens, the line under it what the page is for. Neither claims more.
+- PG3 The line about the search is worked out from the saved run: a refusal is told only when the record holds one.
+- PG4 The form comes before the example. The word on limits is in the form, outside every fold.
+- PG5 The example shows each website, what was left out and what failed, all from the record.
+- PG7 The saved comparison is folded. A visitor's own comparison opens by itself, and its line names what failed.
+- PG8 PG9 Websites and basic checks are folded on saved runs and open on a live check. The closed line names each failure,
+  and what is missing from the verdict is never in a fold.
+- PG10 The closed line names every item that is never checked.
+- PG11 Which services answer is said with the names from the saved runs.
+- PG14 All styles are in `web/app.css`. By hand, in a browser: nothing scrolls sideways at 375 and 1280 px, `/` is under
+  3,000 px high at 375 px, and each fold opens by keyboard, mouse and touch.
+
 ## First screen and sentences
 - T1 Pages that use a name are not said to be "by others", and a site named after the product is left out.
 - T2 A project under the account's name is not said to have the name itself.
 - T3 A web address is never shown as the title of a page.
-- T4 The comparison and the single view use the same words. A domain "Cannot be registered", and is not a holder.
+- T4 The comparison and the single view use the same words. A domain "cannot be registered", and is not a holder.
 - T5 The page says who it is for and invites several names. It claims that the search chooses the service
   only for places, web mentions and code projects.
 - T6 Markup in a name is refused with a plain sentence, and so is an empty field.

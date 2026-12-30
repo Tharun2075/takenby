@@ -194,7 +194,7 @@ test("V5 a domain with a website on it is called taken, without a doubt behind i
   const known = judge(answer({ domains: held("com", "io"), companies: company("acme.com") }));
   assert.deepEqual(known.taken, ["acme.com"]);
   const texts = known.reasons.filter((r) => r.check === "domains").map((r) => [r.word, r.text]);
-  assert.deepEqual(texts, [["Taken", "acme.com is taken"], ["Cannot be registered", "acme.io cannot be registered"]]);
+  assert.deepEqual(texts, [["Taken", "acme.com is taken"], ["Domain", "acme.io cannot be registered"]]);
   const all = judge(answer({ domains: held("com"), web: { ...free.web, mentions: [{ title: "Acme", url: "https://www.acme.com/about" }] } }));
   assert.deepEqual([all.taken, all.notChecked.includes(NOT_CONFIRMED)], [["acme.com"], false]);
   assert.deepEqual(judge(answer({ domains: held("com"), web: { ...free.web, mentions: [{ title: "Acme", url: "https://notacme.com/" }] } })).taken, []);

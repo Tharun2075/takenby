@@ -1,9 +1,10 @@
 /** Puts two to five judged names in order by plain rules, and says in one sentence why the first is first. */
-import { CHECK_IDS, type CheckId, type PlaceResult } from "./facts.ts";
+import { CHECK_IDS, type CheckId, type PlaceResult, type RanRow } from "./facts.ts";
 import { inWords } from "./place-said.ts";
-import { type Cell, FEW_USES, type Gap, gapsSaid, NO_MATCH, SPOKEN, type Verdict } from "./verdict.ts";
+import { type Failure, failuresIn, type Gap, resultOf, SPOKEN } from "./page-lines.ts";
+import { type Cell, FEW_USES, gapsSaid, NO_MATCH, type Verdict } from "./verdict.ts";
 
-export interface Judged { name: string; verdict: Verdict; places?: PlaceResult[]; /** What is being named. */ kind?: string; /** The websites for it could not be looked for. */ unsought?: { kind: string; notRun?: true } }
+export interface Judged { name: string; verdict: Verdict; /** What ran for it. */ ran?: RanRow[]; places?: PlaceResult[]; /** What is being named. */ kind?: string; /** The websites for it could not be looked for. */ unsought?: { kind: string; notRun?: true } }
 export interface Ranked {
   name: string;
   label: Verdict["label"];
@@ -21,7 +22,7 @@ export interface Ranked {
   /** The address of the whole answer. */
   full: string;
 }
-export interface Shortlist { names: Ranked[]; /** False when a check answered for one name and not for another. */ equal: boolean; /** True only when every check answered for every name. Otherwise the names stand as typed, and none is put first. */ ranked: boolean; why: string; caution: string; trademarks: Verdict["trademarks"]; notChecked: string[] }
+export interface Shortlist { names: Ranked[]; /** False when a check answered for one name and not for another. */ equal: boolean; /** True only when every check answered for every name. Otherwise the names stand as typed, and none is put first. */ ranked: boolean; /** The name with the weakest conflicts, or those that are level. Empty without an order. */ top: string[]; /** Calls that failed, also when the next one answered. */ failures: Failure[]; why: string; caution: string; trademarks: Verdict["trademarks"]; notChecked: string[] }
 
 const LABELS: Verdict["label"][] = [NO_MATCH, FEW_USES, "Crowded", "Avoid"];
 const count = (v: Verdict, level: "strong" | "clash") => v.reasons.filter((r) => r.level === level).length;
@@ -71,16 +72,15 @@ function noWinnerYet(all: Judged[], { shared, unequal }: Gaps): string {
   return settled.length === all.length ? `${avoid("all of these")} ${none}` : `${none} ${avoid(inWords(settled))}`;
 }
 
+const topOf = (sorted: Judged[]): Judged[] => sorted.filter((j) => compare(sorted[0]!, j) === 0);
 /** Which name has the weaker conflicts, or which are level, and why. Said only when every check answered for every name. */
 function why(sorted: Judged[]): string {
-  const first = sorted[0]!;
-  const top = sorted.filter((j) => compare(first, j) === 0);
-  const others = sorted.slice(top.length).map((j) => j.name);
+  const [first] = sorted as [Judged];
+  const top = topOf(sorted);
   const each = (some: Judged[]) => some.map((j) => `${j.name}: ${j.verdict.reason}`).join(" ");
-  const than = others.length === 1 ? others[0] : "the others";
-  if (top.length === 1) return `${first.name} has weaker conflicts than ${than}. ${sorted.length === 2 ? each(sorted) : first.verdict.reason}`;
-  const level = `${inWords(top.map((j) => j.name))} are level${others.length > 0 ? `, with weaker conflicts than ${than}` : ""}`;
-  return top.every((j) => j.verdict.reason === first.verdict.reason) ? `${level}: ${first.verdict.reason}` : `${level}. ${each(top)}`;
+  const result = resultOf(sorted.map((j) => j.name), top.map((j) => j.name));
+  if (top.length === 1) return `${result}. ${sorted.length === 2 ? each(sorted) : first.verdict.reason}`;
+  return top.every((j) => j.verdict.reason === first.verdict.reason) ? `${result}: ${first.verdict.reason}` : `${result}. ${each(top)}`;
 }
 
 export function rank(all: Judged[]): Shortlist {
@@ -91,6 +91,8 @@ export function rank(all: Judged[]): Shortlist {
   return {
     equal: unequal.length === 0,
     ranked,
+    top: ranked ? topOf(sorted).map((j) => j.name) : [],
+    failures: failuresIn(all.flatMap((j) => j.ran ?? [])),
     names: sorted.map(({ name, verdict, places, kind }) => ({
       name, label: verdict.label, advice: verdict.advice, shown: verdict.shown, reason: verdict.reason, line: verdict.line, notRun: verdict.notRun, rest: verdict.rest, missing: verdict.missing, cells: verdict.cells, ...(places && { places }),
       full: `/api/check?name=${encodeURIComponent(name)}${kind ? `&kind=${encodeURIComponent(kind)}` : ""}${places?.some((p) => p.kind === undefined) ? `&places=${places.map((p) => p.place).join(",")}` : ""}`,

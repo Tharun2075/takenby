@@ -5,6 +5,7 @@ import type { Checker } from "./checker.ts";
 import { type Answer, type Asking, CHECK_IDS, type CheckEvent, type RanRow, type SitesResult } from "./facts.ts";
 import { KindError, parseKind } from "./kind.ts";
 import { type Name, NameError, parseName, parseNames } from "./names.ts";
+import { type Failure, firstFailure, type RouterExample, routerExample, type SiteFound, sitesFrom, type Who, whoAnswered } from "./page-lines.ts";
 import { isOnPlace, parsePlaces, PlacesError } from "./places.ts";
 import { MOST_COMPARED, MOST_FOUND } from "./sites.ts";
 import { type Cost, costOf, type Judged, rank, type Shortlist } from "./shortlist.ts";
@@ -93,31 +94,41 @@ const HEADERS = {
   "x-content-type-options": "nosniff",
 };
 
-const comparison = ({ answers, ...run }: SavedComparison, note: string | null): ShownComparison =>
-  ({ ...run, note, services: [...new Set(answers.flatMap((a) => a.ran.flatMap((r) => (r.step === "call" && r.outcome === "ok" ? [r.service] : []))))], shortlist: rank(answers.map((answer) => ({ name: answer.name, verdict: judge(answer) }))) });
+export const shownComparison = ({ answers, ...run }: SavedComparison, note: string | null): ShownComparison =>
+  ({ ...run, note, services: [...new Set(answers.flatMap((a) => a.ran.flatMap((r) => (r.step === "call" && r.outcome === "ok" ? [r.service] : []))))], shortlist: rank(answers.map((answer) => ({ name: answer.name, verdict: judge(answer), ran: answer.ran }))) });
 
 export interface SavedRecords {
   comparison: { recordedAt: string; names: string[] };
   run: { recordedAt: string; name: string };
+  /** One website of that run: what the search offered for it, and what the calls gave. */
+  router: RouterExample | null;
+  /** Which service answered, over all saved records. */
+  who: Who;
   /** One name as two kinds: which sites the words led to. */
-  kinds: { path: string; recordedAt: string; name: string; kind: string; sites: string[]; advice: string; reason: string;
+  kinds: { path: string; recordedAt: string; name: string; kind: string; sites: string[]; advice: string; shown: string; reason: string;
+    /** What was found on each site, how many more came up, and the first call that failed. */
+    found: SiteFound[]; notSearched: number; failed: Failure | null;
     /** The site that holds the name most plainly, what it says, and in how many of the example searches it came up. */
     by: { site: string; text: string;times: number; of: number; words: string[]; url: string } | null }[];
 }
 /** The runs of one name as two kinds, by the address of their page. */
 const KIND_RUNS = { "/saved-one-kind": "../runs/one-kind.json", "/saved-other-kind": "../runs/other-kind.json" };
-const savedRecords = (comparison: SavedComparison, run: SavedRun, kinds: [string, SavedRun][]): SavedRecords => ({
+const answerIn = ({ lines }: SavedRun): FullAnswer => (lines.at(-1) as Extract<StreamLine, { type: "done" }>).answer;
+export const savedRecords = (comparison: SavedComparison, run: SavedRun, kinds: [string, SavedRun][]): SavedRecords => ({
   comparison: { recordedAt: comparison.recordedAt, names: comparison.answers.map((a) => a.name) }, run: { recordedAt: run.recordedAt, name: run.name },
-  kinds: kinds.map(([path, { recordedAt, name, kind = "", lines }]) => {
-    const { answer } = lines.at(-1) as Extract<StreamLine, { type: "done" }>;
-    const { advice, reason, reasons } = judge(answer);
+  router: routerExample(run),
+  who: whoAnswered([answerIn(run), ...kinds.map(([, one]) => answerIn(one)), ...comparison.answers]),
+  kinds: kinds.map(([path, saved]) => {
+    const { recordedAt, name, kind = "" } = saved;
+    const answer = answerIn(saved);
+    const { advice, shown, reason, reasons } = judge(answer);
     const found = answer.sites?.state === "answered" ? answer.sites : null;
     // The best page on a found site, also when the encyclopedia says something stronger still.
     const best = reasons.find((r) => r.check === "places" && r.level === "strong");
     const page = best?.source;
     const site = page && found?.sites.find((s) => isOnPlace(new URL(page).hostname, s.site));
     return {
-      path, recordedAt, name, kind, advice, reason, sites: found?.sites.map((s) => s.site) ?? [],
+      path, recordedAt, name, kind, advice, shown, reason, found: sitesFrom(answer), notSearched: found?.more ?? 0, failed: firstFailure(answer.ran), sites: found?.sites.map((s) => s.site) ?? [],
       by: page && site && found ? { site: site.site, text: `${best.text}.`,times: site.times, of: found.of, words: found.words, url: page } : null,
     };
   }),
@@ -141,7 +152,7 @@ function loadPage(note: string | null): Map<string, { type: string; body: string
     ["/saved-run.json", { type: "application/json; charset=utf-8", body: JSON.stringify(presentRules(JSON.parse(text("../runs/saved-run.json")))) }],
     ["/caused-failure", { type: "text/html; charset=utf-8", body: text("index.html") }],
     ["/caused-failure.json", { type: "application/json; charset=utf-8", body: JSON.stringify(presentRules(JSON.parse(text("../runs/caused-failure.json")))) }],
-    ["/saved-comparison.json", { type: "application/json; charset=utf-8", body: JSON.stringify(comparison(JSON.parse(text("../runs/saved-comparison.json")), note)) }],
+    ["/saved-comparison.json", { type: "application/json; charset=utf-8", body: JSON.stringify(shownComparison(JSON.parse(text("../runs/saved-comparison.json")), note)) }],
     ...kinds.flatMap(([path, run]) => [
       [path, { type: "text/html; charset=utf-8", body: text("index.html") }] as const,
       [`${path}.json`, { type: "application/json; charset=utf-8", body: JSON.stringify(presentRules(run)) }] as const,
@@ -153,6 +164,7 @@ function loadPage(note: string | null): Map<string, { type: string; body: string
     ["/src/names.ts", script("../src/names.ts")],
     ["/src/told.ts", script("../src/told.ts")],
     ["/src/kind.ts", script("../src/kind.ts")],
+    ["/src/page-lines.ts", script("../src/page-lines.ts")],
     ["/src/places.ts", script("../src/places.ts")],
     ...asIs("text/css; charset=utf-8", "app.css", "tokens.css"),
     ...asIs("image/svg+xml", "logo/logo-tile.svg"),
@@ -249,7 +261,7 @@ export function createApp(options: AppOptions): Server {
     await Promise.all(Array.from({ length: AT_ONCE }, worker));
     await Promise.all(last.map((ask) => ask()));
     const judged = answers.map((answer): Judged => ({
-      name: answer.name, verdict: judge(answer), ...(answer.places && { places: answer.places }), ...(naming && { kind: naming }), ...(answer.sites?.state === "failed" && { unsought: { kind: answer.sites.kind, ...(answer.sites.notRun && { notRun: true as const }) } }),
+      name: answer.name, verdict: judge(answer), ran: answer.ran, ...(answer.places && { places: answer.places }), ...(naming && { kind: naming }), ...(answer.sites?.state === "failed" && { unsought: { kind: answer.sites.kind, ...(answer.sites.notRun && { notRun: true as const }) } }),
     }));
     return { ...rank(judged), cost: price, about: ABOUT, ...(sites && { sites: await sites }) };
   }

@@ -20,6 +20,8 @@ code { font: 0.8125rem/1.5 var(--mono); }
 .brand { display: flex; align-items: center; gap: 12px; }
 .brand img { display: block; }
 .intro { margin-top: 12px; color: var(--muted); font-size: 1.125rem; max-width: 60ch; }
+#headline { margin-top: 16px; }
+#router-line { margin-top: 8px; max-width: 75ch; }
 
 form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
 label { flex-basis: 100%; font-weight: 600; }
@@ -34,7 +36,6 @@ form #name, form #kind { flex-basis: 100%; }
 .by-hand label { display: block; margin-bottom: 4px; font-weight: 400; }
 .by-hand textarea { display: block; width: 100%; min-height: 64px; padding: 8px 14px; font: inherit; font-size: 1rem; color: inherit; background: var(--surface); border: 1px solid var(--muted); border-radius: var(--radius); outline-offset: -2px; resize: vertical; field-sizing: content; }
 form label + input + p + label { margin-top: 8px; }
-.hint { flex-basis: 100%; }
 button.second { color: var(--accent); background: var(--surface); border: 1px solid var(--accent); height: auto; min-height: 48px; padding: 8px 16px; text-align: left; }
 .caution { margin-top: 8px; }
 /* A saved run says so wherever the visitor has scrolled to. */
@@ -67,8 +68,8 @@ section > h2 + * { margin-top: 8px; }
 .now p { font-weight: 600; font-variant-numeric: tabular-nums; }
 .now ul { margin-top: 4px; padding-left: 20px; }
 
-/* The first screen: a finished result, and the form beside it. Without the result the form stands alone. */
-.first { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 32px; align-items: center; margin-top: 24px; }
+/* The first screen: the form, and a finished result beside it. Without the result the form stands alone. */
+.first { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 32px; align-items: start; margin-top: 24px; }
 .first:has(> [hidden]) { display: block; margin-top: 0; }
 .first > * { margin-top: 0; }
 .first:has(> [hidden]) > form { margin-top: 24px; }
@@ -92,7 +93,9 @@ details.more ul { margin-top: 8px; }
 .is-free { color: var(--success); }
 .is-unknown { color: var(--muted); }
 .quiet { color: var(--muted); font-size: 0.875rem; }
-.limits { margin-top: 16px; }
+form .limits { flex-basis: 100%; margin-top: 4px; }
+#hero-sites { margin-top: 8px; }
+#hero-sites li, #hero-left { margin-top: 4px; }
 
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: var(--gap); margin-top: 32px; }
 .tile { display: flex; flex-direction: column; min-width: 0; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
@@ -109,6 +112,7 @@ details.more ul { margin-top: 8px; }
 .trail .follow-up { margin-top: 12px; font-weight: 600; }
 
 details { margin-top: 32px; }
+#compared, #not-fold, #ways, #chosen-fold, #basic-fold { margin-top: 16px; }
 summary { cursor: pointer; font-weight: 600; }
 .ran { margin-top: 12px; overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
@@ -143,6 +147,7 @@ th, td { padding: 8px 12px 8px 0; text-align: left; vertical-align: top; border-
   h1 { font-size: 1.5rem; }
   .intro { margin-top: 8px; font-size: 1rem; line-height: 1.4; }
   .first { display: block; margin-top: 12px; }
+  .first > #hero { margin-top: 24px; }
   .hero { min-height: 380px; }
   .hero .verdict { font-size: 1.625rem; }
   form, .first > form, .first:has(> [hidden]) > form { margin-top: 12px; gap: 4px 8px; }
@@ -152,7 +157,7 @@ th, td { padding: 8px 12px 8px 0; text-align: left; vertical-align: top; border-
   form > button.second { height: auto; min-height: 44px; text-align: center; }
   .by-hand summary { padding: 4px 0; }
   .saved { margin-top: 8px; padding: 8px 12px; font-size: 0.875rem; }
-  .saved + .caution + section + .plate { margin-top: 12px; }
+  .saved + .plate { margin-top: 12px; }
   .plate { padding: 28px 16px 16px; }
   .ran thead { display: none; } /* each cell carries its own heading */
   .ran tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--line); }

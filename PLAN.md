@@ -327,7 +327,7 @@ remarks that name nobody. The page shows five and folds the rest under "N more",
 sources leave open.
 
 Words on the page and in the JSON answer (`word`): "Clearly in use" for a strong clash, "In use" for a clash,
-"Longer name" for a holder whose name only begins with this one, "Taken", "Cannot be registered" or "Can be registered" for a domain, "Not a holder"
+"Longer name" for a holder whose name only begins with this one, "Taken" or "Domain" before what is said of a domain, and "Cannot be registered" or "Can be registered" in the table, "Not a holder"
 for a project made for the name, "Note", "No holder found", "Could not check". They say what was found,
 not how good a company is. The colour only repeats the word.
 
@@ -424,7 +424,12 @@ was made to fail. `/caused-failure` shows `runs/caused-failure.json`, where we m
 the page says so at the top and at each such call. Neither makes a call. The words "Saved run, not
 live" and the date stay in view while scrolling.
 
-The first screen shows `runs/saved-comparison.json`, made by `scripts/save-comparison.ts`, until a
+The page puts first what a visitor needs first, and folds the rest: on `/` the saved comparison, what is not
+checked and which services answer; on a saved run also the websites and the six basic checks. A closed line
+says what is behind it and names each failure (`src/page-lines.ts`, worked out from the record). What is
+missing from a verdict is never in a fold. On a live check the results stand open.
+
+The first screen shows `runs/saved-comparison.json`, made by `scripts/save-comparison.ts`, in a closed fold until a
 visitor checks a name. It is labelled "Saved comparison, not live" with its date. The file holds the
 answers as they came; the server puts them in order with the present rules. The example button only
 fills in the form. Other people's code accounts are left out of the saved files.

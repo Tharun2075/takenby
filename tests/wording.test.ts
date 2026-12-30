@@ -57,22 +57,23 @@ test("T4 the comparison and the single view use the same words, and a domain is 
   assert.match(why, /zuvaqen\.com cannot be registered, but no page with exactly this name was found/);
   for (const text of [why, rank([await judged("Linear"), await judged("Linear")]).why, page, script.replace(/\bclash\b(?=:|"|\s*\|)/g, "")].map((t) => t.replace(/\/\*\*.*?\*\//gs, ""))) assert.doesNotMatch(text, /clash/i);
   assert.equal(crowded.verdict.cells.domains.word, "Cannot be registered");
-  assert.ok(crowded.verdict.reasons.every((r) => r.check !== "domains" || r.word === "Cannot be registered"));
+  assert.ok(crowded.verdict.reasons.every((r) => r.check !== "domains" || r.word === "Domain"));
 });
 
 test("T5 the page says who it is for, invites several names, and claims no more than is true", () => {
-  assert.match(page, /For people about to name a product, app or shop/);
+  assert.match(page, /About to name a product, app or shop\? See who already holds the name\./);
   assert.match(page, /<label for="name">Names you are considering/);
   assert.doesNotMatch(page + script, /which service is best|by others|no reader for/);
-  assert.match(page, /For places, web mentions and code projects the router's search chooses the service/);
-  assert.match(page, /kept for 10 minutes/);
+  assert.match(page, /For code projects and web mentions, Produck’s search offers the services/);
+  assert.match(script, /kept for 10 minutes/);
 });
 
 test("T14 nowhere is it claimed that every kind of thing can be checked: websites are looked for, shown, and it is said when there are none", () => {
   for (const file of ["web/index.html", "web/app.ts", "README.md", "PLAN.md"]) {
     assert.doesNotMatch(read(file), /\b(?:any|every|all) kinds? of (?:thing|product|name)|whatever you(?: are|'re) naming|sites (?:that|where) (?:such things|list such)|for anything you/i, file);
   }
-  for (const file of ["web/index.html", "README.md"]) assert.match(read(file).replace(/\s+/g, " "), /looks? for websites about it.*shows? which ones .*found.*When (?:we|it) finds? none/, file);
+  assert.match(read("README.md").replace(/\s+/g, " "), /looks? for websites about it.*shows? which ones .*found.*When (?:we|it) finds? none/);
+  assert.match(page.replace(/\s+/g, " "), /We look for websites about it.*Sometimes we find no site, and then we say so\./);
 });
 
 test("T6 markup is refused with a plain sentence and never turned into another name", () => {
