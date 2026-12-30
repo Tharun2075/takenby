@@ -16,7 +16,23 @@ no service and are counted separately.
 | 7 | Real server, first full check, "Namesake" | 8 | 3 | 7 |
 | 8 | Finding out why the domains search sometimes failed, and proving the fix | 0 | 0 | 98 |
 | 9 | Real server in a real browser at 375 px, "Tavrona", then again from saved answers | 7 | 3 | 7 |
-| | **Total** | **34** | **13** | **131** |
+| 10 | Recording places: Raycast, Zuvaqen, and Duolingo on five places at once | 3 | 3 | 8 |
+| 11 | P8: "Tavrona" with three places, 375 px, light and dark; the six checks came from saved answers | 3 | 3 | 8 |
+| | **Total** | **40** | **19** | **147** |
+
+The 40 calls are used up. At our assumed price of 1 credit per paid call that is 19
+credits; the real price is not published, so compare it with the Produck account.
+
+## Places: why one search per place
+
+One search for "Duolingo" limited to five places, with 25 results asked for, gave 16
+pages from play.google.com, 7 from apps.apple.com, 2 from pypi.org, and none from
+etsy.com or producthunt.com. Busy places fill the answer, so a place could wrongly
+read "no page found". We therefore make one paid search per place. We did not spend a
+further call to prove that a search of only etsy.com or producthunt.com finds
+Duolingo. A check with five places costs up to 8 paid calls, still under the daily
+ceiling (`DAILY_CREDITS`, 60 by default). The recording is in
+`tests/fixtures/places.json`.
 
 ## Router error shapes seen
 

@@ -3,7 +3,8 @@ import { type Answer, CHECK_IDS, type CheckId, type FactsOf } from "./facts.ts";
 
 export interface Reason {
   level: "strong" | "clash" | "note";
-  check: CheckId;
+  /** "places" is a website the visitor chose; it is not one of the six checks. */
+  check: CheckId | "places";
   text: string;
   source: string;
 }
@@ -21,7 +22,7 @@ export interface Verdict {
 export const NOT_CHECKED = [
   "Trademarks are not checked.",
   "Social media handles are not checked.",
-  "App stores are not checked.",
+  "App stores' own lists are not checked.",
   "The legal register covers only firms with an LEI, a number mostly held by firms that trade on financial markets.",
 ];
 
@@ -35,7 +36,7 @@ const LEVELS = ["strong", "clash", "note"];
 export function judge(answer: Answer): Verdict {
   const { checks, followUps } = answer;
   const reasons: Reason[] = [];
-  const add = (level: Reason["level"], check: CheckId, text: string, source: string) => reasons.push({ level, check, text, source });
+  const add = (level: Reason["level"], check: Reason["check"], text: string, source: string) => reasons.push({ level, check, text, source });
   const facts = <Id extends CheckId>(id: Id): FactsOf[Id] | null => {
     const result = checks[id];
     return result.state === "answered" ? (result.facts as FactsOf[Id]) : null;
@@ -111,8 +112,13 @@ export function judge(answer: Answer): Verdict {
     const counted = companies.some((c) => c.domain === site) || domains?.some((d) => d.domain === site && d.domain.endsWith(".com") && d.state === "held");
     add(counted ? "note" : "clash", "web", `The website ${site} has this name`, web.site.url);
   }
+  // A page on a chosen place is a note to look at. It can only weigh as one more web page.
+  // "No page found" adds nothing here, so it can never improve the verdict.
+  const onPlaces = (answer.places ?? []).flatMap((p) => (p.state === "answered" && p.page ? [{ ...p.page, place: p.place }] : []));
+  for (const page of onPlaces) add("note", "places", `A page on ${page.place} uses the name: "${page.title}"`, page.url);
   const siteHost = web?.site && new URL(web.site.url).hostname;
-  const byOthers = web?.mentions.filter((m) => new URL(m.url).hostname !== siteHost && m.url !== web.entry?.url) ?? [];
+  const pages = new Map([...(web?.mentions ?? []), ...onPlaces].map((page) => [page.url, page]));
+  const byOthers = [...pages.values()].filter((m) => new URL(m.url).hostname !== siteHost && m.url !== web?.entry?.url);
   if (byOthers.length >= PAGES_FOR_CLASH) {
     // Pages about a common word say little about who holds it.
     const everyday = entry?.kind === "word" || entry?.kind === "common";

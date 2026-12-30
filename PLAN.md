@@ -1,7 +1,8 @@
 # TakenBy: plan
 
 A founder or developer types a name and sees **who already holds it, how strong
-they are, and the evidence link**. Not one more "taken or free" list.
+they are, and the evidence link**. Other name checkers show holders and grade them
+too, so we never say or suggest that only we do.
 
 ## How one check runs
 
@@ -27,6 +28,7 @@ name -> planner (search) -> 6 checks at once (execute) -> follow-ups (execute) -
 | companies | companyenrich `GET /v2/companies/autocomplete` | 6 s |
 | code | exa `POST /search`, github.com only | 8 s |
 | web | exa `POST /search`, on failure tavily `POST /search` | 8 s |
+| places (optional) | exa `POST /search` per website, on failure tavily | 8 s |
 | repo (follow-up) | github `GET /repos/{owner}/{repo}` | 4 s |
 
 A discovered route is used only if we have a *reader* for it: code that fills its
@@ -51,6 +53,25 @@ record of that run, so a kept plan or a saved answer is named as one.
   itself, so its limit is 6 s: a limit of 2.5 s would often cut off a paid call.
 - GLEIF's name filter finds names *containing* the word. Only equal names, after
   removing legal endings such as Inc or GmbH, count as holders.
+
+## Places that matter to you
+
+A visitor can choose up to 5 websites to look at. A user asked another name checker
+for this on Hacker News (item 37315942).
+
+- The search service is found with a live router search, like every other need, and is
+  asked for the name on that one website. If it fails, the second one is asked.
+- One search per place. We first tried one search for all places: in a recorded test
+  two of five places were pushed out by busier ones (see NOTES.md).
+- A page counts only if the name is a whole word in its title or address, and its
+  host is the place or a part of it. The place's own name in the address is ignored.
+- Results say "page found", "no page found" or "could not check". The words free and
+  available are never used, because this is a search index and not the site's list.
+- A found page is a note. It can only weigh as one more page in the rule for web pages
+  below. "No page found" adds nothing, so it cannot improve the verdict.
+- Only plain site names are accepted. The page and the server check them with the same
+  code, `src/places.ts`. We never open these sites ourselves.
+- Try again asks only for what failed, because good answers are saved.
 
 ## Verdict rules
 
@@ -97,4 +118,7 @@ holder, free, could not check.
 5. Verdict rules
 6. `/api/check` and a bare page
 
-Later: shortlist view, limits per visitor, final look, README film parts.
+7. Product name, locked colours and fonts, and the discovery record in each tile
+8. Places that matter to you
+
+Later: shortlist view, limits per visitor, README film parts.

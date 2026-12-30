@@ -1,12 +1,14 @@
 import type { AnswerCache } from "./cache.ts";
 import {
-  type Answer, type CallRow, CHECK_IDS, type CheckEvent, type CheckId, type CheckResult, type DomainFact, type FactsOf,
-  type Part, type RanRow, type RepoFacts, type RepoFollowUp, type VariantsFollowUp,
+  type Answer, type CallRow, type CheckEvent, type CheckId, type CheckResult, type DomainFact, type FactsOf,
+  type Part, type PlaceFact, type PlaceResult, type RanRow, type RepoFacts, type RepoFollowUp, type VariantsFollowUp,
 } from "./facts.ts";
 import type { Name } from "./names.ts";
-import { NEEDS, type NeedId } from "./needs.ts";
+import { NEED_IDS, NEEDS, type NeedId } from "./needs.ts";
 import type { Planner } from "./planner.ts";
-import { ENDINGS, companyenrich, exaCode, exaWeb, github, gleif, type Reader, tavilyWeb, vercel, wikipedia } from "./readers.ts";
+import {
+  ENDINGS, companyenrich, exaCode, exaPlace, exaWeb, github, gleif, type PlaceInput, type Reader, tavilyPlace, tavilyWeb, vercel, wikipedia,
+} from "./readers.ts";
 import { CallError } from "./reliability.ts";
 import type { RouterClient } from "./router.ts";
 
@@ -14,6 +16,8 @@ interface Job<Input, Facts> {
   need: NeedId;
   /** What it is for, when that is not simply the need. */
   part?: Part;
+  /** The website, for the places the visitor chose. */
+  place?: string;
   cacheKey: string;
   cacheHours: number;
   input: Input;
@@ -39,8 +43,8 @@ export class Checker {
     this.#now = parts.now ?? Date.now;
   }
 
-  /** Runs the six checks side by side, and the follow-ups as soon as they can start. */
-  async check(name: Name, listen: Report = () => {}): Promise<Answer> {
+  /** Runs the six checks and the chosen places side by side, and the follow-ups as soon as they can start. */
+  async check(name: Name, listen: Report = () => {}, chosen: string[] = []): Promise<Answer> {
     const ran: RanRow[] = [];
     const followUps: Answer["followUps"] = { repo: null, variants: null };
     const report: Report = (event) => {
@@ -66,6 +70,7 @@ export class Checker {
       return result;
     };
 
+    const lookedAt = Promise.all(chosen.map((place) => this.#place(name, place, report)));
     const [domains, legal, encyclopedia, companies, code, web] = await Promise.all([
       run("domains", noLabel).then(async (result) => {
         const com = result.state === "answered" ? result.facts.domains.find((d) => d.domain.endsWith(".com")) : undefined;
@@ -88,12 +93,14 @@ export class Checker {
       }),
       run("web"),
     ]);
-    return { name: name.display, checks: { domains, legal, encyclopedia, companies, code, web }, followUps, ran };
+    const places = await lookedAt;
+    const checks = { domains, legal, encyclopedia, companies, code, web };
+    return { name: name.display, checks, followUps, ...(places.length > 0 && { places }), ran };
   }
 
   /** Finds the routes before the first visitor comes. Reaches no service. */
   async warm(): Promise<void> {
-    await Promise.all([...CHECK_IDS, "repo" as const].map((id) => this.#planner.plan(id)));
+    await Promise.all(NEED_IDS.map((id) => this.#planner.plan(id)));
   }
 
   #jobs(name: Name): { [Id in CheckId]: Job<any, FactsOf[Id]> } {
@@ -110,6 +117,23 @@ export class Checker {
       code: { ...base("code", 24), readers: { exa: exaCode } },
       web: { ...base("web", 24), readers: { exa: exaWeb, tavily: tavilyWeb } },
     };
+  }
+
+  async #place(name: Name, place: string, report: Report): Promise<PlaceResult> {
+    const started = performance.now();
+    const took = () => Math.round(performance.now() - started);
+    const job: Job<PlaceInput, PlaceFact> = {
+      need: "places", place, cacheKey: `${name.key} on ${place}`, cacheHours: 24, input: { name, place }, readers: { exa: exaPlace, tavily: tavilyPlace },
+    };
+    let result: PlaceResult;
+    try {
+      const { facts, service, cached } = await this.#run(job, report);
+      result = { place, service, ms: took(), cached, state: "answered", page: facts.page };
+    } catch (error) {
+      result = { place, service: NEEDS.places.readers.at(-1)!.service, ms: took(), cached: false, state: "failed", why: reason(error) };
+    }
+    report({ type: "place", result });
+    return result;
   }
 
   async #repo(path: string, report: Report): Promise<RepoFollowUp> {
@@ -145,7 +169,7 @@ export class Checker {
     if (shared) {
       const started = performance.now();
       const row = (rest: Pick<CallRow, "service" | "routeId" | "outcome" | "status">) => report({ type: "ran", row: {
-        step: "call", part: job.part ?? job.need, source: "shared", ms: Math.round(performance.now() - started), attempts: [],
+        step: "call", part: job.part ?? job.need, place: job.place, source: "shared", ms: Math.round(performance.now() - started), attempts: [],
         note: "another check of this name was already asking", ...rest,
       } });
       try {
@@ -166,19 +190,20 @@ export class Checker {
   /** Plan, then try each planned route in turn until one gives a readable answer. */
   async #fetch<Input, Facts>(job: Job<Input, Facts>, key: string, report: Report): Promise<Outcome<Facts>> {
     const part = job.part ?? job.need;
+    const { place } = job;
     const kept = this.#cache.get<{ facts: Facts; service: string; routeId: string }>(key);
     // A saved answer must not hide a failure that was switched on to be seen.
     if (kept && !this.#router.isFaulted(kept.service)) {
       const { facts, service, routeId } = kept;
       report({ type: "ran", row: {
-        step: "call", part, source: "saved", service, routeId, outcome: "ok", status: null, ms: 0, attempts: [], note: "saved from an earlier check",
+        step: "call", part, place, source: "saved", service, routeId, outcome: "ok", status: null, ms: 0, attempts: [], note: "saved from an earlier check",
       } });
       return { facts, service, routeId, cached: true };
     }
 
     const { plan, reused } = await this.#planner.plan(job.need);
     report({ type: "ran", row: {
-      step: "search", part, source: reused ? "kept" : "live", searchedAt: plan.searchedAt, asked: plan.words, servicesFound: plan.services,
+      step: "search", part, place, source: reused ? "kept" : "live", searchedAt: plan.searchedAt, asked: plan.words, servicesFound: plan.services,
       picked: plan.routes.map(({ service, routeId, why }) => ({ service, routeId, why })), passedOver: plan.skipped,
       pinnedBecause: plan.pinnedBecause ?? null, ms: reused ? 0 : plan.ms, attempts: reused ? [] : plan.attempts,
     } });
@@ -189,7 +214,7 @@ export class Checker {
       if (!reader) continue;
       const started = performance.now();
       const { service, routeId } = route;
-      const row = { step: "call", part, source: "live", service, routeId } as const;
+      const row = { step: "call", part, place, source: "live", service, routeId } as const;
       const done = (rest: Pick<CallRow, "outcome" | "status" | "attempts" | "note">) =>
         report({ type: "ran", row: { ...row, ms: Math.round(performance.now() - started), ...rest } });
       try {

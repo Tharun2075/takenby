@@ -23,7 +23,7 @@ function setup(reply: (need: NeedId, n: number) => unknown) {
   return { planner: new Planner(router, () => now), searches: () => searches, pass: (ms: number) => { now += ms; } };
 }
 
-test("P1 the recorded searches lead to a route for every need, none pinned", async () => {
+test("S1 the recorded searches lead to a route for every need, none pinned", async () => {
   const { planner } = setup((need) => recorded[need]);
   for (const id of NEED_IDS) {
     const { plan } = await planner.plan(id);
@@ -35,7 +35,7 @@ test("P1 the recorded searches lead to a route for every need, none pinned", asy
   assert.deepEqual(paid, [true, true]);
 });
 
-test("P1 the script asks for services, then routes, then schemas, and follows references", async () => {
+test("S1 the script asks for services, then routes, then schemas, and follows references", async () => {
   const asked: string[] = [];
   const produck = {
     search: async (words: string, o: { provider?: string }) => {
@@ -62,13 +62,13 @@ test("P1 the script asks for services, then routes, then schemas, and follows re
 
 const route = (over: object) => ({ routeId: "vercel:x", service: "vercel", auth: "public", schema: { accepts: ["body:domains"], requires: [] as string[] }, ...over });
 
-test("P2 routes that need an account are dropped", () => {
+test("S2 routes that need an account are dropped", () => {
   const got = choose(NEEDS.domains, { services: [], routes: [route({ auth: "connect_required" }), route({ auth: "managed" })] });
   assert.equal(got.routes.length, 0);
   assert.equal(got.skipped.length, 2);
 });
 
-test("P3 routes whose parameters do not fit are dropped, with why", () => {
+test("S3 routes whose parameters do not fit are dropped, with why", () => {
   const got = choose(NEEDS.domains, { services: ["stranger", "vercel"], routes: [
     route({ routeId: "a", schema: { accepts: ["path:domain"], requires: ["path:domain"] } }),
     route({ routeId: "b", schema: { accepts: ["body:domains", "query:teamId"], requires: ["query:teamId"] } }),
@@ -81,7 +81,7 @@ test("P3 routes whose parameters do not fit are dropped, with why", () => {
   assert.match(got.skipped[2]!.why, /also requires query:teamId/);
 });
 
-test("P4 P6 one search serves simultaneous checks and lasts 10 minutes", async () => {
+test("S4 S6 one search serves simultaneous checks and lasts 10 minutes", async () => {
   const s = setup((need) => recorded[need]);
   await Promise.all([s.planner.plan("legal"), s.planner.plan("legal")]);
   s.pass(9.9 * 60_000);
@@ -92,7 +92,7 @@ test("P4 P6 one search serves simultaneous checks and lasts 10 minutes", async (
   assert.equal(s.searches(), 2);
 });
 
-test("P5 a failing, unreadable or useless search gives the written-down route, marked, and is retried soon", async () => {
+test("S5 a failing, unreadable or useless search gives the written-down route, marked, and is retried soon", async () => {
   for (const reply of [
     { result: null, error: { status: 500 } },
     { result: { odd: true }, error: null },

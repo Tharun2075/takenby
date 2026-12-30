@@ -24,7 +24,14 @@ input { flex: 1 1 200px; min-width: 0; height: 48px; padding: 0 14px; font: inhe
 button { height: 48px; padding: 0 24px; font: inherit; font-weight: 600; color: var(--on-accent); background: var(--accent); border: 0; border-radius: var(--radius); cursor: pointer; }
 button:disabled { opacity: 0.6; cursor: default; }
 
+form #name { flex-basis: 100%; }
+.sets { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex-basis: 100%; }
+button.small { height: 44px; padding: 0 16px; font-size: 0.875rem; color: var(--accent); background: var(--tint); }
+.problem { flex-basis: 100%; color: var(--error); font-weight: 600; }
+.problem:empty { display: none; }
+
 section { margin-top: 32px; }
+section .tiles { margin-top: 16px; }
 section > h2 + * { margin-top: 8px; }
 
 /* The verdict is a nameplate, held by two brass screws. The screws are decoration. */
@@ -65,7 +72,7 @@ th, td { padding: 8px 12px 8px 0; text-align: left; vertical-align: top; border-
 td:first-child { white-space: nowrap; }
 @media (max-width: 700px) {
   .plate { padding: 32px 16px 16px; }
-  form button { flex: 1 1 100%; }
+  form > button { flex: 1 1 100%; }
   thead { display: none; } /* each cell carries its own heading */
   tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--line); }
   td { display: block; padding: 0; border: 0; }

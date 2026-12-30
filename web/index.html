@@ -22,7 +22,11 @@
   <form id="form">
     <label for="name">Product name</label>
     <input id="name" name="name" maxlength="50" required autocomplete="off" autocapitalize="off" spellcheck="false">
+    <label for="places">Places that matter to you (optional, up to 5 websites)</label>
+    <input id="places" name="places" placeholder="etsy.com, pypi.org" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="places-error">
     <button id="go">Check name</button>
+    <div id="sets" class="sets"><span class="quiet">Add a set:</span></div>
+    <p id="places-error" class="problem" role="alert"></p>
   </form>
 
   <section id="outcome" class="plate" hidden>
@@ -33,6 +37,11 @@
   <section id="free" hidden>
     <h2>Free domains you could take</h2>
     <ul id="free-list"></ul>
+  </section>
+  <section id="chosen" hidden>
+    <h2>Places that matter to you</h2>
+    <p>These come from a web search index, not from each site's own list. "No page found" does not mean that nobody uses the name there.</p>
+    <div id="place-tiles" class="tiles"></div>
   </section>
   <div id="tiles" class="tiles"></div>
   <section id="not-checked" hidden>

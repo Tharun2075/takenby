@@ -3,7 +3,7 @@
  * routes at run time; `pinned` is only used when that fails.
  */
 
-export const NEED_IDS = ["domains", "legal", "encyclopedia", "companies", "code", "web", "repo"] as const;
+export const NEED_IDS = ["domains", "legal", "encyclopedia", "companies", "code", "web", "repo", "places"] as const;
 export type NeedId = (typeof NEED_IDS)[number];
 
 export interface ServiceReader {
@@ -85,5 +85,15 @@ export const NEEDS: Record<NeedId, Need> = {
     routeWords: "GET /repos/{owner}/{repo} stargazers count pushed_at archived",
     timeoutMs: 4000,
     readers: [{ service: "github", pinned: "github:get:/repos/{owner}/{repo}", paid: false, fills: { path: ["owner", "repo"] } }],
+  },
+  places: {
+    id: "places",
+    words: ["web search limited to chosen websites", "semantic web search with a domain filter"],
+    routeWords: "web search with include domains",
+    timeoutMs: 8000,
+    readers: [
+      { ...exa, fills: { body: ["query", "numResults", "includeDomains"] } },
+      { service: "tavily", pinned: "tavily:post:/search", paid: true, fills: { body: ["query", "max_results", "include_domains"] } },
+    ],
   },
 };

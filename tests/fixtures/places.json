@@ -1,0 +1,199 @@
+{
+ "zuvaqen": {
+  "result": {
+   "route_id": "exa:post:/search",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json"
+   },
+   "body": {
+    "results": [
+     {
+      "title": "Queva™ Health + Behavior V1",
+      "url": "https://www.producthunt.com/products/queva-health-behavior-v1?comment=3972781"
+     },
+     {
+      "title": "Qwen3: Think Deeper or Act Faster | Product Hunt",
+      "url": "https://www.producthunt.com/products/qwen3"
+     },
+     {
+      "title": "SoreQen Code: The coding agent that checks its own work | Product Hunt",
+      "url": "https://www.producthunt.com/products/soreqen-code"
+     },
+     {
+      "title": "Yalqen: Just a browser. But yours. | Product Hunt",
+      "url": "https://www.producthunt.com/products/yalqen-browser"
+     },
+     {
+      "title": "The ultimate A-Z guide to generative AI terminology | Product Hunt",
+      "url": "https://www.producthunt.com/stories/the-ultimate-a-z-guide-to-generative-ai-terminology"
+     }
+    ]
+   },
+   "body_truncated": false,
+   "validation_warnings": [],
+   "latency_ms": 1021
+  },
+  "error": null,
+  "logs": [],
+  "latency_ms": 2672
+ },
+ "raycast": {
+  "result": {
+   "route_id": "exa:post:/search",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json"
+   },
+   "body": {
+    "results": [
+     {
+      "title": "Raycast: Your shortcut to everything | Product Hunt",
+      "url": "https://www.producthunt.com/products/raycast"
+     },
+     {
+      "title": "Raycast Forums on Product Hunt | Product Hunt",
+      "url": "https://www.producthunt.com/p/raycast"
+     },
+     {
+      "title": "Raycast Reviews (2026) | Product Hunt",
+      "url": "https://www.producthunt.com/products/raycast/reviews"
+     },
+     {
+      "title": "Raycast threw it all out | Product Hunt",
+      "url": "https://www.producthunt.com/newsletters/archive/55439-raycast-threw-it-all-out"
+     },
+     {
+      "title": "Raycast Awards (2026) | Product Hunt",
+      "url": "https://www.producthunt.com/products/raycast/awards"
+     }
+    ]
+   },
+   "body_truncated": false,
+   "validation_warnings": [],
+   "latency_ms": 1061
+  },
+  "error": null,
+  "logs": [],
+  "latency_ms": 2726
+ },
+ "crowded": {
+  "result": {
+   "route_id": "exa:post:/search",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json"
+   },
+   "body": {
+    "results": [
+     {
+      "title": "‎Duolingo: Learn Languages App - App Store",
+      "url": "https://apps.apple.com/us/app/duolingo-learn-languages/id570060128"
+     },
+     {
+      "title": "Duolingo: Learn Languages - Apps on Google Play",
+      "url": "https://play.google.com/store/apps/details?hl=en&id=com.duolingo"
+     },
+     {
+      "title": "Gamify your language learning with Duolingo",
+      "url": "https://play.google.com/store/apps/editorial?hl=en_US&id=mc_apps_editorial_user_education_duolingo_fcp"
+     },
+     {
+      "title": "Learn a new language with Duolingo",
+      "url": "https://play.google.com/store/apps/editorial?hl=en_US&id=mc_apps_editorial_user_education_duolingo_new_fcp"
+     },
+     {
+      "title": "Duolingo: Learn Languages - Apps on Google Play",
+      "url": "https://play.google.com/store/apps/details?hl=en_US&id=com.duolingo"
+     },
+     {
+      "title": "‎Master Languages, Music, and Math - App Store",
+      "url": "https://apps.apple.com/us/iphone/story/id1709009925"
+     },
+     {
+      "title": "‎Learn a Language in 10 Minutes a Day - App Store",
+      "url": "https://apps.apple.com/us/story/id1605587215"
+     },
+     {
+      "title": "‎Duolingo - App Store",
+      "url": "https://apps.apple.com/ca/iphone/story/id1399754989"
+     },
+     {
+      "title": "duolingo-api v0.5.4",
+      "url": "https://pypi.org/project/duolingo-api/"
+     },
+     {
+      "title": "Duolingo: Languages & Chess – Apps on Google Play",
+      "url": "https://play.google.com/web/store/apps/details?hl=en_AU&id=com.duolingo"
+     },
+     {
+      "title": "duolingo v0.1.1",
+      "url": "https://pypi.org/project/duolingo/"
+     },
+     {
+      "title": "Duolingo: Learn Languages - Apps on Google Play",
+      "url": "https://play.google.com/store/apps/details/Duolingo_Language_Lessons?hl=en&id=com.duolingo"
+     },
+     {
+      "title": "Duolingo: Learn Languages - Apps on Google Play",
+      "url": "https://play.google.com/store/apps/details/Duolingo_Ingl%C3%AAs_e_muito_mais?hl=en&id=com.duolingo"
+     },
+     {
+      "title": "‎Duolingo: Language & Chess App - App Store",
+      "url": "https://apps.apple.com/in/app/duolingo-language-chess/id570060128"
+     },
+     {
+      "title": "Duolingo: Languages & Chess – Apps on Google Play",
+      "url": "https://play.google.com/store/apps/details?hl=en_NZ&id=com.duolingo"
+     },
+     {
+      "title": "Duolingo: Learn Languages - Apps on Google Play",
+      "url": "https://play.google.com/store/apps/details?hl=en_CA&id=com.duolingo"
+     },
+     {
+      "title": "‎Duolingo: Language & Chess App - App Store",
+      "url": "https://apps.apple.com/ie/app/duolingo-language-chess/id570060128"
+     },
+     {
+      "title": "Duolingo: Learn Languages – Apps on Google Play",
+      "url": "https://play.google.com/store/apps/details?hl=en_AU&id=com.duolingo"
+     },
+     {
+      "title": "Duolingo: Learn Languages – Apps bei Google Play",
+      "url": "https://play.google.com/store/apps/details/Duolingo_Language_Chess?hl=gsw&id=com.duolingo"
+     },
+     {
+      "title": "Duolingo: Languages & Chess – Apps on Google Play",
+      "url": "https://play.google.com/store/apps/details/Duolingo_Ingl%C3%AAs_e_muito_mais?hl=en_IE&id=com.duolingo"
+     },
+     {
+      "title": "Duolingo: Learn Languages - Apps on Google Play",
+      "url": "https://play.google.com/store/apps/details/Duolingo_Ingl%C3%AAs_e_muito_mais?hl=en_CA&id=com.duolingo"
+     },
+     {
+      "title": "Duolingo: Language Lessons – Apps on Google Play",
+      "url": "https://play.google.com/store/apps/details?hl=en_IN&id=com.duolingo"
+     },
+     {
+      "title": "Duolingo: Aprende Idiomas - Apps en Google Play",
+      "url": "https://play.google.com/store/apps/details?hl=es_CL&id=com.duolingo"
+     },
+     {
+      "title": "Duolingo - Language Lessons\n              4+",
+      "url": "https://apps.apple.com/om/app/duolingo-language-lessons/id570060128?l=en-GB"
+     },
+     {
+      "title": "Duolingo: Aprende Idiomas - Apps en Google Play",
+      "url": "https://play.google.com/store/apps/details?hl=es_PA&id=com.duolingo"
+     }
+    ]
+   },
+   "body_truncated": false,
+   "validation_warnings": [],
+   "latency_ms": 1383
+  },
+  "error": null,
+  "logs": [],
+  "latency_ms": 2966
+ }
+}

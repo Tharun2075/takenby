@@ -18,6 +18,14 @@ Open http://localhost:3000. Other settings are in `.env.example`.
 For agents: `GET /api/check?name=Linear` gives the whole answer as JSON. With
 `Accept: application/x-ndjson` each result is sent as a line as soon as it lands.
 
+### Places that matter to you
+
+Add up to 5 websites to look at, for example `etsy.com, pypi.org`, on the page or as
+`&places=etsy.com,pypi.org`. For each one you get the page that uses the name, or "no
+page found". This looks in a web search index, not in the site's own list, so "no
+page found" does not mean that nobody uses the name there, and it never improves the
+verdict. We never open these sites ourselves. Each place is one paid search.
+
 ## Test it
 
 `npm run check` runs the type checks and the tests. They use recorded answers, so

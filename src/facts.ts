@@ -56,6 +56,12 @@ export interface RepoFacts {
 export type RepoFollowUp = ({ state: "answered" } & RepoFacts) | { state: "failed"; path: string; why: string };
 export type VariantsFollowUp = { state: "answered"; tried: string[]; free: DomainFact[] } | { state: "failed"; why: string };
 
+/** No page means "no page found" in a search index. It never means "free". */
+export interface PlaceFact { page: Link | null }
+/** One website the visitor chose. */
+export type PlaceResult = { place: string; service: string; ms: number; cached: boolean } &
+  (({ state: "answered" } & PlaceFact) | { state: "failed"; why: string });
+
 /** What a step was for. "variants" uses the domains need a second time. */
 export type Part = NeedId | "variants";
 
@@ -63,6 +69,8 @@ export type Part = NeedId | "variants";
 export interface SearchRow {
   step: "search";
   part: Part;
+  /** The website, for the "places" part. */
+  place?: string;
   /** "live": searched in this run. "kept": the plan of a search made at `searchedAt`. */
   source: "live" | "kept";
   searchedAt: string;
@@ -82,6 +90,7 @@ export interface SearchRow {
 export interface CallRow {
   step: "call";
   part: Part;
+  place?: string;
   /** "live": called in this run. "saved": from an earlier check. "shared": from a check of the same name under way. */
   source: "live" | "saved" | "shared";
   service: string;
@@ -99,6 +108,8 @@ export interface Answer {
   name: string;
   checks: { [Id in CheckId]: CheckResult<Id> };
   followUps: { repo: RepoFollowUp | null; variants: VariantsFollowUp | null };
+  /** Only there when the visitor chose places. */
+  places?: PlaceResult[];
   ran: RanRow[];
 }
 
@@ -106,4 +117,5 @@ export type CheckEvent =
   | { type: "check"; result: CheckResult }
   | { type: "repo"; result: RepoFollowUp }
   | { type: "variants"; result: VariantsFollowUp }
+  | { type: "place"; result: PlaceResult }
   | { type: "ran"; row: RanRow };

@@ -1,106 +1,4 @@
 {
- "repo": {
-  "result": {
-   "services": [
-    "github",
-    "open-meteo-geocoding",
-    "finnhub",
-    "gitlab",
-    "gleif"
-   ],
-   "routes": [
-    {
-     "routeId": "github:get:/repos/{owner}/{repo}",
-     "service": "github",
-     "auth": "public",
-     "schema": {
-      "accepts": [
-       "path:owner",
-       "path:repo"
-      ],
-      "requires": [
-       "path:owner",
-       "path:repo"
-      ]
-     }
-    }
-   ]
-  },
-  "error": null,
-  "logs": [],
-  "latency_ms": 1523
- },
- "legal": {
-  "result": {
-   "services": [
-    "gleif",
-    "tavily",
-    "firecrawl",
-    "perplexity",
-    "spotify",
-    "companyenrich",
-    "openalex",
-    "apollo",
-    "exa"
-   ],
-   "routes": [
-    {
-     "routeId": "gleif:get:/lei-records",
-     "service": "gleif",
-     "auth": "public",
-     "schema": {
-      "accepts": [
-       "query:page[number]",
-       "query:page[size]",
-       "query:filter[fulltext]",
-       "query:filter[entity.legalName]",
-       "query:filter[entity.status]",
-       "query:filter[registration.status]",
-       "query:filter[entity.jurisdiction]",
-       "query:filter[entity.legalForm.id]",
-       "query:filter[registration.managingLou]",
-       "query:sort"
-      ],
-      "requires": []
-     }
-    },
-    {
-     "routeId": "gleif:get:/lei-records/{lei}/direct-children",
-     "service": "gleif",
-     "auth": "connect_required",
-     "schema": null
-    },
-    {
-     "routeId": "gleif:get:/lei-records/{lei}/ultimate-children",
-     "service": "gleif",
-     "auth": "connect_required",
-     "schema": null
-    },
-    {
-     "routeId": "gleif:get:/lei-records/{lei}",
-     "service": "gleif",
-     "auth": "public",
-     "schema": {
-      "accepts": [
-       "path:lei"
-      ],
-      "requires": [
-       "path:lei"
-      ]
-     }
-    },
-    {
-     "routeId": "gleif:get:/lei-records/{lei}/lei-issuer",
-     "service": "gleif",
-     "auth": "connect_required",
-     "schema": null
-    }
-   ]
-  },
-  "error": null,
-  "logs": [],
-  "latency_ms": 1403
- },
  "domains": {
   "result": {
    "services": [
@@ -111,7 +9,7 @@
     "coingecko",
     "companyenrich",
     "gleif",
-    "open-meteo-geocoding"
+    "firecrawl"
    ],
    "routes": [
     {
@@ -190,7 +88,7 @@
   },
   "error": null,
   "logs": [],
-  "latency_ms": 1602
+  "latency_ms": 1503
  },
  "encyclopedia": {
   "result": {
@@ -245,17 +143,119 @@
   },
   "error": null,
   "logs": [],
-  "latency_ms": 1620
+  "latency_ms": 1454
+ },
+ "legal": {
+  "result": {
+   "services": [
+    "gleif",
+    "tavily",
+    "firecrawl",
+    "perplexity",
+    "spotify",
+    "companyenrich",
+    "openalex",
+    "apollo",
+    "exa"
+   ],
+   "routes": [
+    {
+     "routeId": "gleif:get:/lei-records",
+     "service": "gleif",
+     "auth": "public",
+     "schema": {
+      "accepts": [
+       "query:page[number]",
+       "query:page[size]",
+       "query:filter[fulltext]",
+       "query:filter[entity.legalName]",
+       "query:filter[entity.status]",
+       "query:filter[registration.status]",
+       "query:filter[entity.jurisdiction]",
+       "query:filter[entity.legalForm.id]",
+       "query:filter[registration.managingLou]",
+       "query:sort"
+      ],
+      "requires": []
+     }
+    },
+    {
+     "routeId": "gleif:get:/lei-records/{lei}/direct-children",
+     "service": "gleif",
+     "auth": "connect_required",
+     "schema": null
+    },
+    {
+     "routeId": "gleif:get:/lei-records/{lei}/ultimate-children",
+     "service": "gleif",
+     "auth": "connect_required",
+     "schema": null
+    },
+    {
+     "routeId": "gleif:get:/lei-records/{lei}",
+     "service": "gleif",
+     "auth": "public",
+     "schema": {
+      "accepts": [
+       "path:lei"
+      ],
+      "requires": [
+       "path:lei"
+      ]
+     }
+    },
+    {
+     "routeId": "gleif:get:/lei-records/{lei}/lei-issuer",
+     "service": "gleif",
+     "auth": "connect_required",
+     "schema": null
+    }
+   ]
+  },
+  "error": null,
+  "logs": [],
+  "latency_ms": 1586
+ },
+ "repo": {
+  "result": {
+   "services": [
+    "github",
+    "open-meteo-geocoding",
+    "finnhub",
+    "gitlab",
+    "gleif"
+   ],
+   "routes": [
+    {
+     "routeId": "github:get:/repos/{owner}/{repo}",
+     "service": "github",
+     "auth": "public",
+     "schema": {
+      "accepts": [
+       "path:owner",
+       "path:repo"
+      ],
+      "requires": [
+       "path:owner",
+       "path:repo"
+      ]
+     }
+    }
+   ]
+  },
+  "error": null,
+  "logs": [],
+  "latency_ms": 1709
  },
  "code": {
   "result": {
    "services": [
-    "firecrawl",
     "spotify",
+    "firecrawl",
     "tavily",
     "exa",
-    "perplexity",
-    "parallel"
+    "parallel",
+    "perplexity"
    ],
    "routes": [
     {
@@ -322,7 +322,7 @@
   },
   "error": null,
   "logs": [],
-  "latency_ms": 3297
+  "latency_ms": 3840
  },
  "companies": {
   "result": {
@@ -376,7 +376,146 @@
   },
   "error": null,
   "logs": [],
-  "latency_ms": 3913
+  "latency_ms": 3458
+ },
+ "places": {
+  "result": {
+   "services": [
+    "spotify",
+    "firecrawl",
+    "tavily",
+    "exa",
+    "parallel",
+    "perplexity"
+   ],
+   "routes": [
+    {
+     "routeId": "tavily:post:/search",
+     "service": "tavily",
+     "auth": "instant",
+     "schema": {
+      "accepts": [
+       "body:query",
+       "body:topic",
+       "body:country",
+       "body:end_date",
+       "body:language",
+       "body:start_date",
+       "body:time_range",
+       "body:exact_match",
+       "body:max_results",
+       "body:safe_search",
+       "body:search_depth",
+       "body:include_usage",
+       "body:max_age_hours",
+       "body:include_answer",
+       "body:include_images",
+       "body:auto_parameters",
+       "body:exclude_domains",
+       "body:include_domains",
+       "body:include_favicon",
+       "body:chunks_per_source",
+       "body:filter_by_language",
+       "body:include_raw_content",
+       "body:include_domains_mode",
+       "body:include_published_date",
+       "body:filter_by_published_date",
+       "body:include_image_descriptions"
+      ],
+      "requires": [
+       "body:query"
+      ]
+     }
+    },
+    {
+     "routeId": "tavily:post:/feedback",
+     "service": "tavily",
+     "auth": "connect_required",
+     "schema": null
+    },
+    {
+     "routeId": "tavily:post:/map",
+     "service": "tavily",
+     "auth": "connect_required",
+     "schema": null
+    },
+    {
+     "routeId": "tavily:post:/crawl",
+     "service": "tavily",
+     "auth": "connect_required",
+     "schema": null
+    },
+    {
+     "routeId": "tavily:post:/extract",
+     "service": "tavily",
+     "auth": "connect_required",
+     "schema": null
+    },
+    {
+     "routeId": "exa:post:/search",
+     "service": "exa",
+     "auth": "instant",
+     "schema": {
+      "accepts": [
+       "body:type",
+       "body:query",
+       "body:stream",
+       "body:context",
+       "body:category",
+       "body:contents",
+       "body:decisions",
+       "body:objective",
+       "body:compliance",
+       "body:moderation",
+       "body:numResults",
+       "body:excludeText",
+       "body:includeText",
+       "body:endCrawlDate",
+       "body:outputSchema",
+       "body:systemPrompt",
+       "body:userLocation",
+       "body:excludeDomains",
+       "body:includeDomains",
+       "body:startCrawlDate",
+       "body:userIdentifier",
+       "body:endPublishedDate",
+       "body:additionalQueries",
+       "body:startPublishedDate"
+      ],
+      "requires": [
+       "body:query"
+      ]
+     }
+    },
+    {
+     "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
+     "service": "exa",
+     "auth": "connect_required",
+     "schema": null
+    },
+    {
+     "routeId": "exa:post:/v0/websets/{webset}/searches",
+     "service": "exa",
+     "auth": "connect_required",
+     "schema": null
+    },
+    {
+     "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
+     "service": "exa",
+     "auth": "connect_required",
+     "schema": null
+    },
+    {
+     "routeId": "exa:get:/v0/websets/{id}",
+     "service": "exa",
+     "auth": "connect_required",
+     "schema": null
+    }
+   ]
+  },
+  "error": null,
+  "logs": [],
+  "latency_ms": 4501
  },
  "web": {
   "result": {
@@ -514,6 +653,6 @@
   },
   "error": null,
   "logs": [],
-  "latency_ms": 4663
+  "latency_ms": 5409
  }
 }

@@ -4,8 +4,9 @@
  * "nothing found".
  */
 import { z } from "zod";
-import type { DomainFact, FactsOf, Link, RepoFacts } from "./facts.ts";
+import type { DomainFact, FactsOf, Link, PlaceFact, RepoFacts } from "./facts.ts";
 import { domainLabel, mentions, type Name, sameLegalName, sameName, webLink } from "./names.ts";
+import { isOnPlace } from "./places.ts";
 import { CallError } from "./reliability.ts";
 import type { RouteCall } from "./router.ts";
 
@@ -209,6 +210,42 @@ export const exaWeb: Reader<Name, FactsOf["web"]> = {
 export const tavilyWeb: Reader<Name, FactsOf["web"]> = {
   ask: (name) => ({ body: { query: webQuery(name), max_results: 10 } }),
   read: readWeb,
+};
+
+// ---- Places the visitor chose --------------------------------------------
+
+export interface PlaceInput { name: Name; place: string }
+
+/** Keeps a page only when it is on the place and names the name as a whole word. */
+function readPlace(body: unknown, { name, place }: PlaceInput): PlaceFact {
+  for (const result of parse(resultsBody, body).results) {
+    const url = webLink(result.url);
+    if (!url || !isOnPlace(url.hostname, place)) continue;
+    // The place's own name is left out of the address, or npmjs would be found on npmjs.com.
+    const address = `${url.hostname.slice(0, -place.length)} ${url.pathname} ${url.search}`;
+    if (mentions(result.title ?? "", name.display) || mentions(readable(address), name.display)) {
+      return { page: { title: result.title || url.hostname, url: url.href } };
+    }
+  }
+  return { page: null };
+}
+
+function readable(address: string): string {
+  try {
+    return decodeURIComponent(address);
+  } catch {
+    return address;
+  }
+}
+
+// One search per place: in a shared search, busy sites push the others out (see NOTES.md).
+export const exaPlace: Reader<PlaceInput, PlaceFact> = {
+  ask: ({ name, place }) => ({ body: { query: name.display, numResults: 5, includeDomains: [place] } }),
+  read: readPlace,
+};
+export const tavilyPlace: Reader<PlaceInput, PlaceFact> = {
+  ask: ({ name, place }) => ({ body: { query: name.display, max_results: 5, include_domains: [place] } }),
+  read: readPlace,
 };
 
 // ---- Repository details --------------------------------------------------

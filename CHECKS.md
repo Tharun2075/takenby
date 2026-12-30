@@ -15,12 +15,12 @@ Each has an id used in the test names. A step is done when its checks pass.
 - R10 The daily credit ceiling stops paid calls, survives a restart, and counts retries.
 
 ## 3 Planner
-- P1 Each need is searched, then the routes of the services found.
-- P2 `managed` / `connect_required` routes are dropped.
-- P3 Routes whose parameters do not fit are dropped, with the reason kept.
-- P4 The plan is reused for 10 minutes, then searched again.
-- P5 If search fails, the written-down route is used and marked `pinned`.
-- P6 Simultaneous checks share one search.
+- S1 Each need is searched, then the routes of the services found.
+- S2 `managed` / `connect_required` routes are dropped.
+- S3 Routes whose parameters do not fit are dropped, with the reason kept.
+- S4 The plan is reused for 10 minutes, then searched again.
+- S5 If search fails, the written-down route is used and marked `pinned`.
+- S6 Simultaneous checks share one search.
 
 ## 4 Checks and follow-ups
 - K1 Every reader turns its recorded answer into holders with an evidence link.
@@ -43,6 +43,21 @@ Each has an id used in the test names. A step is done when its checks pass.
 - V2 A failed check never gives Clear and is always named.
 - V3 Every clash has a source link.
 - V4 "Not checked" is always present.
+
+## Places that matter to you
+- P1 Recorded: Raycast + producthunt.com shows a producthunt.com page with its link.
+- P2 Recorded: Zuvaqen + the same place shows "no page found", and nowhere the words
+  free or available for that place.
+- P3 A result from another host, or with the name only inside a longer word, is dropped.
+- P4 Host lookalikes such as notetsy.com and etsy.com.evil.example are not etsy.com.
+- P5 Bad places (a path, a port, a login, an IP number, localhost, a name with no dot)
+  are refused with a readable message, by page and API, before any call is made. Six
+  places are refused too.
+- P6 With the search forced to fail (FAIL=exa and FAIL=tavily together), each place
+  says "could not check" and the other checks still answer.
+- P7 No places given: no extra call is made and the answer is the same as before.
+- P8 One live run with three places, in a real browser at 375 px, light and dark:
+  nothing overflows. Credits used are written in NOTES.md.
 
 ## Brand
 - B1 The tokens are exactly those of `brand/BRAND.lock`, light and dark.

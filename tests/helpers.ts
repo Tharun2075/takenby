@@ -9,6 +9,7 @@ import { RouterClient } from "../src/router.ts";
 const load = (file: string) => JSON.parse(readFileSync(new URL(`fixtures/${file}`, import.meta.url), "utf8"));
 export const plans = load("plans.json");
 export const answers = load("answers.json");
+export const places = load("places.json");
 
 export interface Sent { route_id: string; path_params?: any; query?: any; body?: any }
 export const reply = (status: number, body: unknown) =>
@@ -24,6 +25,8 @@ export const repoBody = (over: object = {}) => ({
 function recordedFor(sent: Sent): unknown {
   const name = JSON.stringify(sent).toLowerCase().includes("linear") ? "linear" : "zuvaqen";
   const from = answers[name];
+  const sites: string[] | undefined = sent.body?.includeDomains ?? sent.body?.include_domains;
+  if (sites && sites[0] !== "github.com") return places[JSON.stringify(sent).toLowerCase().includes("raycast") ? "raycast" : "zuvaqen"];
   if (sent.route_id.startsWith("vercel")) return sent.body.domains[0].startsWith("get") ? from.variants : from.domains;
   if (sent.route_id.startsWith("gleif")) return from.legal;
   if (sent.route_id.startsWith("wikipedia")) return from.encyclopedia;
