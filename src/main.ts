@@ -31,7 +31,7 @@ const checker = new Checker({ router, planner: new Planner(router), cache: new A
 const port = positive("PORT", 3000);
 
 createApp({ checker, checksPerMinute: positive("CHECKS_PER_MINUTE", 20) }).listen(port, () => {
-  console.log(`Namesake is on http://localhost:${port}`);
+  console.log(`TakenBy is on http://localhost:${port}`);
   for (const [service, mode] of faults) console.log(`Failure switch: ${service} answers with "${mode}"`);
 });
 // Find the routes now, so the first visitor does not wait for it.

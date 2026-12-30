@@ -91,7 +91,7 @@ test("R9 the switch is off in production and refuses unknown modes", () => {
 });
 
 test("R10 paid tries are counted, the ceiling stops them, and the count survives a restart", async () => {
-  const file = join(mkdtempSync(join(tmpdir(), "namesake-")), "credits.json");
+  const file = join(mkdtempSync(join(tmpdir(), "takenby-")), "credits.json");
   const { router, sent } = client(() => answer(500, {}), { credits: new DailyCredits(file, 2) });
   // Two tries spend the two credits; the third try is refused by our own ceiling.
   await assert.rejects(router.call({ ...call, paid: true }), (e: CallError) => e.kind === "budget");

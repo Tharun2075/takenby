@@ -1,4 +1,4 @@
-# Namesake
+# TakenBy
 
 Type a product name and see who already holds it, how strong they are, and the
 evidence for each claim. Six checks run side by side through the Produck MCP

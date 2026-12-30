@@ -1,4 +1,4 @@
-# Namesake: plan
+# TakenBy: plan
 
 A founder or developer types a name and sees **who already holds it, how strong
 they are, and the evidence link**. Not one more "taken or free" list.

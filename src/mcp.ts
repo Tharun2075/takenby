@@ -57,7 +57,7 @@ export class McpTools implements Tools {
   }
 
   async #connect(): Promise<Client> {
-    const client = new Client({ name: "namesake", version: "0.1.0" });
+    const client = new Client({ name: "takenby", version: "0.1.0" });
     await client.connect(new StreamableHTTPClientTransport(this.#url, {
       fetch: checkedFetch,
       requestInit: { headers: { Authorization: `Bearer ${this.#key}` } },
