@@ -1,7 +1,7 @@
 import type {
   AskedAgain, Asking, CallRow, CheckId, CheckResult, DomainFact, FactsOf, Link, MeaningsFollowUp, Part, PlaceResult, RanRow, RepoFollowUp, SameKindFollowUp, SearchRow, SitesResult, VariantsFollowUp,
 } from "../src/facts.ts";
-import { KindError, parseKind, sitesSaid } from "../src/kind.ts";
+import { comparedSaid, KindError, parseKind, sitesSaid } from "../src/kind.ts";
 import { NameError, parseNames, projectName } from "../src/names.ts";
 import { parsePlaces, PlacesError } from "../src/places.ts";
 import type { Attempt } from "../src/reliability.ts";
@@ -620,7 +620,7 @@ function showShortlist(shortlist: Omit<FullShortlist, "cost" | "about">, wish: W
   if (sites) {
     get("shortlist").after(get("sites"));
     const [how, which, ...rest] = sitesSaid(sites, "", []);
-    showLines(sitesTitle(sites.kind), [how!, ...(which ? [which] : []), ...(rest.length > 0 ? ["Then every name was searched on each of them. The table says what was found."] : [])]);
+    showLines(sitesTitle(sites.kind), [how!, ...(which ? [which] : []), ...(rest.length > 0 ? [comparedSaid(names)] : [])]);
     if (sites.state === "failed" && sites.resting) hintResting();
   }
   const whole = (name: string) => el("a", { href: `/?${query(name, wish)}` }, name);

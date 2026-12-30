@@ -212,6 +212,8 @@ Each has an id used in the test names. A step is done when its checks pass.
 - O33 The saved visit of 30 December 2026 (Quicksand, a font): the page found is no longer denied, also from the saved answer.
 - O34 A page that only mentions the name is told as such, with its link, and never as "no page".
 - O35 For a chosen website, an answer for one kind is not used for another.
+- O40 to O44 What is said about the search on the found websites is what really ran: which name was searched where, and
+  the reason once when nothing ran. The same for one name and for a comparison.
 - I7 Two or three short lines tell how the websites were found, which words were asked and how often each came up.
 - I8 The cost holds these calls, in a comparison only once. The limits hold, and with none left the field says so.
 - I9 The field stands right after the names, and the websites chosen by hand are in a fold.

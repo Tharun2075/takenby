@@ -232,7 +232,7 @@ export function createApp(options: AppOptions): Server {
       for (const [i, name] of waiting) {
         const answer = await checker.check(name, steps(name.display), places, naming ? { kind: naming, ...(sites && { sites }) } : undefined, purse);
         const verdict = judge(answer);
-        judged[i] = { name: answer.name, verdict, ...(answer.places && { places: answer.places }), ...(kind && { kind }), ...(answer.sites?.state === "failed" && { unsought: { kind: answer.sites.kind, ...(answer.sites.notRun && { notRun: true as const }) } }) };
+        judged[i] = { name: answer.name, verdict, ...(answer.places && { places: answer.places }), ...(naming && { kind: naming }), ...(answer.sites?.state === "failed" && { unsought: { kind: answer.sites.kind, ...(answer.sites.notRun && { notRun: true as const }) } }) };
         line({ type: "name", name: answer.name, line: verdict.line, done: ++done, of: names.length });
       }
     };

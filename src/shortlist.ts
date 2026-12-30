@@ -3,7 +3,7 @@ import { CHECK_IDS, type CheckId, type PlaceResult } from "./facts.ts";
 import { inWords } from "./place-said.ts";
 import { type Cell, FEW_USES, NO_MATCH, SPOKEN, type Verdict } from "./verdict.ts";
 
-export interface Judged { name: string; verdict: Verdict; places?: PlaceResult[]; /** What is being named, when the places were found for it. */ kind?: string; /** The websites for it could not be looked for. */ unsought?: { kind: string; notRun?: true } }
+export interface Judged { name: string; verdict: Verdict; places?: PlaceResult[]; /** What is being named. */ kind?: string; /** The websites for it could not be looked for. */ unsought?: { kind: string; notRun?: true } }
 export interface Ranked {
   name: string;
   label: Verdict["label"];
@@ -95,7 +95,7 @@ export function rank(all: Judged[]): Shortlist {
     ranked,
     names: sorted.map(({ name, verdict, places, kind }) => ({
       name, label: verdict.label, advice: verdict.advice, reason: verdict.reason, line: verdict.line, notRun: verdict.notRun, rest: verdict.rest, missing: verdict.missing, cells: verdict.cells, ...(places && { places }),
-      full: `/api/check?name=${encodeURIComponent(name)}${kind ? `&kind=${encodeURIComponent(kind)}` : places ? `&places=${places.map((p) => p.place).join(",")}` : ""}`,
+      full: `/api/check?name=${encodeURIComponent(name)}${kind ? `&kind=${encodeURIComponent(kind)}` : ""}${places?.some((p) => p.kind === undefined) ? `&places=${places.map((p) => p.place).join(",")}` : ""}`,
     })),
     why: ranked ? why(sorted) : unequal.length === 0 ? noWinnerYet(all, shared)
       : ["No name is put first, because they were not checked equally.", ...unequal.map((u) => `Not checked in full for ${u.name}: ${inWords(u.missing)}.`),

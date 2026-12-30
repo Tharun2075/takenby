@@ -165,6 +165,23 @@ export const unopenedSaid = (places: PlaceResult[]): string[] => {
   ];
 };
 
+/** The sentence of a comparison about the search on the found websites: only what really ran there. */
+export function comparedSaid(names: { name: string; places?: PlaceResult[] }[]): string {
+  const seen = names.map(({ name, places = [] }) => ({ name, on: sitesOf(places, (p) => p.state === "answered"), not: places.flatMap((p) => (p.state === "failed" ? [p] : [])) }));
+  const whole = seen.filter((n) => n.on.length > 0 && n.not.length === 0).map((n) => n.name);
+  if (whole.length === names.length) return "Then every name was searched on each of them. The table says what was found.";
+  if (seen.every((n) => n.on.length === 0)) {
+    const whys = [...new Set(seen.flatMap((n) => n.not.map((p) => p.why)))];
+    return `But no name was searched on them. ${whys.length === 1 ? `The reason: ${whys[0]}.` : "The table says why."}`;
+  }
+  return [
+    ...(whole.length > 0 ? [`Then ${spoken(whole)} ${whole.length === 1 ? "was" : "were"} searched on each of them.`] : []),
+    ...seen.filter((n) => !whole.includes(n.name)).map(({ name, on, not }) => (on.length > 0
+      ? `${name} was searched on ${spoken(on)}, but not on ${spoken(not.map((p) => p.place))}.` : `${name} was not searched on any of them.`)),
+    "The table says what was found, and why the rest is missing.",
+  ].join(" ");
+}
+
 /** Two or three short sentences for the page. `places` are what was found on the sites, as far as it is known. */
 export function sitesSaid(result: SitesResult, name: string, places: PlaceResult[]): string[] {
   if (result.state === "failed") return [`Sites for “${result.kind}” could not be looked for. The reason: ${result.why}. No site was added.`];
@@ -181,8 +198,9 @@ export function sitesSaid(result: SitesResult, name: string, places: PlaceResult
   const failed = sitesOf(places, (p) => p.state === "failed");
   const listed = sitesOf(places, (p) => p.state === "answered" && p.titled?.exact === true && p.readBack?.state === "answered" && p.readBack.works);
   const spared = sitesOf(places, (p) => p.state === "answered" && p.readBack?.state === "spared");
+  if (failed.length === places.length) return [first, second, `But ${name} could not be searched on any of them.`];
   return [first, second, [
-    `Then ${name} was searched on each of them.`,
+    `Then ${name} was searched on ${failed.length === 0 ? "each of them" : spoken(sitesOf(places, (p) => p.state === "answered"))}.`,
     ...(listed.length > 0 ? [`A page with exactly this name was found on ${spoken(listed)}.`] : []),
     ...(spared.length > 0 ? [`A page was found on ${spoken(spared)} too, but not opened, because one that works is enough.`] : []),
     ...unopenedSaid(places),
