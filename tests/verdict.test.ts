@@ -1,0 +1,141 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import type { Answer, CheckId, FactsOf } from "../src/facts.ts";
+import { parseName } from "../src/names.ts";
+import { judge, NOT_CHECKED } from "../src/verdict.ts";
+import { setup } from "./helpers.ts";
+
+const URL_ = "https://source.example/";
+const free: FactsOf = {
+  domains: { domains: ["com", "dev", "io", "app", "ai", "in"].map((e) => ({ domain: `acme.${e}`, state: "free", price: 10, renewal: 10, years: 1, premium: false, url: URL_ })) },
+  legal: { entities: [], total: 0, read: 0 },
+  encyclopedia: { entry: null },
+  companies: { companies: [], nearNames: 0 },
+  code: { repos: [], account: null, nearNames: 4 },
+  web: { site: null, entry: null, mentions: [], nearNames: 9 },
+};
+
+/** An answer where nothing holds the name, changed as asked. */
+function answer(facts: Partial<FactsOf> = {}, failed: CheckId[] = [], followUps: Partial<Answer["followUps"]> = {}): Answer {
+  const all = { ...free, ...facts };
+  const checks = Object.fromEntries((Object.keys(free) as CheckId[]).map((id) => [id, {
+    id, service: "s", ms: 1, cached: false, ...(failed.includes(id) ? { state: "failed", why: "no answer" } : { state: "answered", facts: all[id] }),
+  }])) as Answer["checks"];
+  return { name: "Acme", checks, followUps: { repo: null, variants: null, ...followUps }, ran: [] };
+}
+const held = (...endings: string[]): FactsOf["domains"] =>
+  ({ domains: free.domains.domains.map((d) => (endings.includes(d.domain.slice(5)) ? { domain: d.domain, state: "held", url: URL_ } : d)) });
+const entity = (active: boolean) => ({ entities: [{ name: "ACME LTD", lei: "X", active, country: "GB", url: URL_ }], total: 1, read: 1 });
+const repos = { repos: [{ path: "acme/acme", url: URL_, sameRepoName: true }], account: null, nearNames: 0 };
+const details = (over: object) => ({ repo: { state: "answered" as const, path: "acme/acme", url: URL_, stars: 5, pushedAt: "2026-12-01T00:00:00Z", archived: false, life: "alive" as const, ...over } });
+const entry = (kind: "organisation" | "word" | "common", exact = true) => ({ entry: { title: "Acme", url: URL_, kind, description: "d", exact } });
+const company = (domain: string) => ({ companies: [{ name: "Acme", domain, url: URL_ }], nearNames: 0 });
+const levels = (a: Answer) => judge(a).reasons.filter((r) => r.level !== "note").map((r) => r.level);
+
+test("V1 nothing found and everything answered is Clear", () => {
+  const verdict = judge(answer());
+  assert.equal(verdict.label, "Clear");
+  assert.deepEqual([verdict.restsOn, verdict.of], [6, 6]);
+});
+
+test("V1 each strong clash alone gives Avoid", () => {
+  const cases: Answer[] = [
+    answer({ encyclopedia: entry("organisation") }),
+    answer({ web: { ...free.web, entry: { title: "Acme (company)", url: URL_ } } }),
+    answer({ code: repos }, [], details({ stars: 1000 })),
+    answer({ companies: company("acme.com") }),
+  ];
+  for (const a of cases) {
+    assert.equal(judge(a).label, "Avoid");
+    assert.deepEqual(levels(a), ["strong"]);
+  }
+});
+
+test("V1 each ordinary clash alone gives Crowded", () => {
+  const cases: Answer[] = [
+    answer({ domains: held("com") }),
+    answer({ domains: held("dev", "io", "app") }),
+    answer({ legal: entity(true) }),
+    answer({ companies: company("acme.io") }),
+    answer({ code: repos }, [], details({ stars: 999 })),
+    answer({ code: repos }, [], { repo: { state: "failed", path: "acme/acme", why: "x" } }),
+    answer({ web: { ...free.web, site: { title: "acme.net", url: URL_ } } }),
+    answer({ encyclopedia: entry("organisation", false) }),
+  ];
+  for (const a of cases) {
+    assert.equal(judge(a).label, "Crowded");
+    assert.deepEqual(levels(a), ["clash"]);
+  }
+});
+
+test("V1 notes alone stay Clear", () => {
+  for (const a of [
+    answer({ encyclopedia: entry("common") }), answer({ encyclopedia: entry("word") }), answer({ legal: entity(false) }),
+    answer({ domains: held("dev", "io") }), answer({ code: repos }, [], details({ stars: 9000, life: "abandoned" })),
+  ]) {
+    assert.equal(judge(a).label, "Clear");
+    assert.ok(judge(a).reasons.some((r) => r.level === "note"));
+  }
+});
+
+test("V1 four ordinary clashes give Avoid, three give Crowded", () => {
+  const three = { domains: held("com"), legal: entity(true), companies: company("acme.io") };
+  assert.equal(judge(answer(three)).label, "Crowded");
+  assert.equal(judge(answer({ ...three, web: { ...free.web, site: { title: "acme.net", url: URL_ } } })).label, "Avoid");
+});
+
+test("V1 one holder counts once: a website on a domain already counted is a note", () => {
+  const site = (title: string) => ({ web: { ...free.web, site: { title, url: URL_ } } });
+  assert.deepEqual(levels(answer({ companies: company("acme.io"), ...site("acme.io") })), ["clash"]);
+  assert.deepEqual(levels(answer({ domains: held("com"), ...site("acme.com") })), ["clash"]);
+  assert.deepEqual(levels(answer({ companies: company("acme.io"), ...site("acme.net") })), ["clash", "clash"]);
+});
+
+test("V2 a failed check is named and never reads as clear", () => {
+  const one = judge(answer({}, ["code"]));
+  assert.equal(one.label, "Clear");
+  assert.deepEqual([one.restsOn, one.missing.map((m) => m.check)], [5, ["code"]]);
+  assert.match(one.line, /5 of 6/);
+  for (const failed of [["domains"], ["legal"], ["code", "web"]] as CheckId[][]) {
+    const verdict = judge(answer({}, failed));
+    assert.equal(verdict.label, null, failed.join());
+    assert.equal(verdict.missing.length, failed.length);
+  }
+  assert.equal(judge(answer({}, ["domains", "legal", "encyclopedia", "companies", "code", "web"])).restsOn, 0);
+});
+
+test("V2 with a check missing, Crowded is only a lower limit", () => {
+  assert.match(judge(answer({ domains: held("com") }, ["code"])).line, /at least Crowded/i);
+  assert.doesNotMatch(judge(answer({ domains: held("com") })).line, /at least/i);
+});
+
+test("V2 a .com that could not be told apart is not free and blocks Clear", () => {
+  const unknown: FactsOf["domains"] = { domains: free.domains.domains.map((d) => (d.domain === "acme.com" ? { domain: d.domain, state: "unknown", url: URL_ } : d)) };
+  assert.equal(judge(answer({ domains: unknown })).label, null);
+});
+
+test("V2 a legal register read only in part says so", () => {
+  const a = answer({ legal: { entities: [], total: 400, read: 50 } });
+  assert.ok(judge(a).reasons.some((r) => /first 50 of 400/.test(r.text)));
+  assert.equal(judge(a).label, null, "no exact match in a part of the list is not clear");
+});
+
+test("V3 every reason has a source link", async () => {
+  for (const name of ["Linear", "Zuvaqen"]) {
+    const verdict = judge(await setup().checker.check(parseName(name)));
+    assert.ok(verdict.reasons.every((r) => r.source.startsWith("https://")), JSON.stringify(verdict.reasons));
+  }
+});
+
+test("V4 what is not checked is always said", () => {
+  const text = NOT_CHECKED.join(" ");
+  for (const word of ["trademarks", "social", "app stores", "LEI"]) assert.match(text, new RegExp(word, "i"));
+  assert.deepEqual(judge(answer()).notChecked, NOT_CHECKED);
+});
+
+test("recorded names: Linear is Avoid, the made-up one is Clear", async () => {
+  const linear = judge(await setup().checker.check(parseName("Linear")));
+  assert.equal(linear.label, "Avoid");
+  const madeUp = judge(await setup().checker.check(parseName("Zuvaqen")));
+  assert.deepEqual([madeUp.label, madeUp.restsOn], ["Clear", 6]);
+});

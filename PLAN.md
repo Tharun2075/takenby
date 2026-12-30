@@ -56,14 +56,14 @@ with this exact name on name.com.
 
 Clash: .com taken; an active legal entity with this exact name; another company
 with this name; a repository with this name that is not known to be abandoned; a
-website whose domain is this name; 3 or more of .dev .io .app .ai taken.
+website whose domain is this name, unless that domain is already counted; 3 or more of .dev .io .app .ai taken.
 
 Note only: common word, inactive legal entity, abandoned repository.
 
 - **Avoid**: any strong clash, or 4 or more clashes.
 - **Crowded**: 1 to 3 clashes.
-- **Clear**: no clash, domains and legal register both answered, and at least 5
-  of 6 checks answered.
+- **Clear**: no clash, domains and legal register both answered in full, and at
+  least 5 of 6 checks answered.
 - Otherwise **no verdict**: too little answered to say anything.
 
 If a check is missing, Crowded reads "at least Crowded".
