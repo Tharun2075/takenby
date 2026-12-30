@@ -1,7 +1,7 @@
 /** Plain written rules. The same rules are in PLAN.md, in words. */
 import { type Answer, CHECK_IDS, type CheckId, type CheckResult, type DomainFact, type FactsOf, type Failed, type Link, type PlaceResult, type SitesResult } from "./facts.ts";
 import { madeFor } from "./code-project.ts";
-import { hasNoPage, oneKind, saysItIs } from "./kind.ts";
+import { hasNoPage, isUnopened, isUnsure, oneKind, saysItIs, unopenedSaid, unsureSaid } from "./kind.ts";
 import { isGame, TECH_WORDS } from "./meanings.ts";
 import { domainLabel, projectName, sameName } from "./names.ts";
 import { CODE_PLACE } from "./needs.ts";
@@ -57,6 +57,8 @@ export interface Verdict {
   taken: string[];
   /** The exact uses that are remarks and no clash, each with its link. */
   uses: Link[];
+  /** Pages on the visitor's websites of which we are not sure, for a person to open. */
+  look: Link[];
   /** Belongs beside the verdict, wherever it is shown. */
   caution: string;
   /** The official searches, for a person to use. */
@@ -410,7 +412,7 @@ export function judge(answer: Answer): Verdict {
   // A page of somebody else about a known holder is no other holder, and "What is Name?" or "Name Help" is not the name.
   const holderKnown = onOwnName || web?.site || web?.entry || (entry?.exact && (entry.kind === "organisation" || entry.kind === "made")) || found.some((r) => r.level === "strong");
   const oncePerSite = (all: Link[]) => [...new Map([...all].reverse().map((m) => [wholeSite(new URL(m.url).hostname), m])).values()].reverse();
-  const titled = oncePerSite(elsewhere.filter((m) => titleIs(m.title, answer.name)));
+  const titled = oncePerSite(elsewhere.filter((m) => titleIs(m.title, answer.name, answer.kind, new URL(m.url).hostname)));
   const naming = oncePerSite(elsewhere);
   if (!holderKnown && !everyday && titled.length > 0 && titled.length < WEBSITES_FOR_CLASH) {
     for (const m of titled) addUse("web", `The page "${m.title}" has this name`, m.url, m.title, { aside: unsigned });
@@ -511,12 +513,14 @@ export function judge(answer: Answer): Verdict {
     ...(open && label !== null ? [`${capital(open)}, ${settled ? "which can only add to this" : "so this may change"}.`] : []),
     ...(without.length > 0 ? [`No page with exactly this name was found on ${spoken(without)}.`] : []),
     ...(unread.length > 0 ? [`${spoken(unread)} could not be checked.`] : []),
-    ...(unproven.length > 0 ? [`The ${unproven.length === 1 ? "page" : "pages"} found on ${spoken(unproven)} could not be read again.`] : []),
+    ...unopenedSaid(places),
+    ...unsureSaid(places),
   ].join(" ");
+  const look = places.flatMap((p) => (p.state === "answered" && p.page && (isUnopened(p) || isUnsure(p)) ? [p.page] : []));
   const cells = Object.fromEntries(CHECK_IDS.map((id) => [id, { ...cellOf(id, answer, sorted.map(plain), missing, taken), ...answeredBy(id, answer) }])) as Verdict["cells"];
   const doubtful = domains?.some((d) => d.state === "held" && !taken.includes(d.domain));
   return {
-    label, advice, notRun, reason: `${reason}.`, line: `${advice}. ${reason}.`, rest, taken, uses, caution: CAUTION, trademarks: TRADEMARK_SEARCHES, restsOn, of: CHECK_IDS.length, reasons, missing, settled, cells,
+    label, advice, notRun, reason: `${reason}.`, line: `${advice}. ${reason}.`, rest, taken, uses, look, caution: CAUTION, trademarks: TRADEMARK_SEARCHES, restsOn, of: CHECK_IDS.length, reasons, missing, settled, cells,
     notChecked: doubtful ? [...NOT_CHECKED, NOT_CONFIRMED] : NOT_CHECKED,
   };
 }

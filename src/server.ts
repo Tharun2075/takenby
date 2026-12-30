@@ -203,10 +203,10 @@ export function createApp(options: AppOptions): Server {
   }
 
   /** Per name. The search for sites is made once, and counts for the first name. */
-  const costs = async (checker: Checker, names: Name[], { places, kind }: Wish) => {
-    const naming = kind ? { kind, most: names.length > 1 ? MOST_COMPARED : MOST_FOUND } : undefined;
+  const costs = async (checker: Checker, names: Name[], { places, kind, naming }: Wish) => {
+    const said = naming ? { kind: naming, most: names.length > 1 ? MOST_COMPARED : MOST_FOUND } : undefined;
     const once = kind ? await checker.sitesCost(kind) : 0;
-    const each = await Promise.all(names.map((name) => checker.cost(name, places, naming)));
+    const each = await Promise.all(names.map((name) => checker.cost(name, places, said)));
     return each.map((c, i) => (i === 0 && once > 0 ? { paid: c.paid + once, saved: false } : c));
   };
   /** The price of a comparison, against what is left for one: of the day and of this visitor's share. */

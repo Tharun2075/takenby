@@ -155,7 +155,12 @@ The visitor's own words decide which websites are searched. Rules in `src/kind.t
 - A page on a found website whose title is exactly the name, and whose link works, is a strong holder and comes
   first. "Already lists a <kind> called" needs the kind in the title or the address; otherwise "has a page titled".
   What may stand beside the name in a title: the site's name, the words of the kind, small words, a year, and
-  what stands in that site's other titles too. A longer or unclear title is a note.
+  what stands in that site's other titles too. The kind may also follow the name directly ("Name Kind"), whole and with
+  nothing between. After a separator, ordinary page words may stand that say what one can do there, such as "Free
+  Download" or "Price and Reviews". Words of lists and articles are not among them. A longer or unclear title is a note.
+- This is one rule in one place, `whatPageSays`, and websites chosen by hand are read with it too when a kind is typed.
+  A saved answer is read again by today's rule.
+- A page that has the name in it, but of which we are not sure, is never told as "no page": the visitor is sent to it.
 
 ## Or choose the websites yourself
 

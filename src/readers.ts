@@ -10,7 +10,7 @@ import { PAGE_START, readEntries, type Searched, WIKI } from "./entry-search.ts"
 import { ENTRY_TAGS, isEncyclopediaPage, isGame, kindOfPage, type Meaning, movedTo, namesHolder, type OrdinaryPage, phraseOf, readItem, readMeanings, readOrdinaryPage, readStart } from "./meanings.ts";
 import { domainLabel, mentions, type Name, sameLegalName, sameName, titleKey, webLink, withoutHidden, wordsOf } from "./names.ts";
 import { CODE_PLACE, type Said, type Way } from "./needs.ts";
-import { partsOf, saysItIs, whatPageSays } from "./kind.ts";
+import { isNameAndKind, partsOf, saysItIs, whatPageSays } from "./kind.ts";
 import { isAccount, isExactPage, isSearchPage, judgeReadBack, mayHold, projectAt, readableAddress, titleIs } from "./place-rule.ts";
 import { isOnPlace } from "./places.ts";
 import { CallError } from "./reliability.ts";
@@ -267,7 +267,8 @@ export const sameKindPage: Reader<SameKindInput, SameKindFacts> = {
     const { type, title, description, extract, content_urls } = parse(pageBody, body);
     const url = webLink(content_urls.desktop.page)?.href ?? wikiUrl(title);
     // The title may lead elsewhere: "Name (2016 kind)" and "Name: The Kind" are still this name, "Name Nights" is not.
-    const isNamed = sameName(bare(title), name.display) || whatPageSays([title], new URL(url), { name: name.display, kind, place: "" }).exact;
+    // Nor is "Name Kind": an encyclopedia puts a kind in brackets, so without them it is part of a longer name.
+    const isNamed = sameName(bare(title), name.display) || !isNameAndKind(partsOf(title)[0] ?? "", name.display, kind) && whatPageSays([title], new URL(url), { name: name.display, kind, place: "" }).exact;
     if (type === "disambiguation" || !isNamed) return { page: null, ledTo: { title, url, ...(type === "disambiguation" && { isList: true as const }) } };
     const said = phraseOf(extract);
     return { page: {
@@ -443,7 +444,18 @@ export const exampleHosts: Reader<{ text: string }, string[]> = {
 // ---- Places the visitor chose, or that were found --------------------------
 
 /** `kind` is what the visitor is naming, when the place was found for it. Its titles are then read more strictly. */
-export interface PlaceInput { name: Name; place: string; kind?: string | undefined }
+export interface PlaceInput { name: Name; place: string; kind?: string | undefined; /** The same words, also when the place was chosen by hand. */ naming?: string | undefined }
+
+/** Reads the title of a page once more by today's rules, because a saved answer holds what an earlier rule made of it. */
+export function readAgain(facts: PlaceFact, { name, place, kind, naming = kind }: PlaceInput): PlaceFact {
+  if (!facts.page || facts.exact) return facts;
+  const url = new URL(facts.page.url);
+  const { title } = facts.page;
+  const titled = kind === undefined ? undefined : whatPageSays([title], url, { name: name.display, kind, place });
+  const holds = mayHold(url, kind) && !isSearchPage(url);
+  const exact = (titled?.exact === true && holds) || isExactPage(title, url, name, place, kind, naming);
+  return { ...facts, exact, ...(titled && { titled: { exact: titled.exact && holds, kind: titled.kind || facts.titled?.kind === true } }) };
+}
 
 /**
  * Keeps a page only when it is on the place and names the name as a whole word. An exact page
@@ -452,11 +464,11 @@ export interface PlaceInput { name: Name; place: string; kind?: string | undefin
  */
 export const placePages: Reader<PlaceInput, PlaceFact> = {
   say: ({ name, place }) => ({ text: name.display, title: name.display.replaceAll(" ", "_"), sites: [place], count: 10 }),
-  read: (body, { name, place, kind }, way) => {
+  read: (body, { name, place, kind, naming = kind }, way) => {
     const own = way.own === true;
     const items = onlyOn(place, listOf(body));
     // What the site adds to the titles of its other pages says nothing about this one.
-    const usual = kind === undefined ? [] : items.map((i) => partsOf(i.title)).filter(([first = ""]) => !sameName(first, name.display)).flatMap((parts) => parts.slice(1));
+    const usual = kind === undefined ? [] : items.map((i) => partsOf(i.title)).filter(([first = ""]) => !sameName(first, name.display) && !isNameAndKind(first, name.display, kind)).flatMap((parts) => parts.slice(1));
     let exact: PlaceFact | null = null;
     let mentioned: PlaceFact | null = null;
     for (const { title, url } of items) {
@@ -465,7 +477,7 @@ export const placePages: Reader<PlaceInput, PlaceFact> = {
       const fact = { page: { title: titleOf(title, url), url: url.href }, own, ...(titled && { titled }) };
       // The site's address may be a number, so a title of nothing but the name is enough.
       if (titled?.exact && mayHold(url, kind)) return { ...fact, exact: true };
-      if (isExactPage(title, url, name, place, kind)) {
+      if (isExactPage(title, url, name, place, kind, naming)) {
         if (!titled) return { ...fact, exact: true };
         exact ??= { ...fact, exact: true };
       }
@@ -506,12 +518,12 @@ export const loadedPage: Reader<ReadBackInput, ReadBackFacts> = {
     url, formats: ["markdown"], tags: ["h1"],
     text: name.display, sites: [withoutScheme(url)], count: 5, contents: { text: { maxCharacters: 500 }, maxAgeHours: 0 },
   }),
-  read: (body, { name, place, named, url, kind }, way) => {
+  read: (body, { name, place, named, url, kind, naming }, way) => {
     if (bySearch(way)) {
       const page = listOf(body).find((item) => sameAddress(item.url, url));
       if (!page) throw unreadable("a search of the address gave no such page, which does not prove that the link is dead");
       const heading = typeof page.from.text === "string" ? page.from.text.split("\n").find((line) => line.trim())?.replace(/^#+\s*/, "").trim() : "";
-      return judgeReadBack({ status: 200, url: page.url, title: page.title, heading: heading ?? "" }, name, place, named, kind);
+      return judgeReadBack({ status: 200, url: page.url, title: page.title, heading: heading ?? "" }, name, place, named, kind, naming);
     }
     const { markdown, metadata } = parse(loadedBody, body).data;
     return judgeReadBack({
@@ -519,7 +531,7 @@ export const loadedPage: Reader<ReadBackInput, ReadBackFacts> = {
       url: metadata.url ?? "", // never the address we asked for: the page may have led elsewhere
       title: [metadata.title ?? ""].flat()[0] ?? "",
       heading: (markdown ?? "").split("\n").find((line) => line.trim())?.replace(/^#+\s*/, "").trim() ?? "",
-    }, name, place, named, kind);
+    }, name, place, named, kind, naming);
   },
 };
 

@@ -1,0 +1,9 @@
+{
+  "from": "Four answers of a visitor's check of 30 December 2026, 20:21 UTC, as they were saved: Quicksand, a font.",
+  "encyclopedia": {"entry":{"title":"Quicksand","url":"https://en.wikipedia.org/wiki/Quicksand","kind":"unknown","description":"Colloid consisting of granular material and water","exact":true}},
+  "sites": {"words":["orchard","ribbon","kettle"],"service":"exa","routeId":"exa:post:/search","sites":[{"site":"myfonts.com","times":3},{"site":"fontspace.com","times":2}]},
+  "places": {
+    "fontspace.com": {"page":{"title":"Quicksand Font - Free Download","url":"https://www.fontspace.com/quicksand-font-f6691"},"own":false,"titled":{"exact":false,"kind":false},"exact":false},
+    "myfonts.com": {"page":null,"exact":false,"own":false}
+  }
+}

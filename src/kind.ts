@@ -80,23 +80,42 @@ export function saysItIs(description: string, kind: string): string | null {
   return /(?:series|species)$/.test(said) ? `${/^[aeiou]/i.test(said) ? "an" : "a"} ${said}` : oneKind(said);
 }
 
+/**
+ * What pages of every trade say after the name of a thing: what one can do there. Such words name nothing. Left out on
+ * purpose are words of lists and articles, such as "best", "similar", "alternatives", "review", "guide" and "how".
+ */
+const PAGE_WORDS = new Set(`free download downloads buy order shop store sale price prices pricing cost official site website page home homepage online
+  now today here get try install watch listen play read stream view preview demo reviews ratings info information details overview tickets booking book
+  reservations menu photos pictures images video videos license licence licenses licences and or to your`.split(/\s+/));
+
+/** "Name Kind" for the kind the visitor typed, one or several. Half of a kind, or a word between, makes another name. */
+export function isNameAndKind(text: string, name: string, kind: string): boolean {
+  const [words, wanted] = [text, kind].map((t) => t.trim().split(/[\s-]+/).filter(Boolean)) as [string[], string[]];
+  const tail = words.slice(-wanted.length);
+  return wanted.length > 0 && words.length > wanted.length && tail.every((w, i) => oneOf(fold(w)) === oneOf(fold(wanted[i]!)))
+    && sameName(words.slice(0, -wanted.length).join(" "), name);
+}
+
 /** `usual` are parts that other titles on that site have too. */
 export interface TitleContext { name: string; kind: string; place: string; usual?: string[] }
 export interface TitleSays {
-  /** One of the titles is this name, with nothing after it but the site's name, the kind, or what the site always adds. */
+  /** One of the titles is this name, with nothing after it but the site's name, the kind, ordinary page words, or what the site always adds. */
   exact: boolean;
   /** The page says that it is one of the kind, or the site keeps it among them. */
   kind: boolean;
 }
 
-/** Reads the titles of one page: as found, as read again, and its main heading. */
+/**
+ * The one rule for titles, used for found websites and for chosen ones (src/place-rule.ts). Reads the titles of one page:
+ * as found, as read again, and its main heading.
+ */
 export function whatPageSays(titles: string[], url: URL, { name, kind, place, usual = [] }: TitleContext): TitleSays {
   const kindWords = wordsIn(kind).map(single);
   const site = fold(place);
   const ofSite = (word: string) => word.length > 2 && site.includes(word);
   const ofKind = (word: string) => kindWords.includes(single(word));
   const always = new Set(usual.map(fold));
-  const adds = (part: string) => always.has(fold(part)) || ofSite(fold(part)) || wordsIn(part).every((w) => SMALL_WORDS.has(w) || YEAR.test(w) || ofSite(w) || ofKind(w));
+  const adds = (part: string) => always.has(fold(part)) || ofSite(fold(part)) || wordsIn(part).every((w) => SMALL_WORDS.has(w) || PAGE_WORDS.has(w) || YEAR.test(w) || ofSite(w) || ofKind(w));
   /** "Lamp Shop" on lampshop.example is the site's name, and no word about this page. */
   const isBrand = (part: string) => {
     const words = wordsIn(part).filter((w) => !SMALL_WORDS.has(w));
@@ -109,8 +128,11 @@ export function whatPageSays(titles: string[], url: URL, { name, kind, place, us
   for (const title of titles) {
     const [first = "", ...rest] = partsOf(title);
     const onSite = /^(.+?)\s+(?:on|at)\s+(.+)$/i.exec(first);
-    const after = sameName(title, name) ? [] : sameName(first, name) ? rest : onSite && sameName(onSite[1]!, name) ? [onSite[2]!, ...rest] : null;
+    const withKind = isNameAndKind(first, name, kind) || (onSite !== null && isNameAndKind(onSite[1]!, name, kind));
+    const isIt = (text: string) => sameName(text, name) || isNameAndKind(text, name, kind);
+    const after = sameName(title, name) ? [] : isIt(first) ? rest : onSite && isIt(onSite[1]!) ? [onSite[2]!, ...rest] : null;
     if (!after) continue;
+    if (withKind) about.push(...wordsIn(kind));
     exact ||= after.every(adds);
     about.push(...after.filter((part) => !isBrand(part)).flatMap(wordsIn));
   }
@@ -121,8 +143,27 @@ export function whatPageSays(titles: string[], url: URL, { name, kind, place, us
 // ---- How the sites were found ----------------------------------------------
 
 const sitesOf = (places: PlaceResult[], which: (p: PlaceResult) => boolean) => places.filter(which).map((p) => p.place);
-/** Nothing with exactly this name was found there. An unclear page is told as such elsewhere. */
-export const hasNoPage = (p: PlaceResult): boolean => p.state === "answered" && (!p.page || (!p.exact && !p.titled?.exact));
+/** No page that names it was found there. */
+export const hasNoPage = (p: PlaceResult): boolean => p.state === "answered" && !p.page;
+/** A page there has the name in it, and we cannot say that it is about exactly this name. The visitor is sent there. */
+export const isUnsure = (p: PlaceResult): boolean => p.state === "answered" && p.page !== null
+  && (p.exact ? p.titled?.exact === false && p.readBack?.state === "answered" && p.readBack.works : !p.titled?.exact);
+/** "A page on a.example mentions the name, so look yourself whether it is meant." */
+export const unsureSaid = (places: PlaceResult[]): string[] => {
+  const on = sitesOf(places, isUnsure);
+  return on.length === 0 ? [] : [`${on.length === 1 ? "A page" : "Pages"} on ${spoken(on)} ${on.length === 1 ? "mentions" : "mention"} the name, so look yourself whether it is meant.`];
+};
+/** A page was found, but the second look at it failed. */
+export const isUnopened = (p: PlaceResult): boolean => p.state === "answered" && p.page !== null && p.readBack?.state === "failed";
+export const unopenedSaid = (places: PlaceResult[]): string[] => {
+  const on = (exact?: boolean) => sitesOf(places, (p) => isUnopened(p) && p.state === "answered" && p.titled?.exact === exact);
+  const chosen = on();
+  return [
+    ...(chosen.length > 0 ? [`The ${chosen.length === 1 ? "page" : "pages"} found on ${spoken(chosen)} could not be read again.`] : []),
+    ...([[on(true), "titled with this name"], [on(false), "that mentions the name"]] as const)
+      .flatMap(([sites, what]) => (sites.length === 0 ? [] : [`A page ${what} was found on ${spoken(sites)}, but it could not be read again, so look yourself.`])),
+  ];
+};
 
 /** Two or three short sentences for the page. `places` are what was found on the sites, as far as it is known. */
 export function sitesSaid(result: SitesResult, name: string, places: PlaceResult[]): string[] {
@@ -144,6 +185,8 @@ export function sitesSaid(result: SitesResult, name: string, places: PlaceResult
     `Then ${name} was searched on each of them.`,
     ...(listed.length > 0 ? [`A page with exactly this name was found on ${spoken(listed)}.`] : []),
     ...(spared.length > 0 ? [`A page was found on ${spoken(spared)} too, but not opened, because one that works is enough.`] : []),
+    ...unopenedSaid(places),
+    ...unsureSaid(places),
     ...(none.length > 0 ? [`No page with exactly this name was found on ${spoken(none)}.`] : []),
     ...(failed.length > 0 ? [`${spoken(failed)} could not be checked.`] : []),
   ].join(" ")];

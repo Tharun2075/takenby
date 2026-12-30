@@ -128,9 +128,9 @@ const placeState = (p: Looked): [string, State] => (p.page && p.kind && p.titled
 /** Whether the page moves the verdict, and why. */
 function placeWeight({ exact, readBack, kind, titled }: Looked): string {
   if (kind && titled && readBack?.state === "answered" && readBack.works) {
-    return titled.exact ? "The link works and the page's title is exactly this name, so it counts as a clear holder." : "The page's title is longer or unclear, so it does not move the verdict.";
+    return titled.exact ? "The link works and the page's title is exactly this name, so it counts as a clear holder." : "The page's title is longer or unclear, so it does not move the verdict. Look yourself.";
   }
-  if (!exact) return "It mentions the name but is not about exactly this name, so it does not move the verdict.";
+  if (!exact) return "This page mentions the name. We are not sure that it is about exactly this name, so it does not move the verdict. Look yourself.";
   if (!readBack) return "Pages on your places do not move the verdict on this server.";
   if (readBack.state === "spared") return `This page was not opened, because the one on ${readBack.by} is enough.`;
   if (readBack.state === "failed") return `It could not be read again, so it does not move the verdict. Reason: ${readBack.why}.`;
@@ -452,7 +452,8 @@ function showAnswer(answer: FullAnswer): void {
   showStates(answer);
   // Too few to weigh much, so the visitor gets them to look at, right beside the number.
   showVerdict(verdict.advice, verdict.reason, verdict.label ? VERDICTS[verdict.label]! : "unknown", verdict.rest, ...(verdict.uses.length > 0 && VERDICTS[verdict.label ?? ""] !== "strong" && verdict.label !== "Crowded"
-    ? [" See for yourself: ", ...verdict.uses.flatMap((u, i) => [i > 0 ? " · " : "", link(u.title, u.url)])] : []));
+    ? [" See for yourself: ", ...verdict.uses.flatMap((u, i) => [i > 0 ? " · " : "", link(u.title, u.url)])] : []),
+  ...(verdict.look.length > 0 ? [" Look yourself: ", ...verdict.look.flatMap((u, i) => [i > 0 ? " · " : "", link(u.title, u.url)])] : []));
   if (answer.checks.domains.state === "answered") tile("domains").querySelector(".domain-list")!.replaceChildren(...domainNodes(answer.checks.domains.facts.domains, verdict.taken));
   const { text, source } = verdict.cells.code;
   if (source && /, found by the web check/.test(text)) tile("code").querySelector(".body")!.append(el("p", {}, "Found by the web check, not by the code search: ", link(source.replace("https://", ""), source)));

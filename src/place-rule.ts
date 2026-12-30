@@ -8,6 +8,7 @@
  * Setting PLACES_COUNT=off turns the rule off: then no page is read again, so none counts.
  */
 import type { PlaceResult, ReadBackFacts } from "./facts.ts";
+import { isNameAndKind, whatPageSays } from "./kind.ts";
 import { mentions, type Name, sameName } from "./names.ts";
 import { CODE_HOSTS } from "./needs.ts";
 import { isOnPlace } from "./places.ts";
@@ -41,10 +42,13 @@ export function projectAt(url: URL, name: string): Project | null {
   return { host, path, url: `https://${host}/${path}` };
 }
 
-/** "Name: a short line | Site" is about Name; "Name guide - Site" is not. */
-export function titleIs(title: string, name: string): boolean {
+/**
+ * "Name: a short line | Site" is about Name; "Name guide - Site" is not. With the visitor's own word for what is being
+ * named, "Name Kind - Buy" is about it too; what may follow there is decided in one place, `whatPageSays`.
+ */
+export function titleIs(title: string, name: string, kind = "", place = ""): boolean {
   const [first = ""] = title.split(/\s+[-–—|·•]\s+|:\s+|,\s+|\s+\(/);
-  return sameName(first, name);
+  return sameName(first, name) || (isNameAndKind(first, name, kind) && whatPageSays([title], new URL(`https://${place || "x.invalid"}/`), { name, kind, place }).exact);
 }
 
 /** A site's own search shows any word that is typed, so such a page says nothing about the name. */
@@ -70,19 +74,20 @@ export function readableAddress(url: URL, place: string): string {
 export const mayHold = (url: URL, kind = ""): boolean =>
   !isSearchPage(url) && !url.pathname.split("/").some((part) => NOT_A_HOLDER.test(part) && !mentions(kind, part) && !mentions(`${kind}s`, part));
 
-export function isExactPage(title: string, url: URL, name: Name, place: string, kind?: string): boolean {
-  return titleIs(title, name.display) && mentions(readableAddress(url, place), name.display) && mayHold(url, kind);
+/** `naming` is what the visitor is naming, also when the website was chosen by hand and not found for it (`kind`). */
+export function isExactPage(title: string, url: URL, name: Name, place: string, kind?: string, naming = kind): boolean {
+  return titleIs(title, name.display, naming, place) && mentions(readableAddress(url, place), name.display) && mayHold(url, kind);
 }
 
 /**
  * Judges the page as it was read again. `named` means that the site's own service gave the thing
  * exactly this name, so its page only has to show it: a page title there may read "Site - owner/name".
  */
-export function judgeReadBack(page: { status: number; url: string; title: string; heading: string }, name: Name, place: string, named: boolean, kind?: string): ReadBackFacts {
+export function judgeReadBack(page: { status: number; url: string; title: string; heading: string }, name: Name, place: string, named: boolean, kind?: string, naming = kind): ReadBackFacts {
   if (page.status < 200 || page.status > 299) return { works: false, why: `the link answers ${page.status}` };
   if (!page.url) throw new CallError("unreadable", "the service did not say where the link ends, so the page could not be confirmed", { layer: "inner" });
   if (!isOnPlace(URL.parse(page.url)?.hostname ?? "", place)) return { works: false, why: "the link now leads to another site" };
-  const carries = (text: string) => titleIs(text, name.display) || (named && mentions(text, name.display));
+  const carries = (text: string) => titleIs(text, name.display, naming, place) || (named && mentions(text, name.display));
   if (!carries(page.title) && !carries(page.heading)) return { works: false, why: "the page itself does not carry exactly this name" };
   return { works: true, ...(kind !== undefined && { titles: [page.title, page.heading].filter(Boolean) }) };
 }

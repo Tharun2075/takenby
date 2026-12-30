@@ -206,6 +206,12 @@ Each has an id used in the test names. A step is done when its checks pass.
 - I5 A website's own service is asked where the router offers an open one.
 - I6 Only a title of exactly the name, with a working link, is a strong holder, and it comes first. A longer or unclear
   title, a list, a search page and a dead link do not count. Nothing found is never said as free.
+- O30 "Name Kind - Free Download" is exactly this name: the visitor's own kind, one or several, then ordinary page words.
+- O31 "Name Pro Kind", "Name Sans", "Kinds like Name", "Name Kind Family Alternatives", a list and an article are not.
+- O32 Chosen websites are read with the same rule. Without a kind it is as before.
+- O33 The saved visit of 30 December 2026 (Quicksand, a font): the page found is no longer denied, also from the saved answer.
+- O34 A page that only mentions the name is told as such, with its link, and never as "no page".
+- O35 For a chosen website, an answer for one kind is not used for another.
 - I7 Two or three short lines tell how the websites were found, which words were asked and how often each came up.
 - I8 The cost holds these calls, in a comparison only once. The limits hold, and with none left the field says so.
 - I9 The field stands right after the names, and the websites chosen by hand are in a fold.
