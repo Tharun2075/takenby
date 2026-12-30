@@ -25,8 +25,32 @@ export function parseKind(input: string): string {
   return text.replace(BEFORE, "");
 }
 
-/** "a lamp", "an oven", and "lamps" as it is. */
-export const oneKind = (kind: string): string => (/[^su]s$/i.test(kind) ? kind : `${/^[aeiou]/i.test(kind) ? "an" : "a"} ${kind}`);
+/**
+ * Words of the language that are not counted, or have one form for one and several. Nobody says "a music" or "two furnitures".
+ * They are words for kinds of things in general; no product, brand or website is among them. "-ware" and "-wear" are read from
+ * the ending.
+ */
+const UNCOUNTED = new Set(`
+  furniture clothing apparel jewellery jewelry lighting bedding flooring packaging stationery equipment machinery gear luggage baggage
+  merchandise cutlery crockery pottery upholstery embroidery confectionery hosiery lingerie perfumery makeup decor fashion
+  music art poetry prose literature fiction nonfiction photography architecture jazz folklore entertainment
+  coffee tea water milk wine beer whisky whiskey gin rum vodka tequila brandy cider chocolate cheese bread butter honey sugar salt flour
+  rice pasta meat beef pork poultry seafood food fruit popcorn candy tofu yogurt yoghurt
+  wood leather silk cotton wool linen denim velvet steel gold silver porcelain
+  advice information education training insurance banking finance accounting research tourism travel transport transportation accommodation
+  advertising marketing publishing gambling gaming cooking baking gardening farming fishing knitting sewing camping hiking cycling running
+  swimming surfing skiing fitness wellness health healthcare childcare skincare haircare nutrition homework knowledge energy electricity
+  money cash traffic weather legislation content
+  chess poker bingo tennis golf rugby hockey yoga pilates karate judo
+  sheep deer fish cattle livestock salmon trout cod tuna squid shrimp bison moose swine aircraft spacecraft watercraft hovercraft offspring
+`.trim().split(/\s+/));
+/** The last word of what the kind is called: "furniture" of "garden furniture", and "piece" of "piece of furniture". */
+const isUncounted = (kind: string): boolean => {
+  const word = fold(kind.trim().split(/\s+(?:of|for|with|in|from|on|by|to)\s+/i)[0]!.split(/[\s/-]+/).at(-1)!);
+  return UNCOUNTED.has(word) || /\p{L}(?:ware|wear)$/u.test(word);
+};
+/** "a lamp", "an oven", and "lamps" or "music" as it is. */
+export const oneKind = (kind: string): string => (/[^su]s$/i.test(kind) || isUncounted(kind) ? kind : `${/^[aeiou]/i.test(kind) ? "an" : "a"} ${kind}`);
 
 /** "a, b and c" */
 const spoken = (all: string[]): string => all.join(", ").replace(/, ([^,]*)$/, " and $1");
@@ -98,6 +122,18 @@ export function articleSaid(description: string, kind: string, ownPage = false):
 
 /** Several of a thing by its ending. "Lens" is taken for several too, as nothing in the word tells. */
 const isMany = (word: string) => word.length > 3 && !/(?:series|species)$/.test(word) && /(?:[^su]s|(?:x|ch|sh|ss|zz)es)$/.test(word);
+/** One of the thing and several look the same: "series", "software", "music". */
+const isSameForm = (kind: string): boolean => /(?:series|species)$/i.test(kind) || isUncounted(kind);
+/** A sentence says of the name that it is one of the kind: "Name is a …", "Name, a …" or "Name (…)". */
+function textSays(text: string, name: string, kind: string): boolean {
+  return text.split(/(?<=\p{Ll}{2})[.!?](?=\s|$)|[\n|·•»›]/u).some((sentence) => {
+    const plain = sentence.replace(/["“”„«»#*]/g, "").trim();
+    const bracket = /^([^()]+?)\s*\(([^()]*)\)/.exec(plain);
+    if (bracket && sameName(bracket[1]!, name) && saysItIs(bracket[2]!, kind)) return true;
+    const said = /^(.+?)(?:\s+(?:is|was)\s+(?:(?:an?|the)\s+)?|(?:,|:|\s[-–—])\s+(?:an?|the)\s+)(.+)$/iu.exec(plain.replace(/\s*\([^()]*\)/g, ""));
+    return said !== null && sameName(said[1]!, name) && saysItIs(said[2]!, kind) !== null;
+  });
+}
 /** The part of a title before "on Site" or "at Site". */
 const ON_SITE = /^(.+?)\s+(?:on|at)\s+(.+)$/i;
 /** What stands behind a title's first part when that is the name alone. Null when it is not. */
@@ -119,16 +155,18 @@ function isBrand(part: string, kind: string, place: string): boolean {
 
 /**
  * "Name | Kinds": behind the separator stands the kind in the form for several, and nowhere one of it. That can be the part of
- * a shop where the page stands, so it does not say that the thing is one of the kind.
+ * a shop where the page stands, so it does not say that the thing is one of the kind. Where one and several look the same,
+ * the title says it only as "Name (kind)" or "Name, a kind", or the page's own `text` does.
  */
-function namesCategory(title: string, name: string, kind: string, place: string): boolean {
+function namesCategory(title: string, name: string, kind: string, place: string, text = ""): boolean {
   const wanted = wordsIn(kind).map(oneOf);
   if (wanted.length === 0) return false;
+  const isSaid = () => textSays(title, name, kind) || textSays(text, name, kind);
   const forms = (behindName(title, name) ?? []).filter((part) => !isBrand(part, kind, place)).flatMap((part) => {
     const words = wordsIn(part);
     return words.flatMap((_, i) => {
       const run = words.slice(i, i + wanted.length);
-      return run.length === wanted.length && run.every((w, k) => oneOf(w) === wanted[k]) ? [isMany(run.at(-1)!)] : [];
+      return run.length === wanted.length && run.every((w, k) => oneOf(w) === wanted[k]) ? [isMany(run.at(-1)!) || (isSameForm(kind) && !isSaid())] : [];
     });
   });
   return forms.length > 0 && forms.every(Boolean);
@@ -141,13 +179,15 @@ function namesCategory(title: string, name: string, kind: string, place: string)
  *   visitor's own word counts whatever it ends in, as "lens" and "news" look like several. Otherwise several of the kind,
  *   as in "Paris Hotels", make a list. Half of a kind, or a word between, makes another name.
  * - "Name | Kinds" (see namesCategory).
+ *
+ * `text` is what else the search result holds of the page.
  */
-export function isNameWithKind(title: string, name: string, kind: string, place = ""): boolean {
+export function isNameWithKind(title: string, name: string, kind: string, place = "", text = ""): boolean {
   const [first = ""] = partsOf(title);
   const wanted = kind.trim().split(/[\s-]+/).filter(Boolean).map(fold);
   if (wanted.length === 0) return false;
-  if (sameName(first, name)) return namesCategory(title, name, kind, place);
-  return namesCategory(title, name, kind, place) || [first, ON_SITE.exec(first)?.[1] ?? ""].some((text) => {
+  if (sameName(first, name)) return namesCategory(title, name, kind, place, text);
+  return namesCategory(title, name, kind, place, text) || [first, ON_SITE.exec(first)?.[1] ?? ""].some((text) => {
     const words = text.split(/[\s-]+/).filter(Boolean);
     const tail = words.slice(-wanted.length).map(fold);
     return words.length > wanted.length && (tail.at(-1) === wanted.at(-1) || !isMany(tail.at(-1)!))
@@ -155,8 +195,8 @@ export function isNameWithKind(title: string, name: string, kind: string, place 
   });
 }
 
-/** `usual` are parts that other titles on that site have too. */
-export interface TitleContext { name: string; kind: string; place: string; usual?: string[] }
+/** `usual` are parts that other titles on that site have too. `text` is what the search result holds of the page. */
+export interface TitleContext { name: string; kind: string; place: string; usual?: string[]; text?: string }
 export interface TitleSays {
   /** One of the titles is this name, with nothing after it but the site's name, the kind, or what the site always adds. */
   exact: boolean;
@@ -165,7 +205,7 @@ export interface TitleSays {
 }
 
 /** Reads the titles of one page on a found website: as found, as read again, and its main heading. */
-export function whatPageSays(titles: string[], url: URL, { name, kind, place, usual = [] }: TitleContext): TitleSays {
+export function whatPageSays(titles: string[], url: URL, { name, kind, place, usual = [], text = "" }: TitleContext): TitleSays {
   const kindWords = wordsIn(kind).map(single);
   const ofSite = (word: string) => isOfSite(word, place);
   const ofKind = (word: string) => kindWords.includes(single(word));
@@ -178,7 +218,7 @@ export function whatPageSays(titles: string[], url: URL, { name, kind, place, us
   for (const title of titles) {
     const after = behindName(title, name);
     // An encyclopedia, which has no `place`, puts no category into its titles.
-    if (!after || (place && namesCategory(title, name, kind, place))) continue;
+    if (!after || (place && namesCategory(title, name, kind, place, text))) continue;
     exact ||= after.every(adds);
     about.push(...after.filter((part) => !isBrand(part, kind, place)).flatMap(wordsIn));
   }

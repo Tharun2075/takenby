@@ -258,6 +258,8 @@ function showCheck(result: CheckResult): void {
   if (waiting > 0 && !early) get("verdict").textContent = `Checking, ${6 - waiting} of 6 done`;
 }
 
+/** Its text says only that it was one. */
+const STILL_THERE = ". Its text says what it was, and not whether it still exists.";
 /** The entry just shown is an ordinary word, not something that a firm may have made. */
 let everyday = false;
 function showMeanings(result: MeaningsFollowUp): void {
@@ -271,7 +273,7 @@ function showMeanings(result: MeaningsFollowUp): void {
     el("ul", {}, ...result.shown.map((m) => item(
       m.url ? link(m.title, m.url) : m.title,
       m.description && `${m.description.startsWith("(") ? " " : ", "}${m.description}`,
-      m.past ? el("span", { class: "quiet" }, " (former or dated)") : "",
+      m.past ? el("span", { class: "quiet" }, " (former or dated)") : m.unclear ? el("span", { class: "quiet" }, STILL_THERE) : "",
     ))),
   );
   if (result.more > 0) body.append(el("p", { class: "quiet" }, `and ${result.more} more${result.page ? " on " : ""}`, ...(result.page ? [link(result.page.title, result.page.url)] : [])));
@@ -282,12 +284,12 @@ function showSameKind(result: SameKindFollowUp): void {
   const { title } = result;
   // A page of its own for the kind proves that the main article is about something else.
   const article = tile("encyclopedia").querySelector(".article");
-  if (article && result.state === "answered" && result.page?.says && !result.page.past) {
+  if (article && result.state === "answered" && result.page?.says && !result.page.past && !result.page.unclear) {
     article.replaceChildren(...[...article.childNodes].map((n) => (n instanceof Text ? n.data.replace(", an article about this: ", `, an article about something else than ${oneKind(kindNow)}: `) : n)));
   }
   tile("encyclopedia").querySelector(".body")!.append(result.state === "failed" ? el("p", {}, word("Could not check", "unknown"), `: the page titled “${title}” could not be read. Reason: ${result.why}.`)
     : result.page ? el("p", {}, "Looked for the kind you named: ", link(result.page.title, result.page.url), result.page.description && `: ${result.page.description}`,
-      result.page.says && !result.page.past ? "" : result.page.past ? " (former or dated)" : ". Its own words do not say plainly that it is that kind, so it does not count as one.")
+      result.page.past ? " (former or dated)" : result.page.says ? (result.page.unclear ? STILL_THERE : "") : ". Its own words do not say plainly that it is that kind, so it does not count as one.")
     : result.ledTo ? el("p", {}, `The title “${title}” leads to `, link(result.ledTo.title, result.ledTo.url), result.ledTo.isList ? ", a list of meanings. It may name several of that kind, so look there." : ", which is not about one of that kind with exactly this name.")
     : quiet(`The encyclopedia has no page titled “${title}”. That does not mean that nobody uses the name.`));
 }

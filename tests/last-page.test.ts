@@ -237,34 +237,39 @@ const STILL = [
   "Written by Ada Quill, Zuvaqen was a hit in Norway.", "In Norway Zuvaqen was a hit.", "Zuvaqen, also known as Zuva, opened in 2003 and was a hit.", "Zuvaqen tells of Oslo when it was a village.",
   "Zuvaqen Live. It was a hit.", "Zuvaqen by Quill, who was a teacher, is a musical.",
 ];
-const FORMER = [
+/** "Was a …" and no word on an end: nobody can tell whether it is still there. */
+const WAS = [
   "Zuvaqen was a musical that never opened.", "Zuvaqen was an American musical by Ada Quill.", "Zuvaqen, also known as Zuva, was a musical.",
   "Zuvaqen (Norwegian for “river”) was a musical that is a favourite of many.", "The Zuvaqen was the musical of the year.",
   "Zuvaqen Inc. was an American company.", "Zuvaqen Corporation, Ltd., was an American company.", "Zuvaqen & Co. KG was a company.", "Zuvaqen plc was a British company.", "Zuvaqen S.A. (formerly Zuva) was a company.",
   "Zuvaqen, originally called Zuva until it was renamed, was a musical.", "“Zuvaqen” was a musical.", "Zuvaqen Inc., commonly known as Zuva, was a company.",
 ];
+const FORMER = [
+  "Zuvaqen was a musical until 2012.", "Zuvaqen, also known as Zuva, was a musical that was renamed Quill in 1999.", "Zuvaqen Inc. was an American company. It was dissolved in 2012.", "The Zuvaqen was a musical; it closed in 2015.",
+];
 
 test("O76 only a sentence that says of the thing itself that it was one makes it a former one", async () => {
-  for (const [extracts, past] of [[STILL, false], [FORMER, true]] as const) {
+  for (const [extracts, past, unclear] of [[STILL, false, false], [WAS, false, true], [FORMER, true, false]] as const) {
     for (const extract of extracts) {
       const answer = await asked(extract);
       const { sameKind } = answer.followUps;
       assert.ok(sameKind?.state === "answered" && sameKind.page, extract);
-      assert.equal(sameKind.page.past ?? false, past, extract);
-      assert.equal(judge(answer).advice === "Avoid", !past, extract);
+      assert.deepEqual([sameKind.page.past ?? false, sameKind.page.unclear ?? false], [past, unclear], extract);
+      assert.equal(judge(answer).advice, past || unclear ? "Look closer" : "Avoid", extract);
     }
   }
 });
 
 test("O76 the same for the entries that are looked up when no kind was typed", async () => {
-  const past = async (extract: string) => {
+  const time = async (extract: string) => {
     const { meanings } = (await asked(extract, { title: "Zuvaqen (software)", description: "Drawing program", kind: "" })).followUps;
     assert.ok(meanings?.state === "answered" && meanings.shown.length === 1, extract);
-    return meanings.shown[0]!.past;
+    return meanings.shown[0]!.past ? "former" : meanings.shown[0]!.unclear ? "unclear" : "";
   };
-  assert.equal(await past("Zuvaqen is a drawing program that was a hit."), false);
-  assert.equal(await past("Zuvaqen is a drawing program by Ada Quill, who was a painter."), false);
-  assert.equal(await past("Zuvaqen was a drawing program for the first home computers."), true);
+  assert.equal(await time("Zuvaqen is a drawing program that was a hit."), "");
+  assert.equal(await time("Zuvaqen is a drawing program by Ada Quill, who was a painter."), "");
+  assert.equal(await time("Zuvaqen was a drawing program for the first home computers."), "unclear");
+  assert.equal(await time("Zuvaqen was a drawing program until 2012."), "former");
 });
 
 // ---- 4 Small ones --------------------------------------------------------------

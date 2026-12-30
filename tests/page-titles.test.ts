@@ -202,7 +202,7 @@ test("O80 a kind behind a separator, in the form for several, may be a shop's ca
     assert.ok(!sent.some((s) => s.route_id.startsWith("firecrawl") && s.body.url.startsWith("https://shelf.example/")), "no paid second reading");
   }
   // One of the kind says that the thing is one, and so does the site's own name say nothing about it.
-  for (const [kind, title] of [["font", "Zuvaqen | Font"], ["podcast", "Zuvaqen - Podcast | Shelf"], ["font", "Zuvaqen | Font | Fonts"], ["TV series", "Zuvaqen | TV Series"], ["glass", "Zuvaqen - Glass"]] as const) {
+  for (const [kind, title] of [["font", "Zuvaqen | Font"], ["podcast", "Zuvaqen - Podcast | Shelf"], ["font", "Zuvaqen | Font | Fonts"], ["TV series", "Zuvaqen (TV series)"], ["glass", "Zuvaqen - Glass"]] as const) {
     assert.deepEqual(says(title, kind), { exact: true, kind: true }, title);
   }
   const shop = whatPageSays(["Zuvaqen | Lamps Direct"], new URL("https://lampsdirect.example/zuvaqen"), { name: "Zuvaqen", kind: "lamp", place: "lampsdirect.example" });

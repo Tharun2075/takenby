@@ -98,6 +98,12 @@ If the plain page is a list of meanings, that list is read. If it is about one s
 - Clash: a technology holder, or any company or product with exactly this name, unless
   the text calls it former or gives it a date. Those are notes. A founding or release
   year ("founded in 2009") is not such a date. We never claim that a holder is active.
+- An entry whose text we read is judged by two questions (`src/former.ts`). Does its description or text say that it ended
+  ("until 2012", "it closed in 2015", "defunct", "renamed")? Then it is former. Does the text say only "Name was a …", with no
+  word on an end and none that it is still there? Then nobody can tell: the advice is "Look closer", the description is
+  quoted, and it is called neither former nor "already" one. Signs of both leave it open too. Words count only when they are
+  about the thing itself, not about its shop, its rival or the story it tells. A title that was lost ("the largest shop until
+  2012") is no end. Under the bare name a widely known firm stays one to avoid when it is gone, as "already well known".
 - A listed holder whose own page the web search found too is one strong holder, not two.
 - Other trades under a longer name ("Name Foods") are in the tile, and only counted in
   the verdict.
@@ -170,6 +176,11 @@ The visitor's own words decide which websites are searched. Rules in `src/kind.t
   ends in: "Name Lens" for a lens, "Name News" for news.
 - The name, a separator, and the kind in the form for **several** ("Lisbon | Hotels") is quoted in the same way. It may be
   the part of a shop where the page stands. One of the kind there ("Name | Font") still says that the thing is one.
+- Where the kind has one form for one and several ("Name | Series", "Name - Software", "Name | Music") it is quoted too. The
+  thing is one of the kind only when the title says so ("Name (TV series)", "Name, a series") or the page's own text in the
+  search result does ("Name is a crime series"). Read from the endings -series, -species, -ware and -wear, and from a list in
+  `src/kind.ts` of words of the language that are not counted, such as music, furniture and sheep. No sentence puts "a"
+  before such a word. "Name | Glass" says that it is a glass, as several would be glasses.
 - The name with **several** of the kind behind it ("Paris Hotels" for a hotel) is a list. It is a page that mentions the name.
 - None of these is exact, so none starts the second, paid reading that an exact title starts.
 - A page that has the name in it, but of which we are not sure, is never told as "no page": the visitor is sent to it.
@@ -230,7 +241,8 @@ from it, one reason, and everything else under it in normal size (`advice`, `rea
 
 These three are values for programs. A person reads `shown` and `line`: "Avoid", "Look closer", or, when no exact page was
 found, "No exact page found". That stands as a sentence of its own only when all six checks and every website answered.
-Otherwise what is missing is named in the same sentence: "No exact page found, but companies were not checked." Nobody is
+Otherwise what is missing is named in the same sentence: "No exact page found, but companies were not checked." So is a lost
+search for websites: "…, but 1 of the 3 searches for websites got no answer." The advice is then not "Take it". Nobody is
 told to take a name, and no name is called free; a domain "can be registered". A page that was found and only mentions the
 name, or could not be read again, is named there too, so it is never denied.
 

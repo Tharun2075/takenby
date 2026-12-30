@@ -23,6 +23,8 @@ export interface Meaning {
   exact: boolean;
   /** The text says it is former or gives it a date. False does not mean it is active. */
   past: boolean;
+  /** Its text says only what it was. Whether it is still there, nobody can tell. */
+  unclear?: true;
   /** Only a heading such as "Business" suggests a holder; the item itself does not say what it is. */
   loose?: true;
 }
@@ -83,7 +85,7 @@ const LEGAL_ENDING =/^(?:inc|ltd|llc|corp|co|gmbh|plc|limited|incorporated|l\.?l
 
 /** "a line of phones" is about phones. */
 const LIGHT = /\b(?:line|family|series|range|suite|brand|version|collection|make|set) of (.+)$/i;
-const ENDS_PHRASE =
+export const ENDS_PHRASE =
   /[;:]\s|(?<=\p{Ll}{2})\.\s|\s(?:set up|first|now|originally|currently|initially|previously|primarily|mainly|mostly|active|responsible|specialized|specialised|co-founded|of|for|in|on|at|by|from|with|within|that|which|who|whose|where|to|under|and formerly|used|based|developed|made|owned|released|created|published|built|designed|written|produced|manufactured|headquartered|founded|established|launched|located|operated|operating|specializing|specialising|providing|offering|formerly|known|headed|acquired)\s/iu;
 
 const START = "since|founded|established|formed|started|launched|created|set up|introduced|released|incorporated|founded and based";
@@ -135,23 +137,6 @@ export function phraseOf(extract: string): string {
   return said.length > MOST_TEXT ? `${said.slice(0, MOST_TEXT).replace(/\s+\S*$/, "")}…` : said;
 }
 
-/** More of a firm's name: "Inc.", "& Co. KG", "plc". A pronoun with a capital begins a new sentence. */
-const LONGER_NAME = String.raw`(?:[\s,]+(?!(?:It|He|She|They|This|That|These|Those|There|Its|His|Her|Their|The|An?)\b)(?:[\p{Lu}\p{N}&][\p{L}\p{M}\p{N}.&'’/-]*|(?:plc|ltd|inc|llc|gmbh|a\.?s|s\.?a|s\.?r\.?o)\b\.?))*`;
-/** ", also known as Other," or ", originally called Other until 1990,". */
-const OTHER_NAME = String.raw`(?:,\s+(?:\p{L}+\s+){0,3}(?:known|called|named|styled|stylized|abbreviated|spelled|written|titled|trading|shortened)\b[^,]*(?=,))*`;
-const WAS_ONE = new RegExp(String.raw`^${LONGER_NAME}${OTHER_NAME}[\s,]+(?:was|were) (?:an?|the) `, "u");
-/**
- * The text says of the thing itself that it was one: "Name was a …". Only when "was" is the first verb after the name, with
- * nothing between them but the rest of the name, a bracket, or another name for it. "Name opened in 2003 and was a hit"
- * is no proof, nor is a sentence that begins with something else.
- */
-export function wasOne(extract: string, title: string): boolean {
-  let text = extract.replace(/["“”„«»]/g, "").trim().replace(/^the\s+/i, "");
-  for (let i = 0; i < 3; i++) text = text.replace(/\s*\([^()]*\)/g, "");
-  const end = endOfName(text, title.replace(/^the\s+/i, ""));
-  return end > 0 && WAS_ONE.test(text.slice(end));
-}
-
 /** "A lantern is …", or "marble" in lower case although a sentence can begin with "Marble". */
 function isCommonNoun(name: string, extract: string): boolean {
   const word = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -174,7 +159,7 @@ export function kindOfPage(name: string, description: string, extract: string): 
 }
 
 /** Where the name ends when the text begins with it as whole words, or -1. */
-function endOfName(text: string, name: string): number {
+export function endOfName(text: string, name: string): number {
   const wanted = fold(name);
   for (let end = 1; end <= text.length && end <= name.length * 2 + 4; end++) {
     if (fold(text.slice(0, end)) !== wanted) continue;
@@ -393,6 +378,6 @@ export const isGame = ({ title, description }: Meaning): boolean => GAME.test(ti
 
 /** Software and technology first, then what is not former, then exact names. */
 export function byWeight(meanings: Meaning[]): Meaning[] {
-  const rank = (m: Meaning) => (m.tech ? 0 : 4) + (m.past ? 2 : 0) + (m.exact ? 0 : 1);
+  const rank = (m: Meaning) => (m.tech ? 0 : 4) + (m.past || m.unclear ? 2 : 0) + (m.exact ? 0 : 1);
   return meanings.sort((a, b) => rank(a) - rank(b));
 }
