@@ -36,7 +36,7 @@ export const NEEDS: Record<NeedId, Need> = {
     id: "domains",
     words: "check if a domain name is available to register and its price",
     routeWords: "search domain names for availability and price",
-    timeoutMs: 6000,
+    timeoutMs: 10_000, // unknown names took 5 s at the registrar
     readers: [{ service: "vercel", pinned: "vercel:post:/v1/registrar/domains/search", paid: false, fills: { body: ["domains"] } }],
   },
   legal: {
@@ -60,7 +60,7 @@ export const NEEDS: Record<NeedId, Need> = {
     id: "companies",
     words: "autocomplete companies by name",
     routeWords: "autocomplete companies by name",
-    timeoutMs: 2500,
+    timeoutMs: 6000, // about 1.4 s there, plus up to 2 s in the router
     readers: [{
       service: "companyenrich", pinned: "companyenrich:get:/v2/companies/autocomplete", paid: true, fills: { query: ["query"] },
     }],

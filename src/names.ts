@@ -1,0 +1,66 @@
+export interface Name {
+  /** As typed, tidied. */
+  display: string;
+  /** The label used in domains; empty when there are no Latin letters or digits. */
+  slug: string;
+  /** For the cache. */
+  key: string;
+}
+
+export class NameError extends Error {}
+
+const MAX_LENGTH = 50;
+
+/** Lower case, no accents, letters and digits only. */
+export function fold(text: string): string {
+  return text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+}
+
+export function parseName(input: string): Name {
+  if (/\p{Cc}/u.test(input)) throw new NameError("The name contains characters that cannot be checked.");
+  const display = input.normalize("NFKC").trim().replace(/\s+/g, " ");
+  if (!display) throw new NameError("Type a name to check.");
+  if (display.length > MAX_LENGTH) throw new NameError(`The name is longer than ${MAX_LENGTH} characters.`);
+  const folded = fold(display);
+  if (!folded) throw new NameError("The name needs at least one letter or digit.");
+  return { display, slug: folded.replace(/[^a-z0-9]/g, ""), key: display.toLowerCase() };
+}
+
+export function sameName(a: string, b: string): boolean {
+  const folded = fold(a);
+  return folded !== "" && folded === fold(b);
+}
+
+const LEGAL_ENDINGS = new Set(
+  ("ab ag aps as asa bv bvba co company corp corporation doo eood gmbh inc incorporated kft kg kk llc llp lp ltd ltda " +
+    "limited mbh nv oo oy oyj ou plc private pte pty pvt sa sab sarl sas se sl spa spzoo sro srl ug").split(" "),
+);
+
+/** Equal once endings such as Inc, GmbH or S.r.l. are taken off. */
+export function sameLegalName(legal: string, name: string): boolean {
+  if (sameName(legal, name)) return true;
+  const words = legal.replace(/\./g, "").split(/[\s,()/&]+/).filter(Boolean);
+  while (words.length > 1 && LEGAL_ENDINGS.has(fold(words.at(-1)!))) words.pop();
+  return sameName(words.join(" "), name);
+}
+
+/** True when the name stands in the text as whole words. */
+export function mentions(text: string, name: string): boolean {
+  const words = (s: string) => ` ${s.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).join(" ")} `;
+  return words(text).includes(words(name));
+}
+
+const SECOND_LEVEL = new Set(["ac", "co", "com", "gov", "net", "org"]);
+
+/** "www.linear.co.uk" gives "linear". */
+export function domainLabel(host: string): string {
+  const parts = host.toLowerCase().split(".").slice(0, -1);
+  if (parts.length > 1 && SECOND_LEVEL.has(parts.at(-1)!)) parts.pop();
+  return parts.at(-1) ?? "";
+}
+
+/** Links come from other people's data, so only plain web links are kept. */
+export function webLink(url: string): URL | null {
+  const parsed = URL.parse(url);
+  return parsed && (parsed.protocol === "https:" || parsed.protocol === "http:") ? parsed : null;
+}

@@ -1,0 +1,1749 @@
+{
+ "linear": {
+  "domains": {
+   "result": {
+    "route_id": "vercel:post:/v1/registrar/domains/search",
+    "status": 200,
+    "headers": {
+     "content-type": "application/json"
+    },
+    "body": {
+     "results": [
+      {
+       "domain": "linear.com",
+       "available": false
+      },
+      {
+       "domain": "linear.dev",
+       "available": false
+      },
+      {
+       "domain": "linear.io",
+       "available": false
+      },
+      {
+       "domain": "linear.app",
+       "available": false
+      },
+      {
+       "domain": "linear.ai",
+       "available": false
+      },
+      {
+       "domain": "linear.in",
+       "available": false
+      }
+     ]
+    },
+    "body_truncated": false,
+    "validation_warnings": []
+   },
+   "error": null,
+   "logs": [],
+   "latency_ms": 218
+  },
+  "legal": {
+   "result": {
+    "route_id": "gleif:get:/lei-records",
+    "status": 200,
+    "headers": {
+     "content-type": "application/json"
+    },
+    "body": {
+     "meta": {
+      "goldenCopy": {
+       "publishDate": "2026-12-30T08:00:00Z"
+      },
+      "pagination": {
+       "currentPage": 1,
+       "perPage": 50,
+       "from": 1,
+       "to": 50,
+       "total": 70,
+       "lastPage": 2
+      }
+     },
+     "data": [
+      {
+       "type": "lei-records",
+       "id": "6488009IN1X4LPP6SS74",
+       "attributes": {
+        "lei": "6488009IN1X4LPP6SS74",
+        "entity": {
+         "legalName": {
+          "name": "Linear Consulting",
+          "language": "nl"
+         },
+         "jurisdiction": "BE",
+         "status": "ACTIVE",
+         "category": "GENERAL",
+         "legalAddress": {
+          "country": "BE"
+         }
+        },
+        "registration": {
+         "status": "ISSUED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "8945001DQAP78943UF35",
+       "attributes": {
+        "lei": "8945001DQAP78943UF35",
+        "entity": {
+         "legalName": {
+          "name": "LINEAR ENTERPRISES",
+          "language": "en"
+         },
+         "jurisdiction": "IN",
+         "status": "ACTIVE",
+         "category": "SOLE_PROPRIETOR",
+         "legalAddress": {
+          "country": "IN"
+         }
+        },
+        "registration": {
+         "status": "LAPSED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "984500013A897837DD33",
+       "attributes": {
+        "lei": "984500013A897837DD33",
+        "entity": {
+         "legalName": {
+          "name": "LINEAR S.R.L.",
+          "language": "it"
+         },
+         "jurisdiction": "IT",
+         "status": "ACTIVE",
+         "category": "GENERAL",
+         "legalAddress": {
+          "country": "IT"
+         }
+        },
+        "registration": {
+         "status": "ISSUED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "254900JDS3SJBPQRMS53",
+       "attributes": {
+        "lei": "254900JDS3SJBPQRMS53",
+        "entity": {
+         "legalName": {
+          "name": "LINEAR DESIGN",
+          "language": "en"
+         },
+         "jurisdiction": "IN",
+         "status": "ACTIVE",
+         "category": "GENERAL",
+         "legalAddress": {
+          "country": "IN"
+         }
+        },
+        "registration": {
+         "status": "ISSUED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "894500H3KXNM8USHGY88",
+       "attributes": {
+        "lei": "894500H3KXNM8USHGY88",
+        "entity": {
+         "legalName": {
+          "name": "LINEAR TECHNOLOGIE",
+          "language": "fr"
+         },
+         "jurisdiction": "FR",
+         "status": "ACTIVE",
+         "category": "GENERAL",
+         "legalAddress": {
+          "country": "FR"
+         }
+        },
+        "registration": {
+         "status": "LAPSED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "529900ZTO2X6N70OBP86",
+       "attributes": {
+        "lei": "529900ZTO2X6N70OBP86",
+        "entity": {
+         "legalName": {
+          "name": "WestProfil - Linear",
+          "language": "de"
+         },
+         "jurisdiction": "LU",
+         "status": "INACTIVE",
+         "category": "FUND",
+         "legalAddress": {
+          "country": "LU"
+         }
+        },
+        "registration": {
+         "status": "RETIRED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "724500J11HVZVK364Z79",
+       "attributes": {
+        "lei": "724500J11HVZVK364Z79",
+        "entity": {
+         "legalName": {
+          "name": "Linear Holding B.V.",
+          "language": "nl"
+         },
+         "jurisdiction": "NL",
+         "status": "ACTIVE",
+         "category": "GENERAL",
+         "legalAddress": {
+          "country": "NL"
+         }
+        },
+        "registration": {
+         "status": "ISSUED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "254900N4V4TZY23ZE875",
+       "attributes": {
+        "lei": "254900N4V4TZY23ZE875",
+        "entity": {
+         "legalName": {
+          "name": "LINEAR PARTNERS LIMITED",
+          "language": "en"
+         },
+         "jurisdiction": "GB",
+         "status": "ACTIVE",
+         "category": "GENERAL",
+         "legalAddress": {
+          "country": "GB"
+         }
+        },
+        "registration": {
+         "status": "ISSUED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "81560001FA9D608D5969",
+       "attributes": {
+        "lei": "81560001FA9D608D5969",
+        "entity": {
+         "legalName": {
+          "name": "LINEAR SYSTEM S.R.L.",
+          "language": "it-IT"
+         },
+         "jurisdiction": "IT",
+         "status": "ACTIVE",
+         "category": "GENERAL",
+         "legalAddress": {
+          "country": "IT"
+         }
+        },
+        "registration": {
+         "status": "ISSUED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "2138005VPUIFXHY2PI98",
+       "attributes": {
+        "lei": "2138005VPUIFXHY2PI98",
+        "entity": {
+         "legalName": {
+          "name": "THE LINEAR TRUST",
+          "language": "en"
+         },
+         "jurisdiction": "JE",
+         "status": "ACTIVE",
+         "category": "GENERAL",
+         "legalAddress": {
+          "country": "JE"
+         }
+        },
+        "registration": {
+         "status": "ISSUED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "815600588B5C99E41287",
+       "attributes": {
+        "lei": "815600588B5C99E41287",
+        "entity": {
+         "legalName": {
+          "name": "LINEAR LOGISTIC SRL",
+          "language": "it-IT"
+         },
+         "jurisdiction": "IT",
+         "status": "ACTIVE",
+         "category": "GENERAL",
+         "legalAddress": {
+          "country": "IT"
+         }
+        },
+        "registration": {
+         "status": "LAPSED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "984500814A45DE506F44",
+       "attributes": {
+        "lei": "984500814A45DE506F44",
+        "entity": {
+         "legalName": {
+          "name": "Linear Solutions OÜ",
+          "language": "et"
+         },
+         "jurisdiction": "EE",
+         "status": "ACTIVE",
+         "category": "GENERAL",
+         "legalAddress": {
+          "country": "EE"
+         }
+        },
+        "registration": {
+         "status": "LAPSED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "254900GSTD11V1765716",
+       "attributes": {
+        "lei": "254900GSTD11V1765716",
+        "entity": {
+         "legalName": {
+          "name": "Linear Economics OÜ",
+          "language": "et"
+         },
+         "jurisdiction": "EE",
+         "status": "ACTIVE",
+         "category": "GENERAL",
+         "legalAddress": {
+          "country": "EE"
+         }
+        },
+        "registration": {
+         "status": "ISSUED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "5493009RE8PKNXJYF895",
+       "attributes": {
+        "lei": "5493009RE8PKNXJYF895",
+        "entity": {
+         "legalName": {
+          "name": "LINEAR INVEST AS",
+          "language": "no"
+         },
+         "jurisdiction": "NO",
+         "status": "ACTIVE",
+         "category": "GENERAL",
+         "legalAddress": {
+          "country": "NO"
+         }
+        },
+        "registration": {
+         "status": "LAPSED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "5493006FA00XAWLSJU95",
+       "attributes": {
+        "lei": "5493006FA00XAWLSJU95",
+        "entity": {
+         "legalName": {
+          "name": "LINEAR LOGISTICS LTD.",
+          "language": "en"
+         },
+         "jurisdiction": "CA-AB",
+         "status": "ACTIVE",
+         "category": "GENERAL",
+         "legalAddress": {
+          "country": "CA"
+         }
+        },
+        "registration": {
+         "status": "ISSUED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "3912005IDPJO16RUNS11",
+       "attributes": {
+        "lei": "3912005IDPJO16RUNS11",
+        "entity": {
+         "legalName": {
+          "name": "Linear Software GmbH",
+          "language": "de"
+         },
+         "jurisdiction": "DE",
+         "status": "ACTIVE",
+         "category": "GENERAL",
+         "legalAddress": {
+          "country": "DE"
+         }
+        },
+        "registration": {
+         "status": "LAPSED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "549300XQJA21VSO8SG57",
+       "attributes": {
+        "lei": "549300XQJA21VSO8SG57",
+        "entity": {
+         "legalName": {
+          "name": "Linear Realty, LLC",
+          "language": "en"
+         },
+         "jurisdiction": "US-MI",
+         "status": "ACTIVE",
+         "category": "GENERAL",
+         "legalAddress": {
+          "country": "US"
+         }
+        },
+        "registration": {
+         "status": "LAPSED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "9598007Q1XDVFL2PBN85",
+       "attributes": {
+        "lei": "9598007Q1XDVFL2PBN85",
+        "entity": {
+         "legalName": {
+          "name": "LINEAR CHEMICALS, S.L.",
+          "language": "es"
+         },
+         "jurisdiction": "ES",
+         "status": "ACTIVE",
+         "category": "GENERAL",
+         "legalAddress": {
+          "country": "ES"
+         }
+        },
+        "registration": {
+         "status": "LAPSED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "9598001Z8U50UTCXFP87",
+       "attributes": {
+        "lei": "9598001Z8U50UTCXFP87",
+        "entity": {
+         "legalName": {
+          "name": "LINEAR REMIS S.L.",
+          "language": "es"
+         },
+         "jurisdiction": "ES",
+         "status": "ACTIVE",
+         "category": "GENERAL",
+         "legalAddress": {
+          "country": "ES"
+         }
+        },
+        "registration": {
+         "status": "LAPSED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "391200YUDU5LB5QT1032",
+       "attributes": {
+        "lei": "391200YUDU5LB5QT1032",
+        "entity": {
+         "legalName": {
+          "name": "Linear Service GmbH",
+          "language": "de"
+         },
+         "jurisdiction": "DE",
+         "status": "ACTIVE",
+         "category": "GENERAL",
+         "legalAddress": {
+          "country": "DE"
+         }
+        },
+        "registration": {
+         "status": "ISSUED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "5493008XNXVHHNQFLQ64",
+       "attributes": {
+        "lei": "5493008XNXVHHNQFLQ64",
+        "entity": {
+         "legalName": {
+          "name": "LINEAR LIGHTING CORPORATION",
+          "language": "en"
+         },
+         "jurisdiction": "US-LA",
+         "status": "INACTIVE",
+         "category": "GENERAL",
+         "legalAddress": {
+          "country": "US"
+         }
+        },
+        "registration": {
+         "status": "RETIRED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "213800GNOS9QQ31DCK54",
+       "attributes": {
+        "lei": "213800GNOS9QQ31DCK54",
+        "entity": {
+         "legalName": {
+          "name": "LINEAR INVESTMENTS LIMITED",
+          "language": "en"
+         },
+         "jurisdiction": "GB",
+         "status": "ACTIVE",
+         "category": "GENERAL",
+         "legalAddress": {
+          "country": "GB"
+         }
+        },
+        "registration": {
+         "status": "ISSUED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "549300XG8UAZFT2SNO47",
+       "attributes": {
+        "lei": "549300XG8UAZFT2SNO47",
+        "entity": {
+         "legalName": {
+          "name": "Linear Grain Inc.",
+          "language": "en"
+         },
+         "jurisdiction": "CA-MB",
+         "status": "ACTIVE",
+         "category": "GENERAL",
+         "legalAddress": {
+          "country": "CA"
+         }
+        },
+        "registration": {
+         "status": "ISSUED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "81560092D4267A9B8C84",
+       "attributes": {
+        "lei": "81560092D4267A9B8C84",
+        "entity": {
+         "legalName": {
+          "name": "COMPAGNIA ASSICURATRICE LINEAR S.P.A. ABBREVIABILE IN LINEAR ASSICURAZIONI",
+          "language": "it-IT"
+         },
+         "jurisdiction": "IT",
+         "status": "ACTIVE",
+         "category": "GENERAL",
+         "legalAddress": {
+          "country": "IT"
+         }
+        },
+        "registration": {
+         "status": "ISSUED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "875500A9K5RIO1WOVM35",
+       "attributes": {
+        "lei": "875500A9K5RIO1WOVM35",
+        "entity": {
+         "legalName": {
+          "name": "Linear Intent Technologies Ltd.",
+          "language": "en"
+         },
+         "jurisdiction": "VG",
+         "status": "ACTIVE",
+         "category": "GENERAL",
+         "legalAddress": {
+          "country": "VG"
+         }
+        },
+        "registration": {
+         "status": "ISSUED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "2138001YVU1N49R3IU43",
+       "attributes": {
+        "lei": "2138001YVU1N49R3IU43",
+        "entity": {
+         "legalName": {
+          "name": "LINEAR ASSET HOLDINGS LIMITED",
+          "language": "en"
+         },
+         "jurisdiction": "IE",
+         "status": "ACTIVE",
+         "category": "GENERAL",
+         "legalAddress": {
+          "country": "IE"
+         }
+        },
+        "registration": {
+         "status": "ISSUED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "9845004994A7URFAB835",
+       "attributes": {
+        "lei": "9845004994A7URFAB835",
+        "entity": {
+         "legalName": {
+          "name": "LINEAR KITCHEN DESIGNS LTD",
+          "language": "en"
+         },
+         "jurisdiction": "GB",
+         "status": "ACTIVE",
+         "category": "GENERAL",
+         "legalAddress": {
+          "country": "GB"
+         }
+        },
+        "registration": {
+         "status": "ISSUED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "894500F2FZTY0P1TO756",
+       "attributes": {
+        "lei": "894500F2FZTY0P1TO756",
+        "entity": {
+         "legalName": {
+          "name": "Momento Linear - Consultores, Lda",
+          "language": "pt"
+         },
+         "jurisdiction": "PT",
+         "status": "ACTIVE",
+         "category": "GENERAL",
+         "legalAddress": {
+          "country": "PT"
+         }
+        },
+        "registration": {
+         "status": "ISSUED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "335800HPDOAMTC6WHS50",
+       "attributes": {
+        "lei": "335800HPDOAMTC6WHS50",
+        "entity": {
+         "legalName": {
+          "name": "LINEAR COMMERCIAL PRIVATE LIMITED",
+          "language": "en"
+         },
+         "jurisdiction": "IN",
+         "status": "ACTIVE",
+         "category": "GENERAL",
+         "legalAddress": {
+          "country": "IN"
+         }
+        },
+        "registration": {
+         "status": "ISSUED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "335800IJTP4GOHAXZN24",
+       "attributes": {
+        "lei": "335800IJTP4GOHAXZN24",
+        "entity": {
+         "legalName": {
+          "name": "LINEAR CONSTRUCTIONS PRIVATE LIMITED",
+          "language": "en"
+         },
+         "jurisdiction": "IN",
+         "status": "ACTIVE",
+         "category": "GENERAL",
+         "legalAddress": {
+          "country": "IN"
+         }
+        },
+        "registration": {
+         "status": "ISSUED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "2138008M2MVN2LWVO431",
+       "attributes": {
+        "lei": "2138008M2MVN2LWVO431",
+        "entity": {
+         "legalName": {
+          "name": "LINEAR INVESTMENTS NOMINEES LIMITED",
+          "language": "en"
+         },
+         "jurisdiction": "GB",
+         "status": "ACTIVE",
+         "category": "GENERAL",
+         "legalAddress": {
+          "country": "GB"
+         }
+        },
+        "registration": {
+         "status": "ISSUED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "5493001KKH9I3TLJUD65",
+       "attributes": {
+        "lei": "5493001KKH9I3TLJUD65",
+        "entity": {
+         "legalName": {
+          "name": "LINEAR B PARTNERS LP",
+          "language": "en"
+         },
+         "jurisdiction": "US-DE",
+         "status": "ACTIVE",
+         "category": "GENERAL",
+         "legalAddress": {
+          "country": "US"
+         }
+        },
+        "registration": {
+         "status": "ISSUED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "875500354H1BYOQ1YG27",
+       "attributes": {
+        "lei": "875500354H1BYOQ1YG27",
+        "entity": {
+         "legalName": {
+          "name": "Linear A Pty Ltd",
+          "language": "en"
+         },
+         "jurisdiction": "AU",
+         "status": "INACTIVE",
+         "category": "GENERAL",
+         "legalAddress": {
+          "country": "AU"
+         }
+        },
+        "registration": {
+         "status": "RETIRED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "213800JSG44ZQKBFYP04",
+       "attributes": {
+        "lei": "213800JSG44ZQKBFYP04",
+        "entity": {
+         "legalName": {
+          "name": "LINEAR INVESTMENT PARTNERS LIMITED",
+          "language": "en"
+         },
+         "jurisdiction": "GB",
+         "status": "ACTIVE",
+         "category": "GENERAL",
+         "legalAddress": {
+          "country": "GB"
+         }
+        },
+        "registration": {
+         "status": "LAPSED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "2594000B553HAWSS6Z86",
+       "attributes": {
+        "lei": "2594000B553HAWSS6Z86",
+        "entity": {
+         "legalName": {
+          "name": "P.P.U.H. \"LINEAR\" SŁAWOMIR SOPUSZYŃSKI",
+          "language": "pl-PL"
+         },
+         "jurisdiction": "PL",
+         "status": "ACTIVE",
+         "category": "SOLE_PROPRIETOR",
+         "legalAddress": {
+          "country": "PL"
+         }
+        },
+        "registration": {
+         "status": "ISSUED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "549300ZRVQEL3PPYNP85",
+       "attributes": {
+        "lei": "549300ZRVQEL3PPYNP85",
+        "entity": {
+         "legalName": {
+          "name": "Linear Technology Pte Ltd",
+          "language": "en"
+         },
+         "jurisdiction": "SG",
+         "status": "ACTIVE",
+         "category": "GENERAL",
+         "legalAddress": {
+          "country": "SG"
+         }
+        },
+        "registration": {
+         "status": "LAPSED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "213800WSJ78BNOU1HB70",
+       "attributes": {
+        "lei": "213800WSJ78BNOU1HB70",
+        "entity": {
+         "legalName": {
+          "name": "LINEAR FAMILY PARTNERSHIP LTD",
+          "language": "en"
+         },
+         "jurisdiction": "GB",
+         "status": "ACTIVE",
+         "category": "GENERAL",
+         "legalAddress": {
+          "country": "GB"
+         }
+        },
+        "registration": {
+         "status": "LAPSED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "8156002B063BE2305132",
+       "attributes": {
+        "lei": "8156002B063BE2305132",
+        "entity": {
+         "legalName": {
+          "name": "SIT LINEAR MOTION S.R.L.",
+          "language": "it-IT"
+         },
+         "jurisdiction": "IT",
+         "status": "ACTIVE",
+         "category": "GENERAL",
+         "legalAddress": {
+          "country": "IT"
+         }
+        },
+        "registration": {
+         "status": "ISSUED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "5493002XD2E2UWM5HI15",
+       "attributes": {
+        "lei": "5493002XD2E2UWM5HI15",
+        "entity": {
+         "legalName": {
+          "name": "LINEAR BUILDING INNOVATIONS LIMITED",
+          "language": "en"
+         },
+         "jurisdiction": "GB",
+         "status": "ACTIVE",
+         "category": "GENERAL",
+         "legalAddress": {
+          "country": "GB"
+         }
+        },
+        "registration": {
+         "status": "LAPSED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "529900AQRE141QOSTX11",
+       "attributes": {
+        "lei": "529900AQRE141QOSTX11",
+        "entity": {
+         "legalName": {
+          "name": "Linear Special Bond Fund",
+          "language": "de"
+         },
+         "jurisdiction": "LI",
+         "status": "ACTIVE",
+         "category": "FUND",
+         "legalAddress": {
+          "country": "LI"
+         }
+        },
+        "registration": {
+         "status": "ISSUED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "549300GH07UWFM340S86",
+       "attributes": {
+        "lei": "549300GH07UWFM340S86",
+        "entity": {
+         "legalName": {
+          "name": "LINEAR TRANSFER AUTOMATION INC.",
+          "language": "en"
+         },
+         "jurisdiction": "CA-ON",
+         "status": "ACTIVE",
+         "category": "GENERAL",
+         "legalAddress": {
+          "country": "CA"
+         }
+        },
+        "registration": {
+         "status": "LAPSED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "213800JJBAS8KOS2DV40",
+       "attributes": {
+        "lei": "213800JJBAS8KOS2DV40",
+        "entity": {
+         "legalName": {
+          "name": "EPIC (LINEAR PARK) LIMITED",
+          "language": "en"
+         },
+         "jurisdiction": "JE",
+         "status": "ACTIVE",
+         "category": "GENERAL",
+         "legalAddress": {
+          "country": "JE"
+         }
+        },
+        "registration": {
+         "status": "ISSUED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "549300TKQTULFC6KSO80",
+       "attributes": {
+        "lei": "549300TKQTULFC6KSO80",
+        "entity": {
+         "legalName": {
+          "name": "Linear Solutions Investments, LLC",
+          "language": "en"
+         },
+         "jurisdiction": "US-FL",
+         "status": "INACTIVE",
+         "category": "GENERAL",
+         "legalAddress": {
+          "country": "US"
+         }
+        },
+        "registration": {
+         "status": "RETIRED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "549300OML8L2JV1O5L52",
+       "attributes": {
+        "lei": "549300OML8L2JV1O5L52",
+        "entity": {
+         "legalName": {
+          "name": "LINEAR RETAIL PROPERTIES, LLC",
+          "language": "en"
+         },
+         "jurisdiction": "US-DE",
+         "status": "ACTIVE",
+         "category": "GENERAL",
+         "legalAddress": {
+          "country": "US"
+         }
+        },
+        "registration": {
+         "status": "LAPSED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "894500EOQCRMDP4IUR59",
+       "attributes": {
+        "lei": "894500EOQCRMDP4IUR59",
+        "entity": {
+         "legalName": {
+          "name": "LCN-Linear Center Nord Aktiengesellschaft",
+          "language": "de"
+         },
+         "jurisdiction": "DE",
+         "status": "ACTIVE",
+         "category": "GENERAL",
+         "legalAddress": {
+          "country": "DE"
+         }
+        },
+        "registration": {
+         "status": "ISSUED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "549300NWGDKVCBXK8Q54",
+       "attributes": {
+        "lei": "549300NWGDKVCBXK8Q54",
+        "entity": {
+         "legalName": {
+          "name": "Linear B Master Fund LP",
+          "language": "en"
+         },
+         "jurisdiction": "KY",
+         "status": "ACTIVE",
+         "category": "FUND",
+         "legalAddress": {
+          "country": "KY"
+         }
+        },
+        "registration": {
+         "status": "ISSUED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "300300HHTAWFTXYVVI58",
+       "attributes": {
+        "lei": "300300HHTAWFTXYVVI58",
+        "entity": {
+         "legalName": {
+          "name": "Hong Kong Linear Growth Limited",
+          "language": "en"
+         },
+         "jurisdiction": "HK",
+         "status": "ACTIVE",
+         "category": "GENERAL",
+         "legalAddress": {
+          "country": "HK"
+         }
+        },
+        "registration": {
+         "status": "LAPSED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "549300RN23EPNU53QS47",
+       "attributes": {
+        "lei": "549300RN23EPNU53QS47",
+        "entity": {
+         "legalName": {
+          "name": "ABBA LINEAR TECH CO. LTD",
+          "language": "en"
+         },
+         "jurisdiction": "TW",
+         "status": "ACTIVE",
+         "category": "GENERAL",
+         "legalAddress": {
+          "country": "TW"
+         }
+        },
+        "registration": {
+         "status": "LAPSED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "549300DBMAZ81SZJH061",
+       "attributes": {
+        "lei": "549300DBMAZ81SZJH061",
+        "entity": {
+         "legalName": {
+          "name": "LINEAR RETAIL CONCORD 1 LLC",
+          "language": "en"
+         },
+         "jurisdiction": "US-MA",
+         "status": "ACTIVE",
+         "category": "GENERAL",
+         "legalAddress": {
+          "country": "US"
+         }
+        },
+        "registration": {
+         "status": "LAPSED"
+        }
+       }
+      },
+      {
+       "type": "lei-records",
+       "id": "549300O2R4RJP1R59D48",
+       "attributes": {
+        "lei": "549300O2R4RJP1R59D48",
+        "entity": {
+         "legalName": {
+          "name": "LINEAR RETAIL PROPERTIES I, LLC",
+          "language": "en"
+         },
+         "jurisdiction": "US-DE",
+         "status": "ACTIVE",
+         "category": "GENERAL",
+         "legalAddress": {
+          "country": "US"
+         }
+        },
+        "registration": {
+         "status": "LAPSED"
+        }
+       }
+      }
+     ]
+    },
+    "body_truncated": false,
+    "validation_warnings": []
+   },
+   "error": null,
+   "logs": [],
+   "latency_ms": 1398
+  },
+  "encyclopedia": {
+   "result": {
+    "route_id": "wikipedia:get:/page/summary/{title}",
+    "status": 200,
+    "headers": {
+     "content-type": "application/json; charset=utf-8; profile=\"https://www.mediawiki.org/wiki/Specs/Summary/1.5.0\""
+    },
+    "body": {
+     "type": "standard",
+     "title": "Linearity",
+     "description": "Properties of mathematical relationships",
+     "extract": "In mathematics, the term linear is used in two distinct senses for two different properties:linearity of a function ;\nlinearity of a polynomial.",
+     "content_urls": {
+      "desktop": {
+       "page": "https://en.wikipedia.org/wiki/Linearity",
+       "revisions": "https://en.wikipedia.org/wiki/Linearity?action=history",
+       "edit": "https://en.wikipedia.org/wiki/Linearity?action=edit",
+       "talk": "https://en.wikipedia.org/wiki/Talk:Linearity"
+      },
+      "mobile": {
+       "page": "https://en.wikipedia.org/wiki/Linearity",
+       "revisions": "https://en.wikipedia.org/wiki/Special:History/Linearity",
+       "edit": "https://en.wikipedia.org/wiki/Linearity?action=edit",
+       "talk": "https://en.wikipedia.org/wiki/Talk:Linearity"
+      }
+     }
+    },
+    "body_truncated": false,
+    "validation_warnings": []
+   },
+   "error": null,
+   "logs": [],
+   "latency_ms": 109
+  },
+  "companies": {
+   "result": {
+    "route_id": "companyenrich:get:/v2/companies/autocomplete",
+    "status": 200,
+    "headers": {
+     "content-type": "application/json"
+    },
+    "body": {
+     "companies": [
+      {
+       "domain": "linear.app",
+       "logo_url": null,
+       "name": "Linear"
+      },
+      {
+       "domain": "linearb.io",
+       "logo_url": null,
+       "name": "LinearB"
+      },
+      {
+       "domain": "linearstudioapps.com",
+       "logo_url": null,
+       "name": "Linear Studio Apps"
+      },
+      {
+       "domain": "linearity.io",
+       "logo_url": null,
+       "name": "Linearity"
+      },
+      {
+       "domain": "linearicons.com",
+       "logo_url": null,
+       "name": "Linearicons"
+      },
+      {
+       "domain": "linearlabsmusic.com",
+       "logo_url": null,
+       "name": "Linear Labs"
+      },
+      {
+       "domain": "lineardesign.com",
+       "logo_url": null,
+       "name": "Linear"
+      },
+      {
+       "domain": "linearstatus.com",
+       "logo_url": null,
+       "name": "Linear"
+      },
+      {
+       "domain": "linear.finance",
+       "logo_url": null,
+       "name": "Linear Finance"
+      },
+      {
+       "domain": "linear.health",
+       "logo_url": null,
+       "name": "Linear Health"
+      }
+     ]
+    },
+    "body_truncated": false,
+    "validation_warnings": []
+   },
+   "error": null,
+   "logs": [],
+   "latency_ms": 2582
+  },
+  "code": {
+   "result": {
+    "route_id": "exa:post:/search",
+    "status": 200,
+    "headers": {
+     "content-type": "application/json"
+    },
+    "body": {
+     "results": [
+      {
+       "title": "linear/linear",
+       "url": "http://github.com/linear/linear"
+      },
+      {
+       "title": "Linear",
+       "url": "https://github.com/linear/"
+      },
+      {
+       "title": "",
+       "url": "https://api.github.com/repos/linear/linear"
+      },
+      {
+       "title": "linear/packages/sdk/README.md at master · linear/linear · GitHub",
+       "url": "https://github.com/linear/linear/tree/master/packages/sdk/README.md"
+      },
+      {
+       "title": "Issues · linear/linear · GitHub",
+       "url": "https://github.com/linear/linear/issues"
+      },
+      {
+       "title": "linear/linear-release",
+       "url": "https://github.com/linear/linear-release"
+      },
+      {
+       "title": "linear/linear-node-sdk",
+       "url": "https://github.com/linear/linear-node-sdk"
+      },
+      {
+       "title": "Linear · GitHub Marketplace · GitHub",
+       "url": "https://github.com/marketplace/linear"
+      },
+      {
+       "title": "linear:28e4a10...linear:02f32c1",
+       "url": "https://github.com/linear/linear/compare/linear:28e4a10...linear:02f32c1"
+      },
+      {
+       "title": "someone/reverse-linear-sync-engine",
+       "url": "https://github.com/someone/reverse-linear-sync-engine"
+      }
+     ]
+    },
+    "body_truncated": false,
+    "validation_warnings": []
+   },
+   "error": null,
+   "logs": [],
+   "latency_ms": 3126
+  },
+  "web": {
+   "result": {
+    "route_id": "exa:post:/search",
+    "status": 200,
+    "headers": {
+     "content-type": "application/json"
+    },
+    "body": {
+     "results": [
+      {
+       "title": "The product development system for teams and agents",
+       "url": "https://linear.app/"
+      },
+      {
+       "title": "About – Linear",
+       "url": "https://linear.app/about"
+      },
+      {
+       "title": "Download Linear",
+       "url": "https://linear.app/download"
+      },
+      {
+       "title": "Download Linear – Linear Docs",
+       "url": "https://linear.app/docs/get-the-app"
+      },
+      {
+       "title": "linear",
+       "url": "https://linkedin.com/company/linearapp"
+      },
+      {
+       "title": "Linear - Plan, Build, and Review - Free download and install on Windows | Microsoft Store",
+       "url": "https://apps.microsoft.com/detail/9mv5b1s4qvp4?gl=US&hl=en-US"
+      },
+      {
+       "title": "Linear (company)",
+       "url": "https://en.wikipedia.org/wiki/Linear_(company)"
+      },
+      {
+       "title": "Intro to Linear – Linear Learn",
+       "url": "https://linear.app/learn/intro-to-linear"
+      },
+      {
+       "title": "Linear: Designing for the Developers | Sequoia Capital",
+       "url": "https://sequoiacap.com/article/linear-spotlight"
+      },
+      {
+       "title": "Linear Customers",
+       "url": "https://linear.app/customers"
+      }
+     ]
+    },
+    "body_truncated": false,
+    "validation_warnings": []
+   },
+   "error": null,
+   "logs": [],
+   "latency_ms": 2550
+  },
+  "variants": {
+   "result": {
+    "route_id": "vercel:post:/v1/registrar/domains/search",
+    "status": 200,
+    "headers": {
+     "content-type": "application/json"
+    },
+    "body": {
+     "results": [
+      {
+       "domain": "getlinear.com",
+       "available": false
+      },
+      {
+       "domain": "trylinear.com",
+       "available": false
+      },
+      {
+       "domain": "linearhq.com",
+       "available": false
+      },
+      {
+       "domain": "linearapp.com",
+       "available": false
+      }
+     ]
+    },
+    "body_truncated": false,
+    "validation_warnings": []
+   },
+   "error": null,
+   "logs": [],
+   "latency_ms": 190
+  },
+  "repo": {
+   "result": {
+    "route_id": "github:get:/repos/{owner}/{repo}",
+    "status": 403,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+     "message": "API rate limit exceeded for 192.0.2.1. (But here's the good news: Authenticated requests get a higher rate limit. Check out the documentation for more details.)"
+    },
+    "body_truncated": false,
+    "validation_warnings": []
+   },
+   "error": null,
+   "logs": [],
+   "latency_ms": 116
+  },
+  "tavily": {
+   "result": {
+    "route_id": "tavily:post:/search",
+    "status": 200,
+    "headers": {
+     "content-type": "application/json"
+    },
+    "body": {
+     "results": [
+      {
+       "title": "Linear Review 2026: App, AI, Login, Company & FAQs | Nubia Magazine",
+       "url": "https://nubiapage.com/linear-review-2026-app-ai-login-company"
+      },
+      {
+       "title": "Linear",
+       "url": "https://tavily.com/knowledge/company/E3W1VhyB83vZ"
+      },
+      {
+       "title": "Linear: the work management system for product and engineering teams | Next Token Wiki",
+       "url": "https://nexttoken.tv/en/wiki/products/linear"
+      },
+      {
+       "title": "linear company",
+       "url": "https://www.instagram.com/popular/linear-company"
+      },
+      {
+       "title": "Linear, Company | GILD Intelligence",
+       "url": "https://gildhq.com/companies/linear"
+      },
+      {
+       "title": "Linear CEO, founders, funding and valuation | ToolGPA",
+       "url": "https://toolgpa.com/tools/linear/company"
+      },
+      {
+       "title": "Linear company information, funding & investors | Dealroom.co",
+       "url": "https://app.dealroom.co/companies/linear_1"
+      },
+      {
+       "title": "Linear (linear.app): company profile and email setup",
+       "url": "https://pingutil.com/saas/linear"
+      },
+      {
+       "title": "https://siliconvalleyinvestclub.com/vi/companies/linear/tear-sheet.pdf",
+       "url": "https://siliconvalleyinvestclub.com/vi/companies/linear/tear-sheet.pdf"
+      },
+      {
+       "title": "Linear | Airframe",
+       "url": "https://app.airframe.ai/product/linear"
+      }
+     ]
+    },
+    "body_truncated": false,
+    "validation_warnings": []
+   },
+   "error": null,
+   "logs": [],
+   "latency_ms": 2147
+  }
+ },
+ "zuvaqen": {
+  "domains": {
+   "result": {
+    "route_id": "vercel:post:/v1/registrar/domains/search",
+    "status": 200,
+    "headers": {
+     "content-type": "application/json"
+    },
+    "body": {
+     "results": [
+      {
+       "domain": "zuvaqen.com",
+       "available": true,
+       "years": 1,
+       "price": 11.9,
+       "renewalPrice": 11.9,
+       "premium": false
+      },
+      {
+       "domain": "zuvaqen.dev",
+       "available": true,
+       "years": 1,
+       "price": 13,
+       "renewalPrice": 13,
+       "premium": false
+      },
+      {
+       "domain": "zuvaqen.io",
+       "available": true,
+       "years": 1,
+       "price": 14.99,
+       "renewalPrice": 66.7,
+       "premium": false
+      },
+      {
+       "domain": "zuvaqen.app",
+       "available": true,
+       "years": 1,
+       "price": 14.99,
+       "renewalPrice": 15,
+       "premium": false
+      },
+      {
+       "domain": "zuvaqen.ai",
+       "available": true,
+       "years": 2,
+       "price": 160,
+       "renewalPrice": 160,
+       "premium": false
+      },
+      {
+       "domain": "zuvaqen.in",
+       "available": false
+      }
+     ]
+    },
+    "body_truncated": false,
+    "validation_warnings": []
+   },
+   "error": null,
+   "logs": [],
+   "latency_ms": 5111
+  },
+  "legal": {
+   "result": {
+    "route_id": "gleif:get:/lei-records",
+    "status": 200,
+    "headers": {
+     "content-type": "application/json"
+    },
+    "body": {
+     "meta": {
+      "goldenCopy": {
+       "publishDate": "2026-12-30T08:00:00Z"
+      },
+      "pagination": {
+       "currentPage": 1,
+       "perPage": 50,
+       "from": null,
+       "to": null,
+       "total": 0,
+       "lastPage": 1
+      }
+     },
+     "data": []
+    },
+    "body_truncated": false,
+    "validation_warnings": []
+   },
+   "error": null,
+   "logs": [],
+   "latency_ms": 630
+  },
+  "encyclopedia": {
+   "result": {
+    "route_id": "wikipedia:get:/page/summary/{title}",
+    "status": 404,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+     "status": 404,
+     "type": "Internal error"
+    },
+    "body_truncated": false,
+    "validation_warnings": []
+   },
+   "error": null,
+   "logs": [],
+   "latency_ms": 576
+  },
+  "companies": {
+   "result": {
+    "route_id": "companyenrich:get:/v2/companies/autocomplete",
+    "status": 200,
+    "headers": {
+     "content-type": "application/json"
+    },
+    "body": {
+     "companies": []
+    },
+    "body_truncated": false,
+    "validation_warnings": []
+   },
+   "error": null,
+   "logs": [],
+   "latency_ms": 1848
+  },
+  "code": {
+   "result": {
+    "route_id": "exa:post:/search",
+    "status": 200,
+    "headers": {
+     "content-type": "application/json"
+    },
+    "body": {
+     "results": [
+      {
+       "title": "zavaqen",
+       "url": "https://github.com/zavaqen"
+      },
+      {
+       "title": "zuvaqin",
+       "url": "https://github.com/zuvaqin"
+      },
+      {
+       "title": "Zuva",
+       "url": "https://github.com/zuvaai"
+      },
+      {
+       "title": "zuvaq-demo",
+       "url": "https://github.com/zuvaq-demo"
+      },
+      {
+       "title": "zuvaqe/zuvaqe",
+       "url": "https://github.com/zuvaqe/zuvaqe"
+      },
+      {
+       "title": "zuvaai/zuva-examples",
+       "url": "https://github.com/zuvaai/zuva-examples"
+      },
+      {
+       "title": "zuvaai/zdai-python",
+       "url": "https://github.com/zuvaai/zdai-python"
+      },
+      {
+       "title": "zuvaai/zdai-java",
+       "url": "https://github.com/zuvaai/zdai-java"
+      },
+      {
+       "title": "zuvaken",
+       "url": "https://github.com/zuvaken"
+      },
+      {
+       "title": "zuvaai/science",
+       "url": "https://github.com/zuvaai/science"
+      }
+     ]
+    },
+    "body_truncated": false,
+    "validation_warnings": []
+   },
+   "error": null,
+   "logs": [],
+   "latency_ms": 2253
+  },
+  "web": {
+   "result": {
+    "route_id": "exa:post:/search",
+    "status": 200,
+    "headers": {
+     "content-type": "application/json"
+    },
+    "body": {
+     "results": [
+      {
+       "title": "Zuva - Longevity Habit Tracker for iPhone",
+       "url": "https://www.one4studio.com/zuva"
+      },
+      {
+       "title": "zuva care",
+       "url": "https://linkedin.com/company/zuva-care"
+      },
+      {
+       "title": "zuvu",
+       "url": "https://linkedin.com/company/zuvu"
+      },
+      {
+       "title": "Download ZuvaPay Mobile App & Access Web Platform — ZuvaPay",
+       "url": "https://zuvapay.com/download"
+      },
+      {
+       "title": "‎Zuva: Longevity Habit Tracker App - App Store",
+       "url": "https://apps.apple.com/us/app/zuva-longevity-habit-tracker/id6760490874"
+      },
+      {
+       "title": "ZUVA FAQ — Questions About ZUVA",
+       "url": "https://www.zuva.network/faq"
+      },
+      {
+       "title": "Zuva株式会社｜スピーダ スタートアップ情報リサーチ",
+       "url": "https://initial.inc/companies/A-34132"
+      },
+      {
+       "title": "Nikkei BP enters capital and business alliance with startup database provider Zuva | Nikkei Inc.",
+       "url": "https://www.nikkei.co.jp/nikkeiinfo/en/global_services/nikkei-bp/nikkei-bp-enters-capital-and-business-alliance-with-startup-database-provider-zuva.html"
+      },
+      {
+       "title": "ZUVA、AI支援型スタートアップデータベース「ZUVA PRO」のAIチャット検索機能が進化！- 複数LLMの同時連携で、専門性の高い情報も一発検索 - | Zuva株式会社のプレスリリース",
+       "url": "https://prtimes.jp/main/html/rd/p/000000025.000047908.html"
+      },
+      {
+       "title": "zuvany",
+       "url": "https://linkedin.com/company/zuvany"
+      }
+     ]
+    },
+    "body_truncated": false,
+    "validation_warnings": []
+   },
+   "error": null,
+   "logs": [],
+   "latency_ms": 3396
+  }
+ }
+}

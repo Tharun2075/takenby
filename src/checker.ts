@@ -1,0 +1,197 @@
+import type { AnswerCache } from "./cache.ts";
+import {
+  type Answer, CHECK_IDS, type CheckEvent, type CheckId, type CheckResult, type DomainFact, type FactsOf, type RanRow,
+  type RepoFacts, type RepoFollowUp, type VariantsFollowUp,
+} from "./facts.ts";
+import type { Name } from "./names.ts";
+import { NEEDS, type NeedId } from "./needs.ts";
+import type { Planner } from "./planner.ts";
+import { ENDINGS, companyenrich, exaCode, exaWeb, github, gleif, type Reader, tavilyWeb, vercel, wikipedia } from "./readers.ts";
+import { CallError } from "./reliability.ts";
+import type { RouterClient } from "./router.ts";
+
+interface Job<Input, Facts> {
+  need: NeedId;
+  cacheKey: string;
+  cacheHours: number;
+  input: Input;
+  readers: Record<string, Reader<Input, Facts>>;
+  /** What an inner 404 means. Left out where a 404 cannot mean "nothing found". */
+  nothing?: Facts;
+}
+interface Outcome<Facts> { facts: Facts; service: string; cached: boolean }
+type Report = (event: CheckEvent) => void;
+
+export class Checker {
+  readonly #router: RouterClient;
+  readonly #planner: Planner;
+  readonly #cache: AnswerCache;
+  readonly #now: () => number;
+
+  constructor(parts: { router: RouterClient; planner: Planner; cache: AnswerCache; now?: () => number }) {
+    this.#router = parts.router;
+    this.#planner = parts.planner;
+    this.#cache = parts.cache;
+    this.#now = parts.now ?? Date.now;
+  }
+
+  /** Runs the six checks side by side, and the follow-ups as soon as they can start. */
+  async check(name: Name, listen: Report = () => {}): Promise<Answer> {
+    const ran: RanRow[] = [];
+    const followUps: Answer["followUps"] = { repo: null, variants: null };
+    const report: Report = (event) => {
+      if (event.type === "ran") ran.push(event.row);
+      listen(event);
+    };
+    const jobs = this.#jobs(name);
+    const noLabel = name.slug ? undefined : "the name has no Latin letters or digits to search with";
+
+    const run = async <Id extends CheckId>(id: Id, skip?: string): Promise<CheckResult<Id>> => {
+      const started = performance.now();
+      const took = () => Math.round(performance.now() - started);
+      const service = NEEDS[id].readers[0]!.service;
+      let result: CheckResult<Id>;
+      try {
+        if (skip) throw new CallError("bad_request", skip);
+        const { facts, ...rest } = await this.#run(jobs[id], report);
+        result = { id, ...rest, ms: took(), state: "answered", facts };
+      } catch (error) {
+        result = { id, service, ms: took(), cached: false, state: "failed", why: reason(error) };
+      }
+      report({ type: "check", result: result as CheckResult });
+      return result;
+    };
+
+    const [domains, legal, encyclopedia, companies, code, web] = await Promise.all([
+      run("domains", noLabel).then(async (result) => {
+        const com = result.state === "answered" ? result.facts.domains.find((d) => d.domain.endsWith(".com")) : undefined;
+        if (com?.state === "held") {
+          followUps.variants = await this.#variants(name, report);
+          report({ type: "variants", result: followUps.variants });
+        }
+        return result;
+      }),
+      run("legal"),
+      run("encyclopedia"),
+      run("companies", noLabel),
+      run("code").then(async (result) => {
+        const top = result.state === "answered" ? result.facts.repos[0] : undefined;
+        if (top) {
+          followUps.repo = await this.#repo(top.path, report);
+          report({ type: "repo", result: followUps.repo });
+        }
+        return result;
+      }),
+      run("web"),
+    ]);
+    return { name: name.display, checks: { domains, legal, encyclopedia, companies, code, web }, followUps, ran };
+  }
+
+  /** Finds the routes before the first visitor comes. Reaches no service. */
+  async warm(): Promise<void> {
+    await Promise.all([...CHECK_IDS, "repo" as const].map((id) => this.#planner.plan(id)));
+  }
+
+  #jobs(name: Name): { [Id in CheckId]: Job<any, FactsOf[Id]> } {
+    const base = (need: CheckId, cacheHours: number) => ({ need, cacheKey: name.key, cacheHours, input: name });
+    return {
+      domains: {
+        ...base("domains", 1),
+        input: ENDINGS.map((ending) => `${name.slug}.${ending}`),
+        readers: { vercel: { ask: vercel.ask, read: (body, input) => ({ domains: vercel.read(body, input) }) } },
+      },
+      legal: { ...base("legal", 24), readers: { gleif }, nothing: { entities: [], total: 0, read: 0 } },
+      encyclopedia: { ...base("encyclopedia", 24), readers: { wikipedia }, nothing: { entry: null } },
+      companies: { ...base("companies", 24), readers: { companyenrich }, nothing: { companies: [], nearNames: 0 } },
+      code: { ...base("code", 24), readers: { exa: exaCode } },
+      web: { ...base("web", 24), readers: { exa: exaWeb, tavily: tavilyWeb } },
+    };
+  }
+
+  async #repo(path: string, report: Report): Promise<RepoFollowUp> {
+    const job: Job<{ path: string; now: number }, RepoFacts> = {
+      need: "repo", cacheKey: path.toLowerCase(), cacheHours: 24, input: { path, now: this.#now() }, readers: { github },
+    };
+    try {
+      return { state: "answered", ...(await this.#run(job, report)).facts };
+    } catch (error) {
+      const gone = error instanceof CallError && error.kind === "not_found";
+      return { state: "failed", path, why: gone ? "the repository is gone or private" : "details not available right now" };
+    }
+  }
+
+  async #variants(name: Name, report: Report): Promise<VariantsFollowUp> {
+    const tried = [`get${name.slug}`, `try${name.slug}`, `${name.slug}hq`, `${name.slug}app`].map((label) => `${label}.com`);
+    const job: Job<string[], DomainFact[]> = {
+      need: "domains", cacheKey: `variants of ${name.key}`, cacheHours: 1, input: tried, readers: { vercel },
+    };
+    try {
+      const { facts } = await this.#run(job, report);
+      const free = facts.filter((d) => d.state === "free").sort((a, b) => a.price! - b.price!).slice(0, 3);
+      return { state: "answered", tried, free };
+    } catch (error) {
+      return { state: "failed", why: reason(error) };
+    }
+  }
+
+  /** Plan, then try each planned route in turn until one gives a readable answer. */
+  async #run<Input, Facts>(job: Job<Input, Facts>, report: Report): Promise<Outcome<Facts>> {
+    const key = `${job.need}:${job.cacheKey}`;
+    const kept = this.#cache.get<{ facts: Facts; service: string; routeId: string }>(key);
+    if (kept) {
+      report({ type: "ran", row: {
+        step: "call", need: job.need, service: kept.service, routeId: kept.routeId, origin: "cache", outcome: "ok", status: null, ms: 0, tries: 0, note: "kept from an earlier check",
+      } });
+      return { facts: kept.facts, service: kept.service, cached: true };
+    }
+
+    const { plan, reused } = await this.#planner.plan(job.need);
+    report({ type: "ran", row: {
+      step: "search", need: job.need, service: plan.services.join(", "), routeId: plan.routes.map((r) => r.routeId).join(", "),
+      origin: reused ? "cache" : plan.pinnedBecause ? "pinned" : "search", outcome: "ok", status: null,
+      ms: reused ? 0 : plan.ms, tries: plan.tries, note: plan.pinnedBecause ?? `"${plan.words}", ${plan.skipped.length} other routes passed over`,
+    } });
+
+    let last: unknown;
+    for (const route of plan.routes) {
+      const reader = job.readers[route.service];
+      if (!reader) continue;
+      const started = performance.now();
+      const row = { step: "call", need: job.need, service: route.service, routeId: route.routeId, origin: route.origin } as const;
+      const done = (rest: Pick<RanRow, "outcome" | "status" | "tries" | "note">) =>
+        report({ type: "ran", row: { ...row, ms: Math.round(performance.now() - started), ...rest } });
+      try {
+        const answer = await this.#router.call({
+          service: route.service, routeId: route.routeId, paid: route.paid, timeoutMs: NEEDS[job.need].timeoutMs, args: reader.ask(job.input),
+        });
+        const tries = answer.attempts.length;
+        let facts: Facts;
+        try {
+          if (answer.truncated) throw new CallError("unreadable", "the service's answer was cut short", { layer: "inner" });
+          facts = reader.read(answer.body, job.input);
+        } catch (error) {
+          if (error instanceof CallError) error.attempts = answer.attempts;
+          throw error;
+        }
+        done({ outcome: "ok", status: 200, tries, note: answer.warnings ? `${answer.warnings} warnings from the router` : "" });
+        this.#cache.set(key, { facts, service: route.service, routeId: route.routeId }, job.cacheHours);
+        return { facts, service: route.service, cached: false };
+      } catch (error) {
+        if (!(error instanceof CallError)) throw error;
+        const nothing = error.kind === "not_found" && error.layer === "inner" ? job.nothing : undefined;
+        done({ outcome: nothing ? "ok" : error.kind, status: error.status ?? null, tries: error.attempts.length, note: nothing ? "a real nothing found" : error.message });
+        if (nothing) {
+          this.#cache.set(key, { facts: nothing, service: route.service, routeId: route.routeId }, job.cacheHours);
+          return { facts: nothing, service: route.service, cached: false };
+        }
+        last = error;
+      }
+    }
+    throw last ?? new CallError("bad_request", "no route could be used");
+  }
+}
+
+/** Only our own fixed sentences reach the visitor. */
+function reason(error: unknown): string {
+  return error instanceof CallError ? error.message : "something went wrong on our side";
+}

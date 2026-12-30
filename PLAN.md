@@ -21,10 +21,10 @@ name -> planner (search) -> 6 checks at once (execute) -> follow-ups (execute) -
 
 | Need | Expected route | Time limit |
 | --- | --- | --- |
-| domains | vercel `POST /v1/registrar/domains/search` | 6 s |
+| domains | vercel `POST /v1/registrar/domains/search` | 10 s |
 | legal | gleif `GET /lei-records` | 6 s |
 | encyclopedia | wikipedia `GET /page/summary/{title}` | 5 s |
-| companies | companyenrich `GET /v2/companies/autocomplete` | 2.5 s |
+| companies | companyenrich `GET /v2/companies/autocomplete` | 6 s |
 | code | exa `POST /search`, github.com only | 8 s |
 | web | exa `POST /search`, on failure tavily `POST /search` | 8 s |
 | repo (follow-up) | github `GET /repos/{owner}/{repo}` | 4 s |
@@ -39,18 +39,24 @@ parameters and understands its answer. Others are listed as skipped, with why.
   "taken or not confirmed", never just "taken".
 - CompanyEnrich autocomplete matches the start of a **domain**, not a company
   name, so results are kept only when the name or domain label is equal.
+- An invented .in name also comes back as not available, so .in is always shown as
+  "cannot tell" and never counted.
+- .ai prices are for 2 years. The number of years is always shown.
+- CompanyEnrich answers `{companies: […]}` although its schema says `items`.
+- The router adds 1 to 2 seconds to each call. CompanyEnrich needs about 1.4 s
+  itself, so its limit is 6 s: a limit of 2.5 s would often cut off a paid call.
 - GLEIF's name filter finds names *containing* the word. Only equal names, after
   removing legal endings such as Inc or GmbH, count as holders.
 
 ## Verdict rules
 
 Strong clash: an encyclopedia entry about an organisation or product with this
-exact name; a living repository with this exact name and 1,000+ stars; a company
+exact name (found directly, or as "Name (company)" by the web search); a living repository with this exact name and 1,000+ stars; a company
 with this exact name on name.com.
 
 Clash: .com taken; an active legal entity with this exact name; another company
 with this name; a repository with this name that is not known to be abandoned; a
-website whose domain is this name; 3 or more of the other 5 endings taken.
+website whose domain is this name; 3 or more of .dev .io .app .ai taken.
 
 Note only: common word, inactive legal entity, abandoned repository.
 
