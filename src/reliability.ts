@@ -1,0 +1,144 @@
+/**
+ * Everything about calls that go wrong lives here: time limits, which failures
+ * may be tried again, how long to wait, and one error type for all of them.
+ */
+
+export type FailKind =
+  | "timeout"
+  | "network"
+  | "rate_limited"
+  | "server_error"
+  | "auth"
+  | "not_found"
+  | "bad_request"
+  | "unreadable"
+  | "budget";
+
+/** "outer" is the router itself, "inner" is the service behind it. */
+export type Layer = "outer" | "inner";
+
+export interface Attempt {
+  outcome: "ok" | FailKind;
+  status?: number;
+  ms: number;
+  /** How long we waited before this try. */
+  waitedMs: number;
+}
+
+export class CallError extends Error {
+  readonly kind: FailKind;
+  readonly layer: Layer;
+  readonly status: number | undefined;
+  readonly retryAfterMs: number | undefined;
+  attempts: Attempt[] = [];
+
+  constructor(
+    kind: FailKind,
+    message: string,
+    more: { layer?: Layer; status?: number; retryAfterMs?: number | undefined } = {},
+  ) {
+    super(message);
+    this.name = "CallError";
+    this.kind = kind;
+    this.layer = more.layer ?? "outer";
+    this.status = more.status;
+    this.retryAfterMs = more.retryAfterMs;
+  }
+
+  /** 429, 5xx and network faults only. A timeout may already have cost a credit. */
+  get retryable(): boolean {
+    return this.kind === "network" || this.status === 429 || (this.status !== undefined && this.status >= 500);
+  }
+}
+
+export function parseRetryAfter(value: string | null | undefined, now = Date.now()): number | undefined {
+  if (!value) return undefined;
+  const seconds = Number(value);
+  if (Number.isFinite(seconds)) return Math.max(0, seconds * 1000);
+  const date = Date.parse(value);
+  return Number.isNaN(date) ? undefined : Math.max(0, date - now);
+}
+
+export function errorFromStatus(
+  status: number,
+  layer: Layer,
+  more: { retryAfter?: string | null | undefined; now?: number; rateLimited?: boolean } = {},
+): CallError {
+  const who = layer === "outer" ? "the router" : "the service";
+  const details = { layer, status, retryAfterMs: parseRetryAfter(more.retryAfter, more.now) };
+  if (status === 429 || more.rateLimited) return new CallError("rate_limited", `${who} is limiting requests (${status})`, details);
+  if (status >= 500) return new CallError("server_error", `${who} had an error (${status})`, details);
+  if (status === 404) return new CallError("not_found", `${who} found nothing (404)`, details);
+  if (status === 401 || status === 402 || status === 403) return new CallError("auth", `${who} refused access (${status})`, details);
+  return new CallError("bad_request", `${who} did not accept the request (${status})`, details);
+}
+
+export interface Policy {
+  timeoutMs: number;
+  /** Extra tries after the first. */
+  retries: number;
+  baseMs: number;
+  /** The longest single wait. A longer Retry-After means we stop. */
+  maxWaitMs: number;
+  random: () => number;
+  sleep: (ms: number) => Promise<void>;
+}
+
+export const defaultPolicy: Policy = {
+  timeoutMs: 6000,
+  retries: 2,
+  baseMs: 300,
+  maxWaitMs: 3000,
+  random: Math.random,
+  sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+};
+
+/** Runs one try with a hard time limit, and aborts it when the limit passes. */
+async function withTimeout<T>(run: (signal: AbortSignal) => Promise<T>, ms: number): Promise<T> {
+  const controller = new AbortController();
+  let timer: NodeJS.Timeout | undefined;
+  const limit = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => {
+      reject(new CallError("timeout", `no answer within ${ms / 1000} s`));
+      controller.abort();
+    }, ms);
+  });
+  try {
+    return await Promise.race([run(controller.signal), limit]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Half the step is fixed and half is random, so many callers do not retry together. */
+function backoff(policy: Policy, attempt: number): number {
+  const step = Math.min(policy.maxWaitMs, policy.baseMs * 2 ** (attempt - 1));
+  return Math.round(step / 2 + (step / 2) * policy.random());
+}
+
+export async function reliably<T>(
+  run: (signal: AbortSignal, attempt: number) => Promise<T>,
+  options: Partial<Policy> = {},
+): Promise<{ value: T; attempts: Attempt[] }> {
+  const policy = { ...defaultPolicy, ...options };
+  const attempts: Attempt[] = [];
+  let waitedMs = 0;
+  for (let n = 1; ; n++) {
+    const started = performance.now();
+    const took = () => Math.round(performance.now() - started);
+    try {
+      const value = await withTimeout((signal) => run(signal, n), policy.timeoutMs);
+      attempts.push({ outcome: "ok", ms: took(), waitedMs });
+      return { value, attempts };
+    } catch (thrown) {
+      // The text of an unknown exception may hold request details, so it is dropped.
+      const error = thrown instanceof CallError ? thrown : new CallError("network", "the connection failed");
+      attempts.push({ outcome: error.kind, ms: took(), waitedMs, ...(error.status && { status: error.status }) });
+      error.attempts = attempts;
+      const wait = error.retryAfterMs ?? backoff(policy, n);
+      if (!error.retryable || n > policy.retries || wait > policy.maxWaitMs) throw error;
+      await policy.sleep(wait);
+      waitedMs = wait;
+    }
+  }
+}

@@ -1,0 +1,109 @@
+import type { DailyCredits } from "./credits.ts";
+import type { Faults } from "./faults.ts";
+import { type Attempt, CallError, errorFromStatus, type Policy, reliably } from "./reliability.ts";
+
+/** Runs one of the router's two tools and gives back its parsed payload. */
+export interface Tools {
+  run(tool: "search" | "execute", code: string, signal: AbortSignal): Promise<unknown>;
+}
+
+export interface RouteCall {
+  /** Provider id, used for the failure switch. */
+  service: string;
+  routeId: string;
+  args?: { path_params?: object; query?: object; body?: object };
+  timeoutMs: number;
+  /** True for `instant` routes, which cost credits. */
+  paid?: boolean;
+}
+
+export interface RouteAnswer {
+  body: unknown;
+  truncated: boolean;
+  warnings: number;
+  attempts: Attempt[];
+}
+
+export interface RouterOptions {
+  tools: Tools;
+  faults?: Faults;
+  credits?: DailyCredits;
+  policy?: Partial<Policy>;
+}
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** Unwraps `{ result, error }` and turns an outer error into a CallError. */
+function unwrap(payload: unknown): unknown {
+  if (!isObject(payload) || !("result" in payload)) throw new CallError("unreadable", "the router's answer could not be read");
+  const { error } = payload;
+  if (error === null || error === undefined) return payload.result;
+  const status = isObject(error) ? error.status : undefined;
+  if (typeof status === "number") throw errorFromStatus(status, "outer");
+  throw new CallError("bad_request", "the router could not run the request");
+}
+
+export class RouterClient {
+  readonly #options: RouterOptions;
+
+  constructor(options: RouterOptions) {
+    this.#options = options;
+  }
+
+  /** Read-only discovery. `code` is ours; visitor text never goes into it. */
+  async search(code: string, timeoutMs: number): Promise<{ value: unknown; attempts: Attempt[] }> {
+    return reliably(async (signal) => {
+      const faked = await this.#fault("search");
+      return faked ? this.#readAnswer(faked).body : unwrap(await this.#options.tools.run("search", code, signal));
+    }, { ...this.#options.policy, timeoutMs });
+  }
+
+  /** Calls one route. Inner statuses of 400 and up are thrown as CallErrors. */
+  async call(call: RouteCall): Promise<RouteAnswer> {
+    // JSON is valid JavaScript, so visitor text can only ever be a string here.
+    const code = `async () => produck.call(${JSON.stringify({ route_id: call.routeId, ...call.args })})`;
+    const { value, attempts } = await reliably(async (signal) => {
+      const faked = await this.#fault(call.service);
+      if (faked) return this.#readAnswer(faked);
+      if (call.paid) this.#options.credits?.spend();
+      return this.#readAnswer(unwrap(await this.#options.tools.run("execute", code, signal)));
+    }, { ...this.#options.policy, timeoutMs: call.timeoutMs });
+    return { ...value, attempts };
+  }
+
+  #readAnswer(result: unknown): Omit<RouteAnswer, "attempts"> {
+    // The router also reports its own refusals here, for example "route_not_found".
+    if (isObject(result) && !("status" in result) && typeof result.error === "string") {
+      throw new CallError("bad_request", "the router could not run the request");
+    }
+    if (!isObject(result) || typeof result.status !== "number") {
+      throw new CallError("unreadable", "the service's answer could not be read");
+    }
+    const { status, body } = result;
+    if (status >= 400) {
+      const headers = isObject(result.headers) ? result.headers : {};
+      const retryAfter = typeof headers["retry-after"] === "string" ? headers["retry-after"] : undefined;
+      // GitHub says "rate limit exceeded" with a 403.
+      const rateLimited = status === 403 && /rate limit/i.test(JSON.stringify(body) ?? "");
+      throw errorFromStatus(status, "inner", { retryAfter, rateLimited });
+    }
+    return {
+      body,
+      truncated: result.body_truncated === true,
+      warnings: Array.isArray(result.validation_warnings) ? result.validation_warnings.length : 0,
+    };
+  }
+
+  /** What the failure switch answers in place of the real service, if anything. */
+  async #fault(service: string): Promise<object | undefined> {
+    switch (this.#options.faults?.get(service)) {
+      case "500": return { status: 500, body: null };
+      case "429": return { status: 429, body: null, headers: { "retry-after": "1" } };
+      case "empty": return { status: 200, body: null };
+      case "slow": return new Promise(() => {});
+      case "closed": throw new CallError("network", "the connection failed");
+      default: return undefined;
+    }
+  }
+}
