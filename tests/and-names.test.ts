@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { parseName } from "../src/names.ts";
 import { spellingsOf } from "../src/names.ts";
-import { gapLines, withoutTold } from "../src/told.ts";
+import { gapLines, onceEach } from "../src/told.ts";
 import { judge, NO_MATCH } from "../src/verdict.ts";
 import { creditsFor, reply, type Sent, setup } from "./helpers.ts";
 
@@ -90,13 +90,26 @@ test("O56 one line per reason, and none for a reason that stands above", () => {
   const [one, two] = ["the service took too long", "today's lookups are used up"];
   assert.deepEqual(gapLines([{ what: "Domains", why: one }, { what: "Web mentions", why: two }, { what: "Companies", why: one }], null), [`Domains and Companies: ${one}.`, `Web mentions: ${two}.`]);
   assert.deepEqual(gapLines([{ what: "Companies", why: two }, { what: "Domains", why: one, then: "So we asked again" }], `Not checked: companies. The reason: ${two}.`), ["Companies.", `Domains: ${one}. So we asked again.`]);
-  assert.equal(withoutTold(`Sites were not looked for. The reason: ${two}. No site was added.`, [two]), "Sites were not looked for. No site was added.");
-  assert.equal(withoutTold(`It failed. The reason: ${one}.`, [two]), `It failed. The reason: ${one}.`);
 });
 
-test("O57 the page groups the reasons with that code, and the server serves it", () => {
+test("O56 after its first place on the page a reason is only pointed to", () => {
+  const [one, two] = ["the service took too long", "today's lookups are used up (60)"];
+  const open = (...texts: string[]) => texts.map((text) => ({ text, folded: false }));
+  assert.deepEqual(onceEach(open(
+    `Not checked: companies. The reason: ${two}. What it would have found is not known.`, `Reason: ${two}.`, `Nothing was called, because ${two}`, `It failed (${two}). So we do not know.`, two,
+    `Reason: ${one}.`, `Domains: ${one}.`, `Reason: ${one}.`, "Nothing to do with it.",
+  ), [one, two]), [
+    `Not checked: companies. The reason: ${two}. What it would have found is not known.`, "The reason stands above.", "Nothing was called, for the reason above", "It failed (for the reason above). So we do not know.", "The reason stands above.",
+    `Reason: ${one}.`, `Domains: ${one}.`, "The reason stands above.", "Nothing to do with it.",
+  ]);
+  // What stands in a closed fold is not seen, so it is not the first place.
+  assert.deepEqual(onceEach([{ text: `Reason: ${one}.`, folded: true }, { text: `Reason: ${one}.`, folded: false }, { text: `Reason: ${one}.`, folded: true }], [one]), [`Reason: ${one}.`, `Reason: ${one}.`, "The reason stands above."]);
+});
+
+test("O57 the page tells the reasons with that code, and the server serves it", () => {
   const read = (file: string) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
   assert.match(read("web/app.ts"), /gapLines\(/);
-  assert.match(read("web/app.ts"), /The reason stands above\./);
+  assert.equal(read("web/app.ts").match(/\btellOnce\(/g)!.length, 3, "for one name and for a comparison");
+  assert.doesNotMatch(read("web/app.ts"), /" Look yourself: "/, "the sentence before the links says it already");
   assert.match(read("src/server.ts"), /"\/src\/told\.ts"/);
 });

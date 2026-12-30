@@ -7,7 +7,7 @@ import { parsePlaces, PlacesError } from "../src/places.ts";
 import type { Attempt } from "../src/reliability.ts";
 import type { FullAnswer, FullShortlist, SavedRecords, SavedRun, ShortlistLine, ShownComparison, StreamLine } from "../src/server.ts";
 import type { Cost } from "../src/shortlist.ts";
-import { gapLines, withoutTold } from "../src/told.ts";
+import { gapLines, onceEach } from "../src/told.ts";
 import type { Cell, Reason } from "../src/verdict.ts";
 
 const TITLES: Record<CheckId, string> = {
@@ -151,7 +151,7 @@ function showPlace(result: PlaceResult): void {
     // Good answers are saved, so this only asks again for what failed.
     again.addEventListener("click", () => form.requestSubmit());
     state.replaceChildren(word(...(result.resting ? RESTING : UNKNOWN)));
-    body.replaceChildren(el("p", { class: "why" }, `Reason: ${result.why}.`), quiet(result.how), ...(result.resting ? [] : [again]));
+    body.replaceChildren(el("p", {}, `Reason: ${result.why}.`), quiet(result.how), ...(result.resting ? [] : [again]));
   } else {
     state.replaceChildren(word(...placeState(result)));
     body.replaceChildren(
@@ -231,7 +231,7 @@ function showCheck(result: CheckResult): void {
   node.querySelector(".time")!.textContent = timeOf(result);
   node.querySelector(".body")!.replaceChildren(...(answered
     ? (BODIES[result.id] as (facts: unknown) => Node[])(result.facts)
-    : [el("p", { class: "why" }, `Reason: ${result.why}.`)]));
+    : [el("p", {}, `Reason: ${result.why}.`)]));
   node.querySelector(".state")!.replaceChildren(word(...(answered ? ["Answered", "plain"] as [string, State] : result.resting ? RESTING : UNKNOWN)));
   const waiting = tiles.querySelectorAll('[data-state="waiting"]').length;
   // A verdict that is already known stays in place.
@@ -461,7 +461,7 @@ function showAnswer(answer: FullAnswer): void {
   // Too few to weigh much, so the visitor gets them to look at, right beside the number.
   showVerdict(verdict.advice, verdict.reason, verdict.label ? VERDICTS[verdict.label]! : "unknown", verdict.rest, ...(verdict.uses.length > 0 && VERDICTS[verdict.label ?? ""] !== "strong" && verdict.label !== "Crowded"
     ? [" See for yourself: ", ...verdict.uses.flatMap((u, i) => [i > 0 ? " · " : "", link(u.title, u.url)])] : []),
-  ...(verdict.look.length > 0 ? [" Look yourself: ", ...verdict.look.flatMap((u, i) => [i > 0 ? " · " : "", link(u.title, u.url)])] : []));
+  ...(verdict.look.length > 0 ? [verdict.look.length === 1 ? " The page: " : " The pages: ", ...verdict.look.flatMap((u, i) => [i > 0 ? " · " : "", link(u.title, u.url)])] : []));
   if (answer.checks.domains.state === "answered") tile("domains").querySelector(".domain-list")!.replaceChildren(...domainNodes(answer.checks.domains.facts.domains, verdict.taken));
   const { text, source } = verdict.cells.code;
   if (source && /, found by the web check/.test(text)) tile("code").querySelector(".body")!.append(el("p", {}, "Found by the web check, not by the code search: ", link(source.replace("https://", ""), source)));
@@ -477,12 +477,6 @@ function showAnswer(answer: FullAnswer): void {
   ];
   const asked = [...Object.values(answer.checks), ...(answer.places ?? []), ...(answer.sites ? [answer.sites] : [])];
   const restingWhys = [...new Set(asked.flatMap((r) => (r.state === "failed" && r.resting && !verdict.notRun?.includes(r.why) ? [r.why] : [])))];
-  // Now that the reasons stand together above, a tile that only repeats one points there.
-  const told = asked.flatMap((r) => (r.state === "failed" && verdict.notRun?.includes(r.why) ? [r.why] : []));
-  for (const [node, result] of [...Object.values(answer.checks).map((c) => [tile(c.id), c] as const), ...(answer.places ?? []).map((p) => [placeTile(p.place), p] as const)]) {
-    if (result.state === "failed" && ("id" in result || told.includes(result.why))) node.querySelector(".why")?.replaceChildren("The reason stands above.");
-  }
-  if (sitesNow && told.length > 0) get("sites-said").replaceChildren(...sitesSaid(sitesNow, answer.name, placesNow).map((text) => el("p", {}, withoutTold(text, told))));
   const broken = verdict.missing.filter((m) => !resting.includes(TITLES[m.check]));
   missing.hidden = broken.length + resting.length === 0;
   missing.replaceChildren(
@@ -503,6 +497,20 @@ function showAnswer(answer: FullAnswer): void {
   const all = Object.values(answer.checks);
   const oldest = all.every((c) => c.cached) ? all.flatMap((c) => c.savedAt ?? []).sort()[0] : undefined;
   get("checked").textContent = oldest ? `Saved answers from ${moment(oldest)}, your time.` : "";
+  tellOnce([
+    ...[...asked, ...Object.values(answer.followUps), ...Object.values(answer.followUps.again ?? {})].flatMap((r) => (r && "why" in r ? [r.why] : [])), ...whysAt(answer.places),
+    ...answer.ran.flatMap((r) => (r.step === "call" && r.note && r.outcome !== "ok" ? [r.note] : [])),
+  ]);
+}
+
+const whysAt = (places: PlaceResult[] = []) => places.flatMap((p) => (p.state === "failed" ? [p.why] : p.readBack?.state === "failed" ? [p.readBack.why] : []));
+/** Goes over the page from top to bottom. The first place that gives a reason keeps it. */
+function tellOnce(whys: string[]): void {
+  const walk = document.createTreeWalker(document.querySelector("main")!, NodeFilter.SHOW_TEXT);
+  const nodes: Text[] = [];
+  while (walk.nextNode()) if (!walk.currentNode.parentElement!.closest("[hidden]")) nodes.push(walk.currentNode as Text);
+  const texts = onceEach(nodes.map((n) => ({ text: n.data, folded: n.parentElement!.closest("details:not([open])") !== null })), whys);
+  nodes.forEach((n, i) => { if (n.data !== texts[i]) n.data = texts[i]!; });
 }
 
 /** What is being waited for at this moment, by its number, and since when. */
@@ -635,12 +643,9 @@ function showShortlist(shortlist: Omit<FullShortlist, "cost" | "about">, wish: W
   if (sites) {
     get("shortlist").after(get("sites"));
     const [how, which, ...rest] = sitesSaid(sites, "", []);
-    const told = [...(sites.state === "failed" ? [sites.why] : []), ...names.flatMap((n) => (n.places ?? []).flatMap((p) => (p.state === "failed" ? [p.why] : [])))].filter((why) => names.some((n) => n.notRun?.includes(why)));
-    showLines(sitesTitle(sites.kind), [how!, ...(which ? [which] : []), ...(rest.length > 0 ? [comparedSaid(names)] : [])].map((text) => withoutTold(text, told)));
+    showLines(sitesTitle(sites.kind), [how!, ...(which ? [which] : []), ...(rest.length > 0 ? [comparedSaid(names)] : [])]);
     if (sites.state === "failed" && sites.resting) hintResting();
   }
-  /** A reason that stands above the table is not repeated in its cells. */
-  const untold = (n: (typeof names)[number], why: string) => (why && n.notRun?.includes(why) ? "" : why);
   const whole = (name: string) => el("a", { href: `/?${query(name, wish)}` }, name);
   get("why").textContent = why;
   // Names that miss the same checks share one sentence.
@@ -667,15 +672,16 @@ function showShortlist(shortlist: Omit<FullShortlist, "cost" | "about">, wish: W
   get("side-rows").replaceChildren(
     ...places.map((place) => row(place, names.map((n) => {
       const found = n.places!.find((p) => p.place === place)!;
-      if (found.state === "failed") return cell(n.name, UNKNOWN, untold(n, found.why), null);
+      if (found.state === "failed") return cell(n.name, UNKNOWN, found.why, null);
       return cell(n.name, placeState(found), found.page?.title ?? "", found.page?.url ?? null);
     }))),
-    ...(Object.keys(TITLES) as CheckId[]).map((id) => row(TITLES[id], names.map((n) => cell(n.name, cellWord(n.cells[id]), untold(n, n.cells[id].text), n.cells[id].source)), answeredBy(id))),
+    ...(Object.keys(TITLES) as CheckId[]).map((id) => row(TITLES[id], names.map((n) => cell(n.name, cellWord(n.cells[id]), n.cells[id].text, n.cells[id].source)), answeredBy(id))),
   );
   get("side").hidden = false;
   get("not-checked").hidden = false;
   get("not-checked-list").replaceChildren(...notChecked.map((text) => item(text)),
     ...(places.length ? [item("Most places are looked up in a web search index, not in the site's own list. \"No page found\" does not mean that nobody uses the name there.")] : []));
+  tellOnce([...(sites?.state === "failed" ? [sites.why] : []), ...names.flatMap((n) => [...n.missing.map((m) => m.why), ...whysAt(n.places)])]);
 }
 
 /** On a phone the form fills the screen, so the answer is brought up. */

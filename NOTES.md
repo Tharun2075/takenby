@@ -320,6 +320,18 @@ eighth session; what is said here about each website was seen with the earlier g
 - Two or more usable services: code, web, every place, encyclopedia, meanings and readback. One: domains,
   legal, companies, repo.
 
+## Titles the rule still gets wrong, 30 December 2026
+
+The rule for "exactly this name" (`whatPageSays`) reads only words, so it is wrong in both directions.
+
+- Not counted, though they are the thing: "Name Font Free" and "Name Font Download" (page words with no separator),
+  "Name Font Family", "Name Typeface" and "Name Webfont" (another word for the kind), "Download Name Font", "The Name Font",
+  "Name Font by Somebody" (the page is opened to look only when nothing but "by" stands between), "Name Font - Regular, Bold".
+- Counted, though they may be something else: "Name - Book Shop" for a book may be a shop called Name, and "Name - Menu
+  and Prices" for a cocktail may be a bar.
+
+What is not counted is shown as a page that mentions the name, with its link.
+
 ## Recorded answers
 
 `tests/fixtures/answers.json` holds real answers, cut down to the fields we read.
