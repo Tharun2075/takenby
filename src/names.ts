@@ -11,9 +11,17 @@ export class NameError extends Error {}
 
 const MAX_LENGTH = 50;
 
-/** Lower case, no accents, letters and digits only. */
+/** Letters that no accent rule takes apart, as people spell them in a domain. */
+const SPELLED: Record<string, string> = { ø: "o", ł: "l", ß: "ss", æ: "ae", œ: "oe", đ: "d", ð: "d", þ: "th", ı: "i", ħ: "h" };
+/** Signs that make another name: C++ is not C. Others, such as a hyphen or a dot, do not matter. */
+const SIGNS = /[+#@$%*]/gu;
+
+const plain = (text: string): string =>
+  text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[øłßæœđðþıħ]/g, (letter) => SPELLED[letter]!);
+
+/** Lower case, no accents; only letters, digits and signs that matter. */
 export function fold(text: string): string {
-  return text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+  return plain(text).replace(/[^\p{L}\p{N}+#@$%*]/gu, "");
 }
 
 export function parseName(input: string): Name {
@@ -24,8 +32,21 @@ export function parseName(input: string): Name {
   if (markup) throw new NameError(`A name cannot contain "${markup}". Type the plain name.`);
   if (display.length > MAX_LENGTH) throw new NameError(`The name is longer than ${MAX_LENGTH} characters.`);
   const folded = fold(display);
-  if (!folded) throw new NameError("The name needs at least one letter or digit.");
-  return { display, slug: folded.replace(/[^a-z0-9]/g, ""), key: display.toLowerCase() };
+  if (!/[\p{L}\p{N}]/u.test(folded)) throw new NameError("The name needs at least one letter or digit.");
+  // Half a name is another name, so when anything is lost there is no label at all.
+  return { display, slug: lostInDomain(display) ? "" : folded, key: display.toLowerCase() };
+}
+
+/** The first letter or sign that a domain cannot hold. */
+export const lostInDomain = (display: string): string | undefined => /[^a-z0-9]/.exec(fold(display))?.[0] ?? /&/.exec(display)?.[0];
+
+/** What an encyclopedia title keeps of the way a name was typed: all capitals but the first, which it sets itself. */
+export const titleKey = (display: string): string => display.charAt(0).toUpperCase() + display.slice(1);
+
+/** "stack overflow" gives "Stack Overflow". Undefined when only the first letter would change, as that makes no other page. */
+export function inTitleCase(display: string): string | undefined {
+  const titled = display.replace(/(^|[\s-])(\p{Ll})/gu, (_, before: string, letter: string) => before + letter.toUpperCase());
+  return titled.slice(1) === display.slice(1) ? undefined : titled;
 }
 
 export const MOST_NAMES = 5;
@@ -60,10 +81,11 @@ export function sameLegalName(legal: string, name: string): boolean {
 
 /** Lower case words without accents or signs, one space between them. */
 export const wordsOf = (text: string): string =>
-  text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).join(" ");
+  plain(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean).join(" ");
 
 /** True when the name stands in the text as whole words. */
 export function mentions(text: string, name: string): boolean {
+  if (name.match(SIGNS) && !plain(text).includes(plain(name))) return false;
   return ` ${wordsOf(text)} `.includes(` ${wordsOf(name)} `);
 }
 

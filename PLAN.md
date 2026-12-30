@@ -69,8 +69,8 @@ record of that run, so a kept plan or a saved answer is named as one.
 - The router tells the balance of credits nowhere: no route, no tool and no header.
 - CompanyEnrich autocomplete matches the start of a **domain**, not a company
   name, so results are kept only when the name or domain label is equal.
-- An invented .in name also comes back as not available, so .in is always shown as
-  "cannot tell" and never counted.
+- An invented .in name also comes back as not available, so .in is not asked and is shown as
+  "not checked".
 - .ai prices are for 2 years. The number of years is always shown.
 - CompanyEnrich answers `{companies: […]}` although its schema says `items`.
 - The router adds 1 to 2 seconds to each call. CompanyEnrich needs about 1.4 s
@@ -140,16 +140,17 @@ Strong clash, each with exactly this name:
 Clash: .com cannot be registered; an active legal entity with this name; another company with
 this name; another holder listed by the encyclopedia (see Meanings); a repository that is not
 known to be abandoned; a website whose domain is this name, unless that domain is already
-counted; a page on a chosen place that passed the rule above; 5 or more web pages by others that
-use the name; 3 or more of .dev .io .app .ai that cannot be registered.
+counted; a page on a chosen place that passed the rule above; 5 or more web pages that use
+the name, sites named after it left out; 3 or more of .dev .io .app .ai that cannot be registered.
 
-Note only: common word, inactive legal entity, abandoned repository, web pages
+Note only: common word, inactive legal entity, abandoned repository, a project of another name under an
+account with this name, web pages when the encyclopedia did not answer, web pages
 about a name that is a common word.
 
 - **Avoid**: at least one strong clash. Many weak ones never add up to it.
 - **Crowded**: at least one clash. If only chosen places clash, it says "because of the site you added".
-- **No exact match found**: no clash, domains and legal register both answered in full, and at
-  least 5 of 6 checks answered. It never says that a name is clear or free to use.
+- **No exact match found**: no clash, and all 6 checks answered in full. A failed check may hide a
+  holder, so with one missing there is no verdict. It never says that a name is clear or free to use.
 - Otherwise **no verdict**: too little answered to say anything.
 
 If a check is missing, Crowded reads "at least Crowded". The trade of a holder is said, or that

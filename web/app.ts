@@ -73,7 +73,7 @@ const linkRow = (l: Link) => item(link(l.title, l.url));
 /** What each tile shows when its check was answered. */
 const BODIES: { [Id in CheckId]: (facts: FactsOf[Id]) => Node[] } = {
   domains: ({ domains }) => [
-    el("ul", {}, ...domains.map(domainRow)),
+    el("ul", {}, ...domains.filter((d) => !d.domain.endsWith(".in")).map(domainRow), item(".in: ", word("not checked", "unknown"))),
     ...(domains.some((d) => d.state === "held") ? [quiet("\"Cannot be registered\" is the registrar's answer. It can also mean that the registrar could not confirm the domain just then.")] : []),
   ],
   legal: ({ entities, total, read }) => [
@@ -287,7 +287,7 @@ function showRan(row: RanRow): void {
 /** Stands beside every verdict. */
 function showCaution(id: string, { caution, trademarks }: Pick<FullAnswer["verdict"], "caution" | "trademarks">): void {
   const links = trademarks.flatMap((t, i) => [i === 0 ? "" : i === trademarks.length - 1 ? " and " : ", ", link(t.title, t.url)]);
-  get(id).replaceChildren(`${caution} Search trademarks yourself: `, ...links, ".");
+  get(id).replaceChildren(`${caution} Search trademarks yourself: `, ...links, ".", ...trademarks.flatMap((t) => (t.note ? [` ${t.note}`] : [])));
 }
 
 /** Once all is judged, each tile says the strongest thing found in it. */

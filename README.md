@@ -58,7 +58,7 @@ call, with no change in the code.
 For a website, a service that belongs to it by its address comes first. Otherwise the router's ranking decides
 ([src/planner.ts:185](src/planner.ts#L185)). Routes written in the code are tried last, when the found ones fail, and are
 shown as such ([src/planner.ts:227](src/planner.ts#L227)). The searches run when the server starts
-([src/checker.ts:138](src/checker.ts#L138)) and are kept for 10 minutes.
+([src/checker.ts:142](src/checker.ts#L142)) and are kept for 10 minutes.
 
 **What the router allows today** (recorded in `tests/fixtures/plans.json`): for github.com and wikipedia.org the
 search returns the site's own service, and it answers us. For replicate.com it does too, but that service
@@ -69,15 +69,15 @@ search confirms the route and finds no other.
 
 ### Execute: which answer starts which next call
 
-Six checks and the chosen websites start at the same time ([src/checker.ts:81](src/checker.ts#L81)):
+Six checks and the chosen websites start at the same time ([src/checker.ts:85](src/checker.ts#L85)):
 domains, registered firms, encyclopedia, companies, code projects, web mentions. Then:
 
 | This answer | starts this call |
 | --- | --- |
-| .com cannot be registered | prices for four variants, such as get- and -hq ([src/checker.ts:85](src/checker.ts#L85)) |
-| the encyclopedia has an entry | the page that lists all meanings of the word ([src/checker.ts:94](src/checker.ts#L94)) |
-| a code project has exactly the name | its stars, last change and archived state ([src/checker.ts:104](src/checker.ts#L104)) |
-| a page for exactly the name on a chosen website | that page is read again, to see that the link works ([src/checker.ts:169](src/checker.ts#L169)) |
+| .com cannot be registered | prices for four variants, such as get- and -hq ([src/checker.ts:89](src/checker.ts#L89)) |
+| the encyclopedia has an entry | the page that lists all meanings of the word ([src/checker.ts:98](src/checker.ts#L98)) |
+| a code project has exactly the name | its stars, last change and archived state ([src/checker.ts:108](src/checker.ts#L108)) |
+| a page for exactly the name on a chosen website | that page is read again, to see that the link works ([src/checker.ts:174](src/checker.ts#L174)) |
 
 Only a page that passes the last step may move the verdict ([src/place-rule.ts:14](src/place-rule.ts#L14)).
 
@@ -92,7 +92,7 @@ Only a page that passes the last step may move the verdict ([src/place-rule.ts:1
   ([src/reliability.ts:54](src/reliability.ts#L54), [src/reliability.ts:96](src/reliability.ts#L96)). Retry-After is
   respected; if it asks for more than 3 seconds we stop ([src/reliability.ts:146](src/reliability.ts#L146)).
 - **Next service.** When a service still fails, the next one the search returned is used
-  ([src/checker.ts:278](src/checker.ts#L278)). Web, code and website searches have two or three; the other needs
+  ([src/checker.ts:283](src/checker.ts#L283)). Web, code and website searches have two or three; the other needs
   have one.
 - **Paid calls.** Each try is counted before it is sent, a second try too ([src/router.ts:79](src/router.ts#L79)).
 - **Nothing hidden.** A failed check is named with its reason and never reads as "nothing found".

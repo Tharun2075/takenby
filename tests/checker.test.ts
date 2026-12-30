@@ -20,7 +20,6 @@ test("K1 recorded answers for a well-known name give holders with evidence links
   const answer = await setup().checker.check(LINEAR);
   const domains = facts(answer, "domains").domains;
   assert.equal(domains.find((d) => d.domain === "linear.com")!.state, "held");
-  assert.equal(domains.find((d) => d.domain === "linear.in")!.state, "unknown", ".in is never confirmed by this service");
   const legal = facts(answer, "legal");
   assert.deepEqual(legal.entities.map((e) => [e.name, e.active, e.country]), [["LINEAR S.R.L.", true, "IT"]]);
   assert.match(legal.entities[0]!.url, /^https:\/\/search\.gleif\.org\/#\/record\/\w{20}$/);

@@ -3,7 +3,7 @@ import {
   type Answer, type CallRow, CHECK_IDS, type CheckEvent, type CheckId, type CheckResult, type DomainFact, type FactsOf,
   type Failed, type MeaningsFacts, type MeaningsFollowUp, type Part, type PlaceFact, type PlaceResult, type RanRow, type ReadBack, type ReadBackFacts, type RepoFacts, type RepoFollowUp, type VariantsFollowUp,
 } from "./facts.ts";
-import type { Name } from "./names.ts";
+import { inTitleCase, lostInDomain, type Name, titleKey } from "./names.ts";
 import { argsFor, CODE_PLACE, NEED_IDS, needOf, type NeedId } from "./needs.ts";
 import type { Planner } from "./planner.ts";
 import {
@@ -59,7 +59,7 @@ export class Checker {
       listen(event);
     };
     const jobs = this.#jobs(name);
-    const noLabel = name.slug ? undefined : "the name has no Latin letters or digits to search with";
+    const noLabel = (what: string) => (name.slug ? undefined : `a domain cannot hold "${lostInDomain(name.display)}", so no ${what} was checked`);
 
     const run = async <Id extends CheckId>(id: Id, skip?: string): Promise<CheckResult<Id>> => {
       const started = performance.now();
@@ -68,7 +68,11 @@ export class Checker {
       let result: CheckResult<Id>;
       try {
         if (skip) throw new CallError("bad_request", skip);
-        const { facts, service: answeredBy, cached } = await this.#run(jobs[id], report);
+        let outcome = await this.#run(jobs[id], report);
+        // The encyclopedia's titles know capitals: "acme overflow" may stand under "Acme Overflow".
+        const titled = id === "encyclopedia" && (outcome.facts as FactsOf["encyclopedia"]).entry === null ? inTitleCase(name.display) : undefined;
+        if (titled) outcome = await this.#run(this.#jobs({ ...name, display: titled })[id], report);
+        const { facts, service: answeredBy, cached } = outcome;
         result = { id, service: answeredBy, cached, ms: took(), state: "answered", facts };
       } catch (error) {
         result = { id, service, ms: took(), cached: false, ...failed(error) };
@@ -79,7 +83,7 @@ export class Checker {
 
     const lookedAt = Promise.all(chosen.map((place) => this.#place(name, place, report)));
     const [domains, legal, encyclopedia, companies, code, web] = await Promise.all([
-      run("domains", noLabel).then(async (result) => {
+      run("domains", noLabel("domain")).then(async (result) => {
         const com = result.state === "answered" ? result.facts.domains.find((d) => d.domain.endsWith(".com")) : undefined;
         if (com?.state === "held") {
           followUps.variants = await this.#variants(name, report);
@@ -96,7 +100,7 @@ export class Checker {
         }
         return result;
       }),
-      run("companies", noLabel),
+      run("companies", noLabel("company")),
       run("code").then(async (result) => {
         const top = result.state === "answered" ? result.facts.repos[0] : undefined;
         if (top) {
@@ -119,7 +123,7 @@ export class Checker {
    */
   async cost(name: Name, chosen: string[] = []): Promise<{ paid: number; saved: boolean }> {
     const isSaved = (need: NeedId, key: string) => this.#cache.get(`${need}:${key}`) !== undefined;
-    const toAsk: [NeedId, string?][] = CHECK_IDS.filter((id) => !((id === "companies" || id === "domains") && !name.slug) && !isSaved(id, name.key))
+    const toAsk: [NeedId, string?][] = CHECK_IDS.filter((id) => !((id === "companies" || id === "domains") && !name.slug) && !isSaved(id, id === "encyclopedia" ? titleKey(name.display) : name.key))
       .map((id) => (id === "code" ? [id, CODE_PLACE] : [id]));
     for (const place of chosen) {
       const found = this.#cache.get<{ facts: PlaceFact }>(`places:${placeKey(name, place)}`)?.facts;
@@ -149,7 +153,8 @@ export class Checker {
         reader: { say: domainPrices.say, read: (body, input, way) => ({ domains: domainPrices.read(body, input, way) }) },
       },
       legal: { ...base("legal", 24), reader: legalRegister },
-      encyclopedia: { ...base("encyclopedia", 24), reader: encyclopediaPage, nothing: { entry: null } },
+      // As typed: capitals lead to other pages there.
+      encyclopedia: { ...base("encyclopedia", 24), cacheKey: titleKey(name.display), reader: encyclopediaPage, nothing: { entry: null } },
       companies: { ...base("companies", 24), reader: companiesByName },
       code: { ...base("code", 24), input: { name, now: this.#now() }, reader: codeProjects },
       web: { ...base("web", 24), reader: webMentions },
@@ -190,7 +195,7 @@ export class Checker {
   /** The page that lists what the name means: the plain page itself, or a second one that may not exist. */
   async #meanings(input: MeaningsInput, report: Report): Promise<MeaningsFollowUp> {
     const job: Job<MeaningsInput, MeaningsFacts> = {
-      need: "meanings", cacheKey: input.name.key, cacheHours: 24, input, reader: meaningsPage,
+      need: "meanings", cacheKey: titleKey(input.name.display), cacheHours: 24, input, reader: meaningsPage,
       ...(!input.listed && { nothing: { page: null, shown: [], more: 0 } }),
     };
     try {

@@ -143,7 +143,7 @@ test("V1 five pages by others that use the name are a clash, or a note for a com
 
 test("V2 a failed check is named and never reads as clear", () => {
   const one = judge(answer({}, ["code"]));
-  assert.equal(one.label, NO_MATCH);
+  assert.equal(one.label, null);
   assert.deepEqual([one.restsOn, one.missing.map((m) => m.check)], [5, ["code"]]);
   assert.match(one.line, /5 of 6/);
   for (const failed of [["domains"], ["legal"], ["code", "web"]] as CheckId[][]) {

@@ -84,5 +84,5 @@ export function setup(options: { override?: (sent: Sent) => unknown; fail?: stri
     },
   });
   const checker = new Checker({ router, planner: new Planner(router), cache: options.cache ?? new AnswerCache(), placesCount: options.placesCount ?? true, now: () => Date.parse("2026-12-30T00:00:00Z") });
-  return { checker, sent };
+  return { checker, sent, answerTo: recordedFor };
 }

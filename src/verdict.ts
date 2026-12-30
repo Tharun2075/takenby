@@ -28,7 +28,7 @@ export interface Verdict {
   /** Belongs beside the verdict, wherever it is shown. */
   caution: string;
   /** The official searches, for a person to use. */
-  trademarks: Link[];
+  trademarks: typeof TRADEMARK_SEARCHES;
   restsOn: number;
   of: number;
   reasons: Reason[];
@@ -39,8 +39,8 @@ export interface Verdict {
 
 export const CAUTION = "Similar names and trademark registers were not checked.";
 /** Each one was opened in a browser on 30 December 2026. */
-export const TRADEMARK_SEARCHES: Link[] = [
-  { title: "India", url: "https://tmrsearch.ipindia.gov.in/tmrpublicsearch/" },
+export const TRADEMARK_SEARCHES: (Link & { note?: string })[] = [
+  { title: "India", url: "https://tmrsearch.ipindia.gov.in/tmrpublicsearch/", note: "India's search asks for a one-time code, so we did not check it." },
   { title: "United States", url: "https://tmsearch.uspto.gov/search/search-information" },
   { title: "European Union", url: "https://euipo.europa.eu/eSearch/" },
 ];
@@ -49,6 +49,7 @@ export const NOT_CHECKED = [
   "Similar names are not searched, only this exact one.",
   "Social media handles are not checked.",
   "App stores' own lists are not checked.",
+  ".in domains are not checked, because the registrar's answer about them says nothing: even invented names come back as not available.",
   "\"Cannot be registered\" is the registrar's answer about a domain. It can also mean that the registrar could not confirm the domain just then.",
   "The legal register covers only firms with an LEI, a number mostly held by firms that trade on financial markets.",
 ];
@@ -56,7 +57,6 @@ export const NOT_CHECKED = [
 const STRONG_STARS = 1000;
 const ENDINGS_FOR_CLASH = 3;
 const PAGES_FOR_CLASH = 5;
-const CHECKS_FOR_NO_MATCH = 5;
 const LEVELS = ["strong", "clash", "note"];
 /** Who holds the name comes first, in this order; then domains, then everything else. */
 const HOLDERS: Reason["check"][] = ["places", "companies", "legal", "encyclopedia", "code", "web"];
@@ -238,7 +238,8 @@ export function judge(answer: Answer): Verdict {
   const elsewhere = (web?.mentions ?? []).filter((m) => !namedSite(new URL(m.url).hostname) && m.url !== web?.entry?.url);
   if (elsewhere.length >= PAGES_FOR_CLASH) {
     // Pages about a common word say little about who holds it.
-    const everyday = entry?.kind === "word" || entry?.kind === "common";
+    // When the encyclopedia did not answer, the name may be such a word.
+    const everyday = checks.encyclopedia.state === "failed" || entry?.kind === "word" || entry?.kind === "common";
     add(everyday ? "note" : "clash", "web", `${elsewhere.length} web pages use the name, for example "${elsewhere[0]!.title}"; the source does not say who runs them`, elsewhere[0]!.url, !everyday);
   }
 
@@ -256,7 +257,8 @@ export function judge(answer: Answer): Verdict {
   const restsOn = CHECK_IDS.length - missing.length;
   const strong = reasons.filter((r) => r.level === "strong").length;
   const clashes = reasons.filter((r) => r.level === "clash");
-  const enough = !unsure && domains !== undefined && legal !== null && restsOn >= CHECKS_FOR_NO_MATCH;
+  // A failed check may hide a holder, so the best verdict needs every one of them.
+  const enough = !unsure && missing.length === 0;
 
   // Many weak holders make a name crowded. Only a strong one makes it one to avoid.
   const label = strong > 0 ? "Avoid" : clashes.length > 0 ? "Crowded" : enough ? NO_MATCH : null;

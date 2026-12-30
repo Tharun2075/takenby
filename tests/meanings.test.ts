@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Answer, CallRow, FactsOf, MeaningsFollowUp } from "../src/facts.ts";
+import type { Answer, CallRow, MeaningsFollowUp } from "../src/facts.ts";
 import { type Meaning, readItem, readMeanings } from "../src/meanings.ts";
 import { parseName } from "../src/names.ts";
 import { judge, NO_MATCH } from "../src/verdict.ts";
@@ -187,8 +187,7 @@ test("M8 a clear answer is said clearly, and an unclear one is not", async () =>
   const { reasons } = judge(answer);
   assert.ok(reasons.some((r) => r.text === "linear.com cannot be registered"));
   assert.doesNotMatch(JSON.stringify(reasons), /not confirmed|taken/);
-  assert.ok(!reasons.some((r) => r.text.includes("linear.in")), ".in is never clear, so it is no reason");
-  assert.equal((answer.checks.domains as { facts: FactsOf["domains"] }).facts.domains.find((d) => d.domain === "linear.in")!.state, "unknown");
+  assert.ok(!reasons.some((r) => r.text.includes("linear.in")), ".in is never clear, so it is not asked");
 });
 
 test("M9 a failed look at GitHub is not in the verdict's reason", async () => {

@@ -46,7 +46,8 @@ for (const [file, { run, done, calls }] of Object.entries({ "saved run": natural
   assert.ok(calls.every((r) => r.source === "live"), "nothing in it came from saved answers");
   assert.equal(calls.reduce((sum, r) => sum + r.paid, 0), run.paidCalls);
   const { about: _about, verdict, ...answer } = done.answer;
-  assert.deepEqual(JSON.parse(JSON.stringify(judge(answer))), verdict, "its verdict is what the present rules give");
+  const now = judge(answer);
+  assert.deepEqual([now.line, JSON.parse(JSON.stringify(now.reasons))], [verdict.line, verdict.reasons], "its verdict is what the present rules give");
 });
 
 test("G2 a visitor opens it without any call, and the page says that it is saved and not live", async () => {
@@ -57,7 +58,11 @@ test("G2 a visitor opens it without any call, and the page says that it is saved
     const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     for (const [path, { run }] of [["/saved-run", natural], ["/caused-failure", caused]] as const) {
       assert.equal((await fetch(base + path)).status, 200);
-      assert.deepEqual(await (await fetch(`${base}${path}.json`)).json(), run);
+      const served = await (await fetch(`${base}${path}.json`)).json() as SavedRun;
+      const { lines, ...head } = served;
+      assert.deepEqual([head, lines.slice(0, -1)], [{ ...run, lines: undefined }, run.lines.slice(0, -1)].map((x) => JSON.parse(JSON.stringify(x))));
+      const last = (r: SavedRun) => (r.lines.at(-1) as Extract<StreamLine, { type: "done" }>).answer;
+      assert.deepEqual([last(served).ran, last(served).checks, last(served).verdict.line], [last(run).ran, last(run).checks, last(run).verdict.line]);
     }
     assert.equal(sent.length, 0);
   } finally {

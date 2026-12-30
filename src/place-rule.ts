@@ -25,9 +25,18 @@ function titleIs(title: string, name: string): boolean {
   return sameName(first, name);
 }
 
-/** The part of an address that the site chose for this page. The site's own name is left out. */
+/** A site's own search shows any word that is typed, so such a page says nothing about the name. */
+export function isSearchPage(url: URL): boolean {
+  return /\/(?:search|find|s|results?|suche|recherche)(?:\/|$)/i.test(url.pathname)
+    || [...url.searchParams.keys()].some((key) => /^(?:q|k|s|query|search(?:_?(?:query|term|text))?|keywords?|terms?)$/i.test(key));
+}
+
+/**
+ * The part of an address that the site chose for this page. The site's own name is left out, and so
+ * is the query part, which anybody can write; only an "id" there names the page itself.
+ */
 export function readableAddress(url: URL, place: string): string {
-  const address = `${url.hostname.slice(0, -place.length)} ${url.pathname} ${url.search}`;
+  const address = `${url.hostname.slice(0, -place.length)} ${url.pathname} ${url.searchParams.get("id") ?? ""}`;
   try {
     return decodeURIComponent(address);
   } catch {
@@ -37,7 +46,7 @@ export function readableAddress(url: URL, place: string): string {
 
 export function isExactPage(title: string, url: URL, name: Name, place: string): boolean {
   return titleIs(title, name.display) && mentions(readableAddress(url, place), name.display)
-    && !url.pathname.split("/").some((part) => NOT_A_HOLDER.test(part)) && !/[?&](?:q|query|search|k)=/i.test(url.search);
+    && !url.pathname.split("/").some((part) => NOT_A_HOLDER.test(part)) && !isSearchPage(url);
 }
 
 /**

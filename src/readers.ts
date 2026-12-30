@@ -9,7 +9,7 @@ import { type Item, itemsOf } from "./items.ts";
 import { kindOfPage, movedTo, namesHolder, readMeanings } from "./meanings.ts";
 import { domainLabel, mentions, type Name, sameLegalName, sameName, webLink, wordsOf } from "./names.ts";
 import { CODE_PLACE, type Said, type Way } from "./needs.ts";
-import { isExactPage, judgeReadBack, readableAddress } from "./place-rule.ts";
+import { isExactPage, isSearchPage, judgeReadBack, readableAddress } from "./place-rule.ts";
 import { isOnPlace } from "./places.ts";
 import { CallError } from "./reliability.ts";
 
@@ -35,9 +35,8 @@ function listOf(body: unknown): Item[] {
 
 // ---- Domains -------------------------------------------------------------
 
-export const ENDINGS = ["com", "dev", "io", "app", "ai", "in"];
-/** Invented .in names also come back as not available, so that answer says nothing. */
-const CANNOT_TELL = new Set(["in"]);
+/** Without .in: invented .in names also come back as not available, so that answer says nothing. */
+export const ENDINGS = ["com", "dev", "io", "app", "ai"];
 
 const domainsBody = z.object({
   results: z.array(z.union([
@@ -54,7 +53,7 @@ export const domainPrices: Reader<string[], DomainFact[]> = {
       const url = `https://www.whois.com/whois/${domain}`;
       const found = results.find((r) => r.domain === domain);
       if (!found) return { domain, state: "unknown", url };
-      if (!found.available) return { domain, state: CANNOT_TELL.has(domain.split(".").at(-1)!) ? "unknown" : "held", url };
+      if (!found.available) return { domain, state: "held", url };
       return { domain, state: "free", price: found.price, renewal: found.renewalPrice, years: found.years, premium: found.premium, url };
     });
   },
@@ -298,6 +297,7 @@ export const placePages: Reader<PlaceInput, PlaceFact> = {
     const own = way.own === true;
     let mentioned: Link | null = null;
     for (const { title, url } of onlyOn(place, listOf(body))) {
+      if (isSearchPage(url)) continue;
       const page = { title: titleOf(title, url), url: url.href };
       if (isExactPage(title, url, name, place)) return { page, exact: true, own };
       // The place's own name is left out of the address, or npmjs would be found on npmjs.com.

@@ -75,6 +75,11 @@ const HEADERS = {
 const comparison = ({ answers, ...run }: SavedComparison): ShownComparison =>
   ({ ...run, shortlist: rank(answers.map((answer) => ({ name: answer.name, verdict: judge(answer) }))) });
 
+/** A saved run with the verdict that the present rules give for its answers, as they came. */
+function presentRules(run: SavedRun): SavedRun {
+  return { ...run, lines: run.lines.map((line) => (line.type === "done" ? { ...line, answer: { ...line.answer, verdict: judge(line.answer) } } : line)) };
+}
+
 /** The page's files, read once. The page script is TypeScript with its types taken out here. */
 function loadPage(): Map<string, { type: string; body: string | Buffer }> {
   const bytes = (file: string) => readFileSync(new URL(`../web/${file}`, import.meta.url));
@@ -84,9 +89,9 @@ function loadPage(): Map<string, { type: string; body: string | Buffer }> {
   return new Map<string, { type: string; body: string | Buffer }>([
     ["/", { type: "text/html; charset=utf-8", body: text("index.html") }],
     ["/saved-run", { type: "text/html; charset=utf-8", body: text("index.html") }],
-    ["/saved-run.json", { type: "application/json; charset=utf-8", body: text("../runs/saved-run.json") }],
+    ["/saved-run.json", { type: "application/json; charset=utf-8", body: JSON.stringify(presentRules(JSON.parse(text("../runs/saved-run.json")))) }],
     ["/caused-failure", { type: "text/html; charset=utf-8", body: text("index.html") }],
-    ["/caused-failure.json", { type: "application/json; charset=utf-8", body: text("../runs/caused-failure.json") }],
+    ["/caused-failure.json", { type: "application/json; charset=utf-8", body: JSON.stringify(presentRules(JSON.parse(text("../runs/caused-failure.json")))) }],
     ["/saved-comparison.json", { type: "application/json; charset=utf-8", body: JSON.stringify(comparison(JSON.parse(text("../runs/saved-comparison.json")))) }],
     ["/app.js", script("app.ts")],
     // The page reads names and places with the same code as the server, at the addresses app.ts imports.

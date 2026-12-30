@@ -94,6 +94,18 @@ Each has an id used in the test names. A step is done when its checks pass.
 - E4 "software design pattern" and "software development method" are no holders.
 - E5 60 names written down before any answer was seen are counted, and the wrong ones listed.
 
+## Answers that looked right and were not
+- N1 ø ł ß æ œ đ þ and similar are spelled out in a domain (Søren is soren), never dropped.
+- N2 When a letter or sign is lost (C++, AT&T, Кофе) no domain and no company is checked, and it is said.
+- N3 C++ is not C.
+- N4 "acme overflow" is asked for once more as "Acme Overflow". Saved encyclopedia answers keep the capitals typed.
+- N5 No failed check, whichever it is, ever gives the best verdict.
+- N6 A site's own search page is no page about the name, and the query part of an address does not count.
+- N7 When the encyclopedia did not answer, web pages that use the name are only a note.
+- N8 A badly written web address costs at most its own answer.
+- N9 .in is not asked, and is said to be not checked.
+- N10 Beside the link it is said that India's trademark search asks for a one-time code.
+
 ## First screen and sentences
 - T1 Pages that use a name are not said to be "by others", and a site named after the product is left out.
 - T2 A project under the account's name is not said to have the name itself.
