@@ -69,10 +69,11 @@ test("T5 the page says who it is for, invites several names, and claims no more 
 });
 
 test("T14 nowhere is it claimed that every kind of thing can be checked: websites are looked for, shown, and it is said when there are none", () => {
-  for (const file of ["web/index.html", "web/app.ts", "README.md", "PLAN.md"]) {
+  for (const file of ["web/index.html", "web/app.ts", "README.md", "docs/DETAILS.md", "PLAN.md"]) {
     assert.doesNotMatch(read(file), /\b(?:any|every|all) kinds? of (?:thing|product|name)|whatever you(?: are|'re) naming|sites (?:that|where) (?:such things|list such)|for anything you/i, file);
   }
-  assert.match(read("README.md").replace(/\s+/g, " "), /looks? for websites about it.*shows? which ones .*found.*When (?:we|it) finds? none/);
+  assert.match(read("README.md").replace(/\s+/g, " "), /looks for websites about your kind of thing while it runs.*It does not find every website that matters/);
+  assert.match(read("docs/DETAILS.md").replace(/\s+/g, " "), /looks for websites about it.*When it finds none, it says so.*It does not find every website that matters/);
   assert.match(page.replace(/\s+/g, " "), /we look for the websites to check\..*Sometimes we find no site, and then we say so\./);
 });
 

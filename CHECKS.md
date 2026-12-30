@@ -117,7 +117,7 @@ Each has an id used in the test names. A step is done when its checks pass.
 - X7 Signs that nobody can see are taken out of a name and out of what is found.
 - X8 A route whose address does not speak of companies is not asked for companies.
 - X9 "No verdict" names what could not be confirmed, and such a check does not count as done.
-- X10 The README says that `ready` routes are counted as unpaid by assumption.
+- X10 `docs/DETAILS.md` says that `ready` routes are counted as unpaid by assumption.
 
 ## The encyclopedia's second and third way (`tests/second-way.test.ts`)
 - Y1 The loaded page gives the same facts as the encyclopedia's own answer. A list of meanings is never one
@@ -365,10 +365,12 @@ Each has an id used in the test names. A step is done when its checks pass.
   service. The other names exactly the service that we made fail.
 - G2 They open without any call, and "Saved run, not live" stays in view.
 - G3 A saved answer is never shown as a live one. The example only fills in the form.
-- W1 Every line of code named in the README holds what the README says.
-- W2 The three numbers in the README are in `docs/test-output.txt`.
+- W1 Every line of code named in `README.md` or `docs/DETAILS.md` holds what is said of it.
+- W2 The three numbers in both texts are in `docs/test-output.txt`.
 - W5 That file holds exactly the tests there are. `scripts/update-readme-lines.ts` runs them, saves it and writes the number.
-- W3 The README's table of the saved run is what the file holds.
+- W3 The table of the saved run in `docs/DETAILS.md` is what the file holds.
+- W6 Every link inside the repository leads to a file that is there. W7 A section named with its file is in that file.
+- W8 Nothing is left to be filled but the live address, the video and the proof.
 - W4 `THIRD-PARTY.md` is up to date, and every package has an allowed licence.
 
 ## Limits and hosting

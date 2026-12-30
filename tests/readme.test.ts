@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { document, packages } from "../scripts/list-licences.ts";
 import type { CallRow } from "../src/facts.ts";
@@ -7,34 +7,79 @@ import { NEED_IDS } from "../src/needs.ts";
 import type { SavedRun, StreamLine } from "../src/server.ts";
 
 const read = (file: string) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
-const readme = read("README.md");
+/** The two texts, and how a link in each leads to the root of the repository. */
+const TEXTS = [["README.md", ""], ["docs/DETAILS.md", "../"]] as const;
+/** What one of them says is said. */
+const readme = TEXTS.map(([file]) => read(file)).join("\n");
 const run = JSON.parse(read("runs/saved-run.json")) as SavedRun;
 const { answer } = run.lines.at(-1) as Extract<StreamLine, { type: "done" }>;
 const calls = answer.ran.filter((r) => r.step === "call") as CallRow[];
 
-/** What must stand at each line that README.md names. scripts/update-readme-lines.ts moves the numbers. */
+/** What must stand at each line that one of the texts names. scripts/update-readme-lines.ts moves the numbers. */
 const LINES = JSON.parse(read("docs/readme-lines.json")) as Record<string, string>;
 
-test("W1 every line of code that the README names holds what it says", () => {
+test("W1 every line of code that the README or the details name holds what it says", () => {
   assert.equal(NEED_IDS.length, 11);
   assert.match(readme, /There are eleven needs/);
-  const named = [...readme.matchAll(/\[(src\/[a-z-]+\.ts):(\d+)\]\((src\/[a-z-]+\.ts)#L(\d+)\)/g)];
-  for (const [, file, line, linked, anchor] of named) assert.equal(`${linked}:${anchor}`, `${file}:${line}`);
-  assert.deepEqual([...new Set(named.map(([, file, line]) => `${file}:${line}`))].sort(), Object.keys(LINES).sort());
+  const named = TEXTS.flatMap(([file, up]) => [...read(file).matchAll(/\[(src\/[^\]\s]+?):(\d+)\]\(([^)]+)\)/g)].map(([, source, line, link]) => {
+    assert.equal(link, `${up}${source}#L${line}`, `in ${file}`);
+    return `${source}:${line}`;
+  }));
+  assert.ok(named.length > 0);
+  assert.deepEqual([...new Set(named)].sort(), Object.keys(LINES).sort());
   for (const [at, text] of Object.entries(LINES)) {
     const [file, line] = at.split(":") as [string, string];
     assert.ok(read(file).split("\n")[Number(line) - 1]!.includes(text), `${at} should hold: ${text}`);
   }
 });
 
-test("W2 the three numbers in the README are in the saved test output", (t) => {
+test("W6 every link inside the repository leads to a file that is there, in the README and in the details", () => {
+  for (const [file] of TEXTS) {
+    const links = [...read(file).matchAll(/\]\(([^)\s]+)\)/g)].map(([, link]) => link!).filter((link) => !/^[a-z]+:/i.test(link) && !link.startsWith("#"));
+    assert.ok(links.length > 5, file);
+    for (const link of links) {
+      const target = new URL(link, new URL(`../${file}`, import.meta.url));
+      assert.ok(target.pathname.startsWith(new URL("..", import.meta.url).pathname) && existsSync(new URL(target.pathname, "file:")), `${file} links to ${link}`);
+    }
+  }
+});
+
+test("W7 a section that is named with its file is in that file", () => {
+  let named = 0;
+  for (const file of repository()) {
+    // A comment may break the line between the two.
+    const text = read(file).replace(/\n\s*(?:#|\/\/|\*)?\s*/g, " ");
+    for (const [, section, where] of text.matchAll(/"([^"]+)" in ((?:docs\/)?(?:README|DETAILS|PLAN|CHECKS|NOTES)\.md)/g)) {
+      assert.match(read(where!), new RegExp(`^#+ ${section!.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "m"), `${file} points to "${section}" in ${where}`);
+      named++;
+    }
+  }
+  assert.ok(named >= 2, "render.yaml names one twice");
+});
+
+/** They stay open until the page is public. */
+const OPEN = ["LIVE_ADDRESS", "VIDEO", "PRODUCK_PROOF"].map((word) => `${word}_TO_FILL`);
+test("W8 nothing is left to be filled but the live address, the video and the proof", () => {
+  for (const file of repository()) for (const [word] of read(file).matchAll(/\w*_TO_FILL\b/g)) assert.ok(word === "_TO_FILL" || OPEN.includes(word), `${file} still holds ${word}`);
+});
+
+/** Every text file of ours. */
+function repository(folder = ""): string[] {
+  return readdirSync(new URL(`../${folder}`, import.meta.url), { withFileTypes: true }).flatMap((entry) => {
+    const path = `${folder}${entry.name}`;
+    if (entry.isDirectory()) return [".git", ".cache", "node_modules"].includes(entry.name) ? [] : repository(`${path}/`);
+    return /\.(?:md|ts|js|json|html|css|yaml|yml|txt|example)$/.test(entry.name) ? [path] : [];
+  });
+}
+
+test("W2 the three numbers in the README and the details are in the saved test output", (t) => {
   const failed = calls.filter((r) => r.outcome !== "ok");
   const replaced = failed.filter((f) => calls.some((r) => r.part === f.part && r.place === f.place && r.switchedFrom === f.service && r.outcome === "ok"));
   t.diagnostic(`saved run: ${replaced.length} of ${failed.length} failed searches were answered by another service`);
   t.diagnostic(`saved run: ${run.paidCalls} paid calls`);
   const output = read("docs/test-output.txt");
   const tests = /^# tests (\d+)$/m.exec(output)?.[1];
-  assert.ok(readme.includes(`**${tests}** automatic tests`), `the saved output has ${tests} tests`);
+  for (const [file] of TEXTS) assert.deepEqual([...read(file).matchAll(/\*\*(\d+)\*\* automatic tests/g)].map(([, n]) => n), [tests], `${file}: the saved output has ${tests} tests`);
   // These two fail until their own output is saved. scripts/update-readme-lines.ts therefore runs the tests a second time.
   const others = [...output.matchAll(/^not ok \d+ - (.+)$/gm)].filter(([, name]) => !/^W[25] /.test(name!));
   assert.deepEqual(others, []);
@@ -58,7 +103,7 @@ test("W5 the saved test output holds exactly the tests there are, so the number 
   for (const { name, form } of plain) assert.equal(saved.filter((s) => form.test(s)).length, plain.filter((w) => w.name === name).length, `${run}: ${name}`);
 });
 
-test("W3 what the README tells about the saved run is what the file holds", () => {
+test("W3 what the README and the details tell about the saved run is what the file holds", () => {
   assert.ok(readme.includes(run.name) && run.places.every((p) => readme.includes(p)));
   assert.ok(readme.includes(`${run.recordedAt.slice(0, 10)} at ${run.recordedAt.slice(11, 16)} UTC`));
   assert.ok(readme.replaceAll("\n", " ").includes(`Verdict: ${answer.verdict.line}`));

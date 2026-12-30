@@ -173,7 +173,7 @@ test("Q11 ten restarts in a row with the store down make no paid call at all, wh
   for (const name of ["START_CREDITS", "FIRST_DAY"]) delete process.env[name];
   // The old settings are gone everywhere.
   const root = new URL("..", import.meta.url);
-  const files = ["render.yaml", ".env.example", "README.md", ...["src", "scripts"].flatMap((folder) => readdirSync(new URL(folder, root)).map((f) => `${folder}/${f}`))];
+  const files = ["render.yaml", ".env.example", "README.md", "docs/DETAILS.md",...["src", "scripts"].flatMap((folder) => readdirSync(new URL(folder, root)).map((f) => `${folder}/${f}`))];
   for (const f of files) assert.doesNotMatch(readFileSync(new URL(f, root), "utf8"), /START_CREDITS|FIRST_DAY|takenby:since/, f);
 });
 

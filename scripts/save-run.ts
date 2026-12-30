@@ -1,5 +1,5 @@
 /**
- * Records one real run for the page "saved run" and for README.md. It asks real services
+ * Records one real run for the page "saved run" and for docs/DETAILS.md. It asks real services
  * and COSTS PAID CALLS. Nothing is taken from saved answers.
  *
  *   FAIL=tavily:500 node scripts/save-run.ts Name place.com,other.com

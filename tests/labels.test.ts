@@ -141,7 +141,7 @@ test("J5 the small sentences", async () => {
   assert.deepEqual([pages.text, pages.aside], ['6 websites have a page with exactly this name, for example "Zuvaqen: 0"', "The source does not say who runs these pages."]);
   assert.match(script, /aside/, "what nobody can act on is in the fold");
   assert.doesNotMatch(page, /which one is least taken/, "the page does not promise a winner");
-  assert.doesNotMatch(page + script + read("README.md"), /best choice|Strong holder|Weak holder|rests on|we have no reader/);
+  assert.doesNotMatch(page + script + read("README.md") + read("docs/DETAILS.md"),/best choice|Strong holder|Weak holder|rests on|we have no reader/);
 });
 
 test("J5 a finding on a visitor's own website has one label", async () => {

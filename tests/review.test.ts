@@ -141,7 +141,7 @@ test("X9 no verdict names what was not confirmed, and such a check does not coun
   assert.equal(two.line, "No exact page found, but the company register and companies could not be checked.");
 });
 
-test("X10 the README does not call ready routes free", async () => {
+test("X10 the details do not call ready routes free", async () => {
   const { readFileSync } = await import("node:fs");
-  assert.match(readFileSync(new URL("../README.md", import.meta.url), "utf8").replaceAll("\n", " "), /`ready`[^.]*unpaid by assumption/);
+  assert.match(readFileSync(new URL("../docs/DETAILS.md", import.meta.url), "utf8").replaceAll("\n", " "), /`ready`[^.]*unpaid by assumption/);
 });

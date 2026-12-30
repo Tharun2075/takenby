@@ -154,7 +154,7 @@ test("Q26 a lock file left behind is told as the reason, by its name, on the pag
   assert.doesNotMatch(body.verdict.notRun, /move it away/, "the count itself is whole");
   assert.equal(paid(), 0);
   await assert.rejects(openCount(new FileCounts(at), 5), (e: Error) => /credits\.json\.lock was left behind/.test(e.message));
-  assert.match(readFileSync(new URL("../README.md", import.meta.url), "utf8"), /credits\.json\.lock/);
+  assert.match(readFileSync(new URL("../docs/DETAILS.md", import.meta.url), "utf8"), /credits\.json\.lock/);
 });
 
 test("Q28 a lock that a living process holds for longer than a moment is not called left behind, nobody deletes it, and it opens again by itself", async () => {

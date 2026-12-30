@@ -4,7 +4,7 @@ services:
   # Holds the counts of paid calls and of visitors, because the web service loses its disk at every
   # restart. It is a service of its own, so it outlasts the web service falling asleep. The free one is
   # memory only: when Render restarts it, the counts are lost and no paid call is made until a person opens
-  # the count again: see "Host it" in README.md. A new store is empty too, so it starts closed.
+  # the count again: see "Host it" in docs/DETAILS.md. A new store is empty too, so it starts closed.
   - type: keyvalue
     name: takenby-counts
     plan: free
@@ -60,6 +60,6 @@ services:
       - key: VISITOR_CHECKS
         value: "100"
       # Set by Cloudflare, which stands before Render. Render does not document it, so check
-      # it after the first deploy: see "Host it" in README.md.
+      # it after the first deploy: see "Host it" in docs/DETAILS.md.
       - key: ADDRESS_HEADER
         value: cf-connecting-ip

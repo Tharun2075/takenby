@@ -269,8 +269,7 @@ test("Q21 /healthz answers within about a second, however slow the store is", as
     assert.deepEqual([status, body.ok], [200, true]);
     assert.match(body.paidLookups, /^resting: the store that counts limited lookups does not answer/);
   }
-  const { readme, server } = { readme: readFileSync(new URL("../README.md", import.meta.url), "utf8"), server: readFileSync(new URL("../src/server.ts", import.meta.url), "utf8") };
-  assert.doesNotMatch(readme + server, /without asking any service|Asks no service/);
+  for (const text of ["README.md", "docs/DETAILS.md", "src/server.ts"].map((file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8"))) assert.doesNotMatch(text,/without asking any service|Asks no service/);
 });
 
 test("Q23 a folder that cannot be written closes paid calls, and /healthz says so", async () => {
@@ -321,7 +320,7 @@ test("Q24 the store's address can be typed where nobody sees it, and is never pr
   assert.equal(none.code, 1);
   assert.match(none.said, /No address was given, so nothing was opened/);
   for (const { said } of [asked, none]) assert.doesNotMatch(said, /redis:|127\.0\.0\.1/);
-  const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
-  assert.match(readme, /npm run open-count -- --used 0 --store/);
-  assert.doesNotMatch(readme, /COUNT_STORE_URL=redis/, "an address with a password does not belong into the shell's history");
+  const [readme, details] = ["README.md", "docs/DETAILS.md"].map((file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8")) as [string, string];
+  assert.match(details, /npm run open-count -- --used 0 --store/);
+  assert.doesNotMatch(readme + details,/COUNT_STORE_URL=redis/, "an address with a password does not belong into the shell's history");
 });
