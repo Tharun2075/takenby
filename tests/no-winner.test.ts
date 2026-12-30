@@ -36,7 +36,7 @@ const closed = async (name: string, world: World = {}): Promise<Judged> => {
   return { name, verdict: judge(await checker.check(parseName("Zuvaqen"))) };
 };
 
-test("M1 one name is clearly taken and one looks clear: no winner while the same checks are missing for both, and what is known stays", async () => {
+test("O1 one name is clearly taken and one looks clear: no winner while the same checks are missing for both, and what is known stays", async () => {
   const [taken, open] = [await closed("Taken", { entry: "software company" }), await closed("Open")];
   for (const typed of [[taken, open], [open, taken]]) {
     const list = rank(typed);
@@ -48,7 +48,7 @@ test("M1 one name is clearly taken and one looks clear: no winner while the same
   }
 });
 
-test("M2 both taken, or both looking clear: no winner either", async () => {
+test("O2 both taken, or both looking clear: no winner either", async () => {
   const taken = await closed("One", { entry: "software company" });
   assert.equal(rank([taken, { ...taken, name: "Two" }]).why,
     "Avoid all of these in any case: a missing check can only add to what was found. No name is put first yet: companies and web pages were not checked.");
@@ -58,14 +58,14 @@ test("M2 both taken, or both looking clear: no winner either", async () => {
   assert.doesNotMatch(both.why, WINNER);
 });
 
-test("M3 checks that were asked and gave no answer are said to be unfinished", async () => {
+test("O3 checks that were asked and gave no answer are said to be unfinished", async () => {
   const [a, b] = [await judged("One", {}, "gleif:500"), await judged("Two", { held: true }, "gleif:500")];
   assert.equal(rank([a, b]).why, "No name is put first yet: the company register could not be checked in full.");
   const site = [await judged("One", {}, "exa:500,tavily:500", ["etsy.com"]), await judged("Two", { held: true }, "exa:500,tavily:500", ["etsy.com"])];
   assert.match(rank(site).why, /^No name is put first yet: web pages and etsy\.com could not be checked in full\.$/);
 });
 
-test("M4 with every check answered there is a winner as before, and a check missing for one name only is told as before", async () => {
+test("O4 with every check answered there is a winner as before, and a check missing for one name only is told as before", async () => {
   const [a, b, c] = [await judged("One"), await judged("Two", { held: true }), await judged("Three", {}, "gleif:500")];
   const whole = rank([b, a]);
   assert.deepEqual([whole.ranked, whole.why], [true, "Take One. Nobody was found using exactly this name, and zuvaqen.com is free."]);
@@ -73,7 +73,7 @@ test("M4 with every check answered there is a winner as before, and a check miss
   assert.deepEqual([one.ranked, one.equal, one.why], [false, false, "No name is put first, because they were not checked equally. Not checked in full for Three: the company register."]);
 });
 
-test("M5 websites for the kind that could not be looked for are such a gap too, and the API says it all", async () => {
+test("O5 websites for the kind that could not be looked for are such a gap too, and the API says it all", async () => {
   const { checker } = setup({ credits: creditsFor(0), override: answers({ held: true }) });
   const server = createApp({ checker, visitorCredits: 1000, credits: creditsFor(0) });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -88,7 +88,7 @@ test("M5 websites for the kind that could not be looked for are such a gap too, 
 });
 
 /** Every world, each time with some services away: is what is called Avoid "in any case" still Avoid when all of them answer? */
-test("M6 a name that is called Avoid in any case is Avoid too when the missing checks answer", async () => {
+test("O6 a name that is called Avoid in any case is Avoid too when the missing checks answer", async () => {
   const soft = { title: "Zuvaqen (software) - Wikipedia", url: "https://en.wikipedia.org/wiki/Zuvaqen_(software)" };
   const page = (host: string, path = "zuvaqen") => ({ title: "Zuvaqen", url: `https://${host}/${path}` });
   const worlds: World[] = [

@@ -33,7 +33,7 @@
   "src/router.ts:89": "spender.begin(",
   "src/router.ts:128": "status >= 400",
   "src/router.ts:130": "rate limit",
-  "src/checker.ts:564": "#pausedUntil(service: string)",
+  "src/checker.ts:586": "#pausedUntil(service: string)",
   "src/reliability.ts:66": "get retryable()",
   "src/reliability.ts:96": "status === 401",
   "src/reliability.ts:123": "retries: 1",

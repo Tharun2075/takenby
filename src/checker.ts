@@ -514,41 +514,63 @@ export class Checker {
       left.splice(left.indexOf(route), 1);
       // Our own limit, or no credits at the router, stops every paid service alike.
       if (route.paid && last instanceof CallError && last.noMorePaid) continue;
-      const started = performance.now();
+      let started = performance.now();
       const { service, routeId } = route;
       const args = argsFor(route.inputs, reader.say(job.input, route.way));
-      const sameCall = JSON.stringify([routeId, args]);
-      const first = asked.get(sameCall);
-      const row = {
+      let first: Promise<RouteAnswer> | undefined;
+      // What the first asker has in the record is not counted twice.
+      const done = (rest: Pick<CallRow, "outcome" | "status" | "attempts" | "paid" | "note">) => report({ type: "ran", row: {
         step: "call", part, place, ...(job.about && { about: job.about }), source: first ? "shared" : "live", service, routeId, ...(switchedFrom && { switchedFrom }),
         ...(passed && !switchedFrom && { leftAlone: { service: passed.service, until: new Date(this.#pausedUntil(passed.service)!).toISOString() } }),
         ...(this.#router.isFaulted(service) && { caused: true as const }),
-      } as const;
-      // What the first asker has in the record is not counted twice.
-      const done = (rest: Pick<CallRow, "outcome" | "status" | "attempts" | "paid" | "note">) =>
-        report({ type: "ran", row: { ...row, ms: Math.round(performance.now() - started), ...rest, ...(first && { attempts: [], paid: 0 }) } });
-      try {
+        ms: Math.round(performance.now() - started), ...rest, ...(first && { attempts: [], paid: 0 }),
+      } });
+      const failedWith = (error: CallError) => {
+        if (error.status === 429 && error.layer === "inner") this.#paused.set(service, this.#now() + (error.retryAfterMs ?? PAUSE_MS));
+        return { outcome: error.kind, status: error.status ?? null, attempts: error.attempts, paid: error.paid, note: error.message };
+      };
+      const ask = (time: "" | "once more") => {
+        const sameCall = JSON.stringify([routeId, args, time]);
+        started = performance.now();
+        first = asked.get(sameCall);
         const call = first ?? this.#router.call({ service, routeId, paid: route.paid, timeoutMs: route.way.timeoutMs ?? need.timeoutMs, args, until: report.until, spender: report.purse?.[ON_WEBSITES.includes(part) ? "sites" : "checks"] });
         asked.set(sameCall, call);
-        const answer = await wait(service, call);
+        return wait(service, call);
+      };
+      try {
+        let answer = await ask("");
+        // A cut answer comes and goes, so the encyclopedia is asked once more. A paid answer is not paid for twice.
+        const again = answer.truncated && need.spaced && !route.paid && performance.now() < report.until;
+        if (again) {
+          done({ outcome: "unreadable", status: 200, attempts: answer.attempts, paid: answer.paid, note: "the answer was cut short, so it was asked once more" });
+          await this.#turn(service);
+          try {
+            answer = await ask("once more");
+          } catch (error) {
+            if (!(error instanceof CallError)) throw error;
+            done(failedWith(error)); // the part that arrived first is still there
+          }
+        }
+        const { truncated } = answer;
         let facts: Facts;
         try {
-          if (answer.truncated) throw new CallError("unreadable", "the service's answer was cut short", { layer: "inner" });
-          facts = reader.read(answer.body, job.input, route.way);
+          if (truncated && !reader.readCut) throw new CallError("unreadable", "the service's answer was cut short", { layer: "inner" });
+          facts = truncated ? reader.readCut!(answer.body, job.input, route.way) : reader.read(answer.body, job.input, route.way);
         } catch (thrown) {
           // Whatever a strange answer does to a reader, it is this answer that failed and no more.
           const error = thrown instanceof CallError ? thrown : new CallError("unreadable", "the service's answer could not be read", { layer: "inner" });
           await answer.broke();
           throw Object.assign(error, { attempts: answer.attempts, paid: answer.paid });
         }
-        done({ outcome: "ok", status: 200, attempts: answer.attempts, paid: answer.paid, note: answer.warnings ? `${answer.warnings} warnings from the router` : "" });
-        if (job.cacheHours > 0) this.#cache.set(key, { facts, service, routeId }, job.cacheHours);
+        done({ outcome: "ok", status: 200, attempts: answer.attempts, paid: answer.paid,
+          note: truncated ? `the answer was cut short${again ? " again" : ""}; only the part that arrived was used` : answer.warnings ? `${answer.warnings} warnings from the router` : "" });
+        // A part is not kept: the next check may get the whole.
+        if (job.cacheHours > 0 && !truncated) this.#cache.set(key, { facts, service, routeId }, job.cacheHours);
         return { facts, service, routeId, cached: false };
       } catch (error) {
         if (!(error instanceof CallError)) throw error;
-        if (error.status === 429 && error.layer === "inner") this.#paused.set(service, this.#now() + (error.retryAfterMs ?? PAUSE_MS));
         const nothing = error.kind === "not_found" && error.layer === "inner" && route.way.byTitle ? job.nothing : undefined;
-        done({ outcome: nothing ? "ok" : error.kind, status: error.status ?? null, attempts: error.attempts, paid: error.paid, note: nothing ? "a real nothing found" : error.message });
+        done({ ...failedWith(error), ...(nothing && { outcome: "ok", note: "a real nothing found" }) });
         if (nothing) {
           this.#cache.set(key, { facts: nothing, service, routeId }, job.cacheHours);
           return { facts: nothing, service, routeId, cached: false };

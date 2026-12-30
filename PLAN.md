@@ -104,6 +104,13 @@ If the plain page is a list of meanings, that list is read. If it is about one s
 - Wikipedia limits requests, so one check asks it twice at most, with one retry on the
   second. If the list cannot be read, the check counts as missing and the best verdict is not given.
 - A redirect is not followed, as that would be a third request.
+- **An answer that was cut short** (the router says so) is asked for once more, when the route is free. If the list is
+  cut again, or the second try fails, the part that arrived is used for what it does show: only whole items, and only
+  when the title at its start is the list we asked for. The tile and the verdict name the incomplete list, the check
+  counts as missing, and the part is not saved. An incomplete list never means that nobody is listed.
+- **What is read whole:** only pages of meanings, which were 5,000 to 80,000 characters. For a name with one subject the
+  app asks for the short summary (about 2,000 characters) and for "Name (disambiguation)", whose "not found" is
+  small. The long article itself is never asked for, so there was no smaller call to change to.
 
 **The second way** (`src/entry-search.ts`) is a web search limited to en.wikipedia.org that returns the start
 of each page as text. An entry is taken only from its own address, when its title is exactly the name. Other

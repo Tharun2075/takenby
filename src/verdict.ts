@@ -293,8 +293,10 @@ export function judge(answer: Answer): Verdict {
     }
     if (more > 0) add("note", "encyclopedia", `The encyclopedia lists ${more} more ${more === 1 ? "holder whose name begins" : "holders whose names begin"} with this one`, listUrl, { holder: false, tileOnly: true });
   }
+  if (meanings?.state === "answered" && meanings.cut) {
+    partly.encyclopedia = `its list "${meanings.page!.title}" arrived only in part, so other entries with this name may be missing`;
   // What a search missed can only matter while it has shown no strong holder.
-  if (meanings?.state === "answered" && meanings.partly && !found.some((r) => r.check === "encyclopedia" && r.level === "strong")) {
+  } else if (meanings?.state === "answered" && meanings.partly && !found.some((r) => r.check === "encyclopedia" && r.level === "strong")) {
     partly.encyclopedia = "it was searched, not looked up, so other entries with this name may be missing";
   }
 

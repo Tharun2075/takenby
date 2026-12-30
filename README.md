@@ -149,7 +149,7 @@ them. A failure that **we caused ourselves** is in a second run, labelled so; se
   closes it: the check still counts as missing, and the advice names it.
 - **A time limit for the whole check:** 18.5 seconds. What has no answer by then is named as not checked.
 - **A pause when we are asked for one.** After a 429 a service is left alone for as long as it says, or for one
-  minute, and the names that follow go to the next service at once ([src/checker.ts:564](src/checker.ts#L564)). The page
+  minute, and the names that follow go to the next service at once ([src/checker.ts:586](src/checker.ts#L586)). The page
   says so. Calls to the encyclopedia start a quarter of a second apart, and no question is sent twice in one check.
 - **Paid calls.** Each try is counted before it is sent, a second try too ([src/router.ts:89](src/router.ts#L89)).
   Routes labelled `instant`, and all of a service we know to cost money, count as paid. We found nothing from

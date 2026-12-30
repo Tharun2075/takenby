@@ -7,7 +7,7 @@ import { z } from "zod";
 import type { CheckId, DomainFact, FactsOf, Link, MeaningsFacts, PlaceFact, ReadBackFacts, RepoFacts } from "./facts.ts";
 import { type Item, itemsOf } from "./items.ts";
 import { PAGE_START, readEntries, type Searched, WIKI } from "./entry-search.ts";
-import { ENTRY_TAGS, isEncyclopediaPage, isGame, kindOfPage, type Meaning, movedTo, namesHolder, type OrdinaryPage, phraseOf, readItem, readMeanings, readOrdinaryPage } from "./meanings.ts";
+import { ENTRY_TAGS, isEncyclopediaPage, isGame, kindOfPage, type Meaning, movedTo, namesHolder, type OrdinaryPage, phraseOf, readItem, readMeanings, readOrdinaryPage, readStart } from "./meanings.ts";
 import { domainLabel, mentions, type Name, sameLegalName, sameName, webLink, withoutHidden, wordsOf } from "./names.ts";
 import { CODE_PLACE, type Said, type Way } from "./needs.ts";
 import { partsOf, whatPageSays } from "./kind.ts";
@@ -18,6 +18,8 @@ import { CallError } from "./reliability.ts";
 export interface Reader<Input, Facts> {
   say(input: Input, way: Way): Said;
   read(body: unknown, input: Input, way: Way): Facts;
+  /** What an answer that was cut short does show. Without it such an answer is a failure. */
+  readCut?(body: unknown, input: Input, way: Way): Facts;
 }
 
 const unreadable = (why: string) => new CallError("unreadable", why, { layer: "inner" });
@@ -208,6 +210,13 @@ export const meaningsPage: Reader<MeaningsInput, MeaningsFacts> = {
     }
     const title = listTitle(input);
     return shownOf({ title, url: wikiUrl(title) }, meanings);
+  },
+  readCut: (body, input) => {
+    const title = listTitle(input);
+    // The mark of a list stands at the end of the page, so here only the title at its start can say what it is.
+    const start = typeof body === "string" && isEncyclopediaPage(body) ? readStart(body, input.name.display) : null;
+    if (!start || !sameName(start.title, title)) throw unreadable("the service's answer was cut short");
+    return { ...shownOf({ title, url: wikiUrl(title) }, start.meanings), partly: true, cut: true };
   },
 };
 

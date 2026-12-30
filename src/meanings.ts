@@ -334,11 +334,21 @@ export function isEncyclopediaPage(html: string): boolean {
 
 /** Every holder on the page, software and technology first. Null when the page is not such a list. */
 export function readMeanings(html: string, name: string): Meaning[] | null {
+  const { isList, meanings } = readList(html, name);
+  return isList ? meanings : null;
+}
+/** The title and the holders in the first part of a page that was cut short. The last item may be half a line, so it is left out. */
+export function readStart(html: string, name: string): { title: string; meanings: Meaning[] } {
+  return readList(html.slice(0, html.lastIndexOf("<li") > html.lastIndexOf("</li>") ? html.lastIndexOf("<li") : html.length), name);
+}
+function readList(html: string, name: string): { title: string; isList: boolean; meanings: Meaning[] } {
   const found: Meaning[] = [];
   const headings: string[] = [];
   let isList = false;
+  let title = "";
   const walk = (node: Node): void => {
     if (isElement(node)) {
+      if (node.tagName === "title") title ||= tidy(textOf(node));
       if (attribute(node, "property") === "mw:PageProp/disambiguation") isList = true;
       const level = /^h([2-6])$/.exec(node.tagName)?.[1];
       if (level) {
@@ -358,8 +368,7 @@ export function readMeanings(html: string, name: string): Meaning[] | null {
     childrenOf(node).forEach(walk);
   };
   walk(parse(html));
-  if (!isList) return null;
-  return byWeight(found);
+  return { title, isList, meanings: byWeight(found) };
 }
 const GAME = /\bgame\)$|\bgames?\b(?! (?:developer|publisher|studio|engine|compan|platform|console|maker))/i;
 /** A game is another trade than software for work, even if both are programs. */

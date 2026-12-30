@@ -240,7 +240,8 @@ let everyday = false;
 function showMeanings(result: MeaningsFollowUp): void {
   const body = tile("encyclopedia").querySelector(".body")!;
   if (result.state === "failed") return void body.append(el("p", {}, word("Could not check", "unknown"), `: the list of meanings could not be read. Reason: ${result.why}.`));
-  if (!result.page && result.shown.length === 0) return;
+  if (result.cut) body.append(el("p", {}, word("Incomplete", "unknown"), ": the list ", link(result.page!.title, result.page!.url), ` arrived only in part, twice. ${result.shown.length > 0 ? "It may name more than this:" : "The part that arrived names no company or product, which does not prove that there is none."}`));
+  if (result.shown.length === 0 && (result.cut || !result.page)) return;
   if (result.shown.length === 0) return everyday ? body.append(quiet("No company or product is listed there.")) : undefined;
   body.append(
     el("h4", {}, "Who is listed with this name"),

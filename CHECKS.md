@@ -127,7 +127,17 @@ Each has an id used in the test names. A step is done when its checks pass.
 - Y3 A failure leads to the search that the router found, once, counted as paid, and the switch is in the
   record. The ordinary page is loaded only when the search finds nothing.
 - Y4 After a 429 the next names go to the second way at once, as long as the service says or a minute.
-- Y5 No title is sent twice in a check by the same route, and calls start a little apart.
+- Y5 No title is sent twice in a check by the same route, unless its answer was cut short, and calls start a little apart.
+
+## A page that arrives cut short (`tests/cut-list.test.ts`)
+- O10 It is asked for once more, and a whole answer is used as usual.
+- O11 Cut twice: the part that arrived is used without its half line, the incomplete list is named, and nothing is saved.
+- O12 A part that shows no holder is never read as nothing there.
+- O13 A holder in the part counts, and the list is still named as incomplete.
+- O14 A second try that fails in another way does not lose the first part.
+- O15 A part of another page, or of no page of the encyclopedia, is not taken for the list.
+- O16 A page about one subject is never asked for whole.
+- O17 A cut summary is asked for once more too. A cut paid answer is not paid for twice.
 
 ## Exact uses (`tests/exact-uses.test.ts`)
 - Z1 "No exact match found" only without any exact use. A few are said with their number and links.
@@ -226,13 +236,13 @@ Each has an id used in the test names. A step is done when its checks pass.
   A name typed twice counts once.
 - L2 Order: No exact match found, a few exact uses, Crowded, Avoid; then the least against it. While a check is missing
   there is no order, so a name never wins because a check failed.
-- M1 One name is taken and one looks clear, and the same checks are missing for both: no winner, the missing checks are
+- O1 One name is taken and one looks clear, and the same checks are missing for both: no winner, the missing checks are
   named, and the taken one is still "Avoid in any case".
-- M2 Both taken, or both looking clear: no winner either.
-- M3 A check that was asked and gave no answer in full is called unfinished, not left out. A chosen website counts too.
-- M4 With every check answered there is a winner as before. A check missing for one name only is told as before.
-- M5 The same holds in `/api/shortlist` (`ranked` is false), and for websites that could not be looked for.
-- M6 Twelve invented names, with every combination of services away: whatever is called "Avoid in any case" is
+- O2 Both taken, or both looking clear: no winner either.
+- O3 A check that was asked and gave no answer in full is called unfinished, not left out. A chosen website counts too.
+- O4 With every check answered there is a winner as before. A check missing for one name only is told as before.
+- O5 The same holds in `/api/shortlist` (`ranked` is false), and for websites that could not be looked for.
+- O6 Twelve invented names, with every combination of services away: whatever is called "Avoid in any case" is
   "Avoid" too when all services answer.
 - L8 Names that were not checked equally, by a check or on a website, get no winner and no order. What was not checked
   is named for each name.
