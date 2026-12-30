@@ -65,8 +65,7 @@ const allText = (answer: Answer) => {
 
 test("O30 exact is only the name alone in the title, and no word for the kind changes that", () => {
   for (const [kind, one, many] of KINDS) {
-    // "Glass" ends like "chess", which has no other form for several, so behind a dash it may be a category (O82).
-    for (const title of ["Zuvaqen", "Zuvaqen | Shelf", "Zuvaqen on Shelf", `Zuvaqen (${one})`, ...(kind === "glass" ? [] : [`Zuvaqen - ${one}`]), "Zuvaqen (2018)"]) assert.equal(says(title, kind).exact, true, `${kind}: ${title}`);
+    for (const title of ["Zuvaqen", "Zuvaqen | Shelf", "Zuvaqen on Shelf", `Zuvaqen (${one})`, `Zuvaqen - ${one}`, "Zuvaqen (2018)"]) assert.equal(says(title, kind).exact, true, `${kind}: ${title}`);
     for (const title of [
       `Zuvaqen ${one}`, `Zuvaqen ${many}`, `Zuvaqen ${one} - Free Download`, `Zuvaqen ${many} | Buy Online`, `Zuvaqen ${one} on Shelf`, "Zuvaqen - Free Download",
       `Zuvaqen Pro ${one}`, "Zuvaqen Sans", `${many} like Zuvaqen`, `Best Zuvaqen ${one}`, "Free Download - Zuvaqen Pro", `The ${one}`, "",
@@ -203,7 +202,7 @@ test("O80 a kind behind a separator, in the form for several, may be a shop's ca
     assert.ok(!sent.some((s) => s.route_id.startsWith("firecrawl") && s.body.url.startsWith("https://shelf.example/")), "no paid second reading");
   }
   // One of the kind says that the thing is one, and so does the site's own name say nothing about it.
-  for (const [kind, title] of [["font", "Zuvaqen | Font"], ["podcast", "Zuvaqen - Podcast | Shelf"], ["font", "Zuvaqen | Font | Fonts"], ["TV series", "Zuvaqen (TV series)"], ["glass", "Zuvaqen, a Glass"]] as const) {
+  for (const [kind, title] of [["font", "Zuvaqen | Font"], ["podcast", "Zuvaqen - Podcast | Shelf"], ["font", "Zuvaqen | Font | Fonts"], ["TV series", "Zuvaqen (TV series)"], ["glass", "Zuvaqen - Glass"]] as const) {
     assert.deepEqual(says(title, kind), { exact: true, kind: true }, title);
   }
   const shop = whatPageSays(["Zuvaqen | Lamps Direct"], new URL("https://lampsdirect.example/zuvaqen"), { name: "Zuvaqen", kind: "lamp", place: "lampsdirect.example" });

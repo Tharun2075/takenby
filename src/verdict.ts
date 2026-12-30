@@ -230,7 +230,10 @@ export function judge(answer: Answer): Verdict {
   const entry = facts("encyclopedia")?.entry;
   const wanted = answer.kind ?? answer.sites?.kind;
   const sameKind = entry?.exact && entry.kind !== "common" && wanted ? saysItIs(entry.description, wanted) : null;
-  if (entry && sameKind) {
+  if (entry && sameKind && (entry.past || entry.unclear) && entry.kind !== "organisation") {
+    addUse("encyclopedia", entry.past ? `Former or dated: ${entry.title}: ${entry.description}` : unclearSaid(entry.title, entry.description), entry.url, entry.title);
+  // What is known that widely stays strong when it is gone, but then it is not "already" one of the kind.
+  } else if (entry && sameKind && !entry.past && !entry.unclear) {
     // The encyclopedia says itself that the name is one of the very things the visitor is naming. Nothing says more.
     add("strong", "encyclopedia", `${entry.title} is already ${sameKind}: ${entry.description}`, entry.url, { lead: -2 });
   } else if (entry?.kind === "organisation") {
@@ -255,11 +258,11 @@ export function judge(answer: Answer): Verdict {
   const asKind = followUps.sameKind?.state === "answered" ? followUps.sameKind : null;
   const ownPage = asKind?.page;
   const what = oneKind(wanted ?? "");
-  if (ownPage?.says && !ownPage.past) {
+  if (ownPage?.says && !ownPage.past && !ownPage.unclear) {
     add("strong", "encyclopedia", `${answer.name} is already ${ownPage.says}: ${ownPage.description}`, ownPage.url, { lead: -2 });
   } else if (ownPage) {
     const about = ownPage.description && `: ${ownPage.description}`;
-    addUse("encyclopedia", ownPage.past ? `Former or dated: ${ownPage.title}${about}` : `${ownPage.title} is in the encyclopedia${about}. Its own words do not say plainly that it is ${what}, so it does not count as one`, ownPage.url, ownPage.title);
+    addUse("encyclopedia", ownPage.past ? `Former or dated: ${ownPage.title}${about}` : ownPage.says ? unclearSaid(ownPage.title, ownPage.description) : `${ownPage.title} is in the encyclopedia${about}. Its own words do not say plainly that it is ${what}, so it does not count as one`, ownPage.url, ownPage.title);
   } else if (asKind?.ledTo) {
     const { title, url, isList } = asKind.ledTo;
     add("note", "encyclopedia", isList ? `The title "${asKind.title}" leads to a list of meanings, so look there: it may name several of that kind` : `The title "${asKind.title}" leads to ${title}, which is not about ${what} of exactly this name`, url, { holder: false, tileOnly: !isList });
@@ -293,20 +296,21 @@ export function judge(answer: Answer): Verdict {
       }
       const url = m.url ?? listUrl;
       // One holder counts once: this page may already be named by another check.
-      if (m.url && (samePage(m.url, entry?.url) || (ownPage?.says && !ownPage.past && samePage(m.url, ownPage.url)))) continue;
+      if (m.url && (samePage(m.url, entry?.url) || ((ownPage?.says || ownPage?.past) && samePage(m.url, ownPage.url)))) continue;
       const trade = m.description || (/\(.+\)$/.test(m.title) ? "" : "trade not stated");
       const text = `${m.title}${trade && `${trade.startsWith("(") ? " " : ", "}${trade}`}`;
       webEntryListed ||= (m.url !== null && samePage(m.url, webEntry)) || m.title === pageTitle(webEntry ?? null);
       // Software known well enough for the encyclopedia, with exactly this name. Where the bare name is another subject
       // and there is no list, the one entry titled "Name (company)" is the holder in any trade.
       const only = !meanings.page && !meanings.partly;
-      const holds = exact && !m.past && !isGame(m);
+      const holds = exact && !m.past && !m.unclear && !isGame(m);
       if ((m.tech || only) && holds) add("strong", "encyclopedia", text, url);
       // One firm and one domain can speak for one holder only, so not when a strong one is named already.
       else if (holds && !m.loose && together && !found.some((r) => r.check === "encyclopedia" && r.level === "strong")) {
         add("strong", "encyclopedia", `${text}. ${together.text}`, url, { aside: together.aside });
       }
       else if (m.past && exact) addUse("encyclopedia", `Listed as former or dated: ${text}`, url, m.title);
+      else if (m.unclear && exact) addUse("encyclopedia", unclearSaid(m.title, m.description), url, m.title);
       else if (m.past) add("note", "encyclopedia", `Listed as former or dated: ${text}`, url, { tileOnly: true });
       else if (exact) add("clash", "encyclopedia", text, url);
       // "Name Cloud" is not the name.
@@ -375,7 +379,7 @@ export function judge(answer: Answer): Verdict {
   if (helpers.length > 0) {
     const [first, ...more] = helpers;
     const known = entry?.exact && entry.kind !== "word" && entry.kind !== "common" ? entry.title
-      : meanings?.state === "answered" ? meanings.shown.find((m) => m.exact && !m.past)?.title : undefined;
+      : meanings?.state === "answered" ? meanings.shown.find((m) => m.exact && !m.past && !m.unclear)?.title : undefined;
     const holder = onCom?.domain ?? (known ? `${known} in the encyclopedia` : "");
     addUse("code", `${projectName(first!.path)} is made for ${answer.name}, by its own description: “${detailsOf(first!.path)!.about}”${more.length > 0 ? `, and so ${more.length === 1 ? "is 1 more project" : `are ${more.length} more projects`}` : ""}. It points at the holder${holder ? `, ${holder}` : ", who is somebody else"}`,
       first!.url, first!.path, { word: NOT_A_HOLDER });
@@ -551,11 +555,13 @@ export function judge(answer: Answer): Verdict {
   };
 }
 
+/** Its text says only that it was one. So nothing is said of today, neither that it is gone nor that it is there. */
+const unclearSaid = (title: string, description: string): string => `The encyclopedia has “${title}”${description && `: ${description}`}. Its text says what it was, and not whether it still exists`;
 /** The encyclopedia has another page for the name and what is being named, so its main article is about something else. */
 export function hasOwnPage({ checks, followUps }: Pick<Answer, "checks" | "followUps">): boolean {
   const { encyclopedia } = checks;
   const page = followUps.sameKind?.state === "answered" ? followUps.sameKind.page : null;
-  return page?.says != null && !page.past && encyclopedia.state === "answered" && !samePage(page.url, encyclopedia.facts.entry?.url);
+  return page?.says != null && !page.past && !page.unclear && encyclopedia.state === "answered" && !samePage(page.url, encyclopedia.facts.entry?.url);
 }
 /** One for each spelling of the name; most names have one. */
 const comsOf = (domains: DomainFact[]): DomainFact[] => domains.filter((d) => d.domain.endsWith(".com"));

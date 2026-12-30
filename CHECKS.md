@@ -159,10 +159,11 @@ Each has an id used in the test names. A step is done when its checks pass.
 - O73 With it no more paid calls than without it: one, two and five names, wherever the encyclopedia's limit is reached.
 - O74 It is asked for after every other lookup, in a comparison after those of every name.
 - O75 A 429 to it, or to asking once more for a cut page, sends no later lookup to a paid service.
-- O76 Former only when "was a" is the first verb after the name, with no more between them than the rest of the name, a
-  bracket or another name for it. "Name Inc. was a" is former, "Name opened in 2003 and was a hit" is not.
-- O83 (`tests/small-faults.test.ts`) Not former: a sentence with "still", one that tells one event, "known for its lamps, was
-  a …" and "In 2003 was a …". Still former: what we know as a kind of thing, or what the title or description names too.
+- O76 "Was a" says something only as the first verb after the name, with no more between them than the rest of the name, a
+  bracket or another name for it. "Name Inc. was a" does, "Name opened in 2003 and was a hit" does not.
+- O83 (`tests/small-faults.test.ts`) Former is only what the text or the description says has ended. Of what only "was a …"
+  nobody can tell: look closer, the description quoted, and neither "former" nor "is already". With a sign that it is still
+  there it stays one to avoid.
 - O77 Words typed in capitals stand in small letters. "lens" and "news" are asked for as typed too.
 - O78 A name typed with its kind in brackets does not get the brackets twice.
 - O81 A cut list is asked for once more after everything else, in a comparison after every name, and costs no paid call.
@@ -228,8 +229,9 @@ Each has an id used in the test names. A step is done when its checks pass.
 - O33 One of the kind ("Green Tea - Buy Online"), or the visitor's own word whatever it ends in ("Name Lens"): the title is
   quoted, and the advice is to look closer.
 - O80 "Lisbon | Hotels" may name a shop's category: quoted too, and never "already lists a hotel called Lisbon".
-- O82 (`tests/small-faults.test.ts`) So is "Lisbon | Series", where one and several look the same. It stays "Avoid" when the
-  title or the page's own text says that Lisbon is a series.
+- O82 (`tests/small-faults.test.ts`) So are "Lisbon | Series" and "Lisbon | Music", where one and several look the same. It stays
+  "Avoid" when the title or the page's own text says that Lisbon is a series. "Lisbon | Glass" says it is one.
+- O84 (`tests/small-faults.test.ts`) No sentence says "a music" or "a furniture".
 - O34 Such a name does not come before one that was found nowhere.
 - O35 Neither starts the second paid reading, and a chosen website is not asked again because of other words for the kind.
 - O36 The saved visit of 30 December 2026 (Quicksand, a font): its page is quoted, and no paid call is made for it.

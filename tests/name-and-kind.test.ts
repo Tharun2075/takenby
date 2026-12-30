@@ -71,7 +71,7 @@ test("O22 the title alone proves nothing: a page whose own words say something e
     assert.deepEqual(strong(got), [], JSON.stringify(found));
     assert.notEqual(got.verdict.advice, "Avoid");
     const { sameKind } = got.answer.followUps;
-    assert.ok(sameKind?.state === "answered" && sameKind.page && (sameKind.page.says === null || sameKind.page.past), "it is shown with its link");
+    assert.ok(sameKind?.state === "answered" && sameKind.page && (sameKind.page.says === null || sameKind.page.past || sameKind.page.unclear), "it is shown with its link");
     assert.ok(got.verdict.uses.some((u) => u.url === at("Zuvaqen (musical)")), "and is a use of the name");
   }
 });

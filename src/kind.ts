@@ -25,8 +25,32 @@ export function parseKind(input: string): string {
   return text.replace(BEFORE, "");
 }
 
-/** "a lamp", "an oven", and "lamps" as it is. */
-export const oneKind = (kind: string): string => (/[^su]s$/i.test(kind) ? kind : `${/^[aeiou]/i.test(kind) ? "an" : "a"} ${kind}`);
+/**
+ * Words of the language that are not counted, or have one form for one and several. Nobody says "a music" or "two furnitures".
+ * They are words for kinds of things in general; no product, brand or website is among them. "-ware" and "-wear" are read from
+ * the ending.
+ */
+const UNCOUNTED = new Set(`
+  furniture clothing apparel jewellery jewelry lighting bedding flooring packaging stationery equipment machinery gear luggage baggage
+  merchandise cutlery crockery pottery upholstery embroidery confectionery hosiery lingerie perfumery makeup decor fashion
+  music art poetry prose literature fiction nonfiction photography architecture jazz folklore entertainment
+  coffee tea water milk wine beer whisky whiskey gin rum vodka tequila brandy cider chocolate cheese bread butter honey sugar salt flour
+  rice pasta meat beef pork poultry seafood food fruit popcorn candy tofu yogurt yoghurt
+  wood leather silk cotton wool linen denim velvet steel gold silver porcelain
+  advice information education training insurance banking finance accounting research tourism travel transport transportation accommodation
+  advertising marketing publishing gambling gaming cooking baking gardening farming fishing knitting sewing camping hiking cycling running
+  swimming surfing skiing fitness wellness health healthcare childcare skincare haircare nutrition homework knowledge energy electricity
+  money cash traffic weather legislation content
+  chess poker bingo tennis golf rugby hockey yoga pilates karate judo
+  sheep deer fish cattle livestock salmon trout cod tuna squid shrimp bison moose swine aircraft spacecraft watercraft hovercraft offspring
+`.trim().split(/\s+/));
+/** The last word of what the kind is called: "furniture" of "garden furniture", and "piece" of "piece of furniture". */
+const isUncounted = (kind: string): boolean => {
+  const word = fold(kind.trim().split(/\s+(?:of|for|with|in|from|on|by|to)\s+/i)[0]!.split(/[\s/-]+/).at(-1)!);
+  return UNCOUNTED.has(word) || /\p{L}(?:ware|wear)$/u.test(word);
+};
+/** "a lamp", "an oven", and "lamps" or "music" as it is. */
+export const oneKind = (kind: string): string => (/[^su]s$/i.test(kind) || isUncounted(kind) ? kind : `${/^[aeiou]/i.test(kind) ? "an" : "a"} ${kind}`);
 
 /** "a, b and c" */
 const spoken = (all: string[]): string => all.join(", ").replace(/, ([^,]*)$/, " and $1");
@@ -98,11 +122,8 @@ export function articleSaid(description: string, kind: string, ownPage = false):
 
 /** Several of a thing by its ending. "Lens" is taken for several too, as nothing in the word tells. */
 const isMany = (word: string) => word.length > 3 && !/(?:series|species)$/.test(word) && /(?:[^su]s|(?:x|ch|sh|ss|zz)es)$/.test(word);
-/**
- * One of the thing and several look the same, or the ending does not tell them apart: "series", "software", "chess". Read from
- * the ending alone, so a word such as "music" is not known to be one of these.
- */
-const SAME_FORM = /(?:series|species|ss|\p{L}ware)$/u;
+/** One of the thing and several look the same: "series", "software", "music". */
+const isSameForm = (kind: string): boolean => /(?:series|species)$/i.test(kind) || isUncounted(kind);
 /** A sentence says of the name that it is one of the kind: "Name is a …", "Name, a …" or "Name (…)". */
 function textSays(text: string, name: string, kind: string): boolean {
   return text.split(/(?<=\p{Ll}{2})[.!?](?=\s|$)|[\n|·•»›]/u).some((sentence) => {
@@ -145,7 +166,7 @@ function namesCategory(title: string, name: string, kind: string, place: string,
     const words = wordsIn(part);
     return words.flatMap((_, i) => {
       const run = words.slice(i, i + wanted.length);
-      return run.length === wanted.length && run.every((w, k) => oneOf(w) === wanted[k]) ? [isMany(run.at(-1)!) || (SAME_FORM.test(run.at(-1)!) && !isSaid())] : [];
+      return run.length === wanted.length && run.every((w, k) => oneOf(w) === wanted[k]) ? [isMany(run.at(-1)!) || (isSameForm(kind) && !isSaid())] : [];
     });
   });
   return forms.length > 0 && forms.every(Boolean);

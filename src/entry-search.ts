@@ -4,6 +4,7 @@
  * missing, so finding nothing is no answer.
  */
 import type { Item } from "./items.ts";
+import { timeOf, withTime } from "./former.ts";
 import { byWeight, type Meaning, phraseOf, readItem } from "./meanings.ts";
 import { sameName, withoutHidden } from "./names.ts";
 
@@ -70,7 +71,11 @@ export function readEntries(items: Item[], name: string): Searched {
   const add = (meaning: Omit<Meaning, "url"> | null, url: string | null) => {
     if (meaning && !meanings.some((m) => m.title === meaning.title)) meanings.push({ ...meaning, url });
   };
-  for (const p of pages) if (p !== found && p !== listPage) add(readItem(`${p.title}, ${phraseOf(p.extract)}`, "", name, p.title), p.url);
+  for (const p of pages) {
+    if (p === found || p === listPage) continue;
+    const meaning = readItem(`${p.title}, ${phraseOf(p.extract)}`, "", name, p.title);
+    add(meaning && withTime(meaning, timeOf(p.extract, bare(p.title))), p.url);
+  }
   for (const listed of listPage ? listedIn(listPage.lines, name) : []) {
     // "Name, an app" may be the main entry itself.
     if (!(main && !main.isList && listed.title === main.title)) add(listed, null);

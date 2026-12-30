@@ -7,7 +7,8 @@ import { z } from "zod";
 import type { CheckId, DomainFact, FactsOf, Link, MeaningsFacts, PlaceFact, ReadBackFacts, RepoFacts, SameKindFacts } from "./facts.ts";
 import { type Item, itemsOf } from "./items.ts";
 import { PAGE_START, readEntries, type Searched, WIKI } from "./entry-search.ts";
-import { byWeight, ENTRY_TAGS, isEncyclopediaPage, isGame, kindOfPage, type Meaning, movedTo, namesHolder, type OrdinaryPage, phraseOf, readItem, readMeanings, readOrdinaryPage, readStart, wasOne } from "./meanings.ts";
+import { byWeight, ENTRY_TAGS, isEncyclopediaPage, isGame, kindOfPage, type Meaning, movedTo, namesHolder, type OrdinaryPage, phraseOf, readItem, readMeanings, readOrdinaryPage, readStart } from "./meanings.ts";
+import { timeOf, withTime } from "./former.ts";
 import { domainLabel, mentions, type Name, sameLegalName, sameName, spellingsOf, titleKey, webLink, withAnd, withoutHidden, wordsOf } from "./names.ts";
 import { CODE_PLACE, type Said, type Way } from "./needs.ts";
 import { isNameWithKind, partsOf, saysItIs, whatPageSays } from "./kind.ts";
@@ -109,8 +110,8 @@ const pageBody = z.object({
 
 const wikiUrl = (title: string) => WIKI + encodeURIComponent(title.replaceAll(" ", "_")).replaceAll("%2F", "/");
 const bare = (title: string) => title.replace(/ \(.*\)$/, "");
-/** "garden lamp" of "Name (garden lamp)". */
-const inBrackets = (title: string) => / \((.*)\)$/.exec(title)?.[1] ?? "";
+/** As the facts say it: nothing for what is still there, or of which no text says that it was. */
+const saidTime = (time: ReturnType<typeof timeOf>) => ({ ...(time === "former" && { past: true as const }), ...(time === "unclear" && { unclear: true as const }) });
 
 /** `trace` is all the text in which an entry with another title may say why the name leads to it. */
 function entryFrom(page: { title: string; description: string; extract: string; isList: boolean; url: string }, name: Name, trace: string | null): NonNullable<FactsOf["encyclopedia"]["entry"]> {
@@ -121,6 +122,7 @@ function entryFrom(page: { title: string; description: string; extract: string; 
     title: page.title, url: page.url, kind, description: page.description || (trace !== null && !page.isList ? phraseOf(page.extract) : ""),
     // "Maker Name" for something made: the bare name leads there because it is that thing's name.
     exact: exact || (kind === "organisation" && ` ${wordsOf(page.title)}`.endsWith(` ${wordsOf(name.display)}`)),
+    ...(!page.isList && saidTime(timeOf(page.extract, bare(page.title), page.description))),
   };
 }
 
@@ -177,7 +179,7 @@ export interface MeaningsInput { name: Name; plain: string; listed: boolean; at?
 /** The first holder of exactly this name is always among them, because the verdict looks for it. */
 function shownOf(page: Link | null, all: Meaning[]): MeaningsFacts {
   const shown = all.slice(0, MOST_MEANINGS);
-  const isHolder = (m: Meaning) => m.exact && !m.past && !m.loose && !isGame(m);
+  const isHolder = (m: Meaning) => m.exact && !m.past && !m.unclear && !m.loose && !isGame(m);
   const holder = all.find(isHolder);
   if (holder && !shown.includes(holder)) shown[MOST_MEANINGS - 1] = holder;
   return { page, shown, more: all.length - shown.length };
@@ -257,8 +259,8 @@ export const kindPage: Reader<KindInput, MeaningsFacts> = {
     if (what === "word" || (!own && what === "unknown")) return none;
     const meaning = readItem(`${kindTitle(input)}, ${about}`, "", input.name.display);
     if (!meaning) return none;
-    const past = meaning.past || wasOne(page.extract, bare(page.title), [inBrackets(kindTitle(input)), page.description]);
-    return { ...none, shown: [{ ...meaning, past, description: own ? about : `which leads to the entry ${page.title}, ${about}`, url: page.url }] };
+    const time = timeOf(page.extract, bare(page.title), page.description);
+    return { ...none, shown: [{ ...withTime(meaning, time), description: own ? about : `which leads to the entry ${page.title}, ${about}`, url: page.url }] };
   },
 };
 
@@ -277,7 +279,7 @@ export const sameKindPage: Reader<SameKindInput, SameKindFacts> = {
     const said = phraseOf(extract);
     return { page: {
       title, url, description: description || said, says: (description && saysItIs(description, kind)) || saysItIs(said, kind),
-      ...(wasOne(extract, bare(title), [kind, inBrackets(title), description ?? ""]) &&{ past: true as const }),
+      ...saidTime(timeOf(extract, bare(title), description ?? "")),
     } };
   },
 };

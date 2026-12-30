@@ -36,6 +36,9 @@ export interface FactsOf {
       description: string;
       /** False when the name only leads to an entry with another title. */
       exact: boolean;
+      /** What its text says of its end, as in SameKindFacts. */
+      past?: true;
+      unclear?: true;
       /** The title of the list of meanings that the page links to, or null when it links to none. Not every service tells. */
       list?: string | null;
     }) | null;
@@ -81,7 +84,7 @@ export type MeaningsFollowUp = ({ state: "answered" } & MeaningsFacts) | { state
 /** The encyclopedia's page titled "Name (kind)", with the visitor's own words. `title` is the one asked for. */
 export interface SameKindFacts {
   /** About exactly this name. `says` is what its own words say it is, "a musical", or null when they do not say the visitor's kind. */
-  page: (Link & { description: string; says: string | null; past?: true }) | null;
+  page: (Link & { description: string; says: string | null; past?: true; /** Its text says only what it was, and not whether it is still there. */ unclear?: true }) | null;
   /** The title leads to a page about something else, or to a list of meanings, which may name several of that kind. */
   ledTo?: Link & { isList?: true };
 }
