@@ -271,7 +271,8 @@ export const webMentions: Reader<Name, FactsOf["web"]> = {
       const url = new URL(item.url);
       const title = titleOf(item.title, url);
       const link = { title, url: url.href };
-      const isSite = name.slug !== "" && domainLabel(url.hostname) === name.slug;
+      // Not a part of it, such as a customer's page or the help pages.
+      const isSite = name.slug !== "" && domainLabel(url.hostname) === name.slug && url.hostname.replace(/^www\./, "").startsWith(`${name.slug}.`);
       const page = /(^|\.)wikipedia\.org$/.test(url.hostname) ? url.pathname.match(/^\/wiki\/(.+)_\((.+)\)$/) : null;
       if (isSite) facts.site ??= { title: url.hostname.replace(/^www\./, ""), url: `${url.origin}/` };
       if (page && sameName(readable(page[1]!), name.display) && namesHolder(readable(page[2]!))) facts.entry ??= link;

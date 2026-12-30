@@ -65,10 +65,16 @@ Limit: 25 paid calls. All on 2026-12-30.
 | 3 | The saved run: Marrow with four places, nothing made to fail | 5 |
 | 4 | Real server in a real browser at 375 px: Figma | 2 |
 | 5 | The saved comparison again: Figma, Marrow, Veltromi. This one is kept | 6 |
-| | **Total so far** | **19 of 25** |
+| 6 | Real server, the live example: Marrow on github.com and producthunt.com | 4 |
+| 7 | Real server, "Framer", a name the encyclopedia rule gets wrong | 2 |
+| | **Total** | **25 of 25** |
 
-Paid calls over the four sessions: 74. The local count for 2026-12-30 says 62, because some early
+Paid calls over the four sessions: 80. The local count for 2026-12-30 says 68, because some early
 recordings ran outside it.
+
+Framer came out as Crowded: the company, framer.com and an old code project are named, but nothing says
+that it is a well known product. It also showed a customer's page on framer.app as "the website that has
+this name", which is fixed.
 
 Figma: "Avoid, still checking" after 0.8 s, finished after 2.4 s, with the routes already searched.
 

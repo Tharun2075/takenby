@@ -41,6 +41,13 @@ test("T3 a web address is not shown as the title of a page", () => {
   assert.equal(place.page!.title, "A page on etsy.com");
 });
 
+test("T3 a customer's page under the name's domain is not called the website that has the name", () => {
+  const site = (host: string) => webMentions.read({ results: [{ title: "Zuvaqen", url: `https://${host}/a` }] }, MADE_UP, needOf("web").ways[0]!).site?.title;
+  assert.equal(site("happy-shop-123.zuvaqen.app"), undefined);
+  assert.equal(site("www.zuvaqen.app"), "zuvaqen.app");
+  assert.equal(site("zuvaqen.co.uk"), "zuvaqen.co.uk");
+});
+
 test("T4 the comparison and the single view use the same words, and a domain is no holder", async () => {
   const judged = async (name: string, over: Parameters<typeof setup>[0] = {}) => ({ name, verdict: judge(await setup(over).checker.check(parseName(name))) });
   const held = { override: (s: any) => (s.route_id.startsWith("vercel") ? reply(200, { results: s.body.domains.map((domain: string) => ({ domain, available: false })) }) : undefined) };
