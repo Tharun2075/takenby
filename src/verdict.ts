@@ -1,7 +1,7 @@
 /** Plain written rules. The same rules are in PLAN.md, in words. */
 import { type Answer, CHECK_IDS, type CheckId, type CheckResult, type DomainFact, type FactsOf, type Failed, type Link, type PlaceResult, type SitesResult } from "./facts.ts";
 import { madeFor } from "./code-project.ts";
-import { articleSaid, hasNoPage, isUnopened, isUnsure, oneKind, saysItIs, unopenedSaid, unsureSaid } from "./kind.ts";
+import { articleSaid, hasNoPage, isUnopened, isUnsure, oneKind, saysItIs, titledWithKind, unopenedSaid, unsureSaid } from "./kind.ts";
 import { isGame, TECH_WORDS } from "./meanings.ts";
 import { domainLabel, projectName, sameName, spellingsOf } from "./names.ts";
 import { CODE_PLACE } from "./needs.ts";
@@ -167,7 +167,10 @@ export function judge(answer: Answer): Verdict {
 
   for (const p of answer.places ?? []) {
     if (p.state === "failed" || !p.page) continue;
-    if (p.kind !== undefined && countsForVerdict(p) && p.titled) {
+    const [withKind] = titledWithKind([p], answer.name, answer.kind ?? "");
+    // It may be the name or a plain word before the kind, so it says neither "taken" nor "nobody".
+    if (withKind) add("note", "places", withKind, p.page.url);
+    else if (p.kind !== undefined && countsForVerdict(p) && p.titled) {
       // The site was found for what the visitor is naming, so nothing says more than a page of exactly this name there.
       if (p.titled.exact) add("strong", "places", p.titled.kind ? `${p.place} already lists ${oneKind(p.kind)} called ${answer.name}` : `${p.place} has a page titled ${answer.name}`, p.page.url, { lead: -1 });
       else add("note", "places", `A page on ${p.place} has a longer or unclear title, so it does not count: "${p.page.title}"`, p.page.url, { tileOnly: true });
@@ -416,7 +419,7 @@ export function judge(answer: Answer): Verdict {
   // A page of somebody else about a known holder is no other holder, and "What is Name?" or "Name Help" is not the name.
   const holderKnown = onOwnName || web?.site || web?.entry || (entry?.exact && (entry.kind === "organisation" || entry.kind === "made")) || found.some((r) => r.level === "strong");
   const oncePerSite = (all: Link[]) => [...new Map([...all].reverse().map((m) => [wholeSite(new URL(m.url).hostname), m])).values()].reverse();
-  const titled = oncePerSite(elsewhere.filter((m) => titleIs(m.title, answer.name, answer.kind, new URL(m.url).hostname)));
+  const titled = oncePerSite(elsewhere.filter((m) => titleIs(m.title, answer.name)));
   const naming = oncePerSite(elsewhere);
   if (!holderKnown && !everyday && titled.length > 0 && titled.length < WEBSITES_FOR_CLASH) {
     for (const m of titled) addUse("web", `The page "${m.title}" has this name`, m.url, m.title, { aside: unsigned });
@@ -495,7 +498,8 @@ export function judge(answer: Answer): Verdict {
   const notRun = idle.length > 0 ? `Not checked: ${spoken(idle.map(([what]) => what))}. The reason: ${idle[0]![1].why}. What ${idle.length === 1 ? "it" : "they"} would have found is not known.` : null;
   // What did not run cannot say that there is no match, and with a gap anywhere nobody can say "take it".
   const label = graded === NO_MATCH && notRun ? null : graded;
-  const advice: Advice = strong > 0 ? "Avoid" : label === NO_MATCH && gaps.length === 0 ? "Take it" : "Look closer";
+  const withKind = titledWithKind(places, answer.name, answer.kind ?? "");
+  const advice: Advice = strong > 0 ? "Avoid" : label === NO_MATCH && gaps.length === 0 && withKind.length === 0 ? "Take it" : "Look closer";
   const used = found.filter((r) => uses.some((u) => u.url === r.source));
   // That the name is a word already says more than any single page.
   const word = used.find((r) => r.check === "encyclopedia")?.text;
@@ -510,7 +514,8 @@ export function judge(answer: Answer): Verdict {
     : onlyDomains ? `${clashes[0]!.text}, ${uses.length === 0 ? `but ${nobody}` : `and ${useFound}`}`
     : label === FEW_USES ? useFound
     : label === "Crowded" ? clashes[0]!.text
-    : gaps.length > 0 ? `${nobody}, but ${spoken(gaps)} could not be checked`
+    : withKind.length > 0 ? withKind[0]!
+    : gaps.length > 0 ? `${nobody}, but ${spoken(gaps)} could not be ${unproven.length === gaps.length ? "confirmed" : "checked"}`
     : `${nobody}${freeComs.length > 0 ? `, and ${spoken(freeComs)} ${freeComs.length === 1 ? "is" : "are"} free` : ""}`);
   const rest = [
     answered,
@@ -518,7 +523,8 @@ export function judge(answer: Answer): Verdict {
     ...(without.length > 0 ? [`No page with exactly this name was found on ${spoken(without)}.`] : []),
     ...(unread.length > 0 ? [`${spoken(unread)} could not be checked.`] : []),
     ...unopenedSaid(places),
-    ...unsureSaid(places),
+    ...withKind.filter((text) => text !== reason).map((text) => `${text}.`),
+    ...unsureSaid(places, answer.name, answer.kind ?? ""),
   ].join(" ");
   const look = places.flatMap((p) => (p.state === "answered" && p.page && (isUnopened(p) || isUnsure(p)) ? [p.page] : []));
   const cells = Object.fromEntries(CHECK_IDS.map((id) => [id, { ...cellOf(id, answer, sorted.map(plain), missing, taken), ...answeredBy(id, answer) }])) as Verdict["cells"];

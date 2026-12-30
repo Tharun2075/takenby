@@ -27,7 +27,7 @@ const count = (v: Verdict, level: "strong" | "clash") => v.reasons.filter((r) =>
 /** Smaller is better, compared from left to right. Used only when every check answered for every name. */
 function score({ verdict }: Judged): number[] {
   return [
-    LABELS.indexOf(verdict.label), count(verdict, "strong"), count(verdict, "clash"), verdict.uses.length,
+    LABELS.indexOf(verdict.label), verdict.advice === "Take it" ? 0 : 1, count(verdict, "strong"), count(verdict, "clash"), verdict.uses.length,
     verdict.cells.domains.state === "free" ? 0 : 1,
   ];
 }

@@ -330,15 +330,32 @@ eighth session; what is said here about each website was seen with the earlier g
 
 ## Titles the rule still gets wrong, 30 December 2026
 
-The rule for "exactly this name" (`whatPageSays`) reads only words, so it is wrong in both directions.
+For a few hours "Name Kind" and "Name Kinds - Free Download" counted as exactly this name. That was wrong: it made "Paris
+Hotels - Book Online" a hotel called Paris. Exact is only the name alone again. The rules read words only, so they still miss:
 
-- Not counted, though they are the thing: "Name Font Free" and "Name Font Download" (page words with no separator),
-  "Name Font Family", "Name Typeface" and "Name Webfont" (another word for the kind), "Download Name Font", "The Name Font",
-  "Name Font by Somebody" (the page is opened to look only when nothing but "by" stands between), "Name Font - Regular, Bold".
-- Counted, though they may be something else: "Name - Book Shop" for a book may be a shop called Name, and "Name - Menu
-  and Prices" for a cocktail may be a bar.
+- Not quoted, only told as a page that mentions the name, though they are the thing: "Name Font Free", "Name Font Family",
+  "Name Typeface" (another word for the kind), "Download Name Font" and "The Name Font".
+- Taken for several, because the word ends in "s": "Name Lens" for a lens, "Name Canvas" for a canvas.
+- Quoted, though it is a plain word before the kind: "Green Tea". So the visitor is asked to look, and nothing is claimed.
+- "Name - Free Download" is not exact either; it was not before.
 
-What is not counted is shown as a page that mentions the name, with its link.
+## The page "Name (kind)" and paid calls, 30 December 2026
+
+Counted without any service, with `step-7a` and with the present code, over 1,800 invented runs: five sorts of name, five
+answers of the new page (429 with and without a time, 500, 404, found), and Wikipedia's limit reached after 1 to 26 requests or
+not at all. "Before" is the code of commit 7febd33. Only the new page answers 429, and the bare name is a river:
+
+| Asked | `step-7a` | Before | Now |
+| --- | --- | --- | --- |
+| one name | 5 | 9 | 5 |
+| two names | 7 | 15 | 7 |
+| five names | 13 | 36 | 13 |
+
+- When the lists of meanings arrive whole, no single check or comparison made more paid calls than `step-7a` (1,440 runs).
+- More paid calls remain in two cases, both only when Wikipedia's limit is really used up. The next visitor: the last page took
+  one of the requests that were left (up to 3 more paid calls). And a cut list asked for once more, in a comparison of five
+  (2 more, in 10 of 120 runs; in most other runs with a cut list there were fewer than before).
+- In these runs the limit never fills up again, which is harder than the real one. No real 429 to this page was seen.
 
 ## Recorded answers
 

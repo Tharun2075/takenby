@@ -1,7 +1,7 @@
 import type {
   AskedAgain, Asking, CallRow, CheckId, CheckResult, DomainFact, FactsOf, Link, MeaningsFollowUp, Part, PlaceResult, RanRow, RepoFollowUp, SameKindFollowUp, SearchRow, SitesResult, VariantsFollowUp,
 } from "../src/facts.ts";
-import { articleSaid, comparedSaid, KindError, oneKind, parseKind, sitesSaid } from "../src/kind.ts";
+import { articleSaid, comparedSaid, isTitledWithKind, KindError, oneKind, parseKind, sitesSaid } from "../src/kind.ts";
 import { NameError, parseNames, projectName } from "../src/names.ts";
 import { parsePlaces, PlacesError } from "../src/places.ts";
 import type { Attempt } from "../src/reliability.ts";
@@ -127,20 +127,22 @@ function newTile(title: string, attributes: Record<string, string>): HTMLElement
 
 type Looked = Extract<PlaceResult, { state: "answered" }>;
 const counts = (p: Looked) => p.readBack?.state === "answered" && p.readBack.works;
-const placeState = (p: Looked): [string, State] => (p.page && p.kind && p.titled ? (counts(p) && p.titled.exact ? ["Exact name found", "strong"] : ["Page found, does not count", "plain"]) : !p.page ? ["No page found", "plain"] : counts(p) ? ["Exact name found", "weak"] : ["Page found", "plain"]);
+const placeState = (p: Looked, name: string): [string, State] => (isTitledWithKind(p, name, kindNow) ? ["Look yourself", "plain"] : p.page && p.kind && p.titled ? (counts(p) && p.titled.exact ? ["Exact name found", "strong"] : ["Page found, does not count", "plain"]) : !p.page ? ["No page found", "plain"] : counts(p) ? ["Exact name found", "weak"] : ["Page found", "plain"]);
 /** Whether the page moves the verdict, and why. */
-function placeWeight({ exact, readBack, kind, titled }: Looked): string {
+function placeWeight(place: Looked, name: string): string {
+  const { exact, readBack, kind, titled } = place;
+  if (isTitledWithKind(place, name, kindNow)) return `The title is ${name} with “${kindNow}” behind it. That may be the name of one, or plain words. Look at it yourself.`;
   if (kind && titled && readBack?.state === "answered" && readBack.works) {
     return titled.exact ? "The link works and the page's title is exactly this name, so it counts as a clear holder." : "The page's title is longer or unclear, so it does not move the verdict. Look yourself.";
   }
   if (!exact) return "This page mentions the name. We are not sure that it is about exactly this name, so it does not move the verdict. Look yourself.";
   if (!readBack) return "Pages on your places do not move the verdict on this server.";
   if (readBack.state === "spared") return `This page was not opened, because the one on ${readBack.by} is enough.`;
-  if (readBack.state === "failed") return `It could not be read again, so it does not move the verdict. Reason: ${readBack.why}.`;
+  if (readBack.state === "failed") return "This page was not confirmed, so it does not move the verdict.";
   return readBack.works ? "The link works and the page has exactly this name, so it counts in the verdict." : `It does not move the verdict, because ${readBack.why}.`;
 }
 
-function showPlace(result: PlaceResult): void {
+function showPlace(result: PlaceResult, name: string): void {
   const node = placeTile(result.place);
   node.dataset.state = result.state;
   node.querySelector(".time")!.textContent = timeOf(result);
@@ -153,9 +155,9 @@ function showPlace(result: PlaceResult): void {
     state.replaceChildren(word(...(result.resting ? RESTING : UNKNOWN)));
     body.replaceChildren(el("p", {}, `Reason: ${result.why}.`), quiet(result.how), ...(result.resting ? [] : [again]));
   } else {
-    state.replaceChildren(word(...placeState(result)));
+    state.replaceChildren(word(...placeState(result, name)));
     body.replaceChildren(
-      ...(result.page ? [el("p", {}, link(result.page.title, result.page.url)), el("p", {}, placeWeight(result))] : []),
+      ...(result.page ? [el("p", {}, link(result.page.title, result.page.url)), el("p", {}, placeWeight(result, name))] : []),
       quiet(result.how),
     );
   }
@@ -482,7 +484,7 @@ function showAnswer(answer: FullAnswer): void {
   missing.replaceChildren(
     ...(broken.length ? [
       el("p", {}, word("Could not check", "unknown"), ", so the verdict may change:"),
-      el("ul", {}, ...gapLines(broken.map((m) => ({ what: TITLES[m.check], why: m.why, then: m.then })), verdict.notRun).map((text) => item(text))),
+      el("ul", {}, ...gapLines(broken.map((m) => ({ what: TITLES[m.check], why: m.why, then: m.then }))).map((text) => item(text))),
     ] : []),
     ...(resting.length ? [el("p", {}, word("Resting", "unknown"), `: ${resting.join(", ")}.${restingWhys.length > 0 ? ` The reason: ${restingWhys.join("; ")}.` : ""} The free checks still ran, and the advice may change.`)] : []),
   );
@@ -573,7 +575,7 @@ function showLine(line: StreamLine, name: string, others?: KindSeen[]): void {
     case "place":
       placesNow.push(line.result);
       if (sitesNow) get("sites-said").replaceChildren(...sitesSaid(sitesNow, name, placesNow).map((text) => el("p", {}, text)));
-      return showPlace(line.result);
+      return showPlace(line.result, name);
     case "ran": return showRan(line.row);
     case "early": return showEarly(line.reason);
     case "done": return showAnswer(line.answer);
@@ -638,6 +640,7 @@ function cell(name: string, [text, state]: [string, State], detail: string, sour
 
 function showShortlist(shortlist: Omit<FullShortlist, "cost" | "about">, wish: Wish): void {
   const { names, why, notChecked, sites } = shortlist;
+  kindNow = wish.kind;
   const places = sites?.state === "answered" ? sites.sites.map((s) => s.site) : sites ? [] : wish.places;
   get("shortlist").hidden = false;
   if (sites) {
@@ -659,7 +662,7 @@ function showShortlist(shortlist: Omit<FullShortlist, "cost" | "about">, wish: W
     whole(n.name), ": ", word(`${n.advice}.`, n.label ? VERDICTS[n.label]! : "unknown"), ` ${n.reason}`,
     el("p", { class: "quiet" }, n.rest),
     // What asked nobody stands above for all names, with its reason.
-    ...gapLines(n.missing.filter((m) => !n.notRun?.includes(m.why)).map((m) => ({ what: TITLES[m.check].toLowerCase(), why: m.why, then: m.then })), null).map((text) => el("p", { class: "quiet" }, `Could not check ${text}`)),
+    ...gapLines(n.missing.filter((m) => !n.notRun?.includes(m.why)).map((m) => ({ what: TITLES[m.check].toLowerCase(), why: m.why, then: m.then }))).map((text) => el("p", { class: "quiet" }, `Could not check ${text}`)),
   )));
   get("side-head").replaceChildren(el("tr", {}, el("th", { scope: "col" }, "Check"), ...names.map((n) => el("th", { scope: "col" }, whole(n.name)))));
   const row = (title: string, cells: HTMLElement[], by = "") => el("tr", {}, el("th", { scope: "row" }, title, ...(by ? [el("span", { class: "by" }, by)] : [])), ...cells);
@@ -673,7 +676,7 @@ function showShortlist(shortlist: Omit<FullShortlist, "cost" | "about">, wish: W
     ...places.map((place) => row(place, names.map((n) => {
       const found = n.places!.find((p) => p.place === place)!;
       if (found.state === "failed") return cell(n.name, UNKNOWN, found.why, null);
-      return cell(n.name, placeState(found), found.page?.title ?? "", found.page?.url ?? null);
+      return cell(n.name, placeState(found, n.name), found.page?.title ?? "", found.page?.url ?? null);
     }))),
     ...(Object.keys(TITLES) as CheckId[]).map((id) => row(TITLES[id], names.map((n) => cell(n.name, cellWord(n.cells[id]), n.cells[id].text, n.cells[id].source)), answeredBy(id))),
   );

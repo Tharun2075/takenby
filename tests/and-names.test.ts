@@ -86,10 +86,10 @@ test("O55 the reason that a domain cannot hold a sign is given once", async () =
   assert.equal(JSON.stringify([verdict.missing, verdict.notRun, verdict.rest]).match(/cannot hold/g)!.length, 1);
 });
 
-test("O56 one line per reason, and none for a reason that stands above", () => {
+test("O56 one line per reason", () => {
   const [one, two] = ["the service took too long", "today's lookups are used up"];
-  assert.deepEqual(gapLines([{ what: "Domains", why: one }, { what: "Web mentions", why: two }, { what: "Companies", why: one }], null), [`Domains and Companies: ${one}.`, `Web mentions: ${two}.`]);
-  assert.deepEqual(gapLines([{ what: "Companies", why: two }, { what: "Domains", why: one, then: "So we asked again" }], `Not checked: companies. The reason: ${two}.`), ["Companies.", `Domains: ${one}. So we asked again.`]);
+  assert.deepEqual(gapLines([{ what: "Domains", why: one }, { what: "Web mentions", why: two }, { what: "Companies", why: one }]), [`Domains and Companies: ${one}.`, `Web mentions: ${two}.`]);
+  assert.deepEqual(gapLines([{ what: "Companies", why: two }, { what: "Domains", why: one, then: "So we asked again" }]), [`Companies: ${two}.`, `Domains: ${one}. So we asked again.`]);
 });
 
 test("O56 after its first place on the page a reason is only pointed to", () => {
@@ -99,11 +99,43 @@ test("O56 after its first place on the page a reason is only pointed to", () => 
     `Not checked: companies. The reason: ${two}. What it would have found is not known.`, `Reason: ${two}.`, `Nothing was called, because ${two}`, `It failed (${two}). So we do not know.`, two,
     `Reason: ${one}.`, `Domains: ${one}.`, `Reason: ${one}.`, "Nothing to do with it.",
   ), [one, two]), [
-    `Not checked: companies. The reason: ${two}. What it would have found is not known.`, "The reason stands above.", "Nothing was called, for the reason above", "It failed (for the reason above). So we do not know.", "The reason stands above.",
-    `Reason: ${one}.`, `Domains: ${one}.`, "The reason stands above.", "Nothing to do with it.",
+    `Not checked: companies. The reason: ${two}. What it would have found is not known.`, "The same reason as above.", "Nothing was called, for the reason above", "It failed (for the reason above). So we do not know.", "The same reason as above.",
+    `Reason: ${one}.`, "Domains, for the reason above.", "The same reason as above.", "Nothing to do with it.",
   ]);
   // What stands in a closed fold is not seen, so it is not the first place.
-  assert.deepEqual(onceEach([{ text: `Reason: ${one}.`, folded: true }, { text: `Reason: ${one}.`, folded: false }, { text: `Reason: ${one}.`, folded: true }], [one]), [`Reason: ${one}.`, `Reason: ${one}.`, "The reason stands above."]);
+  assert.deepEqual(onceEach([{ text: `Reason: ${one}.`, folded: true }, { text: `Reason: ${one}.`, folded: false }, { text: `Reason: ${one}.`, folded: true }], [one]), [`Reason: ${one}.`, `Reason: ${one}.`, "The same reason as above."]);
+});
+
+test("O58 when another reason stands between, the reason is written again, and shortly", () => {
+  const [one, two] = ["the service took too long", "today's lookups are used up, so nothing new was asked"];
+  const now = (...texts: string[]) => onceEach(texts.map((text) => ({ text, folded: false })), [one, two]);
+  assert.deepEqual(now(`Companies: ${two}.`, `Domains: ${one}.`, `Web: nothing was called, because ${two}`, `Reason: ${two}.`, `It failed (${one}).`, one), [
+    `Companies: ${two}.`, `Domains: ${one}.`, "Web: nothing was called, because today's lookups are used up", "The same reason as above.", `It failed (${one}).`, "The same reason as above.",
+  ]);
+  // Two reasons in one text: the later one is the one that "above" would mean.
+  assert.deepEqual(now(`The reason: ${two}; ${one}.`, `Reason: ${two}.`, `Reason: ${two}.`), [`The reason: ${two}; ${one}.`, "Reason: today's lookups are used up.", "The same reason as above."]);
+  // A reason that is part of another one is not that one.
+  assert.deepEqual(onceEach([`Reason: ${one}.`, `Reason: ${one} twice.`].map((text) => ({ text, folded: false })), [one, `${one} twice`]), [`Reason: ${one}.`, `Reason: ${one} twice.`]);
+  // The lines of what is missing, under a sentence that gave one of the reasons.
+  const lines = (...gaps: { what: string; why: string }[]) => now(`Not checked: companies. The reason: ${two}.`, ...gapLines(gaps)).slice(1);
+  assert.deepEqual(lines({ what: "Companies", why: two }, { what: "Domains", why: one }), ["Companies, for the reason above.", `Domains: ${one}.`]);
+  assert.deepEqual(lines({ what: "Domains", why: one }, { what: "Companies", why: two }), [`Domains: ${one}.`, "Companies: today's lookups are used up."]);
+});
+
+test("O59 the reason for companies stands on its own, and a page that could not be read again is told twice at most", async () => {
+  for (const name of ["Zuvaqen+", "Зувакен"]) {
+    const { missing } = judge(await world().checker.check(parseName(name)));
+    assert.equal(missing.find((m) => m.check === "companies")!.why, "companies are looked up by their domain, and there is none for this name");
+  }
+  const { checker } = setup({ override: (s) => {
+    if ((s.body?.includeDomains ?? s.body?.include_domains)?.[0] === "shelf.example") return reply(200, { results: [{ title: "Zuvaqen", url: "https://shelf.example/zuvaqen" }] });
+    return s.route_id.startsWith("firecrawl") || (s.body?.includeDomains?.[0] ?? "").startsWith("shelf.example/") ? reply(500, null) : undefined;
+  } });
+  const answer = await checker.check(parseName("Zuvaqen"), undefined, ["shelf.example"]);
+  const verdict = judge(answer);
+  // Beside the advice, and among the reasons with the cause. The website's own tile only says that it was not confirmed.
+  assert.equal([verdict.line, verdict.rest, ...verdict.reasons.map((r) => r.text)].join("\n").match(/could not be read again/g)?.length, 2);
+  assert.doesNotMatch(readFileSync(new URL("../web/app.ts", import.meta.url), "utf8"), /could not be read again/);
 });
 
 test("O57 the page tells the reasons with that code, and the server serves it", () => {

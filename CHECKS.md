@@ -218,20 +218,25 @@ Each has an id used in the test names. A step is done when its checks pass.
 - I5 A website's own service is asked where the router offers an open one.
 - I6 Only a title of exactly the name, with a working link, is a strong holder, and it comes first. A longer or unclear
   title, a list, a search page and a dead link do not count. Nothing found is never said as free.
-- O30 "Name Kind - Free Download" is exactly this name: the visitor's own kind, one or several, then ordinary page words.
-- O31 "Name Pro Kind", "Name Sans", "Kinds like Name", "Name Kind Family Alternatives", a list and an article are not.
-- O32 Chosen websites are read with the same rule. Without a kind it is as before.
-- O33 The saved visit of 30 December 2026 (Quicksand, a font): the page found is no longer denied, also from the saved answer.
-- O34 A page that only mentions the name is told as such, with its link, and never as "no page".
-- O35 For a chosen website, an answer for one kind is not used for another.
+- O30 Exact is only the name alone in the title. No word for the kind changes that.
+- O31 The name with one of the kind behind it is a class of its own; with several of them it is a list. Seven kinds.
+- O32 A list page ("Paris Hotels - Book Online") is never "taken", never "avoid" and never "no page": it mentions the name.
+- O33 One of the kind ("Green Tea - Buy Online"): the title is quoted, and the advice is to look closer.
+- O34 Such a name does not come before one that was found nowhere.
+- O35 Neither starts the second paid reading, and a chosen website is not asked again because of other words for the kind.
+- O36 The saved visit of 30 December 2026 (Quicksand, a font): its page is quoted, and no paid call is made for it.
+- O37 A page that only mentions the name is told as such, with its link, and never as "no page".
+- O38 Among pages that are not exact, "Name Kind" is the one shown. A page read again must carry the name alone.
 - O40 to O44 What is said about the search on the found websites is what really ran: which name was searched where, and
   the reason once when nothing ran. The same for one name and for a comparison.
 - O50 to O53 A name with "&": the company by its name, the domain in both spellings, which are named; either .com that is
   gone counts, and a website on either is the name's own.
 - O54 With the budget closed such a name makes no paid call either.
-- O55 to O57 Each reason is told once on the page.
+- O55 to O57 Each reason is told in full once on the page.
+- O58 When another reason stands between, the reason is written again, shortly, and never only "above".
+- O59 The reason for companies stands on its own. A page that could not be read again is told twice, not more.
 - O60 to O65 Beside a kind, the encyclopedia's line says what its article is about. "Something else than a <kind>" stands
-  there only when the text proves it.
+  there only when the kind has a page of its own there. "From" and "about" in a description prove nothing.
 - I7 Two or three short lines tell how the websites were found, which words were asked and how often each came up.
 - I8 The cost holds these calls, in a comparison only once. The limits hold, and with none left the field says so.
 - I9 The field stands right after the names, and the websites chosen by hand are in a fold.

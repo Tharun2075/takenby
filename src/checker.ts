@@ -12,7 +12,7 @@ import type { PlannedRoute, Planner } from "./planner.ts";
 import type { Purse } from "./purse.ts";
 import {
   codeProjects, companiesByName, domainPrices, encyclopediaPage, ENDINGS, ENTRY_KINDS, exampleHosts, type KindInput, kindPage, legalRegister, loadedPage, type MeaningsInput, meaningsPage, type MissingInput, missingPage, missingQuestion,
-  type PlaceInput, placePages, readAgain, type ReadBackInput, type Reader, repoDetails, type SameKindInput, sameKindPage, webMentions,
+  type PlaceInput, placePages, type ReadBackInput, type Reader, repoDetails, type SameKindInput, sameKindPage, webMentions,
 } from "./readers.ts";
 import { CallError, noTime } from "./reliability.ts";
 import { madeFor } from "./code-project.ts";
@@ -119,7 +119,7 @@ export class Checker {
     const jobs = this.#jobs(name);
     /** Domains tell the reason. Companies say only that they depend on it, so that it is told once. */
     const noLabel = (id: "domains" | "companies") => (spellingsOf(name.display).length > 0 ? undefined
-      : id === "domains" ? `a domain cannot hold "${lostInDomain(name.display)}", so no domain was checked` : "they are looked up by their domain, so none was checked either");
+      : id === "domains" ? `a domain cannot hold "${lostInDomain(name.display)}", so no domain was checked` : "companies are looked up by their domain, and there is none for this name");
 
     const run = async <Id extends CheckId>(id: Id, skip?: string): Promise<CheckResult<Id>> => {
       const started = performance.now();
@@ -154,7 +154,7 @@ export class Checker {
     const settled: Settled = { by: null, turn: Promise.resolve() };
     const lookedAt = finding
       ? finding.then((found) => Promise.all((found.state === "answered" ? found.sites : []).map(({ site }) => this.#place(name, site, report, found.kind, settled))))
-      : Promise.all(chosen.map((place) => this.#place(name, place, report, undefined, undefined, naming?.kind || undefined)));
+      : Promise.all(chosen.map((place) => this.#place(name, place, report)));
     const web = run("web");
     /** A project with exactly this name that only the web search found, on the host whose details we can ask for. */
     const projectOnWeb = async () => {
@@ -299,12 +299,10 @@ export class Checker {
     const kind = chosen.length === 0 ? naming?.kind : undefined;
     const known = kind ? this.#cache.get<KeptSites>(sitesKey(kind))?.sites.slice(0, naming!.most).map((s) => s.site) : chosen;
     for (const place of known ?? []) {
-      const saying = naming?.kind || undefined;
-      const kept = this.#cache.get<{ facts: PlaceFact }>(`places:${placeKey(name, place, kind, saying)}`)?.facts;
-      const found = kept && readAgain(kept, { name, place, kind, naming: saying });
+      const found = this.#cache.get<{ facts: PlaceFact }>(`places:${placeKey(name, place, kind)}`)?.facts;
       if (!found) toAsk.push(["places", place]);
       // A page that is found may be read again, which is one more call.
-      if (this.#placesCount && (!found || (found.exact && found.page && !isSaved("readback", readBackKey(name, found.page.url, kind, saying))))) toAsk.push(["readback"]);
+      if (this.#placesCount && (!found || (found.exact && found.page && !isSaved("readback", readBackKey(name, found.page.url, kind))))) toAsk.push(["readback"]);
     }
     // Sites that are still to be found: most are searched through the web, as the check of the web is.
     if (!known) for (let i = 0; i < naming!.most; i++) toAsk.push(["web"], ...(this.#placesCount ? [["readback"] as [NeedId]] : []));
@@ -342,12 +340,12 @@ export class Checker {
     };
   }
 
-  /** `kind` when the place was found for what the visitor is naming, and `naming` is what they are naming in any case. */
-  async #place(name: Name, place: string, report: Report, kind?: string, settled?: Settled, naming = kind): Promise<PlaceResult> {
+  /** `kind` when the place was found for what the visitor is naming. */
+  async #place(name: Name, place: string, report: Report, kind?: string, settled?: Settled): Promise<PlaceResult> {
     const started = performance.now();
     const took = () => Math.round(performance.now() - started);
     const job: Job<PlaceInput, PlaceFact> = {
-      need: "places", place, cacheKey: placeKey(name, place, kind, naming), cacheHours: 24, input: { name, place, kind, naming }, reader: placePages,
+      need: "places", place, cacheKey: placeKey(name, place, kind), cacheHours: 24, input: { name, place, kind }, reader: placePages,
       nothing: { page: null, exact: false, own: true }, // only a service of the place itself is asked by title
     };
     let result: PlaceResult;
@@ -359,11 +357,10 @@ export class Checker {
       report(event);
     }, { asked: report.asked, purse: report.purse, until: report.until });
     try {
-      const { facts: kept, service, cached, savedAt } = await this.#run(job, told);
-      const facts = cached ? readAgain(kept, job.input) : kept;
+      const { facts, service, cached, savedAt } = await this.#run(job, told);
       const { page, titled } = facts;
       const read = async (): Promise<Seen> => {
-        const readBack = await this.#readBack({ name, place, url: page!.url, named: facts.own || titled?.exact === true, kind, naming }, told);
+        const readBack = await this.#readBack({ name, place, url: page!.url, named: facts.own || titled?.exact === true, kind }, told);
         if (!kind || !titled || readBack.state !== "answered" || !readBack.works) return { readBack, ...(titled && { titled }) };
         // The page's own title and heading may say more than the search result did.
         const again = whatPageSays(readBack.titles ?? [], new URL(page!.url), { name: name.display, kind, place });
@@ -394,7 +391,7 @@ export class Checker {
   /** Has the found page read again, because only a page that works may move the verdict. */
   async #readBack(input: ReadBackInput, report: Report): Promise<ReadBack> {
     const job: Job<ReadBackInput, ReadBackFacts> = {
-      need: "readback", place: input.place, cacheKey: readBackKey(input.name, input.url, input.kind, input.naming),cacheHours: 24, input, reader: loadedPage,
+      need: "readback", place: input.place, cacheKey: readBackKey(input.name, input.url, input.kind), cacheHours: 24, input, reader: loadedPage,
     };
     try {
       return { state: "answered", ...(await this.#run(job, report)).facts };
@@ -677,10 +674,8 @@ async function inTime<T>(work: Promise<T>, until: number): Promise<T> {
 }
 
 const asKind = (kind?: string) => (kind === undefined ? "" : ` as ${kind.toLowerCase()}`);
-/** Titles are read by what is being named, so an answer for other words, or for none, is another one. */
-const asNamed = (kind?: string, naming?: string) => (kind === undefined && naming ? ` for ${naming.toLowerCase()}` : asKind(kind));
-const placeKey = (name: Name, place: string, kind?: string, naming?: string) => `${name.key} on ${place}${asNamed(kind, naming)}`;
-const readBackKey = (name: Name, url: string, kind?: string, naming?: string) => `${name.key} at ${url}${asNamed(kind, naming)}`;
+const placeKey = (name: Name, place: string, kind?: string) => `${name.key} on ${place}${asKind(kind)}`;
+const readBackKey = (name: Name, url: string, kind?: string) => `${name.key} at ${url}${asKind(kind)}`;
 const sitesKey = (kind: string) => `sites:${kind.toLowerCase()}`;
 
 function failed(error: unknown): Failed {

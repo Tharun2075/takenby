@@ -13,12 +13,12 @@ test("O60 the saved visit: the text does not prove that it is no font, so only w
   assert.equal(articleSaid(visit.encyclopedia.entry.description, "font"), ", an article about this: Colloid consisting of granular material and water");
 });
 
-test("O61 what proves another kind of thing is said in the same line", () => {
-  // The kind has a page of its own.
+test("O61 only the kind's own page proves another kind of thing, and it is said in the same line", () => {
   assert.equal(articleSaid("Colloid of sand and water", "font", true), ", an article about something else than a font: Colloid of sand and water");
-  // The description itself uses the visitor's word for another thing.
-  assert.equal(articleSaid("Song from the 1950 musical Orlivane", "musical"), ", an article about something else than a musical: Song from the 1950 musical Orlivane");
-  assert.equal(articleSaid("Book about a podcast", "podcasts"), ", an article about something else than podcasts: Book about a podcast");
+  // "From" and "about" prove nothing: the first two are a font and a beer.
+  for (const [description, kind] of [["Typeface from a font foundry", "font"], ["Lager from a beer company", "beer"], ["Song from the 1950 musical Orlivane", "musical"], ["Book about a podcast", "podcasts"]] as const) {
+    assert.equal(articleSaid(description, kind), `, an article about this: ${description}`);
+  }
 });
 
 test("O62 nothing more is claimed than the text holds", () => {

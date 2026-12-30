@@ -162,18 +162,20 @@ The visitor's own words decide which websites are searched. Rules in `src/kind.t
 - A page on a found website whose title is exactly the name, and whose link works, is a strong holder and comes
   first. "Already lists a <kind> called" needs the kind in the title or the address; otherwise "has a page titled".
   What may stand beside the name in a title: the site's name, the words of the kind, small words, a year, and
-  what stands in that site's other titles too. The kind may also follow the name directly ("Name Kind"), whole and with
-  nothing between. After a separator, ordinary page words may stand that say what one can do there, such as "Free
-  Download" or "Price and Reviews". Words of lists and articles are not among them. A longer or unclear title is a note.
-- This is one rule in one place, `whatPageSays`, and websites chosen by hand are read with it too when a kind is typed.
-  A saved answer is read again by today's rule.
+  what stands in that site's other titles too. A longer or unclear title is a note.
+- The name with **one** of the kind behind it ("Name Kind", "Name Kind - Buy") is a class of its own (`isNameWithKind`), for
+  found websites and for those chosen by hand. "Quicksand Font" is a font of that name and "Green Tea" is not a tea called
+  Green, and the title does not tell which. So the page quotes the title and asks the visitor to look. The advice is
+  then never "take it", and never "avoid" because of it.
+- The name with **several** of the kind behind it ("Paris Hotels") is a list. It is a page that mentions the name.
+- Neither of the two is exact, so neither starts the second, paid reading that an exact title starts.
 - A page that has the name in it, but of which we are not sure, is never told as "no page": the visitor is sent to it.
 
 - What is said about the search on these websites is what really ran: which name was searched where, and why not.
 - When the encyclopedia's article is not plainly one of the kind, its line says that it is an article about this or that,
-  so that it does not read as a finding about the kind. "Something else than a <kind>" is said only when the text proves
-  it: the encyclopedia has another page of its own for the name and the kind, or the description names the kind after
-  "from" or "about". The words "colloid" and "font" alone prove nothing, as two words may mean the same thing.
+  so that it does not read as a finding about the kind. "Something else than a <kind>" is said only when it is
+  proven: the encyclopedia has another page of its own for the name and the kind. The words of a description prove nothing:
+  "typeface from a font foundry" is a font.
 
 ## Names with "&", and reasons
 
@@ -181,8 +183,11 @@ The visitor's own words decide which websites are searched. Rules in `src/kind.t
   same name. A domain cannot hold it, so two spellings are asked for in one call, with "and" and with nothing, and the
   page names them. Either .com that is gone is a finding, and an ending counts once.
 - Any other lost letter or sign makes another name, so no domain and no company is looked up.
-- A reason is told once on the page (`src/told.ts`): everything that is missing for it stands beside it, and tiles and
-  table cells only point there.
+- A reason is told in full once on the page (`src/told.ts`): everything that is missing for it stands beside it, and tiles
+  and table cells only point there. When another reason stands between, "above" would mean the wrong one, so the reason
+  is written again, without what follows from it.
+- A page that could not be read again is told beside the advice, and among the reasons with the cause. Its own tile only
+  says that it was not confirmed.
 
 ## Or choose the websites yourself
 
