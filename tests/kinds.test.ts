@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { parseName } from "../src/names.ts";
 import { needOf } from "../src/needs.ts";
 import { encyclopediaPage, webMentions } from "../src/readers.ts";
-import { judge, NO_MATCH } from "../src/verdict.ts";
+import { FEW_USES, judge } from "../src/verdict.ts";
 import { reply, setup } from "./helpers.ts";
 import { countRight } from "../scripts/measure-kinds.ts";
 
@@ -92,7 +92,7 @@ test("E3 an entry of unknown kind is named with its description, and never as an
   const { verdict } = await verdictFor(page("Zuvaqen", "Shape-shifting quux", "Zuvaqen is a shape-shifting quux."), { list });
   const reason = verdict.reasons.find((r) => r.check === "encyclopedia")!;
   assert.equal(reason.text, "Zuvaqen is listed in the encyclopedia: Shape-shifting quux");
-  assert.equal(verdict.label, NO_MATCH);
+  assert.equal(verdict.label, FEW_USES);
   assert.doesNotMatch(JSON.stringify(verdict), /already a word|no company or product/i);
   assert.match(readFileSync(new URL("../web/app.ts", import.meta.url), "utf8"), /everyday[^\n]*No company or product is listed there/, "the page says it only for ordinary words");
 });

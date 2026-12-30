@@ -34,7 +34,11 @@ export interface FactsOf {
       description: string;
       /** False when the name only leads to an entry with another title. */
       exact: boolean;
+      /** The title of the list of meanings that the page links to, or null when it links to none. Not every service tells. */
+      list?: string | null;
     }) | null;
+    /** A search of the encyclopedia tells the other entries with this name at once. It may miss some. */
+    meanings?: MeaningsFacts;
   };
   companies: { companies: { name: string; domain: string; url: string }[]; nearNames: number };
   /** `details` are there when the search itself told them. */
@@ -58,7 +62,11 @@ export interface RepoFacts {
   life: "alive" | "quiet" | "abandoned";
 }
 /** Holders of the name listed on the encyclopedia's page of meanings. No page means there is no such list. */
-export interface MeaningsFacts { page: Link | null; shown: Meaning[]; more: number }
+export interface MeaningsFacts {
+  page: Link | null; shown: Meaning[]; more: number;
+  /** They come from a search and there may be more, which it did not find or cut off. */
+  partly?: true;
+}
 export type MeaningsFollowUp = ({ state: "answered" } & MeaningsFacts) | { state: "failed"; why: string };
 export type RepoFollowUp =({ state: "answered" } & RepoFacts) | { state: "failed"; path: string; why: string };
 export type VariantsFollowUp = { state: "answered"; tried: string[]; free: DomainFact[] } | { state: "failed"; why: string };
@@ -115,6 +123,8 @@ export interface CallRow {
   routeId: string;
   /** The service that failed just before, so this one was asked instead. */
   switchedFrom?: string;
+  /** A service that would have come first, but had answered 429, so it was not asked before `until`. */
+  leftAlone?: { service: string; until: string };
   /** We caused the failure ourselves with the failure switch. */
   caused?: true;
   outcome: "ok" | FailKind;

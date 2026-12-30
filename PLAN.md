@@ -46,17 +46,19 @@ code check is looked up in the same way.
 | --- | --- | --- |
 | domains | vercel `POST /v1/registrar/domains/search` | 10 s |
 | legal | gleif `GET /lei-records` | 6 s |
-| encyclopedia | wikipedia `GET /page/summary/{title}` | 5 s |
+| encyclopedia | wikipedia `GET /page/summary/{title}`, then exa `POST /search` on en.wikipedia.org (8 s), then firecrawl `POST /scrape` (12 s) | 5 s |
 | companies | companyenrich `GET /v2/companies/autocomplete` | 6 s |
 | code | github `GET /search/repositories`, then tavily or exa `POST /search` on github.com only | 8 s |
 | web | tavily or exa `POST /search` | 8 s |
 | places (optional) | the site's own (github, wikipedia, replicate), else tavily or exa `POST /search`, one per website | 8 s |
 | readback (follow-up) | firecrawl `POST /scrape` | 12 s |
-| meanings (follow-up) | wikipedia `GET /page/html/{title}` | 6 s |
+| meanings (follow-up) | wikipedia `GET /page/html/{title}`, then the same search | 6 s |
 | repo (follow-up) | github `GET /repos/{owner}/{repo}` | 4 s |
 
-Domains, legal, companies, encyclopedia, meanings, repo and readback have one usable service each on our
-key. There the search confirms the route and cannot choose. Routes that do not fit are listed with why.
+The router's search returns all of these for the same goal, behind Wikipedia's own service. One paid search
+gives the entry, the other entries with this name and their list, so it answers both questions at once.
+
+Domains, legal, companies, repo and readback have one usable service each on our key. There the search confirms the route and cannot choose. Routes that do not fit are listed with why.
 
 Each tile shows how its answer was found: the services the search returned, the
 route picked and why, and every try with its wait. It is drawn only from the
@@ -102,6 +104,24 @@ If the plain page is a list of meanings, that list is read. If it is about one s
 - Wikipedia limits requests, so one check asks it twice at most, with one retry on the
   second. If the list cannot be read, the check counts as missing and the best verdict is not given.
 - A redirect is not followed, as that would be a third request.
+
+**The second way** (`src/entry-search.ts`) is a web search limited to en.wikipedia.org that returns the start
+of each page as text. An entry is taken only from its own address, when its title is exactly the name. Other
+entries with the name in their title, and the items of the list of meanings, go through the same rules as
+above. Finding nothing is a failure, because a search cannot prove that there is no entry. If the list was
+not found, or only its first 5,000 characters came, the check counts as missing unless a strong holder is known.
+
+**The third way** (`loadedWiki` in `src/readers.ts`) loads the entry's ordinary page and reads its title, short
+description, first paragraph and the box that marks a list. "No entry" is only the encyclopedia's own 404
+under the title we asked for. Another site, no final address, another status, a page without a paragraph, or
+an entry that never mentions the name is a failure. It is not used for the list of meanings, which the
+encyclopedia refused to the loading service (403).
+
+**Asking less.** After a 429 a service is left alone for as long as it says, or for one minute, and the next one
+is asked at once. If that one fails too, or no paid calls are left, the first is asked after all. Calls to the
+encyclopedia start 250 ms apart over all checks. The same question is sent once in a check, also when the
+visitor chose wikipedia.org. A page with several meanings still takes two requests, because the encyclopedia's
+short answer does not hold the list.
 
 ## Places that matter to you
 
@@ -151,8 +171,16 @@ about a name that is a common word.
 
 - **Avoid**: at least one strong clash. Many weak ones never add up to it.
 - **Crowded**: at least one clash. If only chosen places clash, it says "because of the site you added".
-- **No exact match found**: no clash, and all 6 checks answered in full. A failed check may hide a
+- **A few exact uses**: no clash, all 6 checks answered, and at least one remark names an exact use: an
+  inactive firm, an account, an abandoned project, a former meaning, an entry or a word in the encyclopedia,
+  or one to four web pages. The line gives their number, and the links stand beside it.
+- **No exact match found**: no clash, no such use, and all 6 checks answered in full. A failed check may hide a
   holder, so with one missing there is no verdict. It never says that a name is clear or free to use.
+  A domain that cannot be registered is not a use, and neither is a page on a chosen place that did not
+  pass the rule above: both stay remarks.
+
+A page that the web check found on a code host counts as a code project when its address is a project of
+exactly this name, also when the code search did not list it.
 - Otherwise **no verdict**, and the line names the checks that could not be confirmed.
 
 A check that answered only in part does not count as done and is named with its reason: the .com of

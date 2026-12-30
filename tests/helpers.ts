@@ -52,6 +52,8 @@ function recordedFor(sent: Sent): unknown {
   if (sites && sites[0] !== CODE_PLACE && sites[0] !== "producthunt.com") return reply(200, { results: [] });
   if (sites && sites[0] !== CODE_PLACE) return places[JSON.stringify(sent).toLowerCase().includes("raycast") ? "raycast" : "zuvaqen"];
   if (sites) return from.code;
+  // The encyclopedia's second way is down too, unless a test gives it an answer.
+  if (sent.route_id.startsWith("firecrawl") && sent.body.url.startsWith("https://en.wikipedia.org/")) return reply(500, null);
   if (sent.route_id.startsWith("firecrawl")) return sent.body.url.includes("raycast") ? readBacks.works : readBacks.dead;
   if (sent.route_id.startsWith("vercel")) return sent.body.domains[0].startsWith("get") ? from.variants : from.domains;
   if (sent.route_id.startsWith("gleif")) return from.legal;
@@ -72,7 +74,7 @@ export const creditsFor = (daily: number, store: CountStore = new MemoryCounts()
   new Credits(store, { daily, event: 1000, atStart: 3, firstDay: new Date().toISOString().slice(0, 10) });
 
 /** The whole pipeline over recorded answers. `override` may replace any single answer. */
-export function setup(options: { override?: (sent: Sent) => unknown; fail?: string; cache?: AnswerCache; credits?: Credits; placesCount?: boolean } = {}) {
+export function setup(options: { override?: (sent: Sent) => unknown; fail?: string; cache?: AnswerCache; credits?: Credits; placesCount?: boolean; now?: () => number; spacingMs?: number } = {}) {
   const sent: Sent[] = [];
   const faults: Faults = parseFaults(options.fail, "test");
   const router = new RouterClient({
@@ -88,6 +90,6 @@ export function setup(options: { override?: (sent: Sent) => unknown; fail?: stri
       },
     },
   });
-  const checker = new Checker({ router, planner: new Planner(router), cache: options.cache ?? new AnswerCache(), placesCount: options.placesCount ?? true, now: () => Date.parse("2026-12-30T00:00:00Z") });
+  const checker = new Checker({ router, planner: new Planner(router), cache: options.cache ?? new AnswerCache(), placesCount: options.placesCount ?? true, now: options.now ?? (() => Date.parse("2026-12-30T00:00:00Z")), spacingMs: options.spacingMs ?? 0 });
   return { checker, sent, answerTo: recordedFor };
 }

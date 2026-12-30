@@ -3,7 +3,7 @@ import { test } from "node:test";
 import type { Answer, CallRow, MeaningsFollowUp } from "../src/facts.ts";
 import { type Meaning, readItem, readMeanings } from "../src/meanings.ts";
 import { parseName } from "../src/names.ts";
-import { judge, NO_MATCH } from "../src/verdict.ts";
+import { FEW_USES, judge } from "../src/verdict.ts";
 import { noCodeSearch, pages, reply, type Sent, setup } from "./helpers.ts";
 
 const summary = (title: string, type: "disambiguation" | "standard", description = "") => reply(200, {
@@ -88,7 +88,7 @@ test("M3 a page with no company or product meaning adds nothing", async () => {
   const { answer, verdict } = await check("Zuvaqen", { list: () => reply(200, list(...items.map((i) => i.replaceAll("Acme", "Zuvaqen")))) });
   assert.deepEqual([meanings(answer).shown, meanings(answer).more], [[], 0]);
   assert.deepEqual(verdict.reasons.map((r) => r.text), ["A common word with several meanings, so it is hard to own"]);
-  assert.equal(verdict.label, NO_MATCH);
+  assert.equal(verdict.label, FEW_USES, "the word itself is the only exact use");
 });
 
 test("a holder without a page of its own is still named, with the list as its source", async () => {
@@ -123,7 +123,7 @@ test("M4 no second page is normal: nothing missing, nothing said", async () => {
   const { answer, verdict, sent } = await check("Zuvaqen", { type: "standard", description: "a kind of moss" });
   assert.equal(sent.find(isList)!.path_params.title, "Zuvaqen_(disambiguation)");
   assert.deepEqual(answer.followUps.meanings, { state: "answered", page: null, shown: [], more: 0 });
-  assert.deepEqual([verdict.missing, verdict.restsOn, verdict.label], [[], 6, NO_MATCH]);
+  assert.deepEqual([verdict.missing, verdict.restsOn, verdict.label], [[], 6, FEW_USES]);
 });
 
 test("M4 a page that only leads back is no list, and one that leads elsewhere was not read", async () => {
@@ -145,7 +145,9 @@ test("M5 429 twice, then the honest message, and the verdict does not say Clear"
   assert.ok(row.attempts[1]!.waitedMs > 0);
   assert.equal(answer.checks.encyclopedia.state, "answered");
   assert.equal(answer.followUps.meanings?.state, "failed");
-  assert.match(verdict.missing[0]!.why, /list of meanings could not be read.*429/);
+  // The second way, a search by another service, was asked next and found nothing, which proves nothing.
+  assert.ok(answer.ran.some((r) => r.step === "call" && r.part === "meanings" && r.switchedFrom === "wikipedia" && r.outcome === "unreadable"));
+  assert.match(verdict.missing[0]!.why, /list of meanings could not be read/);
   assert.deepEqual([verdict.label, verdict.restsOn], [null, 5]);
 });
 

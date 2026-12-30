@@ -1,6 +1,6 @@
 /** Puts two to five judged names in order by plain rules, and says in one sentence why the first is first. */
 import type { CheckId, PlaceResult } from "./facts.ts";
-import { type Cell, NO_MATCH, unconfirmed, type Verdict } from "./verdict.ts";
+import { type Cell, FEW_USES, NO_MATCH, unconfirmed, type Verdict } from "./verdict.ts";
 
 export interface Judged { name: string; verdict: Verdict; places?: PlaceResult[] }
 export interface Ranked {
@@ -17,15 +17,15 @@ export interface Ranked {
 }
 export interface Shortlist { names: Ranked[]; why: string; caution: string; trademarks: Verdict["trademarks"]; notChecked: string[] }
 
-const LABELS: Verdict["label"][] = [NO_MATCH, "Crowded", null, "Avoid"];
+const LABELS: Verdict["label"][] = [NO_MATCH, FEW_USES, "Crowded", null, "Avoid"];
 const count = (v: Verdict, level: "strong" | "clash") => v.reasons.filter((r) => r.level === level).length;
 
-const mainPoint = (v: Verdict) => v.reasons.find((r) => r.level !== "note")?.text;
+const mainPoint = (v: Verdict) => (v.reasons.find((r) => r.level !== "note") ?? v.reasons.find((r) => r.source === v.uses[0]?.url))?.text;
 
 /** Smaller is better, compared from left to right. A failed check counts as a possible clash. */
 function score({ verdict }: Judged): number[] {
   return [
-    LABELS.indexOf(verdict.label), count(verdict, "strong"), count(verdict, "clash") + verdict.missing.length, verdict.missing.length,
+    LABELS.indexOf(verdict.label), count(verdict, "strong"), count(verdict, "clash") + verdict.missing.length, verdict.missing.length, verdict.uses.length,
     verdict.cells.domains.state === "free" ? 0 : 1,
   ];
 }
@@ -48,6 +48,10 @@ function why(first: Judged, second: Judged): string {
     case NO_MATCH: {
       const domain = verdict.cells.domains;
       return `${name} comes first${level}: no exact match was found${domain.state === "free" ? ` and ${domain.text}` : ""}${open}.`;
+    }
+    case FEW_USES: {
+      const n = verdict.uses.length;
+      return `${name} comes first${level} with only ${n} exact ${n === 1 ? "use" : "uses"} found, too few to call it crowded. The first: ${against}.`;
     }
     case "Crowded":
       return `${name} comes first${level} with ${with_}. The main point: ${against}${open}.`;

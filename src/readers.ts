@@ -6,10 +6,11 @@
 import { z } from "zod";
 import type { DomainFact, FactsOf, Link, MeaningsFacts, PlaceFact, ReadBackFacts, RepoFacts } from "./facts.ts";
 import { type Item, itemsOf } from "./items.ts";
-import { isEncyclopediaPage, kindOfPage, movedTo,namesHolder, readMeanings } from "./meanings.ts";
+import { PAGE_START, readEntries, type Searched, WIKI } from "./entry-search.ts";
+import { ENTRY_TAGS, isEncyclopediaPage, kindOfPage, type Meaning, movedTo, namesHolder, type OrdinaryPage, phraseOf, readMeanings, readOrdinaryPage } from "./meanings.ts";
 import { domainLabel, mentions, type Name, sameLegalName, sameName, webLink, wordsOf } from "./names.ts";
 import { CODE_PLACE, type Said, type Way } from "./needs.ts";
-import { isExactPage, isSearchPage, judgeReadBack, readableAddress } from "./place-rule.ts";
+import { isAccount, isExactPage, isSearchPage, judgeReadBack, projectAt, readableAddress } from "./place-rule.ts";
 import { isOnPlace } from "./places.ts";
 import { CallError } from "./reliability.ts";
 
@@ -103,39 +104,88 @@ const pageBody = z.object({
   content_urls: z.object({ desktop: z.object({ page: z.string() }) }),
 });
 
+const wikiUrl = (title: string) => WIKI + encodeURIComponent(title.replaceAll(" ", "_")).replaceAll("%2F", "/");
+const bare = (title: string) => title.replace(/ \(.*\)$/, "");
+
+/** `trace` is all the text in which an entry with another title may say why the name leads to it. */
+function entryFrom(page: { title: string; description: string; extract: string; isList: boolean; url: string }, name: Name, trace: string | null): NonNullable<FactsOf["encyclopedia"]["entry"]> {
+  const exact = sameName(bare(page.title), name.display);
+  if (!exact && trace !== null && !mentions(trace, name.display)) throw somethingElse();
+  const kind = page.isList ? "common" : kindOfPage(bare(page.title), page.description, page.extract);
+  return {
+    title: page.title, url: page.url, kind, description: page.description || (trace !== null && !page.isList ? phraseOf(page.extract) : ""),
+    // "Maker Name" for something made: the bare name leads there because it is that thing's name.
+    exact: exact || (kind === "organisation" && ` ${wordsOf(page.title)}`.endsWith(` ${wordsOf(name.display)}`)),
+  };
+}
+
+const loadedHtml = z.object({
+  success: z.literal(true),
+  data: z.object({ html: z.string().nullish(), metadata: z.object({ statusCode: z.number(), url: z.string().nullish() }) }),
+});
+/**
+ * An ordinary page of the encyclopedia that another service loaded. Null is the encyclopedia's
+ * own "no such page", under the title that was asked for. All that is not clearly one or the other is a failure.
+ */
+function loadedWiki(body: unknown, asked: string): { page: OrdinaryPage; html: string } | null {
+  const { html, metadata } = parse(loadedHtml, body).data;
+  const page = metadata.url?.startsWith(WIKI) ? readOrdinaryPage(html ?? "") : null;
+  if (metadata.statusCode === 404 && page && sameName(page.title, asked)) return null;
+  if (metadata.statusCode !== 200 || !page) throw unreadable("the answer is not a page of the encyclopedia");
+  return { page, html: html! };
+}
+const byAddress = (way: Way) => way.needs.includes("url");
+const bySearch = (way: Way) => way.needs.includes("contents");
+/** The same words for the entry and for its list of meanings, so one call answers both. */
+const entrySearch = (name: Name): Said => ({ text: name.display, sites: ["en.wikipedia.org"], contents: { text: { maxCharacters: PAGE_START } }, count: 10 });
+
 export const encyclopediaPage: Reader<Name, FactsOf["encyclopedia"]> = {
-  say: (name) => ({ title: name.display.replaceAll(" ", "_") }),
+  say: (name) => ({ title: name.display.replaceAll(" ", "_"), url: wikiUrl(name.display), formats: ["html"], tags: ENTRY_TAGS, ...entrySearch(name) }),
   read: (body, name, way) => {
+    if (bySearch(way)) {
+      const { main, list, meanings } = readEntries(listOf(body), name.display);
+      if (!main && !list && meanings.length === 0) throw unreadable("a search found no entry with this title, which does not prove that there is none");
+      if (main && !main.extract && !main.isList) throw unreadable("the answer does not hold the text of the entry");
+      return { entry: main && entryFrom({ ...main, description: "" }, name, ""), meanings: searchedList(list, meanings) };
+    }
+    if (byAddress(way)) {
+      const loaded = loadedWiki(body, name.display);
+      if (!loaded) return { entry: null };
+      const { page } = loaded;
+      if (!page.extract && !page.isList) throw unreadable("the answer is not a page of the encyclopedia");
+      const entry = entryFrom({ ...page, url: wikiUrl(page.title) }, name, `${page.title} ${page.description} ${page.extract} ${page.redirect}`);
+      return { entry: { ...entry, list: page.lists.find((title) => sameName(bare(title), name.display) || sameName(bare(title), bare(page.title))) ?? null } };
+    }
     const page = parse(pageBody, body);
     const description = page.description ?? "";
-    const exact = sameName(page.title.replace(/ \(.*\)$/, ""), name.display);
+    const url = webLink(page.content_urls.desktop.page)?.href ?? wikiUrl(page.title);
     // A name may lead to an entry with another title. From a route we do not know, that entry must say why.
-    if (!exact && !way.trusted && !mentions(`${page.title} ${description} ${page.extract}`, name.display)) throw somethingElse();
-    const kind = page.type === "disambiguation" ? "common" : kindOfPage(page.title.replace(/ \(.*\)$/, ""), description, page.extract);
-    return {
-      entry: {
-        title: page.title,
-        url: webLink(page.content_urls.desktop.page)?.href ?? `https://en.wikipedia.org/wiki/${encodeURIComponent(page.title)}`,
-        kind,
-        description,
-        // "Maker Name" for something made: the bare name leads there because it is that thing's name.
-        exact: exact || (kind === "organisation" && ` ${wordsOf(page.title)}`.endsWith(` ${wordsOf(name.display)}`)),
-      },
-    };
+    return { entry: entryFrom({ ...page, description, isList: page.type === "disambiguation", url }, name, way.trusted ? null : `${page.title} ${description} ${page.extract}`) };
   },
 };
 
 // ---- The encyclopedia's list of meanings -----------------------------------
 
 const MOST_MEANINGS = 5;
-/** `plain` is the title of the page already read; `listed` says that page is itself the list. */
-export interface MeaningsInput { name: Name; plain: string; listed: boolean }
+/** `plain` is the title of the page already read; `listed` says that page is itself the list; `at` is where it links to one. */
+export interface MeaningsInput { name: Name; plain: string; listed: boolean; at?: string | undefined }
+const shownOf = (page: Link | null, all: Meaning[]): MeaningsFacts => ({ page, shown: all.slice(0, MOST_MEANINGS), more: Math.max(0, all.length - MOST_MEANINGS) });
+/** A search may miss an entry, and gives only the start of a long list. */
+const searchedList = (list: Searched["list"], all: Meaning[]): MeaningsFacts =>
+  ({ ...shownOf(list && { title: list.title, url: list.url }, all), ...((!list || list.cut) && { partly: true as const }) });
+const listTitle = ({ name, plain, listed, at }: MeaningsInput) => (listed ? plain : (at ?? `${name.display} (disambiguation)`));
 
 export const meaningsPage: Reader<MeaningsInput, MeaningsFacts> = {
-  say: ({ name, plain, listed }) => ({ title: (listed ? plain : `${name.display}_(disambiguation)`).replaceAll(" ", "_") }),
-  read: (body, { name, plain, listed }) => {
-    if (typeof body !== "string" || !body) throw oddShape();
+  say: (input) => ({ title: listTitle(input).replaceAll(" ", "_"), ...entrySearch(input.name) }),
+  read: (body, input, way) => {
+    const { name, plain, listed } = input;
     const none = { page: null, shown: [], more: 0 };
+    if (bySearch(way)) {
+      const { list, meanings } = readEntries(listOf(body), name.display);
+      if (!list && meanings.length === 0) throw unreadable("a search found no list of meanings, which does not prove that there is none");
+      return searchedList(list, meanings);
+    }
+    if (typeof body !== "string" || !body) throw oddShape();
     const moved = movedTo(body);
     if (moved !== null) {
       // It leads back to the page we have read, so there is no separate list.
@@ -148,12 +198,8 @@ export const meaningsPage: Reader<MeaningsInput, MeaningsFacts> = {
       if (!listed) return none;
       throw unreadable("the page is not a list of meanings");
     }
-    const title = listed ? plain : `${name.display} (disambiguation)`;
-    return {
-      page: { title, url: `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replaceAll(" ", "_"))}` },
-      shown: meanings.slice(0, MOST_MEANINGS),
-      more: Math.max(0, meanings.length - MOST_MEANINGS),
-    };
+    const title = listTitle(input);
+    return shownOf({ title, url: wikiUrl(title) }, meanings);
   },
 };
 
@@ -181,17 +227,13 @@ export const companiesByName: Reader<Name, FactsOf["companies"]> = {
 
 // ---- Code and web --------------------------------------------------------
 
-/** First parts of github.com addresses that are not accounts. */
-const NOT_ACCOUNTS = new Set(["about", "apps", "collections", "contact", "customer-stories", "enterprise", "events", "explore", "features", "issues", "login", "marketplace", "orgs", "pricing", "pulls", "readme", "search", "security", "settings", "signup", "site", "solutions", "sponsors", "topics", "trending", "users"]);
-
 function accountAndRepo(url: URL): { owner: string; repo: string | undefined } | null {
   let parts = url.pathname.split("/").filter(Boolean);
   if (url.hostname !== CODE_PLACE && url.hostname !== `www.${CODE_PLACE}`) return null;
   if (parts[0] === "orgs") parts = parts.slice(1, 2);
   const [owner, repo] = parts;
-  const plain = /^[\w.-]+$/;
-  if (!owner || !plain.test(owner) || NOT_ACCOUNTS.has(owner.toLowerCase())) return null;
-  return { owner, repo: repo && plain.test(repo) ? repo.replace(/\.git$/, "") : undefined };
+  if (!owner || !isAccount(owner)) return null;
+  return { owner, repo: repo && /^[\w.-]+$/.test(repo) ? repo.replace(/\.git$/, "") : undefined };
 }
 
 /** A missing title, or a bare web address in its place, says less than where the page is. */
@@ -221,9 +263,15 @@ function repoFacts(repo: z.infer<typeof repoBody>, now: number): RepoFacts {
   };
 }
 
+/**
+ * The code host reads "my_name" as "my name", looks in descriptions too, and takes "a:b" for a command, so
+ * known projects push the exact one out of the first results. In quotes and only in names it stays one name.
+ */
+const asOneName = (display: string) => (/[^\p{L}\p{N}\s]/u.test(display) ? `"${display.replaceAll('"', "")}" in:name` : display);
+
 export const codeProjects: Reader<{ name: Name; now: number }, FactsOf["code"]> = {
   // A project search wants the name alone; a web search needs to be told what kind of thing it is.
-  say: ({ name }, way) => ({ text: way.own ? name.display : `${name.display} code repository`, sites: [CODE_PLACE], count: 10 }),
+  say: ({ name }, way) => ({ text: way.own ? asOneName(name.display) : `${name.display} code repository`, sites: [CODE_PLACE], count: 10 }),
   read: (body, { name, now }) => {
     const repos = new Map<string, FactsOf["code"]["repos"][number]>();
     let account: Link | null = null;
@@ -277,7 +325,7 @@ export const webMentions: Reader<Name, FactsOf["web"]> = {
       const page = /(^|\.)wikipedia\.org$/.test(url.hostname) ? url.pathname.match(/^\/wiki\/(.+)_\((.+)\)$/) : null;
       if (isSite) facts.site ??= { title: url.hostname.replace(/^www\./, ""), url: `${url.origin}/` };
       if (page && sameName(readable(page[1]!), name.display) && namesHolder(readable(page[2]!))) facts.entry ??= link;
-      if (isSite || mentions(title, name.display)) facts.mentions.push(link);
+      if (isSite || mentions(title, name.display) || projectAt(url, name.display)) facts.mentions.push(link);
       else facts.nearNames++;
     }
     return facts;

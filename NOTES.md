@@ -141,6 +141,26 @@ No paid calls. Ten points of an outside reader, each with a failing test first, 
 answers only. The changed search script (it now sends a route's host as written, and we read it) has
 not run against the live router.
 
+### Sixth session, first part
+
+Limit: 10 paid calls. All on 2026-12-30. Wikipedia's failure was caused with the failure switch in each run.
+
+| # | What | Paid (`instant`) |
+| --- | --- | --- |
+| 1 | Trello and Obsidian with `FAIL=wikipedia:429`. The ordinary page was loaded instead. Trello: Avoid. Obsidian: the entry came, its list of meanings did not | 7 |
+| 2 | That list page alone: Wikipedia answers the loading service 403 "Wikimedia Error" | 1 |
+| 3 | A search of en.wikipedia.org for Obsidian with the start of each page (`tests/fixtures/entry-search.json`) | 1 |
+| 4 | Notion with `FAIL=wikipedia:429`, now with that search. Avoid, naming the software. To spend one call only, the company and web checks were made to fail too | 1 |
+
+- The loading service seems to get only pages of which it holds a copy, so it comes last, and only for the entry.
+  We do not ask it to get round the refusal.
+- Five names in one comparison, free calls only, Wikipedia's calls 250 ms apart: 5.0 s, and no 429. That is one
+  try, and other users of the router share the limit.
+- For 60 names the ordinary page, fetched by us directly for this measurement, and Wikipedia's own service gave
+  the same facts 60 times. The search was not measured this way: it costs.
+- GitHub's search reads `_` as a space and also searches descriptions. With `"better_errors" in:name` it returned
+  56 projects in place of 685, the exact name first.
+
 ## Meanings: how the rule was made
 
 The rule was written while looking at 10 list pages, then tried on 10 list pages not seen
@@ -190,8 +210,8 @@ Recorded in `tests/fixtures/plans.json`: ten needs, and one place of each of ele
 - Hugging Face, GitLab, Spotify and YouTube services exist, but every route that finds a name there
   needs an account. For shops, package registries, app stores and launch sites the search returns no
   service of the site at all.
-- Two or more usable services: code, web and every place. One: domains, legal, encyclopedia,
-  companies, meanings, repo, readback.
+- Two or more usable services: code, web, every place, encyclopedia and meanings. One: domains, legal,
+  companies, repo, readback.
 
 ## Recorded answers
 

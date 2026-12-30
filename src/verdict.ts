@@ -2,7 +2,8 @@
 import { type Answer, CHECK_IDS, type CheckId, type FactsOf, type Link } from "./facts.ts";
 import { TECH_WORDS } from "./meanings.ts";
 import { domainLabel, projectName, sameName } from "./names.ts";
-import { countsForVerdict } from "./place-rule.ts";
+import { CODE_PLACE } from "./needs.ts";
+import { countsForVerdict, projectAt } from "./place-rule.ts";
 import { isOnPlace } from "./places.ts";
 
 export interface Reason {
@@ -24,10 +25,14 @@ export interface Cell {
 }
 /** The best verdict. It says what was looked for, and never that a name is free to use. */
 export const NO_MATCH = "No exact match found";
+/** Somebody uses exactly this name, but too few to call it crowded. */
+export const FEW_USES = "A few exact uses";
 export interface Verdict {
   /** null means too little was answered to say anything. */
-  label: typeof NO_MATCH | "Crowded" | "Avoid" | null;
+  label: typeof NO_MATCH | typeof FEW_USES | "Crowded" | "Avoid" | null;
   line: string;
+  /** The exact uses that are remarks and no clash, each with its link. */
+  uses: Link[];
   /** Belongs beside the verdict, wherever it is shown. */
   caution: string;
   /** The official searches, for a person to use. */
@@ -95,6 +100,12 @@ export function judge(answer: Answer): Verdict {
     const place = check === "domains" ? HOLDERS.length : holder && HOLDERS.includes(check) ? HOLDERS.indexOf(check) : HOLDERS.length + 1;
     found.push({ level, check, text, source, place });
   };
+  const uses: Link[] = [];
+  /** A remark that names somebody or something with exactly this name. */
+  const addUse = (check: CheckId, text: string, source: string, title: string, holder = true) => {
+    uses.push({ title, url: source });
+    add("note", check, text, source, holder);
+  };
   const facts = <Id extends CheckId>(id: Id): FactsOf[Id] | null => {
     const result = checks[id];
     return result.state === "answered" ? (result.facts as FactsOf[Id]) : null;
@@ -137,7 +148,8 @@ export function judge(answer: Answer): Verdict {
     if (shown) {
       const more = (active.length || legal.entities.length) - 1;
       const text = `${shown.name}${shown.country && ` (${shown.country})`} is ${shown.active ? "an active" : "an inactive"} registered firm${more ? `, and ${more} more with this name` : ""}; the register does not say its trade`;
-      add(shown.active ? "clash" : "note", "legal", text, shown.url);
+      if (shown.active) add("clash", "legal", text, shown.url);
+      else addUse("legal", text, shown.url, shown.name);
     }
     if (legal.total > legal.read) {
       if (!shown) partly.legal = `only the first ${legal.read} of ${legal.total} registered names containing the word were read`;
@@ -151,7 +163,7 @@ export function judge(answer: Answer): Verdict {
     if (entry.exact) add("strong", "encyclopedia", `${entry.title} is the encyclopedia's main entry for this name: ${entry.description || "an organisation or product, trade not stated"}`, entry.url);
     else add("clash", "encyclopedia", `The name leads to the encyclopedia entry ${entry.title}: ${entry.description}`, entry.url);
   } else if (entry?.kind === "common") {
-    add("note", "encyclopedia", "A common word with several meanings, so it is hard to own", entry.url, false);
+    addUse("encyclopedia", "A common word with several meanings, so it is hard to own", entry.url, `${entry.title}, a word with several meanings`, false);
   } else if (entry && entry.kind !== "word") {
     const text = `${entry.exact ? "" : "The name leads to: "}${entry.title} is listed in the encyclopedia${entry.description && `: ${entry.description}`}`;
     const com = domains?.find((d) => d.domain.endsWith(".com") && d.state === "held");
@@ -159,9 +171,12 @@ export function judge(answer: Answer): Verdict {
     // Each of the three alone is weak. Together, about a thing that somebody makes or runs, they are one strong holder.
     if (entry.kind === "made" && entry.exact && firm && com) {
       add("strong", "encyclopedia", `${text}. ${firm.name} is an active registered firm and ${com.domain} cannot be registered`, entry.url);
-    } else add(entry.kind === "made" ? "clash" : "note", "encyclopedia", text, entry.url);
+    } else if (entry.kind === "made" || !entry.exact) add(entry.kind === "made" ? "clash" : "note", "encyclopedia", text, entry.url);
+    else addUse("encyclopedia", text, entry.url, entry.title);
   } else if (entry) {
-    add("note", "encyclopedia", `${entry.exact ? "Already a word or subject" : `Leads to the subject ${entry.title}`}${entry.description && `: ${entry.description}`}`, entry.url, false);
+    const about = entry.description && `: ${entry.description}`;
+    if (entry.exact) addUse("encyclopedia", `Already a word or subject${about}`, entry.url, entry.title, false);
+    else add("note", "encyclopedia", `Leads to the subject ${entry.title}${about}`, entry.url, false);
   }
   const { meanings } = followUps;
   if (meanings?.state === "failed") partly.encyclopedia = `the list of meanings could not be read: ${meanings.why}`;
@@ -170,7 +185,8 @@ export function judge(answer: Answer): Verdict {
   const webEntry = facts("web")?.entry?.url;
   /** The entry the web search found is also in the list, which says what it is. */
   let webEntryListed = false;
-  if (meanings?.state === "answered" && meanings.page) {
+  if (meanings?.state === "answered" && (meanings.page || meanings.shown.length > 0)) {
+    const listUrl = meanings.page?.url ?? entry?.url ?? meanings.shown.find((m) => m.url)?.url ?? "https://en.wikipedia.org/";
     let { more } = meanings;
     for (const m of meanings.shown) {
       const exact = m.exact || isNamed(pageTitle(m.url));
@@ -179,7 +195,7 @@ export function judge(answer: Answer): Verdict {
         more++;
         continue;
       }
-      const url = m.url ?? meanings.page.url;
+      const url = m.url ?? listUrl;
       // One holder counts once: this page may already be named by another check.
       if (m.url && samePage(m.url, entry?.url)) continue;
       const trade = m.description || (/\(.+\)$/.test(m.title) ? "" : "trade not stated");
@@ -187,10 +203,15 @@ export function judge(answer: Answer): Verdict {
       webEntryListed ||= m.url !== null && samePage(m.url, webEntry);
       // Software known well enough for the encyclopedia, with exactly this name.
       if (m.tech && exact && !m.past && !GAME.test(m.title) && !GAME.test(m.description)) add("strong", "encyclopedia", text, url);
+      else if (m.past && exact) addUse("encyclopedia", `Listed as former or dated: ${text}`, url, m.title);
       else if (m.past) add("note", "encyclopedia", `Listed as former or dated: ${text}`, url);
       else add("clash", "encyclopedia", text, url);
     }
-    if (more > 0) add("note", "encyclopedia", `The encyclopedia lists ${more} more ${more === 1 ? "holder whose name begins" : "holders whose names begin"} with this one`, meanings.page.url, false);
+    if (more > 0) add("note", "encyclopedia", `The encyclopedia lists ${more} more ${more === 1 ? "holder whose name begins" : "holders whose names begin"} with this one`, listUrl, false);
+  }
+  // What a search missed can only matter while it has shown no strong holder.
+  if (meanings?.state === "answered" && meanings.partly && !found.some((r) => r.check === "encyclopedia" && r.level === "strong")) {
+    partly.encyclopedia = "it was searched, not looked up, so other entries with this name may be missing";
   }
 
   const companies = facts("companies")?.companies ?? [];
@@ -206,25 +227,31 @@ export function judge(answer: Answer): Verdict {
     add(inSoftware ? "strong" : "clash", "companies", `The company ${shown.name} is on ${shown.domain}${more}; ${trade}`, shown.url);
   }
 
+  const web = facts("web");
   const code = facts("code");
-  const repo = code?.repos[0];
+  /** Projects that the web search found, the one whose details we can ask for first. */
+  const onWeb = (web?.mentions ?? []).flatMap((m) => projectAt(new URL(m.url), answer.name) ?? []).sort((a, b) => Number(b.host === CODE_PLACE) - Number(a.host === CODE_PLACE));
+  const own = code?.repos[0];
+  const repo = own?.sameRepoName ? own : (onWeb[0] ?? own);
   if (repo) {
-    const details = followUps.repo?.state === "answered" ? followUps.repo : null;
-    if (!repo.sameRepoName) {
+    const byWeb = repo !== own;
+    const details = followUps.repo?.state === "answered" && (!byWeb || followUps.repo.path.toLowerCase() === repo.path.toLowerCase()) ? followUps.repo : null;
+    const found = byWeb ? ", found by the web check" : "";
+    if (!byWeb && !own!.sameRepoName) {
       const [owner, project] = repo.path.split("/");
-      add("note", "code", `The GitHub account ${owner} has this name; its project ${project} has another`, `https://github.com/${owner}`);
+      addUse("code", `The GitHub account ${owner} has this name; its project ${project} has another`, `https://github.com/${owner}`, `${owner} on GitHub`);
     } else if (!details) {
-      add("clash", "code", `${projectName(repo.path)} has this name`, repo.url);
+      add("clash", "code", `${projectName(repo.path)}${"host" in repo && repo.host !== CODE_PLACE ? ` on ${repo.host}` : ""} has this name${found}`, repo.url);
     } else {
-      const text = `${projectName(repo.path)} is ${details.life}, with ${details.stars.toLocaleString("en")} stars, last changed ${details.pushedAt.slice(0, 10)}`;
+      const text = `${projectName(repo.path)} is ${details.life}, with ${details.stars.toLocaleString("en")} stars, last changed ${details.pushedAt.slice(0, 10)}${found}`;
       const strong = details.stars >= STRONG_STARS && details.life === "alive";
-      add(details.life === "abandoned" ? "note" : strong ? "strong" : "clash", "code", text, repo.url);
+      if (details.life === "abandoned") addUse("code", text, repo.url, repo.path);
+      else add(strong ? "strong" : "clash", "code", text, repo.url);
     }
   } else if (code?.account) {
-    add("note", "code", `The GitHub account ${code.account.title} has this name`, code.account.url);
+    addUse("code", `The GitHub account ${code.account.title} has this name`, code.account.url, `${code.account.title} on GitHub`);
   }
 
-  const web = facts("web");
   if (web?.entry && !webEntryListed) {
     const title = pageTitle(web.entry.url);
     const known = TECH_TITLE.test(title);
@@ -239,11 +266,14 @@ export function judge(answer: Answer): Verdict {
   const siteHost = web?.site && new URL(web.site.url).hostname;
   /** A website named after the product, such as its help pages, belongs to a holder counted above. */
   const namedSite = (host: string) => host === siteHost || sameName(domainLabel(host), answer.name);
-  const elsewhere = (web?.mentions ?? []).filter((m) => !namedSite(new URL(m.url).hostname) && m.url !== web?.entry?.url && !samePage(m.url, entry?.url));
-  if (elsewhere.length >= PAGES_FOR_CLASH) {
-    // Pages about a common word say little about who holds it.
-    // When the encyclopedia did not answer, the name may be such a word.
-    const everyday = checks.encyclopedia.state === "failed" || entry?.kind === "word" || entry?.kind === "common";
+  const elsewhere = (web?.mentions ?? []).filter((m) => !namedSite(new URL(m.url).hostname) && m.url !== web?.entry?.url && !samePage(m.url, entry?.url)
+    && !(repo && projectAt(new URL(m.url), answer.name)?.url.toLowerCase() === repo.url.toLowerCase()));
+  // Pages about a common word say little about who holds it.
+  // When the encyclopedia did not answer, the name may be such a word.
+  const everyday = checks.encyclopedia.state === "failed" || entry?.kind === "word" || entry?.kind === "common";
+  if (elsewhere.length < PAGES_FOR_CLASH) {
+    for (const m of everyday ? [] : elsewhere) addUse("web", `The page "${m.title}" uses the name; the source does not say who runs it`, m.url, m.title);
+  } else {
     add(everyday ? "note" : "clash", "web", `${elsewhere.length} web pages use the name, for example "${elsewhere[0]!.title}"; the source does not say who runs them`, elsewhere[0]!.url, !everyday);
   }
 
@@ -263,16 +293,18 @@ export function judge(answer: Answer): Verdict {
 
   // Many weak holders make a name crowded. Only a strong one makes it one to avoid.
   // A failed check may hide a holder, so the best verdict needs every one of them.
-  const label = strong > 0 ? "Avoid" : clashes.length > 0 ? "Crowded" : missing.length === 0 ? NO_MATCH : null;
+  const label = strong > 0 ? "Avoid" : clashes.length > 0 ? "Crowded" : missing.length > 0 ? null : uses.length > 0 ? FEW_USES : NO_MATCH;
+  const usesFound = `${uses.length} exact ${uses.length === 1 ? "use" : "uses"}`;
   const rests = `rests on ${restsOn} of ${CHECK_IDS.length} checks`;
   const crowded = missing.length > 0 ? "At least Crowded" : "Crowded";
   const line =
-    label === null ? `No verdict: ${unconfirmed(missing)} could not be confirmed (${rests})`
+    label === null ? `No verdict: ${unconfirmed(missing)} could not be confirmed${uses.length > 0 ? `, but ${usesFound} ${uses.length === 1 ? "was" : "were"} found` : ""} (${rests})`
+    : label === FEW_USES ? `${usesFound} found, too few for Crowded, ${rests}`
     : label !== "Crowded" ? `${label}, ${rests}`
     : clashes.every((r) => r.check === "places") ? `${crowded} because of the site you added: ${clashes[0]!.text.replace(/^[^:]*: /, "")} (${rests})`
     : `${crowded}, ${rests}`;
   const cells = Object.fromEntries(CHECK_IDS.map((id) => [id, { ...cellOf(id, answer, reasons, missing), ...answeredBy(id, answer) }])) as Verdict["cells"];
-  return { label, line, caution: CAUTION, trademarks: TRADEMARK_SEARCHES, restsOn, of: CHECK_IDS.length, reasons, missing, cells, notChecked: NOT_CHECKED };
+  return { label, line, uses, caution: CAUTION, trademarks: TRADEMARK_SEARCHES, restsOn, of: CHECK_IDS.length, reasons, missing, cells, notChecked: NOT_CHECKED };
 }
 
 const SPOKEN: Record<CheckId, string> = {
@@ -286,7 +318,8 @@ export const unconfirmed = (missing: Verdict["missing"]): string =>
 function answeredBy(id: CheckId, { checks, ran }: Answer): Pick<Cell, "service" | "insteadOf"> {
   if (checks[id].state === "failed") return {};
   const call = ran.find((r) => r.step === "call" && r.part === id && r.outcome === "ok");
-  return { service: checks[id].service, ...(call?.step === "call" && call.switchedFrom && { insteadOf: call.switchedFrom }) };
+  const before = call?.step === "call" ? (call.switchedFrom ?? call.leftAlone?.service) : undefined;
+  return { service: checks[id].service, ...(before && { insteadOf: before }) };
 }
 
 /** The strongest thing found in one check. A failure is always in the text. */

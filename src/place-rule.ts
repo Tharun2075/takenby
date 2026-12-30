@@ -9,6 +9,7 @@
  */
 import type { PlaceResult, ReadBackFacts } from "./facts.ts";
 import { mentions, type Name, sameName } from "./names.ts";
+import { CODE_HOSTS } from "./needs.ts";
 import { isOnPlace } from "./places.ts";
 import { CallError } from "./reliability.ts";
 
@@ -19,6 +20,26 @@ export function countsForVerdict(result: PlaceResult): boolean {
 /** Lists, searches and articles use a word without anybody holding it. */
 const NOT_A_HOLDER =
   /^(?:search|find|market|tags?|topics?|category|categories|collections?|browse|explore|keywords?|discover|lists?|blogs?|articles?|news|wiki|posts?|stories|story|questions?|forums?|discussions?|threads?|comments?|help|docs|dictionary|definition)$/i;
+
+/** First parts of a code host's addresses that are not accounts. */
+const NOT_ACCOUNTS = new Set(["about", "apps", "collections", "contact", "customer-stories", "enterprise", "events", "explore", "features", "issues", "login", "marketplace", "orgs", "pricing", "pulls", "readme", "search", "security", "settings", "signup", "site", "solutions", "sponsors", "topics", "trending", "users"]);
+export const isAccount = (part: string): boolean => /^[\w.-]+$/.test(part) && !NOT_ACCOUNTS.has(part.toLowerCase());
+
+export interface Project { host: string; path: string; url: string }
+/** The code project that an address on a code host leads to, when the project itself has this name. */
+export function projectAt(url: URL, name: string): Project | null {
+  const host = url.hostname.replace(/^www\./, "");
+  if (!CODE_HOSTS.includes(host)) return null;
+  let parts = url.pathname.split("/").filter(Boolean);
+  if (host === "sourceforge.net") parts = parts[0] === "projects" || parts[0] === "p" ? parts.slice(0, 2) : [];
+  // Groups may lie in groups there; "-" ends the project's own address.
+  else if (host === "gitlab.com") parts = parts.includes("-") ? parts.slice(0, parts.indexOf("-")) : parts;
+  else parts = parts.slice(0, 2);
+  const [first, last] = [parts[0], parts.at(-1)];
+  if (parts.length < 2 || !isAccount(first!) || !/^[\w.-]+$/.test(last!) || !sameName(last!.replace(/\.git$/, ""), name)) return null;
+  const path = parts.join("/").replace(/\.git$/, "");
+  return { host, path, url: `https://${host}/${path}` };
+}
 
 /** "Name: a short line | Site" is about Name; "Name guide - Site" is not. */
 function titleIs(title: string, name: string): boolean {

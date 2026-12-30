@@ -5,13 +5,14 @@ import {
 } from "./facts.ts";
 import { inTitleCase, lostInDomain, type Name, titleKey } from "./names.ts";
 import { argsFor, CODE_PLACE, NEED_IDS, needOf, type NeedId } from "./needs.ts";
-import type { Planner } from "./planner.ts";
+import type { PlannedRoute, Planner } from "./planner.ts";
 import {
   codeProjects, companiesByName, domainPrices, encyclopediaPage, ENDINGS, legalRegister, loadedPage, type MeaningsInput, meaningsPage,
   type PlaceInput, placePages, type ReadBackInput, type Reader, repoDetails, webMentions,
 } from "./readers.ts";
 import { CallError } from "./reliability.ts";
-import type { RouterClient } from "./router.ts";
+import { projectAt } from "./place-rule.ts";
+import type { RouteAnswer, RouterClient } from "./router.ts";
 
 interface Job<Input, Facts> {
   need: NeedId;
@@ -27,10 +28,19 @@ interface Job<Input, Facts> {
   nothing?: Facts;
 }
 interface Outcome<Facts> { facts: Facts; service: string; routeId: string; cached: boolean }
-type Report = (event: CheckEvent) => void;
+/** Where a check tells its steps. */
+type Listen = (event: CheckEvent) => void;
+/** The same inside a check, with the calls it has made. */
+type Report = Listen & { asked: Asked };
 
 /** More at once make the router's search so slow that it gives up. */
 const SEARCHES_AT_ONCE = 5;
+/** How long a service that answered 429 is left alone when it does not say. */
+const PAUSE_MS = 60_000;
+const SPACING_MS = 250;
+const NO_LIST: MeaningsFacts = { page: null, shown: [], more: 0 };
+/** The calls of one check that are made or under way, so the same question is not sent twice. */
+type Asked = Map<string, Promise<RouteAnswer>>;
 
 export class Checker {
   readonly #router: RouterClient;
@@ -41,8 +51,15 @@ export class Checker {
   /** Calls under way, so two visitors with one name share them. */
   readonly #underWay = new Map<string, Promise<Outcome<unknown>>>();
 
+  /** Services that answered 429, and until when they are left alone. */
+  readonly #paused = new Map<string, number>();
+  /** When the next call to a service may start. */
+  readonly #turns = new Map<string, number>();
+  readonly #spacingMs: number;
+
   /** `placesCount: false` turns off the rule in place-rule.ts. */
-  constructor(parts: { router: RouterClient; planner: Planner; cache: AnswerCache; now?: () => number; placesCount?: boolean }) {
+  constructor(parts: { router: RouterClient; planner: Planner; cache: AnswerCache; now?: () => number; placesCount?: boolean; spacingMs?: number }) {
+    this.#spacingMs = parts.spacingMs ?? SPACING_MS;
     this.#placesCount = parts.placesCount ?? true;
     this.#router = parts.router;
     this.#planner = parts.planner;
@@ -51,13 +68,13 @@ export class Checker {
   }
 
   /** Runs the six checks and the chosen places side by side, and the follow-ups as soon as they can start. */
-  async check(name: Name, listen: Report = () => {}, chosen: string[] = []): Promise<Answer> {
+  async check(name: Name, listen: Listen = () => {}, chosen: string[] = []): Promise<Answer> {
     const ran: RanRow[] = [];
     const followUps: Answer["followUps"] = { meanings: null, repo: null, variants: null };
-    const report: Report = (event) => {
+    const report: Report = Object.assign((event: CheckEvent) => {
       if (event.type === "ran") ran.push(event.row);
       listen(event);
-    };
+    }, { asked: new Map() as Asked });
     const jobs = this.#jobs(name);
     const noLabel = (what: string) => (name.slug ? undefined : `a domain cannot hold "${lostInDomain(name.display)}", so no ${what} was checked`);
 
@@ -70,7 +87,9 @@ export class Checker {
         if (skip) throw new CallError("bad_request", skip);
         let outcome = await this.#run(jobs[id], report);
         // The encyclopedia's titles know capitals: "acme overflow" may stand under "Acme Overflow".
-        const titled = id === "encyclopedia" && (outcome.facts as FactsOf["encyclopedia"]).entry === null ? inTitleCase(name.display) : undefined;
+        // A search ignores capitals.
+        const { entry, meanings } = id === "encyclopedia" ? (outcome.facts as FactsOf["encyclopedia"]) : {};
+        const titled = entry === null && !meanings ? inTitleCase(name.display) : undefined;
         if (titled) outcome = await this.#run(this.#jobs({ ...name, display: titled })[id], report);
         const { facts, service: answeredBy, cached } = outcome;
         result = { id, service: answeredBy, cached, ms: took(), state: "answered", facts };
@@ -82,7 +101,14 @@ export class Checker {
     };
 
     const lookedAt = Promise.all(chosen.map((place) => this.#place(name, place, report)));
-    const [domains, legal, encyclopedia, companies, code, web] = await Promise.all([
+    const web = run("web");
+    /** A project with exactly this name that only the web search found, on the host whose details we can ask for. */
+    const projectOnWeb = async () => {
+      const result = await web;
+      if (result.state !== "answered") return undefined;
+      return result.facts.mentions.map((m) => projectAt(new URL(m.url), name.display)).find((p) => p?.host === CODE_PLACE) ?? undefined;
+    };
+    const [domains, legal, encyclopedia, companies, code] = await Promise.all([
       run("domains", noLabel("domain")).then(async (result) => {
         const com = result.state === "answered" ? result.facts.domains.find((d) => d.domain.endsWith(".com")) : undefined;
         if (com?.state === "held") {
@@ -93,27 +119,30 @@ export class Checker {
       }),
       run("legal"),
       run("encyclopedia").then(async (result) => {
-        const entry = result.state === "answered" ? result.facts.entry : null;
-        if (entry) {
-          followUps.meanings = await this.#meanings({ name, plain: entry.title, listed: entry.kind === "common" }, report);
+        const { entry = null, meanings } = result.state === "answered" ? result.facts : {};
+        if (entry || meanings) {
+          const listed = entry?.kind === "common";
+          followUps.meanings = meanings || !entry ? { state: "answered", ...(meanings ?? NO_LIST) } : !listed && entry.list === null
+            ? { state: "answered", ...NO_LIST } // the page itself says that there is none
+            : await this.#meanings({ name, plain: entry.title, listed, at: entry.list ?? undefined }, report);
           report({ type: "meanings", result: followUps.meanings });
         }
         return result;
       }),
       run("companies", noLabel("company")),
       run("code").then(async (result) => {
-        const top = result.state === "answered" ? result.facts.repos[0] : undefined;
+        const listed = result.state === "answered" ? result.facts.repos[0] : undefined;
+        const top = listed?.sameRepoName ? listed : ((await projectOnWeb()) ?? listed);
         if (top) {
           // The code host's own search tells the details at once. A web search does not.
-          followUps.repo = top.details ? { state: "answered", ...top.details } : await this.#repo(top.path, report);
+          followUps.repo = "details" in top && top.details ? { state: "answered", ...top.details } : await this.#repo(top.path, report);
           report({ type: "repo", result: followUps.repo });
         }
         return result;
       }),
-      run("web"),
     ]);
     const places = await lookedAt;
-    const checks = { domains, legal, encyclopedia, companies, code, web };
+    const checks = { domains, legal, encyclopedia, companies, code, web: await web };
     return { name: name.display, ...(places.length > 0 && { places }), checks, followUps, ran };
   }
 
@@ -131,8 +160,10 @@ export class Checker {
       // A page that is found may be read again, which is one more call.
       if (this.#placesCount && (!found || (found.exact && found.page && !isSaved("readback", readBackKey(name, found.page.url))))) toAsk.push(["readback"]);
     }
-    const paid = await Promise.all(toAsk.map(async ([need, place]) => (await this.#planner.plan(need, place)).plan.routes[0]!.paid));
-    return { paid: paid.filter(Boolean).length, saved: toAsk.length === 0 };
+    const paid = await Promise.all(toAsk.map(async ([need, place]) => {
+      return this.#next((await this.#planner.plan(need, place)).plan.routes).paid ? 1 : 0;
+    }));
+    return { paid: paid.reduce((a: number, b) => a + b, 0), saved: toAsk.length === 0 };
   }
 
   /** Finds the routes before the first visitor comes, a few at a time. Reaches no service. */
@@ -196,7 +227,7 @@ export class Checker {
   async #meanings(input: MeaningsInput, report: Report): Promise<MeaningsFollowUp> {
     const job: Job<MeaningsInput, MeaningsFacts> = {
       need: "meanings", cacheKey: titleKey(input.name.display), cacheHours: 24, input, reader: meaningsPage,
-      ...(!input.listed && { nothing: { page: null, shown: [], more: 0 } }),
+      ...(!input.listed && { nothing: NO_LIST }),
     };
     try {
       return { state: "answered", ...(await this.#run(job, report)).facts };
@@ -278,22 +309,37 @@ export class Checker {
       pinnedBecause: plan.pinnedBecause ?? null, ms: reused ? 0 : plan.ms, attempts: reused ? [] : plan.attempts,
     } });
 
+    const need = needOf(job.need);
+    const { asked } = report;
     let last: unknown;
     let switchedFrom: string | undefined;
-    for (const route of plan.routes) {
+    const left = [...plan.routes];
+    while (left.length > 0) {
+      const route = this.#next(left);
+      // While this call waited for its turn, the service may have told another one to stop.
+      if (need.spaced && !route.paid) await this.#turn(route.service);
+      if (this.#next(left) !== route) continue;
+      const passed = left.slice(0, left.indexOf(route)).find((r) => this.#pausedUntil(r.service));
+      left.splice(left.indexOf(route), 1);
       // Our own limit stops every paid service alike.
       if (route.paid && last instanceof CallError && last.kind === "budget") continue;
       const started = performance.now();
       const { service, routeId } = route;
+      const args = argsFor(route.inputs, reader.say(job.input, route.way));
+      const sameCall = JSON.stringify([routeId, args]);
+      const first = asked.get(sameCall);
       const row = {
-        step: "call", part, place, source: "live", service, routeId, ...(switchedFrom && { switchedFrom }), ...(this.#router.isFaulted(service) && { caused: true as const }),
+        step: "call", part, place, source: first ? "shared" : "live", service, routeId, ...(switchedFrom && { switchedFrom }),
+        ...(passed && !switchedFrom && { leftAlone: { service: passed.service, until: new Date(this.#pausedUntil(passed.service)!).toISOString() } }),
+        ...(this.#router.isFaulted(service) && { caused: true as const }),
       } as const;
+      // What the first asker has in the record is not counted twice.
       const done = (rest: Pick<CallRow, "outcome" | "status" | "attempts" | "paid" | "note">) =>
-        report({ type: "ran", row: { ...row, ms: Math.round(performance.now() - started), ...rest } });
+        report({ type: "ran", row: { ...row, ms: Math.round(performance.now() - started), ...rest, ...(first && { attempts: [], paid: 0 }) } });
       try {
-        const answer = await this.#router.call({
-          service, routeId, paid: route.paid, timeoutMs: needOf(job.need).timeoutMs, args: argsFor(route.inputs, reader.say(job.input, route.way)),
-        });
+        const call = first ?? this.#router.call({ service, routeId, paid: route.paid, timeoutMs: route.way.timeoutMs ?? need.timeoutMs, args });
+        asked.set(sameCall, call);
+        const answer = await call;
         let facts: Facts;
         try {
           if (answer.truncated) throw new CallError("unreadable", "the service's answer was cut short", { layer: "inner" });
@@ -308,6 +354,7 @@ export class Checker {
         return { facts, service, routeId, cached: false };
       } catch (error) {
         if (!(error instanceof CallError)) throw error;
+        if (error.status === 429 && error.layer === "inner") this.#paused.set(service, this.#now() + (error.retryAfterMs ?? PAUSE_MS));
         const nothing = error.kind === "not_found" && error.layer === "inner" && route.way.byTitle ? job.nothing : undefined;
         done({ outcome: nothing ? "ok" : error.kind, status: error.status ?? null, attempts: error.attempts, paid: error.paid, note: nothing ? "a real nothing found" : error.message });
         if (nothing) {
@@ -319,6 +366,23 @@ export class Checker {
       }
     }
     throw last ?? new CallError("bad_request", "no route could be used");
+  }
+
+  /** Until when a service that answered 429 is left alone. Undefined when it is not, or no longer. */
+  #pausedUntil(service: string): number | undefined {
+    const until = this.#paused.get(service);
+    return until !== undefined && until > this.#now() ? until : undefined;
+  }
+  /** The first route whose service is not left alone. When all are, or nothing else is left, the first of all. */
+  #next(routes: PlannedRoute[]): PlannedRoute {
+    return routes.find((r) => !this.#pausedUntil(r.service)) ?? routes[0]!;
+  }
+  /** Waits so long that calls to one service start a little apart. */
+  async #turn(service: string): Promise<void> {
+    const now = performance.now();
+    const at = Math.max(now, this.#turns.get(service) ?? 0);
+    this.#turns.set(service, at + this.#spacingMs);
+    if (at > now) await new Promise((resolve) => setTimeout(resolve, at - now));
   }
 }
 

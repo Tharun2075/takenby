@@ -119,6 +119,22 @@ Each has an id used in the test names. A step is done when its checks pass.
 - X9 "No verdict" names what could not be confirmed, and such a check does not count as done.
 - X10 The README says that `ready` routes are counted as unpaid by assumption.
 
+## The encyclopedia's second and third way (`tests/second-way.test.ts`)
+- Y1 The loaded page gives the same facts as the encyclopedia's own answer. A list of meanings is never one
+  holder, only the encyclopedia's own 404 means "no entry", and an unclear page is a failure.
+- Y2 A search of the encyclopedia gives the entry and the others with this name, from a real answer. Finding
+  nothing is a failure, other sites and other names are not taken, and what it may have missed is said.
+- Y3 A failure leads to the search that the router found, once, counted as paid, and the switch is in the
+  record. The ordinary page is loaded only when the search finds nothing.
+- Y4 After a 429 the next names go to the second way at once, as long as the service says or a minute.
+- Y5 No title is sent twice in a check by the same route, and calls start a little apart.
+
+## Exact uses (`tests/exact-uses.test.ts`)
+- Z1 "No exact match found" only without any exact use. A few are said with their number and links.
+- Z2 A project address on a code host is a code project, also when only the web check found it.
+- Z3 A name with `_`, `-`, `.` or `:` is asked for as one name in the code search.
+- Z4 In a comparison "a few exact uses" stands between "no exact match" and Crowded.
+
 ## First screen and sentences
 - T1 Pages that use a name are not said to be "by others", and a site named after the product is left out.
 - T2 A project under the account's name is not said to have the name itself.

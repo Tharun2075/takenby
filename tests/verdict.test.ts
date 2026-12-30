@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Answer, CheckId, FactsOf } from "../src/facts.ts";
 import { parseName } from "../src/names.ts";
-import { CAUTION, judge, NO_MATCH, NOT_CHECKED } from "../src/verdict.ts";
+import { CAUTION, FEW_USES, judge, NO_MATCH, NOT_CHECKED } from "../src/verdict.ts";
 import { setup } from "./helpers.ts";
 
 const URL_ = "https://source.example/";
@@ -105,12 +105,14 @@ test("V1 each ordinary clash alone gives Crowded", () => {
   }
 });
 
-test("V1 notes alone keep the best verdict", () => {
-  for (const a of [
-    answer({ encyclopedia: entry("common") }), answer({ encyclopedia: entry("word") }), answer({ legal: entity(false) }),
-    answer({ domains: held("dev", "io") }), answer({ code: repos }, [], details({ stars: 9000, life: "abandoned" })),
-  ]) {
-    assert.equal(judge(a).label, NO_MATCH);
+test("V1 a note about an exact use is said in the verdict, and other notes keep the best one", () => {
+  const cases: [Answer, string][] = [
+    [answer({ encyclopedia: entry("common") }), FEW_USES], [answer({ encyclopedia: entry("word") }), FEW_USES], [answer({ legal: entity(false) }), FEW_USES],
+    [answer({ code: repos }, [], details({ stars: 9000, life: "abandoned" })), FEW_USES], [answer({ code: account }), FEW_USES],
+    [answer({ domains: held("dev", "io") }), NO_MATCH], [answer({ encyclopedia: entry("word", false) }), NO_MATCH],
+  ];
+  for (const [a, label] of cases) {
+    assert.equal(judge(a).label, label);
     assert.ok(judge(a).reasons.some((r) => r.level === "note"));
   }
 });

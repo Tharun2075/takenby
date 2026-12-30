@@ -8,7 +8,8 @@ each one, how strong they are, and the evidence, on the open web and on the webs
 
 "Give your agents the best services for any task": for places, web mentions and code projects, the
 Produck router's search chooses the service, and the next one takes over when the first fails. The
-other questions have one usable service each, listed below. A search answer is kept for 10 minutes.
+encyclopedia has a second way too. The other questions have one usable service each, listed below. A
+search answer is kept for 10 minutes.
 
 ![The first screen: a saved comparison of Veltromi, Marrow and Figma, with its date and the service that answered each check](docs/screenshot.png)
 
@@ -17,7 +18,7 @@ labelled with their date and "not live". It checks no new name until you add a k
 
 Three numbers from the saved test output, [docs/test-output.txt](docs/test-output.txt):
 
-- **236** automatic tests, and none fails
+- **262** automatic tests, and none fails
 - **1 of 1** failed searches in the saved run was answered by another service (a refusal that we did
   not cause)
 - **5** paid calls for that whole check, four chosen websites included
@@ -44,7 +45,7 @@ both tools, `search` and `execute`. Everything below is in the code at the line 
 ### Search: which service, which route
 
 There are ten needs, each written as a goal in words and never with the name of a service
-([src/needs.ts:127](src/needs.ts#L127)). A website that you choose gets the goal of its kind: "find a public code
+([src/needs.ts:147](src/needs.ts#L147)). A website that you choose gets the goal of its kind: "find a public code
 repository by name" for a code host, "encyclopedia page by title" for an encyclopedia. For each goal one
 `search` call does three things:
 
@@ -53,7 +54,7 @@ repository by name" for a code host, "encyclopedia page by title" for an encyclo
 3. It reads the full description of each route we may call with `produck.getRoute` ([src/planner.ts:82](src/planner.ts#L82)).
 
 A route is chosen by its description, never by the name of its service ([src/planner.ts:149](src/planner.ts#L149)): we may
-call it, it only reads, it takes what we can say ([src/needs.ts:34](src/needs.ts#L34)), and its answer has the fields
+call it, it only reads, it takes what we can say ([src/needs.ts:36](src/needs.ts#L36)), and its answer has the fields
 we look for. Lists are read by their shape, a name and a link ([src/items.ts:43](src/items.ts#L43)), so a service that
 is nowhere in our code can be used. `tests/discovery.test.ts` shows it: another search answer gives another
 call, with no change in the code.
@@ -61,28 +62,30 @@ call, with no change in the code.
 For a website, a service that belongs to it by its address comes first. Otherwise the router's ranking decides
 ([src/planner.ts:193](src/planner.ts#L193)). Routes written in the code are tried last, when the found ones fail, and are
 shown as such ([src/planner.ts:235](src/planner.ts#L235)). The searches run when the server starts
-([src/checker.ts:142](src/checker.ts#L142)) and are kept for 10 minutes.
+([src/checker.ts:173](src/checker.ts#L173)) and are kept for 10 minutes.
 
 **What the router allows today** (recorded in `tests/fixtures/plans.json`): for github.com and wikipedia.org the
 search returns the site's own service, and it answers us. For replicate.com it does too, but that service
 refuses us with a 401. For shops, package registries, app stores, launch sites, music and video nothing of the
-site itself is open to us, so these places get a web search limited to the site. Domains, registered firms,
-companies, the encyclopedia, repository details and reading a page again have one usable service each: there the
-search confirms the route and finds no other.
+site itself is open to us, so these places get a web search limited to the site. For the encyclopedia the search
+ranks Wikipedia's own service first and also returns two others. When Wikipedia's service fails or asks for a
+pause, a web search limited to wikipedia.org gives the entry with the start of its text. If that finds nothing, the
+third loads the entry's ordinary page, because a search cannot prove that there is no entry. Domains, registered
+firms, companies, repository details and reading a page again have one usable service each: there the search confirms the route and finds no other.
 
 ### Execute: which answer starts which next call
 
-Six checks and the chosen websites start at the same time ([src/checker.ts:85](src/checker.ts#L85)):
+Six checks and the chosen websites start at the same time ([src/checker.ts:111](src/checker.ts#L111)):
 domains, registered firms, encyclopedia, companies, code projects, web mentions. Then:
 
 | This answer | starts this call |
 | --- | --- |
-| .com cannot be registered | prices for four variants, such as get- and -hq ([src/checker.ts:89](src/checker.ts#L89)) |
-| the encyclopedia has an entry | the page that lists all meanings of the word ([src/checker.ts:98](src/checker.ts#L98)) |
-| a code project has exactly the name | its stars, last change and archived state ([src/checker.ts:108](src/checker.ts#L108)) |
-| a page for exactly the name on a chosen website | that page is read again, to see that the link works ([src/checker.ts:174](src/checker.ts#L174)) |
+| .com cannot be registered | prices for four variants, such as get- and -hq ([src/checker.ts:115](src/checker.ts#L115)) |
+| the encyclopedia has an entry | the page that lists all meanings of the word ([src/checker.ts:127](src/checker.ts#L127)) |
+| a code project has exactly the name | its stars, last change and archived state ([src/checker.ts:138](src/checker.ts#L138)) |
+| a page for exactly the name on a chosen website | that page is read again, to see that the link works ([src/checker.ts:205](src/checker.ts#L205)) |
 
-Only a page that passes the last step may move the verdict ([src/place-rule.ts:15](src/place-rule.ts#L15)).
+Only a page that passes the last step may move the verdict ([src/place-rule.ts:16](src/place-rule.ts#L16)).
 
 ### Errors, sign-in and retries
 
@@ -95,8 +98,11 @@ Only a page that passes the last step may move the verdict ([src/place-rule.ts:1
   ([src/reliability.ts:54](src/reliability.ts#L54), [src/reliability.ts:96](src/reliability.ts#L96)). Retry-After is
   respected; if it asks for more than 3 seconds we stop ([src/reliability.ts:146](src/reliability.ts#L146)).
 - **Next service.** When a service still fails, the next one the search returned is used
-  ([src/checker.ts:283](src/checker.ts#L283)). Web, code and website searches have two or three; the other needs
-  have one.
+  ([src/checker.ts:318](src/checker.ts#L318)). Web, code and website searches have two or three, the
+  encyclopedia has three and its list of meanings two, and the other needs have one.
+- **A pause when we are asked for one.** After a 429 a service is left alone for as long as it says, or for one
+  minute, and the names that follow go to the next service at once ([src/checker.ts:372](src/checker.ts#L372)). The page
+  says so. Calls to the encyclopedia start a quarter of a second apart, and no question is sent twice in one check.
 - **Paid calls.** Each try is counted before it is sent, a second try too ([src/router.ts:79](src/router.ts#L79)).
   Routes labelled `instant`, and all of a service we know to cost money, count as paid. We found nothing from
   Produck on what a `ready` route costs, so we count `public` and `ready` routes as unpaid by assumption.

@@ -123,6 +123,14 @@ const PREDICATE = /\b(?:is|was|are|were) (?:an?|the) (.+)$/s;
 const MADE_OR_RUN =
   /\b(?:developed|published|owned|operated|manufactured|marketed|maintained|designed|distributed|released|founded|run) (?:and \w+ )?by\b|\bheadquartered\b|\bsubsidiary of\b|\bpublicly traded\b|\b(?:released|licen[sc]ed|distributed) under\b|\b(?:launched|released) (?:in|on) (?:\w+ )?(?:19|20)\d\d\b/i;
 
+/** What the first sentence with "is a" says after these words. */
+const saidIn = (extract: string): string => (PREDICATE.exec(extract)?.[1] ?? "").split(/(?<=\p{Ll}{2})\.(?:\s|$)/u)[0]!;
+/** The same, short enough to show. */
+export function phraseOf(extract: string): string {
+  const said = tidy(saidIn(extract));
+  return said.length > MOST_TEXT ? `${said.slice(0, MOST_TEXT).replace(/\s+\S*$/, "")}…` : said;
+}
+
 /** "A lantern is …", or "marble" in lower case although a sentence can begin with "Marble". */
 function isCommonNoun(name: string, extract: string): boolean {
   const word = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -135,7 +143,7 @@ function isCommonNoun(name: string, extract: string): boolean {
 /** The first noun we know decides, in the description and then in the first sentence. */
 export function kindOfPage(name: string, description: string, extract: string): PageKind {
   if (isCommonNoun(name, extract)) return "word";
-  const sentence = (PREDICATE.exec(extract)?.[1] ?? "").split(/(?<=\p{Ll}{2})\.(?:\s|$)/u)[0]!;
+  const sentence = saidIn(extract);
   for (const phrase of [description, ...segments(sentence).slice(0, 3)]) {
     const kind = kindOf(phrase);
     if (isHolder(kind)) return "organisation";
@@ -270,6 +278,45 @@ export function movedTo(html: string): string | null {
   return title === "Redirect" ? target : null;
 }
 
+const classOf = (node: Element) => attribute(node, "class").split(/\s+/);
+/** The box at the foot of every page that lists meanings. */
+const LIST_BOX = "dmbox-disambig";
+/** The parts of an ordinary page that readOrdinaryPage needs. */
+export const ENTRY_TAGS = ["h1", ".shortdescription", ".hatnote", ".mw-redirectedfrom", "#disambigbox", `section[data-mw-section-id="0"] > p`];
+
+export interface OrdinaryPage {
+  title: string;
+  description: string;
+  /** The first paragraph with text. */
+  extract: string;
+  isList: boolean;
+  /** The titles of the lists of meanings that the page points to at its top. */
+  lists: string[];
+  /** "(Redirected from …)" */
+  redirect: string;
+}
+/** An encyclopedia page as every reader sees it. Null when it has no title. */
+export function readOrdinaryPage(html: string): OrdinaryPage | null {
+  const page: OrdinaryPage = { title: "", description: "", extract: "", isList: false, lists: [], redirect: "" };
+  const walk = (node: Node, inNote: boolean): void => {
+    let note = inNote;
+    if (isElement(node)) {
+      const names = classOf(node);
+      const text = () => tidy(textOf(node));
+      if (node.tagName === "h1") page.title ||= text();
+      else if (names.includes("shortdescription")) page.description ||= text();
+      else if (names.includes("mw-redirectedfrom")) page.redirect ||= text();
+      else if (names.includes(LIST_BOX)) page.isList = true;
+      else if (node.tagName === "p" && !names.some((n) => n.startsWith("cdx-"))) page.extract ||= text();
+      note ||= names.includes("hatnote");
+      if (note && node.tagName === "a" && / \(disambiguation\)$/.test(attribute(node, "title"))) page.lists.push(attribute(node, "title"));
+    }
+    childrenOf(node).forEach((child) => walk(child, note));
+  };
+  walk(parse(html), false);
+  return page.title ? page : null;
+}
+
 /** The encyclopedia's software marks its own pages. A maintenance page that comes with status 200 has no such mark. */
 export function isEncyclopediaPage(html: string): boolean {
   const marked = (node: Node): boolean => (isElement(node) && attribute(node, "property").startsWith("mw:")) || childrenOf(node).some(marked);
@@ -303,6 +350,10 @@ export function readMeanings(html: string, name: string): Meaning[] | null {
   };
   walk(parse(html));
   if (!isList) return null;
+  return byWeight(found);
+}
+/** Software and technology first, then what is not former, then exact names. */
+export function byWeight(meanings: Meaning[]): Meaning[] {
   const rank = (m: Meaning) => (m.tech ? 0 : 4) + (m.past ? 2 : 0) + (m.exact ? 0 : 1);
-  return found.sort((a, b) => rank(a) - rank(b));
+  return meanings.sort((a, b) => rank(a) - rank(b));
 }

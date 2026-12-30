@@ -1086,14 +1086,10 @@
        "application/json; charset=utf-8; profile=\"https://www.mediawiki.org/wiki/Specs/Summary/1.4.2\""
       ],
       "fields": [
-       "extract"
+       "extract",
+       "title"
       ]
      }
-    },
-    {
-     "routeId": "wikipedia:get:/page/talk/{title}",
-     "service": "wikipedia",
-     "auth": "connect_required"
     },
     {
      "routeId": "wikipedia:get:/page/html/{title}",
@@ -1120,12 +1116,47 @@
      }
     },
     {
+     "routeId": "wikipedia:get:/page/talk/{title}",
+     "service": "wikipedia",
+     "auth": "connect_required"
+    },
+    {
      "routeId": "wikipedia:get:/page/talk/{title}/{revision}",
      "service": "wikipedia",
      "auth": "connect_required"
     },
     {
      "routeId": "wikipedia:get:/page/",
+     "service": "wikipedia",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "wikipedia:get:/data/recommendation/article/creation/morelike/{seed_article}",
+     "service": "wikipedia",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "wikipedia:get:/data/recommendation/article/creation/translation/{from_lang}",
+     "service": "wikipedia",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "wikipedia:get:/data/recommendation/article/creation/translation/{from_lang}/{seed_article}",
+     "service": "wikipedia",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "wikipedia:get:/data/lists/",
+     "service": "wikipedia",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "wikipedia:get:/page/mobile-html/{title}",
+     "service": "wikipedia",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "wikipedia:get:/page/mobile-html/{title}/{revision}",
      "service": "wikipedia",
      "auth": "connect_required"
     },
@@ -1155,6 +1186,93 @@
      "auth": "connect_required"
     },
     {
+     "routeId": "exa:post:/search",
+     "service": "exa",
+     "auth": "instant",
+     "method": "POST",
+     "path": "/search",
+     "host": "api.exa.ai",
+     "schema": {
+      "accepts": [
+       "body:type",
+       "body:query",
+       "body:stream",
+       "body:context",
+       "body:category",
+       "body:contents",
+       "body:decisions",
+       "body:objective",
+       "body:compliance",
+       "body:moderation",
+       "body:numResults",
+       "body:excludeText",
+       "body:includeText",
+       "body:endCrawlDate",
+       "body:outputSchema",
+       "body:systemPrompt",
+       "body:userLocation",
+       "body:excludeDomains",
+       "body:includeDomains",
+       "body:startCrawlDate",
+       "body:userIdentifier",
+       "body:endPublishedDate",
+       "body:additionalQueries",
+       "body:startPublishedDate"
+      ],
+      "requires": [
+       "body:query"
+      ],
+      "gives": [
+       "application/json",
+       "text/event-stream"
+      ],
+      "fields": [
+       "title",
+       "url"
+      ]
+     }
+    },
+    {
+     "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:post:/v0/websets/{webset}/searches",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:get:/v0/websets/{id}",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:delete:/v0/webhooks/{id}",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:patch:/v0/webhooks/{id}",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:get:/v0/webhooks/{id}",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:post:/v0/webhooks",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
      "routeId": "firecrawl:post:/monitor",
      "service": "firecrawl",
      "auth": "connect_required"
@@ -1176,6 +1294,110 @@
     },
     {
      "routeId": "firecrawl:get:/interact",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:get:/search/gov",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:post:/search",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:post:/search/developer",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:post:/search/gov",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:post:/search/{jobId}/feedback",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:post:/crawl",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:post:/map",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:post:/scrape",
+     "service": "firecrawl",
+     "auth": "instant",
+     "method": "POST",
+     "path": "/scrape",
+     "host": "api.firecrawl.dev",
+     "schema": {
+      "accepts": [
+       "body:url",
+       "body:proxy",
+       "body:maxAge",
+       "body:minAge",
+       "body:mobile",
+       "body:actions",
+       "body:formats",
+       "body:headers",
+       "body:parsers",
+       "body:profile",
+       "body:timeout",
+       "body:waitFor",
+       "body:blockAds",
+       "body:location",
+       "body:lockdown",
+       "body:viewport",
+       "body:redactPII",
+       "body:webBotAuth",
+       "body:colorScheme",
+       "body:excludeTags",
+       "body:includeTags",
+       "body:storeInCache",
+       "body:auditMetadata",
+       "body:dismissPopups",
+       "body:includeFrames",
+       "body:dismissCookies",
+       "body:onlyMainContent",
+       "body:timeoutBehavior",
+       "body:onlyCleanContent",
+       "body:threatProtection",
+       "body:removeBase64Images",
+       "body:skipTlsVerification",
+       "body:checkPromptInjection",
+       "body:zeroDataRetention",
+       "body:alexandria",
+       "body:toolDetail",
+       "body:domainTools"
+      ],
+      "requires": [
+       "body:url"
+      ],
+      "gives": [
+       "application/json"
+      ],
+      "fields": [
+       "title",
+       "name",
+       "label",
+       "url",
+       "link",
+       "href",
+       "statusCode"
+      ]
+     }
+    },
+    {
+     "routeId": "firecrawl:post:/batch/scrape",
      "service": "firecrawl",
      "auth": "connect_required"
     },
@@ -1203,12 +1425,70 @@
      "routeId": "parallel:post:/v1/decisions",
      "service": "parallel",
      "auth": "connect_required"
+    },
+    {
+     "routeId": "parallel:post:/v1/search",
+     "service": "parallel",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "parallel:post:/v1/images/search",
+     "service": "parallel",
+     "auth": "instant",
+     "method": "POST",
+     "path": "/v1/images/search",
+     "host": "api.parallel.ai",
+     "schema": {
+      "accepts": [
+       "body:mode",
+       "body:objective",
+       "body:session_id",
+       "body:client_model",
+       "body:search_queries",
+       "body:advanced_settings"
+      ],
+      "requires": [
+       "body:search_queries"
+      ],
+      "gives": [
+       "application/json"
+      ],
+      "fields": [
+       "title",
+       "name"
+      ]
+     }
+    },
+    {
+     "routeId": "parallel:post:/v1/flights/search",
+     "service": "parallel",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "parallel:post:/v1/places/search",
+     "service": "parallel",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "parallel:post:/v1/monitors/{monitor_id}/trigger",
+     "service": "parallel",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "parallel:get:/v1/tasks/groups/{taskgroup_id}/events",
+     "service": "parallel",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "parallel:post:/v1/monitors/{monitor_id}/update",
+     "service": "parallel",
+     "auth": "connect_required"
     }
    ]
   },
   "error": null,
   "logs": [],
-  "latency_ms": 1958
+  "latency_ms": 3949
  },
  "legal": {
   "result": {
@@ -1529,9 +1809,8 @@
     "wikipedia",
     "notion",
     "firecrawl",
-    "exa",
     "tavily",
-    "parallel"
+    "exa"
    ],
    "closed": [
     "notion"
@@ -1582,6 +1861,50 @@
      "auth": "connect_required"
     },
     {
+     "routeId": "wikipedia:get:/page/summary/{title}",
+     "service": "wikipedia",
+     "auth": "public",
+     "method": "GET",
+     "path": "/page/summary/{title}",
+     "host": "en.wikipedia.org",
+     "schema": {
+      "accepts": [
+       "path:title",
+       "query:redirect",
+       "header:Accept-Language"
+      ],
+      "requires": [
+       "path:title"
+      ],
+      "gives": [
+       "application/json; charset=utf-8; profile=\"https://www.mediawiki.org/wiki/Specs/Summary/1.4.2\""
+      ],
+      "fields": [
+       "title"
+      ]
+     }
+    },
+    {
+     "routeId": "wikipedia:get:/data/recommendation/article/creation/morelike/{seed_article}",
+     "service": "wikipedia",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "wikipedia:get:/data/recommendation/article/creation/translation/{from_lang}",
+     "service": "wikipedia",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "wikipedia:get:/data/recommendation/article/creation/translation/{from_lang}/{seed_article}",
+     "service": "wikipedia",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "wikipedia:get:/data/lists/",
+     "service": "wikipedia",
+     "auth": "connect_required"
+    },
+    {
      "routeId": "firecrawl:post:/monitor",
      "service": "firecrawl",
      "auth": "connect_required"
@@ -1607,28 +1930,28 @@
      "auth": "connect_required"
     },
     {
-     "routeId": "exa:post:/v0/websets/{id}",
-     "service": "exa",
+     "routeId": "firecrawl:get:/search/gov",
+     "service": "firecrawl",
      "auth": "connect_required"
     },
     {
-     "routeId": "exa:get:/v0/websets",
-     "service": "exa",
+     "routeId": "firecrawl:post:/search",
+     "service": "firecrawl",
      "auth": "connect_required"
     },
     {
-     "routeId": "exa:delete:/monitors/{id}",
-     "service": "exa",
+     "routeId": "firecrawl:post:/search/developer",
+     "service": "firecrawl",
      "auth": "connect_required"
     },
     {
-     "routeId": "exa:get:/monitors/{id}",
-     "service": "exa",
+     "routeId": "firecrawl:post:/search/gov",
+     "service": "firecrawl",
      "auth": "connect_required"
     },
     {
-     "routeId": "exa:get:/v0/imports",
-     "service": "exa",
+     "routeId": "firecrawl:post:/search/{jobId}/feedback",
+     "service": "firecrawl",
      "auth": "connect_required"
     },
     {
@@ -1678,7 +2001,10 @@
       "gives": [
        "application/json"
       ],
-      "fields": []
+      "fields": [
+       "title",
+       "url"
+      ]
      }
     },
     {
@@ -1697,35 +2023,117 @@
      "auth": "connect_required"
     },
     {
-     "routeId": "parallel:post:/v1/hotels/search",
-     "service": "parallel",
+     "routeId": "tavily:post:/map",
+     "service": "tavily",
      "auth": "connect_required"
     },
     {
-     "routeId": "parallel:post:/v1/shopping/search",
-     "service": "parallel",
+     "routeId": "tavily:post:/crawl",
+     "service": "tavily",
      "auth": "connect_required"
     },
     {
-     "routeId": "parallel:get:/v1/monitors",
-     "service": "parallel",
+     "routeId": "tavily:post:/extract",
+     "service": "tavily",
      "auth": "connect_required"
     },
     {
-     "routeId": "parallel:post:/v1/extract",
-     "service": "parallel",
+     "routeId": "exa:post:/v0/websets/{id}",
+     "service": "exa",
      "auth": "connect_required"
     },
     {
-     "routeId": "parallel:post:/v1/decisions",
-     "service": "parallel",
+     "routeId": "exa:get:/v0/websets",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:delete:/monitors/{id}",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:get:/monitors/{id}",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:get:/v0/imports",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:post:/search",
+     "service": "exa",
+     "auth": "instant",
+     "method": "POST",
+     "path": "/search",
+     "host": "api.exa.ai",
+     "schema": {
+      "accepts": [
+       "body:type",
+       "body:query",
+       "body:stream",
+       "body:context",
+       "body:category",
+       "body:contents",
+       "body:decisions",
+       "body:objective",
+       "body:compliance",
+       "body:moderation",
+       "body:numResults",
+       "body:excludeText",
+       "body:includeText",
+       "body:endCrawlDate",
+       "body:outputSchema",
+       "body:systemPrompt",
+       "body:userLocation",
+       "body:excludeDomains",
+       "body:includeDomains",
+       "body:startCrawlDate",
+       "body:userIdentifier",
+       "body:endPublishedDate",
+       "body:additionalQueries",
+       "body:startPublishedDate"
+      ],
+      "requires": [
+       "body:query"
+      ],
+      "gives": [
+       "application/json",
+       "text/event-stream"
+      ],
+      "fields": [
+       "title",
+       "url"
+      ]
+     }
+    },
+    {
+     "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:post:/v0/websets/{webset}/searches",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:get:/v0/websets/{id}",
+     "service": "exa",
      "auth": "connect_required"
     }
    ]
   },
   "error": null,
   "logs": [],
-  "latency_ms": 3159
+  "latency_ms": 3446
  },
  "places any": {
   "result": {

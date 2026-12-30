@@ -24,7 +24,7 @@ const levelWord = (check: string, level: "strong" | "clash" | "note") => (check 
 const cellWord = (id: CheckId, state: Cell["state"]) => (state === "clash" ? levelWord(id, state) : CELLS[state]);
 const RESTING: [string, State] = ["Resting, not checked", "unknown"];
 /** "No exact match found" stays without a colour: it does not say that a name is free to use. */
-const VERDICTS: Record<string, State> = { Avoid: "strong", Crowded: "weak", "No exact match found": "plain" };
+const VERDICTS: Record<string, State> = { Avoid: "strong", Crowded: "weak", "A few exact uses": "plain", "No exact match found": "plain" };
 const MOST_SHOWN = 5;
 
 const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -80,14 +80,15 @@ const BODIES: { [Id in CheckId]: (facts: FactsOf[Id]) => Node[] } = {
     ...(entities.length ? list(entities, (e) => item(link(e.name, e.url), ` ${e.country}, ${e.active ? "active" : "inactive"}`)) : [el("p", {}, "No firm with exactly this name.")]),
     ...(total > entities.length ? [quiet(`${total} registered names contain it${read < total ? `; the first ${read} were read` : ""}.`)] : []),
   ],
-  encyclopedia: ({ entry }) => entry
+  encyclopedia: ({ entry, meanings }) => meanings && !entry ? [el("p", {}, "A search of the encyclopedia found no entry under the bare name, and these with an addition.")]
+    : entry
     ? [el("p", {}, link(entry.title, entry.url), entry.description ? `: ${entry.description}` : ""), ...(entry.kind === "common" ? [quiet("A common word with several meanings.")] : [])]
     : [el("p", {}, "No entry with this title.")],
   companies: ({ companies, nearNames: near }) => [
     ...(companies.length ? list(companies, (c) => item(`${c.name}, `, link(c.domain, c.url))) : [el("p", {}, "No company with this name.")]), ...nearNames(near),
   ],
   code: ({ repos, account, nearNames: near }) => [
-    ...(repos.length ? list(repos, (r) => item(link(projectName(r.path).replace(/^The code project /, ""), r.url))) : account ? [el("p", {}, "Account ", link(account.title, account.url))] : [el("p", {}, "No project with this name.")]),
+    ...(repos.length ? list(repos, (r) => item(link(projectName(r.path).replace(/^The code project /, ""), r.url))) : account ? [el("p", {}, "Account ", link(account.title, account.url))] : [el("p", {}, "The code search listed no project with this name.")]),
     ...nearNames(near),
   ],
   web: ({ site, mentions, nearNames: near }) => [
@@ -170,7 +171,7 @@ let everyday = false;
 function showMeanings(result: MeaningsFollowUp): void {
   const body = tile("encyclopedia").querySelector(".body")!;
   if (result.state === "failed") return void body.append(el("p", {}, word("Could not check", "unknown"), `: the list of meanings could not be read. Reason: ${result.why}.`));
-  if (!result.page) return;
+  if (!result.page && result.shown.length === 0) return;
   if (result.shown.length === 0) return everyday ? body.append(quiet("No company or product is listed there.")) : undefined;
   body.append(
     el("h4", {}, "Who is listed with this name"),
@@ -180,7 +181,7 @@ function showMeanings(result: MeaningsFollowUp): void {
       m.past ? el("span", { class: "quiet" }, " (former or dated)") : "",
     ))),
   );
-  if (result.more > 0) body.append(el("p", { class: "quiet" }, `and ${result.more} more on `, link(result.page.title, result.page.url)));
+  if (result.more > 0) body.append(el("p", { class: "quiet" }, `and ${result.more} more${result.page ? " on " : ""}`, ...(result.page ? [link(result.page.title, result.page.url)] : [])));
 }
 
 function showRepo(repo: RepoFollowUp): void {
@@ -246,14 +247,18 @@ function searchLines(row: SearchRow): Node[] {
 
 function callLines(row: CallRow): Node[] {
   if (row.source === "saved") return [item(`Saved answer from ${row.service}, at most a day old. Nothing was searched or called in this run`)];
-  if (row.source === "shared") return [item(`Another check of this name was already asking${row.service && ` ${row.service}`}; its answer is used here`)];
-  const what = row.part === "places" ? ` to look for the name on ${row.place}` : row.part === "readback" ? " to read the page again" : "";
+  if (row.source === "shared") return [item(`The same question was already on its way to${row.service ? "" : " a service"}${row.service && ` ${row.service}`}; its answer is used here`)];
+  const what = row.part === "places" ? ` to look for the name on ${row.place}` : row.part === "readback" ? " to read the page again"
+    : (row.part !== "encyclopedia" && row.part !== "meanings") || row.routeId.includes("{title}") ? ""
+    : row.routeId.endsWith("/search") ? " to search the encyclopedia's website for the name" : " to load the encyclopedia's ordinary page";
   if (row.paid === 0 && row.outcome === "budget") return [item(`Nothing was called, because ${row.note}`)];
   const [only, ...more] = row.attempts;
   const smooth = only?.outcome === "ok" && more.length === 0;
   const last = row.note && row.attempts.at(-1)?.outcome === "ok" ? [item(row.note)] : [];
   return [
     ...(row.switchedFrom ? [item(word(`Switched from ${row.switchedFrom} to ${row.service}`, "plain"), `, because ${row.switchedFrom} failed`, route(row.routeId))] : []),
+    ...(row.leftAlone ? [item(word(`Used ${row.service} in place of ${row.leftAlone.service}`, "plain"),
+      `: ${row.leftAlone.service} said “too many requests” (429) a moment ago, so we leave it alone until ${clock(row.leftAlone.until)}`, route(row.routeId))] : []),
     item(`Called ${row.service}${what}${smooth ? `: answered after ${seconds(only.ms)}` : ""}`),
     ...(row.caused ? [item(word("We caused this failure ourselves", "unknown"), " with our failure switch, to show what happens")] : []),
     ...(smooth ? [] : tryLines(row.attempts)), ...last,
@@ -302,7 +307,11 @@ function showStates({ verdict, checks }: FullAnswer): void {
 function showAnswer(answer: FullAnswer): void {
   const { verdict } = answer;
   showStates(answer);
-  get("verdict").textContent = verdict.line;
+  // Too few to weigh much, so the visitor gets them to look at, right beside the number.
+  get("verdict").replaceChildren(verdict.line, ...(verdict.uses.length > 0 && VERDICTS[verdict.label ?? ""] !== "strong" && verdict.label !== "Crowded"
+    ? [el("span", { class: "by" }, "See for yourself: ", ...verdict.uses.flatMap((u, i) => [i > 0 ? " · " : "", link(u.title, u.url)]))] : []));
+  const { text, source } = verdict.cells.code;
+  if (source && /, found by the web check/.test(text)) tile("code").querySelector(".body")!.append(el("p", {}, "Found by the web check, not by the code search: ", link(source.replace("https://", ""), source)));
   get("verdict").className = `verdict is-${verdict.label ? VERDICTS[verdict.label] : "unknown"}`;
   showCaution("caution", verdict);
   get("reasons").replaceChildren(...verdict.reasons.map((r) =>

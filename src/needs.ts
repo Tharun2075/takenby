@@ -23,6 +23,8 @@ const SPELLINGS = {
   url: ["body:url"],
   formats: ["body:formats"],
   tags: ["body:includeTags"],
+  /** With each result, the start of its page. */
+  contents: ["body:contents"],
 } satisfies Record<string, string[]>;
 export type Role = keyof typeof SPELLINGS;
 /** What we say, by role. */
@@ -45,6 +47,8 @@ export interface Way {
   own?: true;
   /** One page is asked for by its title, so 404 means that there is none. */
   byTitle?: true;
+  /** When this way takes longer than the need allows for. */
+  timeoutMs?: number;
   /** The planner sets it for a route that is written down here: we know what it answers about. */
   trusted?: true;
 }
@@ -61,6 +65,8 @@ export interface Need {
   /** Sent to the router to find routes within each service it returned. */
   routeWords: string[];
   timeoutMs: number;
+  /** Free calls to one service start a little apart, because it limits all users of the router together. */
+  spaced?: true;
   /** What the address of a route must speak of, where the fields we look for are common to many things. */
   about?: { what: string; words: RegExp };
   /** In the order we prefer them, for one route. */
@@ -86,6 +92,19 @@ const COMPANIES: Way = { name: "companies by name", needs: ["text"], gives: JSON
 const REPO: Way = { name: "one repository", needs: ["owner", "repo"], gives: JSON_TYPE, fields: [["stargazers_count"], ["pushed_at"]], byTitle: true };
 const LOAD: Way = { name: "load a page", needs: ["url"], uses: ["formats", "tags"], gives: JSON_TYPE, fields: [["statusCode"]] };
 
+/** The second way to the encyclopedia: a web search limited to it, which gives the start of each page. One call gives the entry and the others with this name. */
+const SEARCHED_ENTRY: Way = { name: "web search of the encyclopedia with the start of each page", needs: ["text", "sites", "contents"], uses: ["count"], ...LIST, timeoutMs: 8000 };
+/** The third: another service loads the ordinary page. The encyclopedia refuses it pages of which it holds no copy. */
+const LOADED_ENTRY: Way = { ...LOAD, name: "the entry's ordinary page", timeoutMs: 12_000 };
+const LOAD_WORDS = "load one page by url";
+const LOAD_ROUTE: KnownRoute = { service: "firecrawl", routeId: "firecrawl:post:/scrape", paid: true, way: LOAD, inputs: { url: "body:url", formats: "body:formats", tags: "body:includeTags" } };
+
+const LIMITED_ROUTE = "web search with include domains";
+const ENTRY_SEARCH: KnownRoute = {
+  service: "exa", routeId: "exa:post:/search", paid: true, way: SEARCHED_ENTRY,
+  inputs: { text: "body:query", sites: "body:includeDomains", contents: "body:contents", count: "body:numResults" },
+};
+
 const LIMITED_ROUTES: KnownRoute[] = [
   { service: "exa", routeId: "exa:post:/search", paid: true, way: LIMITED, inputs: { text: "body:query", sites: "body:includeDomains", count: "body:numResults" } },
   { service: "tavily", routeId: "tavily:post:/search", paid: true, way: LIMITED, inputs: { text: "body:query", sites: "body:include_domains", count: "body:max_results" } },
@@ -106,8 +125,9 @@ const KINDS: { kind: string; goal: string; route: string; hosts: string[] }[] = 
   { kind: "music", goal: "search music artists or tracks by name", route: "search artists by name", hosts: ["spotify.com", "soundcloud.com", "bandcamp.com"] },
 ];
 const LIMITED_WORDS = "web search limited to chosen websites";
-const LIMITED_ROUTE = "web search with include domains";
 
+/** Websites that keep code projects. */
+export const CODE_HOSTS = KINDS[0]!.hosts;
 export const kindOf = (place: string): string => KINDS.find((k) => k.hosts.some((host) => isOnPlace(place, host)))?.kind ?? "any";
 /** One place of each kind, and one of none, for recording and tests. */
 export const PLACE_EXAMPLES = [...KINDS.map((k) => k.hosts[0]!), "example.com"];
@@ -144,10 +164,11 @@ const NEEDS: Record<Exclude<NeedId, "places">, Need> = {
   encyclopedia: {
     id: "encyclopedia",
     words: ["encyclopedia page summary by title", "short introduction of an encyclopedia article"],
-    routeWords: ["page summary by title"],
+    routeWords: ["page summary by title", LIMITED_ROUTE, LOAD_WORDS],
     timeoutMs: 5000,
-    ways: [PAGE],
-    known: [{ service: "wikipedia", routeId: "wikipedia:get:/page/summary/{title}", paid: false, way: PAGE, inputs: { title: "path:title" } }],
+    spaced: true,
+    ways: [PAGE, SEARCHED_ENTRY, LOADED_ENTRY],
+    known: [{ service: "wikipedia", routeId: "wikipedia:get:/page/summary/{title}", paid: false, way: PAGE, inputs: { title: "path:title" } }, ENTRY_SEARCH, { ...LOAD_ROUTE, way: LOADED_ENTRY }],
   },
   companies: {
     id: "companies",
@@ -170,10 +191,12 @@ const NEEDS: Record<Exclude<NeedId, "places">, Need> = {
   meanings: {
     id: "meanings",
     words: ["full page of an encyclopedia article as HTML by title", "encyclopedia page content by title"],
-    routeWords: ["page as HTML by title"],
+    routeWords: ["page as HTML by title", LIMITED_ROUTE],
     timeoutMs: 6000,
-    ways: [PAGE_HTML],
-    known: [{ service: "wikipedia", routeId: "wikipedia:get:/page/html/{title}", paid: false, way: PAGE_HTML, inputs: { title: "path:title" } }],
+    spaced: true,
+    // Not the loaded page: the encyclopedia refused it such a list, and one search tells more (NOTES.md).
+    ways: [PAGE_HTML, SEARCHED_ENTRY],
+    known: [{ service: "wikipedia", routeId: "wikipedia:get:/page/html/{title}", paid: false, way: PAGE_HTML, inputs: { title: "path:title" } }, ENTRY_SEARCH],
   },
   repo: {
     id: "repo",
@@ -187,10 +210,10 @@ const NEEDS: Record<Exclude<NeedId, "places">, Need> = {
   readback: {
     id: "readback",
     words: ["scrape a web page and return its title and text", "load a url and extract the page"],
-    routeWords: ["load one page by url"],
+    routeWords: [LOAD_WORDS],
     timeoutMs: 12_000, // a page nobody asked for lately took 6 s
     ways: [LOAD],
-    known: [{ service: "firecrawl", routeId: "firecrawl:post:/scrape", paid: true, way: LOAD, inputs: { url: "body:url", formats: "body:formats", tags: "body:includeTags" } }],
+    known: [LOAD_ROUTE],
   },
 };
 
