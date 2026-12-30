@@ -248,6 +248,12 @@ Each has an id used in the test names. A step is done when its checks pass.
 - F7 A first connection that hangs is given up in time, and the next call opens a new one.
 - F8 An expired router session (404) is opened again, once. That is no second try of the service.
 
+## A missing answer (`tests/missing.test.ts`)
+- J30 A check that ends without an answer sends the router's search a new goal, for the missing fact. It names no service.
+- J31 What it finds narrows the gap and never closes it. The advice stays careful and names the gap.
+- J32 A website on the .com shows that it is taken, and no website there never reads as free.
+- J33 A service that just failed is not asked again, and at the limit no new question is asked.
+
 ## Saved run and README
 - G1 Both saved runs are live runs with their date, name, calls and cost, and hold a failure and the
   switch to another service. In one nothing was made to fail and two sites answered through their own

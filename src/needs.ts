@@ -3,6 +3,7 @@
  * time. A route is chosen by the inputs it takes and the answer it describes, never by the
  * name of its service. The `known` routes are only the last resort.
  */
+import type { CheckId } from "./facts.ts";
 import { LIST_FIELDS } from "./items.ts";
 import { domainLabel } from "./names.ts";
 
@@ -211,7 +212,22 @@ const NEEDS: Record<Exclude<NeedId, "places">, Need> = {
 
 export const needOf = (id: NeedId, place = "example.com"): Need => (id === "places" ? atPlace(place) : NEEDS[id]);
 /** Needs with one key share one search. */
-export const searchKey = (id: NeedId, place = "example.com"): string => (id === "places" ? `places ${place}` : id);
+const webFor = (id: CheckId, words: string[]): Need => ({ id, words, routeWords: ["web search"], timeoutMs: 8000, ways: [WEB_SEARCH], known: [] });
+/**
+ * A check that ends without an answer asks the router something new: not for the same service again, but for the fact
+ * that is missing. Nothing is written down as a last resort here, so what is not found is not asked.
+ */
+const MISSING: Record<CheckId, Need> = {
+  domains: { ...webFor("domains", ["find out whether a web address is in use", LIMITED_WORDS]), routeWords: [LIMITED_ROUTE], ways: [LIMITED] },
+  legal: webFor("legal", ["search the web for a registered firm by its name"]),
+  encyclopedia: webFor("encyclopedia", ["search the web for what a name stands for"]),
+  companies: webFor("companies", ["search the web for a company and its website"]),
+  code: webFor("code", ["search the web for a software project by its name"]),
+  web: webFor("web", ["find recent pages and news that mention a name"]),
+};
+export const missingFact = (id: CheckId): Need => MISSING[id];
+
+export const searchKey =(id: NeedId, place = "example.com"): string => (id === "places" ? `places ${place}` : id);
 
 /** Services that cost money, whatever the router's label says. */
 const PAID = new Set(NEED_IDS.flatMap((id) => needOf(id).known).filter((r) => r.paid).map((r) => r.service));

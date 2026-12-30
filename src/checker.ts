@@ -1,17 +1,17 @@
 import type { AnswerCache } from "./cache.ts";
 import {
-  type Answer, type CallRow, CHECK_IDS, type CheckEvent, type CheckId, type CheckResult, type DomainFact, type FactsOf,
-  type Failed, type FoundSite, type MeaningsFacts, type MeaningsFollowUp, type Part, type PlaceFact, type PlaceResult, type RanRow, type ReadBack, type ReadBackFacts, type RepoFacts, type RepoFollowUp, type SitesResult, type VariantsFollowUp,
+  type Answer, type AskedAgain, type CallRow, CHECK_IDS, type CheckEvent, type CheckId, type CheckResult, type DomainFact, type FactsOf,
+  type Failed, type FoundSite, type Link, type MeaningsFacts, type MeaningsFollowUp, type Part, type PlaceFact, type PlaceResult, type RanRow, type ReadBack, type ReadBackFacts, type RepoFacts, type RepoFollowUp, type SitesResult, type VariantsFollowUp,
 } from "./facts.ts";
 import { WIKI } from "./entry-search.ts";
 import { whatPageSays } from "./kind.ts";
 import { inTitleCase, lostInDomain, mentions, type Name, sameName, titleKey } from "./names.ts";
 import { anyWords, commonSites, EXAMPLE_WORDS, MOST_FOUND, wholeSite, WORDS_ASKED } from "./sites.ts";
-import { argsFor, CODE_PLACE, NEED_IDS, needOf, type NeedId } from "./needs.ts";
+import { argsFor, CODE_PLACE, missingFact, NEED_IDS, needOf, type NeedId } from "./needs.ts";
 import type { PlannedRoute, Planner } from "./planner.ts";
 import type { Purse } from "./purse.ts";
 import {
-  codeProjects, companiesByName, domainPrices, encyclopediaPage, ENDINGS, ENTRY_KINDS, exampleHosts, type KindInput, kindPage, legalRegister, loadedPage, type MeaningsInput, meaningsPage,
+  codeProjects, companiesByName, domainPrices, encyclopediaPage, ENDINGS, ENTRY_KINDS, exampleHosts, type KindInput, kindPage, legalRegister, loadedPage, type MeaningsInput, meaningsPage, type MissingInput, missingPage, missingQuestion,
   type PlaceInput, placePages, type ReadBackInput, type Reader, repoDetails, webMentions,
 } from "./readers.ts";
 import { CallError, noTime } from "./reliability.ts";
@@ -37,6 +37,8 @@ interface Job<Input, Facts> {
   nothing?: Facts;
   /** The search for this question is already in the record of this part. */
   sameSearch?: boolean;
+  /** A new question for the fact that this check could not get, not to be put to the services that failed. */
+  missing?: { id: CheckId; not: string[] };
 }
 interface Outcome<Facts> { facts: Facts; service: string; routeId: string; cached: boolean; savedAt?: string | undefined }
 /** Where a check tells its steps. */
@@ -126,6 +128,11 @@ export class Checker {
         result = { id, service, ms: took(), cached: false, ...failed(error) };
       }
       report({ type: "check", result: result as CheckResult });
+      if (result.state === "failed" && !skip && !result.resting) {
+        const again = await this.#askAgain({ id, name }, ran, report);
+        (followUps.again ??= {})[id] = again;
+        report({ type: "again", check: id, result: again });
+      }
       return result;
     };
 
@@ -392,6 +399,22 @@ export class Checker {
     }
   }
 
+  /** The check has no answer, so the router is asked for the missing fact in new words. What comes back narrows the gap and never closes it. */
+  async #askAgain(input: MissingInput, ran: RanRow[], report: Report): Promise<AskedAgain> {
+    const { id, name } = input;
+    const question = missingQuestion(input);
+    const not = ran.flatMap((r) => (r.step === "call" && r.part === id && r.outcome !== "ok" ? [r.service] : []));
+    const job: Job<MissingInput, { page: Link | null }> = {
+      need: id, about: question, cacheKey: `missing ${name.key}`, cacheHours: 24, input, reader: missingPage, missing: { id, not },
+    };
+    try {
+      const { facts, service } = await this.#run(job, report);
+      return { question, state: "answered", service, page: facts.page };
+    } catch (error) {
+      return { question, state: "failed", why: reason(error) };
+    }
+  }
+
   async #repo(path: string, report: Report): Promise<RepoFollowUp> {
     const job: Job<{ path: string; now: number }, RepoFacts> = {
       need: "repo", cacheKey: path.toLowerCase(), cacheHours: 24, input: { path, now: this.#now() }, reader: repoDetails,
@@ -466,20 +489,21 @@ export class Checker {
       report({ type: "asking", id, part, ...(place && { place }), ...(job.about && { about: job.about }), service });
       return work.finally(() => report({ type: "over", id }));
     };
-    const planned = await wait(null, inTime(this.#planner.plan(job.need, job.need === "code" ? CODE_PLACE : place), report.until));
+    const planned = await wait(null, inTime(job.missing ? this.#planner.planMissing(job.missing.id) : this.#planner.plan(job.need, job.need === "code" ? CODE_PLACE : place), report.until));
     const { plan } = planned;
     const reused = planned.reused && !(job.need === "places" && this.#early.delete(place!));
     if (!job.sameSearch) report({ type: "ran", row: {
-      step: "search", part, place, source: reused ? "kept" : "live", searchedAt: plan.searchedAt, asked: plan.words, servicesFound: plan.services,
+      step: "search", part, place, ...(job.missing && { again: true as const }), source: reused ? "kept" : "live", searchedAt: plan.searchedAt, asked: plan.words, servicesFound: plan.services,
       picked: plan.routes.map(({ service, routeId, why, detail, way, origin }) => ({ service, routeId, why, detail, ...(way.own && { own: true as const }), ...(origin === "pinned" && { pinned: true as const }) })), passedOver: plan.skipped,
       pinnedBecause: plan.pinnedBecause ?? null, ms: reused ? 0 : plan.ms, attempts: reused ? [] : plan.attempts,
     } });
 
-    const need = needOf(job.need);
+    const need = job.missing ? missingFact(job.missing.id) : needOf(job.need);
     const { asked } = report;
     let last: unknown;
     let switchedFrom: string | undefined;
-    const left = [...plan.routes];
+    const left = plan.routes.filter((r) => !job.missing?.not.includes(r.service));
+    if (job.missing && left.length === 0) throw new CallError("bad_request", "the search found no other service that is open to us");
     while (left.length > 0) {
       if (last && performance.now() >= report.until) break; // the first reason says more than "no time left"
       const route = this.#next(left);

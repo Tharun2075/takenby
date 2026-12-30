@@ -1,5 +1,5 @@
 import type {
-  Asking, CallRow, CheckId, CheckResult, DomainFact, FactsOf, Link, MeaningsFollowUp, Part, PlaceResult, RanRow, RepoFollowUp, SearchRow, SitesResult, VariantsFollowUp,
+  AskedAgain, Asking, CallRow, CheckId, CheckResult, DomainFact, FactsOf, Link, MeaningsFollowUp, Part, PlaceResult, RanRow, RepoFollowUp, SearchRow, SitesResult, VariantsFollowUp,
 } from "../src/facts.ts";
 import { KindError, parseKind, sitesSaid } from "../src/kind.ts";
 import { NameError, parseNames, projectName } from "../src/names.ts";
@@ -27,7 +27,13 @@ const get = <T extends HTMLElement>(id: string) => document.getElementById(id) a
 const form = get<HTMLFormElement>("form");
 const input = get<HTMLInputElement>("name");
 const kindInput = get<HTMLInputElement>("kind");
-const placesInput = get<HTMLInputElement>("places");
+const placesInput = get<HTMLTextAreaElement>("places");
+// It wraps, so that no website is cut off at the edge. Enter still starts the check, as in the other fields.
+placesInput.onkeydown = (event) => {
+  if (event.key !== "Enter" || event.isComposing) return;
+  event.preventDefault();
+  get<HTMLFormElement>("form").requestSubmit();
+};
 /** What the visitor asks for beside the names. Sites chosen by hand win over the words. */
 interface Wish { places: string[]; kind: string }
 const button = get<HTMLButtonElement>("go");
@@ -247,6 +253,14 @@ function showMeanings(result: MeaningsFollowUp): void {
   if (result.more > 0) body.append(el("p", { class: "quiet" }, `and ${result.more} more${result.page ? " on " : ""}`, ...(result.page ? [link(result.page.title, result.page.url)] : [])));
 }
 
+/** The check had no answer, and a new question was asked for what is missing. */
+function showAgain(id: CheckId, result: AskedAgain): void {
+  const { question } = result;
+  tile(id).querySelector(".body")!.append(el("p", {}, `So we asked a new question, ${question}. `, ...(result.state === "failed" ? [`It has no answer: ${result.why}.`]
+    : result.page ? [`${result.service} found `, link(result.page.title, result.page.url), ". It does not replace this check."]
+    : [`${result.service} found no such page. That does not prove that there is none.`])));
+}
+
 function showRepo(repo: RepoFollowUp): void {
   const text = repo.state === "answered"
     ? `${projectName(repo.path)}: ${repo.stars.toLocaleString("en")} stars, last changed ${repo.pushedAt.slice(0, 10)}, ${repo.archived ? "archived" : repo.life}`
@@ -340,6 +354,7 @@ function showTrail(row: RanRow): void {
   const trail = (row.part === "places" || row.part === "readback" ? placeTile(row.place!) : tile(TILE_OF[row.part])).querySelector(".trail")!;
   const followUp = FOLLOW_UPS[row.part];
   if (followUp && !trail.querySelector(`[data-part="${row.part}"]`)) trail.append(el("li", { "data-part": row.part, class: "follow-up" }, followUp));
+  if (row.step === "search" && row.again) trail.append(el("li", { class: "follow-up" }, "New question, because the check has no answer"));
   trail.append(...(row.step === "search" ? searchLines(row) : callLines(row)));
 }
 function whatFor(row: RanRow): string {
@@ -445,7 +460,7 @@ function showAnswer(answer: FullAnswer): void {
   missing.replaceChildren(
     ...(broken.length ? [
       el("p", {}, word("Could not check", "unknown"), ", so the verdict may change:"),
-      el("ul", {}, ...broken.map((m) => item(`${TITLES[m.check]}: ${m.why}`))),
+      el("ul", {}, ...broken.map((m) => item(`${TITLES[m.check]}: ${m.why}.${m.then ? ` ${m.then}.` : ""}`))),
     ] : []),
     ...(resting.length ? [el("p", {}, word("Resting", "unknown"), `: ${resting.join(", ")}. The reason: ${restingWhy}. The free checks still ran, and the advice may change.`)] : []),
   );
@@ -516,6 +531,7 @@ function showLine(line: StreamLine, name: string, others?: KindSeen[]): void {
       break;
     case "meanings": return showMeanings(line.result);
     case "repo": return showRepo(line.result);
+    case "again": return showAgain(line.check, line.result);
     case "variants": return showVariants(line.result);
     case "place":
       placesNow.push(line.result);
@@ -599,7 +615,7 @@ function showShortlist(shortlist: Omit<FullShortlist, "cost" | "about">, wish: W
   get("order").replaceChildren(...names.map((n) => item(
     whole(n.name), ": ", word(`${n.advice}.`, n.label ? VERDICTS[n.label]! : "unknown"), ` ${n.reason}`,
     el("p", { class: "quiet" }, n.rest),
-    ...n.missing.map((m) => el("p", { class: "quiet" }, `Could not check ${TITLES[m.check].toLowerCase()}: ${m.why}`)),
+    ...n.missing.map((m) => el("p", { class: "quiet" }, `Could not check ${TITLES[m.check].toLowerCase()}: ${m.why}.${m.then ? ` ${m.then}.` : ""}`)),
   )));
   get("side-head").replaceChildren(el("tr", {}, el("th", { scope: "col" }, "Check"), ...names.map((n) => el("th", { scope: "col" }, whole(n.name)))));
   const row = (title: string, cells: HTMLElement[], by = "") => el("tr", {}, el("th", { scope: "row" }, title, ...(by ? [el("span", { class: "by" }, by)] : [])), ...cells);
@@ -752,7 +768,7 @@ const query = (name: string, wish: Wish) => `name=${encodeURIComponent(name)}${w
 const listQuery = (names: string[], wish: Wish) => `names=${names.map(encodeURIComponent).join(",")}${withWish(wish)}`;
 
 /** What a field holds, or null after saying what is wrong with it. Nothing is sent then. */
-function read<T>(field: HTMLInputElement, parse: (text: string) => T): T | null {
+function read<T>(field: HTMLInputElement | HTMLTextAreaElement, parse: (text: string) => T): T | null {
   const problem = get(`${field.id}-error`);
   problem.textContent = "";
   field.removeAttribute("aria-invalid");

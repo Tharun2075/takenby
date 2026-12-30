@@ -63,7 +63,8 @@ export interface Verdict {
   of: number;
   reasons: Reason[];
   /** `resting` and `startsAgain` as in Failed. */
-  missing: { check: CheckId; why: string; resting?: true; startsAgain?: string | null }[];
+  /** `then`: the new question that was asked for the missing fact, and what came back. */
+  missing: { check: CheckId; why: string; then?: string; resting?: true; startsAgain?: string | null }[];
   cells: Record<CheckId, Cell>;
   notChecked: string[];
 }
@@ -395,6 +396,18 @@ export function judge(answer: Answer): Verdict {
     else add("note", "web", text, naming[0]!.url, { tileOnly: true });
   }
 
+  // What a new question found where a check had no answer. The check still counts as missing.
+  for (const id of CHECK_IDS) {
+    const again = followUps.again?.[id];
+    if (again?.state !== "answered" || !again.page) continue;
+    const { title, url } = again.page;
+    const host = wholeSite(new URL(url).hostname);
+    if (id === "domains") {
+      taken.push(host);
+      add("clash", "domains", `${host} is taken: there is a website on it`, url, { word: TAKEN });
+    } else if (!found.some((r) => samePage(r.source, url))) addUse(id, `The page "${title}" has this name`, url, title, { aside: unsigned });
+  }
+
   // The company on the name's own .com is never put below another holder. The verdict is "Avoid" already.
   if (found.some((r) => r.level === "strong")) {
     for (const r of found) {
@@ -409,8 +422,10 @@ export function judge(answer: Answer): Verdict {
   const reasons = sorted.filter((r) => !r.tileOnly).map(plain);
   const missing = CHECK_IDS.flatMap((id) => {
     const result = checks[id];
+    const again = followUps.again?.[id];
+    const then = again && `So we asked a new question, ${again.question}: ${again.state === "failed" ? again.why : again.page ? `${again.service} found "${again.page.title}", which does not replace this check` : `${again.service} found no such page, which does not prove that there is none`}`;
     const why = result.state === "failed" ? result.why : partly[id];
-    return why ? [{ check: id, why, ...(result.state === "failed" && result.resting && { resting: true as const, startsAgain: result.startsAgain ?? null }) }] : [];
+    return why ? [{ check: id, why, ...(then && { then }),...(result.state === "failed" && result.resting && { resting: true as const, startsAgain: result.startsAgain ?? null }) }] : [];
   });
   const restsOn = CHECK_IDS.length - missing.length;
   const strong = reasons.filter((r) => r.level === "strong").length;

@@ -66,7 +66,7 @@ test("F6 the second try of a paid call counts against the credit stop, and at th
   const enough = creditsFor(60);
   const answer = await setup({ override: broken, credits: enough }).checker.check(NAME);
   assert.equal(calls(answer, "companies")[0]!.paid, 2);
-  assert.equal((await enough.left()).left, 60 - 3, "companies twice, web once; the code host's own search is free");
+  assert.equal((await enough.left()).left, 60 - 4, "companies twice, the new question for them once, web once; the code host's own search is free");
   const few = setup({ override: (s) => (/^(vercel|gleif|wiki)/.test(s.route_id) ? undefined : reply(500, null)), credits: creditsFor(3) });
   await few.checker.check(NAME);
   assert.equal(few.sent.filter((s) => /^(exa|tavily|companyenrich)/.test(s.route_id)).length, 3);

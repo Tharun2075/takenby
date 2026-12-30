@@ -34,7 +34,7 @@ test("A1 a failing service is named in the JSON", async () => {
   const { base } = await start({ fail: "gleif:500" });
   const body = await (await fetch(`${base}/api/check?name=Zuvaqen`)).json() as any;
   assert.equal(body.verdict.label, null);
-  assert.deepEqual(body.verdict.missing, [{ check: "legal", why: "the service had an error (500)" }]);
+  assert.deepEqual(body.verdict.missing.map((m: any) => [m.check, m.why]), [["legal", "the service had an error (500)"]]);
 });
 
 test("A2 bad names get 400 with a plain sentence", async () => {

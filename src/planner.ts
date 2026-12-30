@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { costsMoney, type Inputs, matchInputs, type Need, type NeedId, needOf, searchKey, type Way } from "./needs.ts";
+import type { CheckId } from "./facts.ts";
+import { costsMoney, type Inputs, matchInputs, missingFact, type Need, type NeedId, needOf, searchKey, type Way } from "./needs.ts";
 import { isOnPlace } from "./places.ts";
 import { type Attempt, CallError } from "./reliability.ts";
 import type { RouterClient } from "./router.ts";
@@ -232,6 +233,13 @@ export class Planner {
     const kept = this.#searches.get(searchKey(id, place));
     if (plan.pinnedBecause && !reused && kept) kept.until = this.#now() + FAILED_MS;
     return { plan, reused };
+  }
+
+  /** The same for a fact that a check could not get: a new goal, and never a written-down route. */
+  async planMissing(id: CheckId): Promise<{ plan: Plan; reused: boolean }> {
+    const need = missingFact(id);
+    const { searched, reused } = await this.#searchOnce(need, `missing ${id}`);
+    return { plan: this.#planFrom(need, searched, undefined), reused };
   }
 
   /** From the last 10 minutes, or from a search that is under way, or from a new one. */

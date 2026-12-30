@@ -51,25 +51,25 @@ both tools, `search` and `execute`. Everything below is in the code at the line 
 ### Search: which service, which route
 
 There are eleven needs, each written as a goal in words and never with the name of a service
-([src/needs.ts:131](src/needs.ts#L131)). A website gets a goal made of its own address, "… : search by name", which
-brings up a service of the site itself if there is one ([src/needs.ts:125](src/needs.ts#L125)). A second goal, a web
-search limited to chosen websites, is shared by all websites ([src/needs.ts:122](src/needs.ts#L122)). For each goal
+([src/needs.ts:132](src/needs.ts#L132)). A website gets a goal made of its own address, "… : search by name", which
+brings up a service of the site itself if there is one ([src/needs.ts:126](src/needs.ts#L126)). A second goal, a web
+search limited to chosen websites, is shared by all websites ([src/needs.ts:123](src/needs.ts#L123)). For each goal
 one `search` call does three things:
 
-1. It asks `produck.search` for services, with the goal in two wordings ([src/planner.ts:76](src/planner.ts#L76)).
-2. It asks for the routes of each returned service that is open to us ([src/planner.ts:124](src/planner.ts#L124)).
-3. It reads the full description of each route we may call with `produck.getRoute` ([src/planner.ts:83](src/planner.ts#L83)).
+1. It asks `produck.search` for services, with the goal in two wordings ([src/planner.ts:77](src/planner.ts#L77)).
+2. It asks for the routes of each returned service that is open to us ([src/planner.ts:125](src/planner.ts#L125)).
+3. It reads the full description of each route we may call with `produck.getRoute` ([src/planner.ts:84](src/planner.ts#L84)).
 
-A route is chosen by its description, never by the name of its service ([src/planner.ts:150](src/planner.ts#L150)): we may
-call it, it only reads, it takes what we can say ([src/needs.ts:36](src/needs.ts#L36)), and its answer has the fields
+A route is chosen by its description, never by the name of its service ([src/planner.ts:151](src/planner.ts#L151)): we may
+call it, it only reads, it takes what we can say ([src/needs.ts:37](src/needs.ts#L37)), and its answer has the fields
 we look for. Lists are read by their shape, a name and a link ([src/items.ts:43](src/items.ts#L43)), so a service that
 is nowhere in our code can be used. `tests/discovery.test.ts` shows it: another search answer gives another
 call, with no change in the code.
 
 For a website, a service that belongs to it by its address comes first. Otherwise the router's ranking decides
-([src/planner.ts:194](src/planner.ts#L194)). Routes written in the code are tried last, when the found ones fail, and are
-shown as such ([src/planner.ts:255](src/planner.ts#L255)). The searches run when the server starts
-([src/checker.ts:284](src/checker.ts#L284)) and are kept for 10 minutes.
+([src/planner.ts:195](src/planner.ts#L195)). Routes written in the code are tried last, when the found ones fail, and are
+shown as such ([src/planner.ts:263](src/planner.ts#L263)). The searches run when the server starts
+([src/checker.ts:291](src/checker.ts#L291)) and are kept for 10 minutes.
 
 **What the router allows today** (recorded in `tests/fixtures/plans.json`): for github.com and wikipedia.org the
 search returns the site's own service, and it answers us. For replicate.com it does too, but that service
@@ -88,7 +88,7 @@ details have one usable service each: there the search confirms the route and fi
 There is no list of kinds or websites in the code; a test (`tests/naming.test.ts`, I3) looks for one. That does not
 mean that it works for everything one can name: it finds websites when a web search shows the same ones again and
 again, and it may find none, or miss the one you would have chosen. When you say
-what you are naming, this happens ([src/checker.ts:194](src/checker.ts#L194)):
+what you are naming, this happens ([src/checker.ts:201](src/checker.ts#L201)):
 
 1. The router's search finds a web search for the goal "find websites that list things of one kind".
 2. That service is asked three times, side by side: "board game called feather", "… willow", "… harbour". The words
@@ -111,17 +111,17 @@ hardly has any directories live; tests with invented answers cover it, and the p
 
 ### Execute: which answer starts which next call
 
-Six checks and the websites start at the same time ([src/checker.ts:146](src/checker.ts#L146)):
+Six checks and the websites start at the same time ([src/checker.ts:153](src/checker.ts#L153)):
 domains, company register, encyclopedia, companies, code projects, web mentions. Then:
 
 | This answer | starts this call |
 | --- | --- |
-| a website comes up for two of the three example words | the router's search for a service of that website, then your name there ([src/checker.ts:239](src/checker.ts#L239)) |
-| .com cannot be registered | prices for four variants, such as get- and -hq ([src/checker.ts:150](src/checker.ts#L150)) |
-| the encyclopedia has an entry | the page that lists all meanings of the word ([src/checker.ts:162](src/checker.ts#L162)) |
-| the encyclopedia's entry of that name is about something else, and there is no such list | entries titled with the name and its kind, "Name (software)", "(company)", "(app)", until one is found ([src/checker.ts:382](src/checker.ts#L382)) |
-| a code project has exactly the name | its stars, last change and archived state ([src/checker.ts:178](src/checker.ts#L178)) |
-| a page for exactly the name on a chosen website | that page is read again, to see that the link works ([src/checker.ts:326](src/checker.ts#L326)) |
+| a website comes up for two of the three example words | the router's search for a service of that website, then your name there ([src/checker.ts:246](src/checker.ts#L246)) |
+| .com cannot be registered | prices for four variants, such as get- and -hq ([src/checker.ts:157](src/checker.ts#L157)) |
+| the encyclopedia has an entry | the page that lists all meanings of the word ([src/checker.ts:169](src/checker.ts#L169)) |
+| the encyclopedia's entry of that name is about something else, and there is no such list | entries titled with the name and its kind, "Name (software)", "(company)", "(app)", until one is found ([src/checker.ts:389](src/checker.ts#L389)) |
+| a code project has exactly the name | its stars, last change and archived state ([src/checker.ts:185](src/checker.ts#L185)) |
+| a page for exactly the name on a chosen website | that page is read again, to see that the link works ([src/checker.ts:333](src/checker.ts#L333)) |
 
 Only a page that passes the last step may move the verdict ([src/place-rule.ts:16](src/place-rule.ts#L16)).
 
@@ -141,10 +141,15 @@ them. A failure that **we caused ourselves** is in a second run, labelled so; se
   ([src/reliability.ts:64](src/reliability.ts#L64), [src/reliability.ts:115](src/reliability.ts#L115)). Retry-After is
   respected; if it asks for more than 3 seconds we stop ([src/reliability.ts:171](src/reliability.ts#L171)).
 - **Next service.** When a service still fails, the next one the search returned is used
-  ([src/checker.ts:485](src/checker.ts#L485)). Web, code and website searches have two or three, the
+  ([src/checker.ts:509](src/checker.ts#L509)). Web, code and website searches have two or three, the
   encyclopedia has three, its list of meanings and the second reading of a page have two, and the other needs have one.
+- **A new question.** When a check still has no answer, the app asks the router's search for the missing fact in new
+  words, and puts a new question to a service that has not just failed
+  ([src/checker.ts:403](src/checker.ts#L403)). Today that is a web search. What it finds narrows the gap and never
+  closes it: the check still counts as missing, and the advice names it.
+- **A time limit for the whole check:** 18.5 seconds. What has no answer by then is named as not checked.
 - **A pause when we are asked for one.** After a 429 a service is left alone for as long as it says, or for one
-  minute, and the names that follow go to the next service at once ([src/checker.ts:539](src/checker.ts#L539)). The page
+  minute, and the names that follow go to the next service at once ([src/checker.ts:563](src/checker.ts#L563)). The page
   says so. Calls to the encyclopedia start a quarter of a second apart, and no question is sent twice in one check.
 - **Paid calls.** Each try is counted before it is sent, a second try too ([src/router.ts:88](src/router.ts#L88)).
   Routes labelled `instant`, and all of a service we know to cost money, count as paid. We found nothing from

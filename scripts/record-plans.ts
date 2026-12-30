@@ -6,7 +6,8 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { McpTools } from "../src/mcp.ts";
-import { ANY_PLACE, CODE_PLACE, NEED_IDS, needOf, searchKey } from "../src/needs.ts";
+import { CHECK_IDS } from "../src/facts.ts";
+import { ANY_PLACE, CODE_PLACE, missingFact, NEED_IDS, needOf, searchKey } from "../src/needs.ts";
 import { searchScript } from "../src/planner.ts";
 import { PLACE_EXAMPLES } from "../tests/example-places.ts";
 
@@ -19,6 +20,7 @@ const recorded: Record<string, unknown> = only.length > 0 ? JSON.parse(readFileS
 const all = [
   ...NEED_IDS.filter((id) => id !== "places").map((id) => ({ key: id as string, need: needOf(id, id === "code" ? CODE_PLACE : undefined) })),
   { key: "places", need: ANY_PLACE },
+  ...CHECK_IDS.map((id) => ({ key: `missing ${id}`, need: missingFact(id) })),
   ...PLACE_EXAMPLES.map((place) => ({ key: searchKey("places", place), need: needOf("places", place) })),
 ];
 // A question that is no longer asked is not kept.

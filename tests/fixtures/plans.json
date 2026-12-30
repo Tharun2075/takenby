@@ -2135,6 +2135,1250 @@
   "logs": [],
   "latency_ms": 3446
  },
+ "missing code": {
+  "result": {
+   "services": [
+    "spotify",
+    "tavily",
+    "exa",
+    "parallel",
+    "perplexity"
+   ],
+   "closed": [
+    "spotify",
+    "perplexity"
+   ],
+   "routes": [
+    {
+     "routeId": "tavily:post:/search",
+     "service": "tavily",
+     "auth": "instant",
+     "method": "POST",
+     "path": "/search",
+     "host": "api.tavily.com",
+     "schema": {
+      "accepts": [
+       "body:query",
+       "body:topic",
+       "body:country",
+       "body:end_date",
+       "body:language",
+       "body:start_date",
+       "body:time_range",
+       "body:exact_match",
+       "body:max_results",
+       "body:safe_search",
+       "body:search_depth",
+       "body:include_usage",
+       "body:max_age_hours",
+       "body:include_answer",
+       "body:include_images",
+       "body:auto_parameters",
+       "body:exclude_domains",
+       "body:include_domains",
+       "body:include_favicon",
+       "body:chunks_per_source",
+       "body:filter_by_language",
+       "body:include_raw_content",
+       "body:include_domains_mode",
+       "body:include_published_date",
+       "body:filter_by_published_date",
+       "body:include_image_descriptions"
+      ],
+      "requires": [
+       "body:query"
+      ],
+      "gives": [
+       "application/json"
+      ],
+      "fields": [
+       "title",
+       "url"
+      ]
+     }
+    },
+    {
+     "routeId": "tavily:post:/feedback",
+     "service": "tavily",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "tavily:post:/map",
+     "service": "tavily",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "tavily:post:/crawl",
+     "service": "tavily",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "tavily:post:/extract",
+     "service": "tavily",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:post:/search",
+     "service": "exa",
+     "auth": "instant",
+     "method": "POST",
+     "path": "/search",
+     "host": "api.exa.ai",
+     "schema": {
+      "accepts": [
+       "body:type",
+       "body:query",
+       "body:stream",
+       "body:context",
+       "body:category",
+       "body:contents",
+       "body:decisions",
+       "body:objective",
+       "body:compliance",
+       "body:moderation",
+       "body:numResults",
+       "body:excludeText",
+       "body:includeText",
+       "body:endCrawlDate",
+       "body:outputSchema",
+       "body:systemPrompt",
+       "body:userLocation",
+       "body:excludeDomains",
+       "body:includeDomains",
+       "body:startCrawlDate",
+       "body:userIdentifier",
+       "body:endPublishedDate",
+       "body:additionalQueries",
+       "body:startPublishedDate"
+      ],
+      "requires": [
+       "body:query"
+      ],
+      "gives": [
+       "application/json",
+       "text/event-stream"
+      ],
+      "fields": [
+       "title",
+       "url"
+      ]
+     }
+    },
+    {
+     "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:post:/v0/websets/{webset}/searches",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:post:/v0/websets/preview",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "parallel:post:/v1/search",
+     "service": "parallel",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "parallel:post:/v1/images/search",
+     "service": "parallel",
+     "auth": "instant",
+     "method": "POST",
+     "path": "/v1/images/search",
+     "host": "api.parallel.ai",
+     "schema": {
+      "accepts": [
+       "body:mode",
+       "body:objective",
+       "body:session_id",
+       "body:client_model",
+       "body:search_queries",
+       "body:advanced_settings"
+      ],
+      "requires": [
+       "body:search_queries"
+      ],
+      "gives": [
+       "application/json"
+      ],
+      "fields": [
+       "title",
+       "name"
+      ]
+     }
+    },
+    {
+     "routeId": "parallel:post:/v1/flights/search",
+     "service": "parallel",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "parallel:post:/v1/places/search",
+     "service": "parallel",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "parallel:post:/v1/hotels/search",
+     "service": "parallel",
+     "auth": "connect_required"
+    }
+   ]
+  },
+  "error": null,
+  "logs": [],
+  "latency_ms": 3649
+ },
+ "missing companies": {
+  "result": {
+   "services": [
+    "spotify",
+    "firecrawl",
+    "tavily",
+    "exa",
+    "parallel"
+   ],
+   "closed": [
+    "spotify"
+   ],
+   "routes": [
+    {
+     "routeId": "firecrawl:post:/search",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:post:/search/developer",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:post:/search/gov",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:post:/search/{jobId}/feedback",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:get:/search/research/papers",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "tavily:post:/search",
+     "service": "tavily",
+     "auth": "instant",
+     "method": "POST",
+     "path": "/search",
+     "host": "api.tavily.com",
+     "schema": {
+      "accepts": [
+       "body:query",
+       "body:topic",
+       "body:country",
+       "body:end_date",
+       "body:language",
+       "body:start_date",
+       "body:time_range",
+       "body:exact_match",
+       "body:max_results",
+       "body:safe_search",
+       "body:search_depth",
+       "body:include_usage",
+       "body:max_age_hours",
+       "body:include_answer",
+       "body:include_images",
+       "body:auto_parameters",
+       "body:exclude_domains",
+       "body:include_domains",
+       "body:include_favicon",
+       "body:chunks_per_source",
+       "body:filter_by_language",
+       "body:include_raw_content",
+       "body:include_domains_mode",
+       "body:include_published_date",
+       "body:filter_by_published_date",
+       "body:include_image_descriptions"
+      ],
+      "requires": [
+       "body:query"
+      ],
+      "gives": [
+       "application/json"
+      ],
+      "fields": [
+       "title",
+       "url"
+      ]
+     }
+    },
+    {
+     "routeId": "tavily:post:/feedback",
+     "service": "tavily",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "tavily:post:/map",
+     "service": "tavily",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "tavily:post:/crawl",
+     "service": "tavily",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "tavily:post:/extract",
+     "service": "tavily",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:post:/search",
+     "service": "exa",
+     "auth": "instant",
+     "method": "POST",
+     "path": "/search",
+     "host": "api.exa.ai",
+     "schema": {
+      "accepts": [
+       "body:type",
+       "body:query",
+       "body:stream",
+       "body:context",
+       "body:category",
+       "body:contents",
+       "body:decisions",
+       "body:objective",
+       "body:compliance",
+       "body:moderation",
+       "body:numResults",
+       "body:excludeText",
+       "body:includeText",
+       "body:endCrawlDate",
+       "body:outputSchema",
+       "body:systemPrompt",
+       "body:userLocation",
+       "body:excludeDomains",
+       "body:includeDomains",
+       "body:startCrawlDate",
+       "body:userIdentifier",
+       "body:endPublishedDate",
+       "body:additionalQueries",
+       "body:startPublishedDate"
+      ],
+      "requires": [
+       "body:query"
+      ],
+      "gives": [
+       "application/json",
+       "text/event-stream"
+      ],
+      "fields": [
+       "title",
+       "url"
+      ]
+     }
+    },
+    {
+     "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:post:/v0/websets/{webset}/searches",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:post:/v0/websets/preview",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "parallel:post:/v1/search",
+     "service": "parallel",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "parallel:post:/v1/images/search",
+     "service": "parallel",
+     "auth": "instant",
+     "method": "POST",
+     "path": "/v1/images/search",
+     "host": "api.parallel.ai",
+     "schema": {
+      "accepts": [
+       "body:mode",
+       "body:objective",
+       "body:session_id",
+       "body:client_model",
+       "body:search_queries",
+       "body:advanced_settings"
+      ],
+      "requires": [
+       "body:search_queries"
+      ],
+      "gives": [
+       "application/json"
+      ],
+      "fields": [
+       "title",
+       "name"
+      ]
+     }
+    },
+    {
+     "routeId": "parallel:post:/v1/flights/search",
+     "service": "parallel",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "parallel:post:/v1/places/search",
+     "service": "parallel",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "parallel:post:/v1/hotels/search",
+     "service": "parallel",
+     "auth": "connect_required"
+    }
+   ]
+  },
+  "error": null,
+  "logs": [],
+  "latency_ms": 4004
+ },
+ "missing domains": {
+  "result": {
+   "services": [
+    "spotify",
+    "firecrawl",
+    "exa",
+    "parallel",
+    "tavily",
+    "jina"
+   ],
+   "closed": [
+    "spotify",
+    "jina"
+   ],
+   "routes": [
+    {
+     "routeId": "firecrawl:get:/search/gov",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:post:/search",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:post:/search/developer",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:post:/search/gov",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:post:/search/{jobId}/feedback",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:post:/search",
+     "service": "exa",
+     "auth": "instant",
+     "method": "POST",
+     "path": "/search",
+     "host": "api.exa.ai",
+     "schema": {
+      "accepts": [
+       "body:type",
+       "body:query",
+       "body:stream",
+       "body:context",
+       "body:category",
+       "body:contents",
+       "body:decisions",
+       "body:objective",
+       "body:compliance",
+       "body:moderation",
+       "body:numResults",
+       "body:excludeText",
+       "body:includeText",
+       "body:endCrawlDate",
+       "body:outputSchema",
+       "body:systemPrompt",
+       "body:userLocation",
+       "body:excludeDomains",
+       "body:includeDomains",
+       "body:startCrawlDate",
+       "body:userIdentifier",
+       "body:endPublishedDate",
+       "body:additionalQueries",
+       "body:startPublishedDate"
+      ],
+      "requires": [
+       "body:query"
+      ],
+      "gives": [
+       "application/json",
+       "text/event-stream"
+      ],
+      "fields": [
+       "title",
+       "url"
+      ]
+     }
+    },
+    {
+     "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:post:/v0/websets/{webset}/searches",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:get:/v0/websets/{id}",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "parallel:post:/v1/search",
+     "service": "parallel",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "parallel:post:/v1/images/search",
+     "service": "parallel",
+     "auth": "instant",
+     "method": "POST",
+     "path": "/v1/images/search",
+     "host": "api.parallel.ai",
+     "schema": {
+      "accepts": [
+       "body:mode",
+       "body:objective",
+       "body:session_id",
+       "body:client_model",
+       "body:search_queries",
+       "body:advanced_settings"
+      ],
+      "requires": [
+       "body:search_queries"
+      ],
+      "gives": [
+       "application/json"
+      ],
+      "fields": [
+       "title",
+       "name"
+      ]
+     }
+    },
+    {
+     "routeId": "parallel:post:/v1/flights/search",
+     "service": "parallel",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "parallel:post:/v1/places/search",
+     "service": "parallel",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "parallel:post:/v1/hotels/search",
+     "service": "parallel",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "tavily:post:/search",
+     "service": "tavily",
+     "auth": "instant",
+     "method": "POST",
+     "path": "/search",
+     "host": "api.tavily.com",
+     "schema": {
+      "accepts": [
+       "body:query",
+       "body:topic",
+       "body:country",
+       "body:end_date",
+       "body:language",
+       "body:start_date",
+       "body:time_range",
+       "body:exact_match",
+       "body:max_results",
+       "body:safe_search",
+       "body:search_depth",
+       "body:include_usage",
+       "body:max_age_hours",
+       "body:include_answer",
+       "body:include_images",
+       "body:auto_parameters",
+       "body:exclude_domains",
+       "body:include_domains",
+       "body:include_favicon",
+       "body:chunks_per_source",
+       "body:filter_by_language",
+       "body:include_raw_content",
+       "body:include_domains_mode",
+       "body:include_published_date",
+       "body:filter_by_published_date",
+       "body:include_image_descriptions"
+      ],
+      "requires": [
+       "body:query"
+      ],
+      "gives": [
+       "application/json"
+      ],
+      "fields": [
+       "title",
+       "url"
+      ]
+     }
+    },
+    {
+     "routeId": "tavily:post:/feedback",
+     "service": "tavily",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "tavily:post:/map",
+     "service": "tavily",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "tavily:post:/crawl",
+     "service": "tavily",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "tavily:post:/extract",
+     "service": "tavily",
+     "auth": "connect_required"
+    }
+   ]
+  },
+  "error": null,
+  "logs": [],
+  "latency_ms": 3676
+ },
+ "missing encyclopedia": {
+  "result": {
+   "services": [
+    "spotify",
+    "tavily",
+    "exa",
+    "parallel",
+    "perplexity"
+   ],
+   "closed": [
+    "spotify",
+    "perplexity"
+   ],
+   "routes": [
+    {
+     "routeId": "tavily:post:/search",
+     "service": "tavily",
+     "auth": "instant",
+     "method": "POST",
+     "path": "/search",
+     "host": "api.tavily.com",
+     "schema": {
+      "accepts": [
+       "body:query",
+       "body:topic",
+       "body:country",
+       "body:end_date",
+       "body:language",
+       "body:start_date",
+       "body:time_range",
+       "body:exact_match",
+       "body:max_results",
+       "body:safe_search",
+       "body:search_depth",
+       "body:include_usage",
+       "body:max_age_hours",
+       "body:include_answer",
+       "body:include_images",
+       "body:auto_parameters",
+       "body:exclude_domains",
+       "body:include_domains",
+       "body:include_favicon",
+       "body:chunks_per_source",
+       "body:filter_by_language",
+       "body:include_raw_content",
+       "body:include_domains_mode",
+       "body:include_published_date",
+       "body:filter_by_published_date",
+       "body:include_image_descriptions"
+      ],
+      "requires": [
+       "body:query"
+      ],
+      "gives": [
+       "application/json"
+      ],
+      "fields": [
+       "title",
+       "url"
+      ]
+     }
+    },
+    {
+     "routeId": "tavily:post:/feedback",
+     "service": "tavily",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "tavily:post:/map",
+     "service": "tavily",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "tavily:post:/crawl",
+     "service": "tavily",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "tavily:post:/extract",
+     "service": "tavily",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:post:/search",
+     "service": "exa",
+     "auth": "instant",
+     "method": "POST",
+     "path": "/search",
+     "host": "api.exa.ai",
+     "schema": {
+      "accepts": [
+       "body:type",
+       "body:query",
+       "body:stream",
+       "body:context",
+       "body:category",
+       "body:contents",
+       "body:decisions",
+       "body:objective",
+       "body:compliance",
+       "body:moderation",
+       "body:numResults",
+       "body:excludeText",
+       "body:includeText",
+       "body:endCrawlDate",
+       "body:outputSchema",
+       "body:systemPrompt",
+       "body:userLocation",
+       "body:excludeDomains",
+       "body:includeDomains",
+       "body:startCrawlDate",
+       "body:userIdentifier",
+       "body:endPublishedDate",
+       "body:additionalQueries",
+       "body:startPublishedDate"
+      ],
+      "requires": [
+       "body:query"
+      ],
+      "gives": [
+       "application/json",
+       "text/event-stream"
+      ],
+      "fields": [
+       "title",
+       "url"
+      ]
+     }
+    },
+    {
+     "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:post:/v0/websets/{webset}/searches",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:post:/v0/websets/preview",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "parallel:post:/v1/search",
+     "service": "parallel",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "parallel:post:/v1/images/search",
+     "service": "parallel",
+     "auth": "instant",
+     "method": "POST",
+     "path": "/v1/images/search",
+     "host": "api.parallel.ai",
+     "schema": {
+      "accepts": [
+       "body:mode",
+       "body:objective",
+       "body:session_id",
+       "body:client_model",
+       "body:search_queries",
+       "body:advanced_settings"
+      ],
+      "requires": [
+       "body:search_queries"
+      ],
+      "gives": [
+       "application/json"
+      ],
+      "fields": [
+       "title",
+       "name"
+      ]
+     }
+    },
+    {
+     "routeId": "parallel:post:/v1/flights/search",
+     "service": "parallel",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "parallel:post:/v1/places/search",
+     "service": "parallel",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "parallel:post:/v1/hotels/search",
+     "service": "parallel",
+     "auth": "connect_required"
+    }
+   ]
+  },
+  "error": null,
+  "logs": [],
+  "latency_ms": 4503
+ },
+ "missing legal": {
+  "result": {
+   "services": [
+    "spotify",
+    "tavily",
+    "exa",
+    "parallel",
+    "perplexity"
+   ],
+   "closed": [
+    "spotify",
+    "perplexity"
+   ],
+   "routes": [
+    {
+     "routeId": "tavily:post:/search",
+     "service": "tavily",
+     "auth": "instant",
+     "method": "POST",
+     "path": "/search",
+     "host": "api.tavily.com",
+     "schema": {
+      "accepts": [
+       "body:query",
+       "body:topic",
+       "body:country",
+       "body:end_date",
+       "body:language",
+       "body:start_date",
+       "body:time_range",
+       "body:exact_match",
+       "body:max_results",
+       "body:safe_search",
+       "body:search_depth",
+       "body:include_usage",
+       "body:max_age_hours",
+       "body:include_answer",
+       "body:include_images",
+       "body:auto_parameters",
+       "body:exclude_domains",
+       "body:include_domains",
+       "body:include_favicon",
+       "body:chunks_per_source",
+       "body:filter_by_language",
+       "body:include_raw_content",
+       "body:include_domains_mode",
+       "body:include_published_date",
+       "body:filter_by_published_date",
+       "body:include_image_descriptions"
+      ],
+      "requires": [
+       "body:query"
+      ],
+      "gives": [
+       "application/json"
+      ],
+      "fields": [
+       "title",
+       "url"
+      ]
+     }
+    },
+    {
+     "routeId": "tavily:post:/feedback",
+     "service": "tavily",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "tavily:post:/map",
+     "service": "tavily",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "tavily:post:/crawl",
+     "service": "tavily",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "tavily:post:/extract",
+     "service": "tavily",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:post:/search",
+     "service": "exa",
+     "auth": "instant",
+     "method": "POST",
+     "path": "/search",
+     "host": "api.exa.ai",
+     "schema": {
+      "accepts": [
+       "body:type",
+       "body:query",
+       "body:stream",
+       "body:context",
+       "body:category",
+       "body:contents",
+       "body:decisions",
+       "body:objective",
+       "body:compliance",
+       "body:moderation",
+       "body:numResults",
+       "body:excludeText",
+       "body:includeText",
+       "body:endCrawlDate",
+       "body:outputSchema",
+       "body:systemPrompt",
+       "body:userLocation",
+       "body:excludeDomains",
+       "body:includeDomains",
+       "body:startCrawlDate",
+       "body:userIdentifier",
+       "body:endPublishedDate",
+       "body:additionalQueries",
+       "body:startPublishedDate"
+      ],
+      "requires": [
+       "body:query"
+      ],
+      "gives": [
+       "application/json",
+       "text/event-stream"
+      ],
+      "fields": [
+       "title",
+       "url"
+      ]
+     }
+    },
+    {
+     "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:post:/v0/websets/{webset}/searches",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:post:/v0/websets/preview",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "parallel:post:/v1/search",
+     "service": "parallel",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "parallel:post:/v1/images/search",
+     "service": "parallel",
+     "auth": "instant",
+     "method": "POST",
+     "path": "/v1/images/search",
+     "host": "api.parallel.ai",
+     "schema": {
+      "accepts": [
+       "body:mode",
+       "body:objective",
+       "body:session_id",
+       "body:client_model",
+       "body:search_queries",
+       "body:advanced_settings"
+      ],
+      "requires": [
+       "body:search_queries"
+      ],
+      "gives": [
+       "application/json"
+      ],
+      "fields": [
+       "title",
+       "name"
+      ]
+     }
+    },
+    {
+     "routeId": "parallel:post:/v1/flights/search",
+     "service": "parallel",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "parallel:post:/v1/places/search",
+     "service": "parallel",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "parallel:post:/v1/hotels/search",
+     "service": "parallel",
+     "auth": "connect_required"
+    }
+   ]
+  },
+  "error": null,
+  "logs": [],
+  "latency_ms": 6520
+ },
+ "missing web": {
+  "result": {
+   "services": [
+    "firecrawl",
+    "hackernews",
+    "exa",
+    "tavily",
+    "notion"
+   ],
+   "closed": [
+    "notion"
+   ],
+   "routes": [
+    {
+     "routeId": "firecrawl:post:/search",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:post:/search/developer",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:post:/search/gov",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:post:/search/{jobId}/feedback",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:get:/search/research/papers",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:post:/search",
+     "service": "exa",
+     "auth": "instant",
+     "method": "POST",
+     "path": "/search",
+     "host": "api.exa.ai",
+     "schema": {
+      "accepts": [
+       "body:type",
+       "body:query",
+       "body:stream",
+       "body:context",
+       "body:category",
+       "body:contents",
+       "body:decisions",
+       "body:objective",
+       "body:compliance",
+       "body:moderation",
+       "body:numResults",
+       "body:excludeText",
+       "body:includeText",
+       "body:endCrawlDate",
+       "body:outputSchema",
+       "body:systemPrompt",
+       "body:userLocation",
+       "body:excludeDomains",
+       "body:includeDomains",
+       "body:startCrawlDate",
+       "body:userIdentifier",
+       "body:endPublishedDate",
+       "body:additionalQueries",
+       "body:startPublishedDate"
+      ],
+      "requires": [
+       "body:query"
+      ],
+      "gives": [
+       "application/json",
+       "text/event-stream"
+      ],
+      "fields": [
+       "title",
+       "url"
+      ]
+     }
+    },
+    {
+     "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:post:/v0/websets/{webset}/searches",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:post:/v0/websets/preview",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "tavily:post:/search",
+     "service": "tavily",
+     "auth": "instant",
+     "method": "POST",
+     "path": "/search",
+     "host": "api.tavily.com",
+     "schema": {
+      "accepts": [
+       "body:query",
+       "body:topic",
+       "body:country",
+       "body:end_date",
+       "body:language",
+       "body:start_date",
+       "body:time_range",
+       "body:exact_match",
+       "body:max_results",
+       "body:safe_search",
+       "body:search_depth",
+       "body:include_usage",
+       "body:max_age_hours",
+       "body:include_answer",
+       "body:include_images",
+       "body:auto_parameters",
+       "body:exclude_domains",
+       "body:include_domains",
+       "body:include_favicon",
+       "body:chunks_per_source",
+       "body:filter_by_language",
+       "body:include_raw_content",
+       "body:include_domains_mode",
+       "body:include_published_date",
+       "body:filter_by_published_date",
+       "body:include_image_descriptions"
+      ],
+      "requires": [
+       "body:query"
+      ],
+      "gives": [
+       "application/json"
+      ],
+      "fields": [
+       "title",
+       "url"
+      ]
+     }
+    },
+    {
+     "routeId": "tavily:post:/feedback",
+     "service": "tavily",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "tavily:post:/map",
+     "service": "tavily",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "tavily:post:/crawl",
+     "service": "tavily",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "tavily:post:/extract",
+     "service": "tavily",
+     "auth": "connect_required"
+    }
+   ]
+  },
+  "error": null,
+  "logs": [],
+  "latency_ms": 3874
+ },
  "places": {
   "result": {
    "services": [

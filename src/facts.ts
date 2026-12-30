@@ -78,6 +78,9 @@ export type MeaningsFollowUp = ({ state: "answered" } & MeaningsFacts) | { state
 export type RepoFollowUp =({ state: "answered" } & RepoFacts) | { state: "failed"; path: string; why: string };
 export type VariantsFollowUp = { state: "answered"; tried: string[]; free: DomainFact[] } | { state: "failed"; why: string };
 
+/** A new question for a fact that a check could not get. It never completes the check. */
+export type AskedAgain = { question: string } & ({ state: "answered"; service: string; page: Link | null } | { state: "failed"; why: string });
+
 /** No page means "no page found" in a search index. It never means "free". */
 export interface PlaceFact {
   page: Link | null;
@@ -116,6 +119,8 @@ export interface SearchRow {
   place?: string;
   /** "live": searched in this run. "kept": the plan of a search made at `searchedAt`. */
   source: "live" | "kept";
+  /** A new question, because the check had ended without an answer. */
+  again?: true;
   searchedAt: string;
   /** The goal, in the words sent to the router's search. */
   asked: string[];
@@ -166,7 +171,7 @@ export interface Answer {
   /** Only there when the visitor said what is being named, and chose no places. */
   sites?: SitesResult;
   checks: { [Id in CheckId]: CheckResult<Id> };
-  followUps: { meanings: MeaningsFollowUp | null; repo: RepoFollowUp | null; variants: VariantsFollowUp | null };
+  followUps: { meanings: MeaningsFollowUp | null; repo: RepoFollowUp | null; variants: VariantsFollowUp | null; again?: Partial<Record<CheckId, AskedAgain>> };
   ran: RanRow[];
 }
 
@@ -175,6 +180,7 @@ export interface Asking { id: number; part: Part; place?: string | undefined; ab
 export type CheckEvent =
   | ({ type: "asking" } & Asking)
   | { type: "over"; id: number }
+  | { type: "again"; check: CheckId; result: AskedAgain }
   | { type: "check"; result: CheckResult }
   | { type: "meanings"; result: MeaningsFollowUp }
   | { type: "repo"; result: RepoFollowUp }

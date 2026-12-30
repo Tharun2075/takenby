@@ -4,14 +4,14 @@
  * use; a shape we do not know is a failure, never "nothing found".
  */
 import { z } from "zod";
-import type { DomainFact, FactsOf, Link, MeaningsFacts, PlaceFact, ReadBackFacts, RepoFacts } from "./facts.ts";
+import type { CheckId, DomainFact, FactsOf, Link, MeaningsFacts, PlaceFact, ReadBackFacts, RepoFacts } from "./facts.ts";
 import { type Item, itemsOf } from "./items.ts";
 import { PAGE_START, readEntries, type Searched, WIKI } from "./entry-search.ts";
 import { ENTRY_TAGS, isEncyclopediaPage, isGame, kindOfPage, type Meaning, movedTo, namesHolder, type OrdinaryPage, phraseOf, readItem, readMeanings, readOrdinaryPage } from "./meanings.ts";
 import { domainLabel, mentions, type Name, sameLegalName, sameName, webLink, withoutHidden, wordsOf } from "./names.ts";
 import { CODE_PLACE, type Said, type Way } from "./needs.ts";
 import { partsOf, whatPageSays } from "./kind.ts";
-import { isAccount, isExactPage, isSearchPage, judgeReadBack, mayHold, projectAt, readableAddress } from "./place-rule.ts";
+import { isAccount, isExactPage, isSearchPage, judgeReadBack, mayHold, projectAt, readableAddress, titleIs } from "./place-rule.ts";
 import { isOnPlace } from "./places.ts";
 import { CallError } from "./reliability.ts";
 
@@ -379,6 +379,27 @@ export const webMentions: Reader<Name, FactsOf["web"]> = {
       else facts.nearNames++;
     }
     return facts;
+  },
+};
+
+// ---- A new question for a fact that a check could not get -------------------
+
+const ASK_WEB: Record<CheckId, (quoted: string) => string> = {
+  domains: (name) => name, legal: (name) => `${name} registered company`, companies: (name) => `${name} company official website`,
+  code: (name) => `${name} open source project`, encyclopedia: (name) => `what is ${name}`, web: (name) => `pages about ${name}`,
+};
+export interface MissingInput { id: CheckId; name: Name }
+/** The address whose use is asked about, when the registrar did not answer. */
+const dotCom = (name: Name) => `${name.slug}.com`;
+export const missingQuestion = ({ id, name }: MissingInput): string => (id === "domains" ? `pages on ${dotCom(name)}` : ASK_WEB[id](`"${name.display.replaceAll('"', "")}"`));
+
+/** Only a page on the name's own address, or one titled with exactly the name, is an answer. */
+export const missingPage: Reader<MissingInput, { page: Link | null }> = {
+  say: (input) => ({ text: input.id === "domains" ? input.name.display : missingQuestion(input), count: 10, sites: [dotCom(input.name)] }),
+  read: (body, { id, name }) => {
+    const items = id === "domains" ? onlyOn(dotCom(name), listOf(body)) : listOf(body).map((item) => ({ ...item, url: new URL(item.url) }));
+    const page = items.find(({ title, url }) => id === "domains" || titleIs(title, name.display) || (id === "code" && projectAt(url, name.display) !== null));
+    return { page: page ? { title: titleOf(page.title, page.url), url: page.url.href } : null };
   },
 };
 

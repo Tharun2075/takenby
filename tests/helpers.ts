@@ -4,7 +4,8 @@ import { Checker } from "../src/checker.ts";
 import { type CountStore, MemoryCounts } from "../src/counts.ts";
 import { Credits } from "../src/credits.ts";
 import { type Faults, parseFaults } from "../src/faults.ts";
-import { ANY_PLACE, CODE_PLACE, NEED_IDS, needOf, searchKey } from "../src/needs.ts";
+import { CHECK_IDS } from "../src/facts.ts";
+import { ANY_PLACE, CODE_PLACE, missingFact, NEED_IDS, needOf, searchKey } from "../src/needs.ts";
 import { PLACE_EXAMPLES } from "./example-places.ts";
 import { Planner, searchScript } from "../src/planner.ts";
 import { RouterClient } from "../src/router.ts";
@@ -20,6 +21,7 @@ export const code = load("code.json");
 const searches = new Map([
   ...NEED_IDS.filter((id) => id !== "places").map((id) => [searchScript(needOf(id)), plans[searchKey(id)]] as const),
   [searchScript(ANY_PLACE), plans.places] as const,
+  ...CHECK_IDS.map((id) => [searchScript(missingFact(id)), plans[`missing ${id}`]] as const),
   ...PLACE_EXAMPLES.map((place) => [searchScript(needOf("places", place)), plans[searchKey("places", place)]] as const),
 ]);
 export function recordedSearch(script: string): unknown {
