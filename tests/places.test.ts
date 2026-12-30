@@ -47,7 +47,7 @@ test("P9 an exact page whose link works moves the verdict, and the line says it 
   const { verdict, readBacks } = await placed({ results: [HIT], again: again() });
   assert.equal(readBacks, 1);
   assert.equal(verdict.label, "Crowded");
-  assert.equal(verdict.line, `Crowded, because etsy.com, which you added, has a page for exactly this name, "${HIT.title}". All 6 checks answered.`);
+  assert.equal(verdict.line, `Look closer. etsy.com, which you added, has a page for exactly this name, "${HIT.title}".`);
   assert.equal(verdict.reasons[0]!.source, HIT.url);
 });
 
@@ -56,7 +56,7 @@ test("P9 with the rule turned off the same page moves nothing, and is not read a
   assert.equal(readBacks, 0);
   assert.equal(verdict.label, NO_MATCH);
   assert.ok(page(place), "the page is still shown");
-  assert.deepEqual(verdict.reasons.map((r) => r.level), ["note"]);
+  assert.deepEqual(verdict.reasons, []);
 });
 
 test("P9 a dead link, one that leads away, a page under another name, or one that cannot be read never moves it", async () => {

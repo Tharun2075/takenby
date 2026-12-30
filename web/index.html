@@ -19,6 +19,14 @@
     <h1>TakenBy</h1>
   </div>
   <p class="intro">For people about to name a product, app or shop: see who already holds each name, and which one is least taken.</p>
+  <div class="first">
+  <section id="hero" class="plate hero" aria-labelledby="hero-found">
+    <p id="hero-label" class="hero-label"><strong>Saved result, not live</strong></p>
+    <p id="hero-asked"></p>
+    <p id="hero-found" class="verdict"></p>
+    <p id="hero-how"></p>
+    <p id="hero-other" class="quiet"></p>
+  </section>
   <form id="form" novalidate>
     <label for="name">Names you are considering, up to 5</label>
     <input id="name" name="name" maxlength="300" placeholder="First name, second name, third name" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="name-error">
@@ -36,11 +44,11 @@
     <button id="go">Check</button>
     <button id="example" type="button" class="second" hidden></button>
   </form>
-  <p id="notice" class="problem notice" role="alert"></p>
+  </div>
+  <p id="notice"class="problem notice" role="alert"></p>
   <div id="rest" class="missing" hidden></div>
 
   <p id="saved" class="saved" hidden></p>
-  <p id="saved-kinds" class="caution" hidden></p>
   <p id="saved-about" class="caution" hidden></p>
 
   <section id="cost" hidden>
@@ -62,6 +70,7 @@
 
   <section id="outcome" class="plate" hidden>
     <p id="verdict" class="verdict" role="status"></p>
+    <p id="verdict-rest" class="after"></p>
     <p id="checked" class="quiet"></p>
     <p id="caution" class="caution"></p>
     <ul id="reasons" class="reasons"></ul>
@@ -97,7 +106,7 @@
   </details>
   <section>
     <h2>How services are found</h2>
-    <p class="quiet">For places, web mentions and code projects the router's search chooses the service, and the next one takes over when the first fails. The encyclopedia's own service comes first for the encyclopedia; when it fails or asks for a pause, other services that the search returned read the same encyclopedia. Domains, registered firms and companies have one usable service each. A search answer is kept for 10 minutes.</p>
+    <p class="quiet">For places, web mentions and code projects the router's search chooses the service, and the next one takes over when the first fails. The encyclopedia's own service comes first for the encyclopedia; when it fails or asks for a pause, other services that the search returned read the same encyclopedia. Domains, the company register and companies have one usable service each. A search answer is kept for 10 minutes.</p>
   </section>
 </main>
 </body>

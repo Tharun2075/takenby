@@ -74,7 +74,7 @@ test("N6 a site's own search page is no page about the name, and the query part 
 });
 
 test("N7 when the encyclopedia could not be asked, web pages about what may be a common word are only a note", async () => {
-  const results = Array.from({ length: 6 }, (_, i) => ({ title: `Zuvaqen ${i}`, url: `https://site${i}.example/` }));
+  const results = Array.from({ length: 6 }, (_, i) => ({ title: `Zuvaqen: part ${i}`, url: `https://site${i}.example/` }));
   const override = (failing: boolean) => (s: Sent) => {
     if (failing && s.route_id.startsWith("wikipedia")) return reply(401, {});
     return s.route_id === "tavily:post:/search" && !s.body.include_domains ? reply(200, { results }) : undefined;

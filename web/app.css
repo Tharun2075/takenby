@@ -58,6 +58,22 @@ section > h2 + * { margin-top: 8px; }
 .plate::before { left: 12px; }
 .plate::after { right: 12px; }
 .verdict { font-size: 1.75rem; font-weight: 700; }
+.verdict .word { font-weight: 800; }
+.after { margin-top: 8px; }
+
+/* The first screen: a finished result, and the form beside it. Without the result the form stands alone. */
+.first { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 32px; align-items: center; margin-top: 24px; }
+.first:has(> [hidden]) { display: block; margin-top: 0; }
+.first > * { margin-top: 0; }
+.first:has(> [hidden]) > form { margin-top: 24px; }
+.hero { min-height: 320px; border-color: var(--accent); }
+.hero p + p { margin-top: 12px; }
+.hero-label { color: var(--muted); font-size: 0.875rem; }
+.hero .verdict { font-size: 2.25rem; font-weight: 800; letter-spacing: -0.01em; animation: arrive 0.5s ease-out both; }
+.hero .verdict:empty { animation: none; }
+/* The one effect of the page. */
+@keyframes arrive { from { opacity: 0; transform: translateY(12px); } }
+@media (prefers-reduced-motion: reduce) { .hero .verdict { animation: none; } }
 .reasons { margin-top: 16px; }
 .reasons li + li { margin-top: 8px; }
 details.more { margin-top: 0; }
@@ -118,7 +134,10 @@ th, td { padding: 8px 12px 8px 0; text-align: left; vertical-align: top; border-
   .brand img { width: 32px; height: 32px; }
   h1 { font-size: 1.5rem; }
   .intro { margin-top: 8px; font-size: 1rem; line-height: 1.4; }
-  form { margin-top: 12px; gap: 4px 8px; }
+  .first { display: block; margin-top: 12px; }
+  .hero { min-height: 380px; }
+  .hero .verdict { font-size: 1.625rem; }
+  form, .first > form, .first:has(> [hidden]) > form { margin-top: 12px; gap: 4px 8px; }
   form label + input + p + label { margin-top: 4px; }
   form > button { flex: 1 1 0; margin-top: 4px; }
   input, form > button, button.second { height: 44px; min-height: 44px; }

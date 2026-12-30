@@ -50,9 +50,9 @@ const BANK = "Zuvaqen (bank), a Norwegian bank";
 test("U1 a listed holder in any trade, the exact active firm and the held .com are one strong holder", async () => {
   for (const item of [BANK, "Zuvaqen (company), a maker of boats", "Zuvaqen, a parcel delivery service", "Zuvaqen (brand), a brand of soap"]) {
     const got = await look({ ...ALL, items: ["Zuvaqen (stone), a soft stone", item] });
-    assert.equal(got.verdict.line, "Avoid. All 6 checks answered.", item);
     assert.equal(strong(got).length, 1, item);
-    assert.equal(strong(got)[0]!.text, `${item}. ZUVAQEN LTD is an active registered firm and zuvaqen.com cannot be registered`);
+    assert.equal(strong(got)[0]!.text, `${item}. ZUVAQEN LTD is a registered company, and zuvaqen.com cannot be registered`);
+    assert.equal(got.verdict.line, `Avoid. ${strong(got)[0]!.text}.`, item);
     assert.match(strong(got)[0]!.aside!, /do not say whether .* belong to the same owner/);
   }
 });
@@ -97,7 +97,7 @@ test("U1 it is found behind five software firms with longer names, and still cou
   assert.deepEqual([meanings.shown.length, meanings.more], [5, 2]);
 });
 
-const NOBODY = "A few exact uses: zuvaqen.com cannot be registered, and no user of the name was found. All 6 checks answered.";
+const NOBODY = "Look closer. zuvaqen.com cannot be registered, but nobody was found using exactly this name.";
 
 test("U2 when only the domain is gone the name is not crowded, and the line says so", async () => {
   const { verdict } = await look({ held: ["com"] });
@@ -105,29 +105,29 @@ test("U2 when only the domain is gone the name is not crowded, and the line says
   assert.deepEqual([verdict.cells.domains.word, verdict.reasons[0]!.word], ["Not available", "Not available"]);
   const more = (await look({ held: ["com", "dev", "io", "app", "ai"] })).verdict;
   assert.deepEqual([more.label, more.line], [FEW_USES, NOBODY], "other endings are the same check");
-  assert.ok(more.reasons.some((r) => r.text === "zuvaqen.dev, zuvaqen.io, zuvaqen.app, zuvaqen.ai cannot be registered"));
+  assert.ok(more.reasons.some((r) => r.text === "zuvaqen.dev, zuvaqen.io, zuvaqen.app and zuvaqen.ai cannot be registered"));
   assert.equal((await look({ held: ["dev", "io", "app"] })).verdict.line,
-    "A few exact uses: zuvaqen.dev, zuvaqen.io, zuvaqen.app cannot be registered, and no user of the name was found. All 6 checks answered.");
+    "Look closer. zuvaqen.dev, zuvaqen.io and zuvaqen.app cannot be registered, but nobody was found using exactly this name.");
 });
 
 test("U2 uses that are only remarks are said, and then it is not said that there is no user", async () => {
   const page = { title: "Zuvaqen: a poem", url: "https://poems.example/1" };
-  assert.equal((await look({ held: ["com"], pages: [page] })).verdict.line, "1 exact use found, too few for Crowded, and zuvaqen.com cannot be registered. All 6 checks answered.");
+  assert.equal((await look({ held: ["com"], pages: [page] })).verdict.line, 'Look closer. zuvaqen.com cannot be registered, and only one small use was found: the page "Zuvaqen: a poem" has this name.');
   for (const world of [{ stars: 0 }, { firm: "INACTIVE" }] as World[]) {
     const { verdict } = await look({ held: ["com"], ...world });
     assert.equal(verdict.label, FEW_USES);
-    assert.doesNotMatch(verdict.line, /no user/);
+    assert.doesNotMatch(verdict.line, /nobody/);
   }
 });
 
 test("U2 a page on a chosen website that does not count is not denied", async () => {
   const { answer } = await look({ held: ["com"], places: ["etsy.com"] });
   answer.places = [{ place: "etsy.com", service: "s", ms: 1, cached: false, how: "", state: "answered", exact: false, own: false, readBack: null, page: { title: "Zuvaqen mug", url: "https://etsy.com/x" } }];
-  assert.match(judge(answer).line, /^A few exact uses: zuvaqen\.com cannot be registered, and no user of the name was found by the six checks\./);
+  assert.match(judge(answer).line, /^Look closer\. zuvaqen\.com cannot be registered, but the six checks found nobody using exactly this name\./);
 });
 
 test("U2 any real holder in another check keeps it Crowded", async () => {
-  const pages = (n: number) => Array.from({ length: n }, (_, i) => ({ title: `Zuvaqen ${i}`, url: `https://site${i}.example/a` }));
+  const pages = (n: number) => Array.from({ length: n }, (_, i) => ({ title: `Zuvaqen: ${i}`, url: `https://site${i}.example/a` }));
   const cases: World[] = [
     { pages: [{ title: "Zuvaqen", url: "https://zuvaqen.com/" }] },
     { pages: [{ title: "Zuvaqen", url: "https://zuvaqen.net/" }] },
@@ -136,12 +136,16 @@ test("U2 any real holder in another check keeps it Crowded", async () => {
     { entry: summary("standard", "Zuvaqen", "Soft stone", "A zuvaqen is a soft stone.") },
     { entry: summary("standard", "Zuvaqen", "Shape-shifting quux", "Zuvaqen is a shape-shifting quux.") },
   ];
-  for (const world of cases) assert.equal((await look({ held: ["com"], ...world })).verdict.line, "Crowded. All 6 checks answered.", JSON.stringify(world));
+  for (const world of cases) {
+    const { label, advice } = (await look({ held: ["com"], ...world })).verdict;
+    assert.deepEqual([label, advice], ["Crowded", "Look closer"], JSON.stringify(world));
+  }
 });
 
-test("U2 when a check did not answer it may hide a holder, so the line stays as it was", async () => {
+test("U2 when a check did not answer it may hide a holder, so nobody is denied and the gap is named", async () => {
   const { verdict } = await look({ held: ["com"], fail: "gleif:500" });
-  assert.deepEqual([verdict.line, verdict.missing.map((m) => m.check)], ["At least Crowded. 5 of 6 checks answered in full.", ["legal"]]);
+  assert.deepEqual([verdict.label, verdict.line, verdict.rest, verdict.missing.map((m) => m.check)],
+    ["Crowded", "Look closer. zuvaqen.com cannot be registered.", "5 of 6 checks answered in full. The company register could not be checked in full, so this may change.", ["legal"]]);
 });
 
 test("U3 in a comparison it stands between no exact match and Crowded, and the summary reads right", async () => {
@@ -149,8 +153,8 @@ test("U3 in a comparison it stands between no exact match and Crowded, and the s
   assert.deepEqual([none, gone, crowded].map((j) => j.verdict.label), [NO_MATCH, FEW_USES, "Crowded"]);
   const all = rank([crowded, gone, none]);
   assert.deepEqual(all.names.map((n) => n.name), ["None", "Gone", "Many"]);
-  assert.equal(all.why, "One of these has no exact match: None. zuvaqen.com is free.");
-  assert.equal(rank([crowded, gone]).why, "None of these is clear. Gone is the least taken: no use was found, only domains that are not available. zuvaqen.com cannot be registered.");
+  assert.equal(all.why, "Take None. Nobody was found using exactly this name, and zuvaqen.com is free.");
+  assert.equal(rank([crowded, gone]).why, "Look closer: none of these is clear. Gone is the least taken. zuvaqen.com cannot be registered, but nobody was found using exactly this name.");
   const page = await look({ held: ["com"], pages: [{ title: "Zuvaqen: a poem", url: "https://poems.example/1" }] }, "Poem");
-  assert.equal(rank([crowded, page]).why, "None of these is clear. Poem is the least taken: 1 exact use was found, too few to call it crowded, and domains are not available. zuvaqen.com cannot be registered.");
+  assert.equal(rank([crowded, page]).why, 'Look closer: none of these is clear. Poem is the least taken. zuvaqen.com cannot be registered, and only one small use was found: the page "Zuvaqen: a poem" has this name.');
 });

@@ -167,6 +167,23 @@ for this on Hacker News (item 37315942).
   the found page again.
 - Try again asks only for what failed, because good answers are saved.
 
+## What a visitor reads
+
+The verdict below is a grade by which names are compared (`label` in the JSON answer). A person reads advice made
+from it, one reason, and everything else under it in normal size (`advice`, `reason` and `rest`):
+
+- **Avoid** for the grade Avoid. The reason is the strongest holder.
+- **Take it** for "No exact match found", when no chosen or found website failed either. Beside it stands that similar
+  names and trademark registers were not checked.
+- **Look closer** for all else. The reason is the leading holder, the one use found, the domain that is gone, or the
+  check that could not be done.
+
+A domain is called "taken" when a website is known there: a company record, or a page the web check found on it.
+Only of the others it is said that they "cannot be registered", and only then the page explains the doubt in that.
+
+Left to the tile of its check, and out of the reasons: a holder with a longer name, a register read only in part, a page
+on a website that does not count, and, beside a strong holder, every remark and every code project that is not strong.
+
 ## Verdict rules
 
 Strong clash, each with exactly this name:
@@ -195,8 +212,13 @@ Strong clash, each with exactly this name:
 Clash: .com cannot be registered; an active legal entity with this name; another company with
 this name; another holder listed by the encyclopedia (see Meanings); a repository that is not
 known to be abandoned; a website whose domain is this name, unless that domain is already
-counted; a page on a chosen place that passed the rule above; 5 or more web pages that use
-the name, sites named after it left out; 3 or more of .dev .io .app .ai that cannot be registered.
+counted; a page on a chosen place that passed the rule above; 5 or more separate websites with a page
+titled exactly so, while no holder is known; 3 or more of .dev .io .app .ai that cannot be registered.
+
+A website counts once, however many of its pages were found. When a holder is known (a company on the name's own
+domain, a website or an encyclopedia entry of this name, or any strong clash), pages of others are taken to be about it
+and are no uses. "Name.Cool", "Name Help" and "What is Name?" are not the name: while nobody is known they make one
+remark together, so that the advice is to look closer, and never a clash.
 
 Note only: common word, inactive legal entity, abandoned repository, a repository with fewer than 5 stars (the line
 says so), a project of another name under an
@@ -204,14 +226,14 @@ account with this name, web pages when the encyclopedia did not answer, web page
 about a name that is a common word.
 
 - **Avoid**: at least one strong clash. Many weak ones never add up to it.
-- **Crowded**: at least one clash, and not only domains that are gone (see below). If only chosen places clash, it says so and names the site.
+- **Crowded**: at least one clash, and not only domains that are gone (see below).
 - **A few exact uses, when only domains are gone**: all 6 checks answered, and there is no company, no active
   firm, no encyclopedia entry, no counted code project, no website of this name and no counted page. The line then says
-  that the domain cannot be registered and that no user of the name was found, or names the few uses. With a check
-  missing it stays "at least Crowded", because the missing one may hide a holder.
+  that the domain cannot be registered and that nobody was found using the name, or names the few uses. With a check
+  missing it stays Crowded and denies nobody, because the missing one may hide a holder.
 - **A few exact uses**: no clash, all 6 checks answered, and at least one remark names an exact use: an
   inactive firm, an account, an abandoned project, a former meaning, an entry or a word in the encyclopedia,
-  or one to four web pages. The line gives their number, and the links stand beside it.
+  or one to four websites. The line gives their number, and the links stand under it.
 - **No exact match found**: no clash, no such use, and all 6 checks answered in full. A failed check may hide a
   holder, so with one missing there is no verdict. It never says that a name is clear or free to use.
   A domain that cannot be registered is not a use, and neither is a page on a chosen place that did not
@@ -228,7 +250,7 @@ meanings, and a project whose details failed, because its stars could make it a 
 "All 6 checks answered" is about the six checks. A chosen website that could not be checked, or whose page could not
 be read again, is named right after it.
 
-If a check is missing, Crowded reads "at least Crowded". The trade of a holder is said, or that
+If a check is missing, it is named and "this may change" is said. The trade of a holder is said, or that
 the source does not say it. Beside every verdict stands that similar names and trademark registers
 were not checked, with links to the official searches of India, the United States and the EU.
 
@@ -248,7 +270,7 @@ remarks that name nobody. The page shows five and folds the rest under "N more",
 sources leave open.
 
 Words on the page and in the JSON answer (`word`): "Clearly in use" for a strong clash, "In use" for a clash,
-"Longer name" for a holder whose name only begins with this one, "Not available" for a domain, "Not a holder"
+"Longer name" for a holder whose name only begins with this one, "Taken" or "Not available" for a domain, "Not a holder"
 for a project made for the name, "Note", "Free", "No holder found", "Could not check". They say what was found,
 not how good a company is. The colour only repeats the word.
 
@@ -262,8 +284,8 @@ saved and costs nothing. Rules in `src/shortlist.ts`:
 - Order: No exact match found, a few exact uses, Crowded, no verdict, Avoid. Then fewer strong holders, then fewer
   clashes, then a free .com. A failed check counts as a possible clash, so a name never
   comes first because something broke. Equal names keep the order they were typed in.
-- The headline says first whether any name is without an exact match. If none is: "None of these is clear.
-  X is the least taken", with how many uses were found and the leading one.
+- The headline says first which names to take, if any. If none: "Look closer: none of these is clear" or
+  "Avoid all of these", then the least taken and its one reason.
 - A failed check is named under its name and in its cell, with the reason.
 - Before the start the page says how many paid calls it may use: up to 2 per name and 2
   per name and place, less what is saved and what a site's own free search answers. A failed call that is tried again costs more, and

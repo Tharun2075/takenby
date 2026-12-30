@@ -42,7 +42,7 @@ export function projectAt(url: URL, name: string): Project | null {
 }
 
 /** "Name: a short line | Site" is about Name; "Name guide - Site" is not. */
-function titleIs(title: string, name: string): boolean {
+export function titleIs(title: string, name: string): boolean {
   const [first = ""] = title.split(/\s+[-–—|·•]\s+|:\s+|,\s+|\s+\(/);
   return sameName(first, name);
 }

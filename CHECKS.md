@@ -107,8 +107,8 @@ Each has an id used in the test names. A step is done when its checks pass.
 - N10 Beside the link it is said that India's trademark search asks for a one-time code.
 
 ## Found by an outside reader (`tests/review.test.ts`)
-- X1 When a project's details fail, the check does not count as done, the reason is named, and the
-  verdict reads "At least".
+- X1 When a project's details fail, the check does not count as done, the reason is named, and it is said
+  that the advice may change.
 - X2 A maintenance page with status 200 is a failed check, not an empty list of meanings.
 - X3 The cost says "saved from earlier checks" only when every answer is saved.
 - X4 The host of a route is the one that is called. An address with a login is refused.
@@ -139,7 +139,7 @@ Each has an id used in the test names. A step is done when its checks pass.
 - J1 A code project made for the name, by its own description, is "Not a holder", makes no verdict stronger and
   points at the holder. Without such words it is "a code project with this name".
 - J2 The company on the name's .com is never below a code project. The leading holder comes first, then the
-  strongest; five are shown and none is lost. A holder with a longer name is called so.
+  strongest; five are shown. A holder with a longer name, and remarks beside a strong holder, stay in their tiles.
 - J3 A firm, an ordinary word and an invented name each get words that fit.
 - J4 A comparison says first whether any name is clear, and does not praise and warn in one breath.
 - J5 No "and 1 more" without saying of what, one label for each finding, no line that nobody can act on, and
@@ -165,8 +165,8 @@ Each has an id used in the test names. A step is done when its checks pass.
 - U1 A current holder in the list of meanings, in any trade, with the exact active firm and the held .com is one strong
   holder, and the text names the three facts. Two of them are not enough. A word, a place, a person, a game, a former
   holder and a longer name stay as they were. It is found behind five software firms too.
-- U2 When only domains are gone, the verdict is "A few exact uses" and says that no user was found. Any holder in
-  another check, or a website of this name, keeps it Crowded. A failed check keeps it "at least Crowded".
+- U2 When only domains are gone, the verdict is "A few exact uses" and says that nobody was found. Any holder in
+  another check, or a website of this name, keeps it Crowded. A failed check keeps it Crowded, and nobody is denied.
 - U3 In a comparison it stands between "No exact match found" and Crowded, and the summary fits.
 
 ## What are you naming (`tests/naming.test.ts`, I10 in `tests/saved-run.test.ts`)
@@ -190,6 +190,16 @@ Each has an id used in the test names. A step is done when its checks pass.
 - N2 `out_of_credits` (answers written by hand) is not tried again and not counted, and free checks still answer.
 - N3 A name checked before gets its saved answer with the time it was made, without a paid call.
 - N4 The page links both saved records with their dates.
+
+## Advice first
+- F1 The first screen begins with a finished saved result: labelled with its date, its finding first and big, how its
+  website was found, and the form beside it. Name, words and websites are read from the record, never typed in.
+  There is one effect on the page, and none for people who asked for less movement.
+- F2 The large line holds the advice and its one reason. The rest stands under it. Times carry their zone.
+- V1 A website counts once. A longer title, "Name.Cool" or "Name Help" is not the name. Pages about a known holder are
+  no other holders.
+- V5 A domain with a known website is "taken", and no doubt is said behind it.
+- V6 With a gap at a chosen or found website the advice is not "Take it".
 
 ## First screen and sentences
 - T1 Pages that use a name are not said to be "by others", and a site named after the product is left out.

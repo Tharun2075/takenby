@@ -76,20 +76,20 @@ test("L2 a failed check never helps a name to the first place", async () => {
 test("L2 equal names keep the order they were typed in, and are called level", async () => {
   const [a, b] = await Promise.all([judged("a"), judged("b")]);
   assert.deepEqual(order([b, a]), ["b", "a"]);
-  assert.match(rank([b, a]).why, /^2 of these have no exact match: b and a\./);
+  assert.match(rank([b, a]).why, /^Take b or a\. /);
   const [c, d] = await Promise.all([judged("c", {}, taken), judged("d", {}, taken)]);
-  assert.match(rank([d, c]).why, /d is the least taken, level with c:/);
+  assert.match(rank([d, c]).why, /d is the least taken, level with c\./);
 });
 
 test("L3 one sentence says why the first is first", async () => {
   const [clear, crowded, five, none, avoid] = await Promise.all([
     judged("One"), judged("Two", {}, taken), judged("Five", { fail: "companyenrich:500" }, taken),judged("None", { fail: "gleif:500" }), judged("Bad", {}, strong),
   ]);
-  assert.equal(rank([crowded, clear]).why, "One of these has no exact match: One. zuvaqen.com is free.");
-  assert.equal(rank([avoid, crowded]).why, "None of these is clear. Two is the least taken: no use was found, only domains that are not available. zuvaqen.com cannot be registered.");
-  assert.match(rank([five, avoid]).why, /^None of these is clear\. Five is the least taken: .* But 1 of its checks could not be done, so this may change\.$/);
-  assert.equal(rank([none, avoid]).why, "None of these is confirmed as clear. None is the closest: no holder was found, but registered firms could not be confirmed.");
-  assert.match(rank([avoid, { ...avoid, name: "Bad2" }]).why, /^None of these is clear, and each is clearly in use/);
+  assert.equal(rank([crowded, clear]).why, "Take One. Nobody was found using exactly this name, and zuvaqen.com is free.");
+  assert.equal(rank([avoid, crowded]).why, "Look closer: none of these is clear. Two is the least taken. zuvaqen.com cannot be registered, but nobody was found using exactly this name.");
+  assert.match(rank([five, avoid]).why, /^Look closer: none of these is clear\. Five is the least taken\. .* But companies could not be checked in full for it, so this may change\.$/);
+  assert.match(rank([none, avoid]).why, /^Look closer: none of these is clear\. .*The company register could not be checked in full, so this may change/);
+  assert.match(rank([avoid, { ...avoid, name: "Bad2" }]).why, /^Avoid all of these\. /);
 });
 
 test("L4 a failed check is in its cell with the reason, and never reads as free or no holder", async () => {

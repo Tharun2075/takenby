@@ -1,12 +1,13 @@
 /** Plain written rules. The same rules are in PLAN.md, in words. */
-import { type Answer, CHECK_IDS, type CheckId, type FactsOf, type Link } from "./facts.ts";
+import { type Answer, CHECK_IDS, type CheckId, type DomainFact, type FactsOf, type Link } from "./facts.ts";
 import { madeFor } from "./code-project.ts";
 import { hasNoPage, oneKind } from "./kind.ts";
 import { isGame, TECH_WORDS } from "./meanings.ts";
 import { domainLabel, projectName, sameName } from "./names.ts";
 import { CODE_PLACE } from "./needs.ts";
-import { countsForVerdict, projectAt } from "./place-rule.ts";
+import { countsForVerdict, projectAt, titleIs } from "./place-rule.ts";
 import { isOnPlace } from "./places.ts";
+import { wholeSite } from "./sites.ts";
 
 export interface Reason {
   level: "strong" | "clash" | "note";
@@ -21,6 +22,7 @@ export interface Reason {
 }
 const WORDS: Record<Reason["level"], string> = { strong: "Clearly in use", clash: "In use", note: "Note" };
 const NOT_AVAILABLE = "Not available";
+const TAKEN = "Taken";
 const LONGER_NAME = "Longer name";
 const NOT_A_HOLDER = "Not a holder";
 /** What one check comes down to, for its tile and for the shortlist. */
@@ -38,10 +40,19 @@ export interface Cell {
 export const NO_MATCH = "No exact match found";
 /** Somebody uses exactly this name, but too few to call it crowded. */
 export const FEW_USES = "A few exact uses";
+export type Advice = "Take it" | "Look closer" | "Avoid";
 export interface Verdict {
-  /** null means too little was answered to say anything. */
+  /** The grade by which names are compared. null means too little was answered. A person reads the advice. */
   label: typeof NO_MATCH | typeof FEW_USES | "Crowded" | "Avoid" | null;
+  advice: Advice;
+  /** The one reason for the advice, in a sentence. It names a gap when the gap is the reason. */
+  reason: string;
+  /** Both of them: "Avoid. The reason." */
   line: string;
+  /** How much was answered, what is missing, and the sites without a page. */
+  rest: string;
+  /** Domains on which a website is known to answer, so they are surely taken. */
+  taken: string[];
   /** The exact uses that are remarks and no clash, each with its link. */
   uses: Link[];
   /** Belongs beside the verdict, wherever it is shown. */
@@ -70,9 +81,10 @@ export const NOT_CHECKED = [
   "Social media handles are not checked.",
   "App stores' own lists are not checked.",
   ".in domains are not checked, because the registrar's answer about them says nothing: even invented names come back as not available.",
-  "\"Cannot be registered\" is the registrar's answer about a domain. It can also mean that the registrar could not confirm the domain just then.",
-  "The legal register covers only firms with an LEI, a number mostly held by firms that trade on financial markets.",
+  "The company register covers only companies with an LEI, a number mostly held by those that trade on financial markets.",
 ];
+/** Said only while a domain is on the page of which no website is known. */
+export const NOT_CONFIRMED = "\"Cannot be registered\" is the registrar's answer about a domain. It can also mean that the registrar could not confirm the domain just then.";
 
 const STRONG_STARS = 1000;
 /** With fewer a project is somebody's own try, and tells nothing about who holds the name. */
@@ -82,7 +94,8 @@ const DIRECTORIES_FOR_STRONG = 3;
 const PRODUCT_LIST = /^(?:products?|software|apps?|tools?)$/i;
 const COMPANY_LIST = /^(?:compan(?:y|ies)|orgs?|organi[sz]ations?|startups?|vendors?|vendor[-_]listing)$/i;
 const ENDINGS_FOR_CLASH = 3;
-const PAGES_FOR_CLASH = 5;
+/** Separate websites with a page titled exactly so, while no holder is known whom they may all be about. */
+const WEBSITES_FOR_CLASH = 5;
 const LEVELS = ["strong", "clash", "note"];
 /** Who holds the name comes first, in this order; then domains, then everything else. */
 const HOLDERS: Reason["check"][] = ["places", "companies", "legal", "encyclopedia", "code", "web"];
@@ -118,12 +131,15 @@ function samePage(a: string, b: string | undefined): boolean {
 
 export function judge(answer: Answer): Verdict {
   const { checks, followUps } = answer;
-  const found: (Reason & { place: number; lead: number })[] = [];
-  /** `holder` is false for remarks that name nobody. `lead` is -1 for a page on a site found for the visitor, 0 for the main entry, 1 for the company on the name's .com. */
-  interface More { holder?: boolean; word?: string; aside?: string | undefined; lead?: number }
-  const add = (level: Reason["level"], check: Reason["check"], text: string, source: string, { holder = true, word, aside, lead = 2 }: More = {}) => {
+  const found: (Reason & { place: number; lead: number; tileOnly: boolean })[] = [];
+  /**
+   * `holder` is false for remarks that name nobody. `lead` is -1 for a page on a site found for the visitor, 0 for the main entry, 1 for the company on the name's .com.
+   * `tileOnly`: it helps nobody to decide, so it stands in the tile of its check and not among the reasons.
+   */
+  interface More { holder?: boolean; word?: string; aside?: string | undefined; lead?: number; tileOnly?: boolean }
+  const add = (level: Reason["level"], check: Reason["check"], text: string, source: string, { holder = true, word, aside, lead = 2, tileOnly = false }: More = {}) => {
     const place = check === "domains" ? HOLDERS.length : holder && HOLDERS.includes(check) ? HOLDERS.indexOf(check) : HOLDERS.length + 1;
-    found.push({ level, check, word: word ?? WORDS[level], text, source, ...(aside && { aside }), place, lead });
+    found.push({ level, check, word: word ?? WORDS[level], text, source, ...(aside && { aside }), place, lead, tileOnly });
   };
   const uses: Link[] = [];
   /** A remark that names somebody or something with exactly this name. */
@@ -147,27 +163,27 @@ export function judge(answer: Answer): Verdict {
     if (p.kind !== undefined && countsForVerdict(p) && p.titled) {
       // The site was found for what the visitor is naming, so nothing says more than a page of exactly this name there.
       if (p.titled.exact) add("strong", "places", p.titled.kind ? `${p.place} already lists ${oneKind(p.kind)} called ${answer.name}` : `${p.place} has a page titled ${answer.name}`, p.page.url, { lead: -1 });
-      else add("note", "places", `A page on ${p.place} has a longer or unclear title, so it does not count: "${p.page.title}"`, p.page.url);
+      else add("note", "places", `A page on ${p.place} has a longer or unclear title, so it does not count: "${p.page.title}"`, p.page.url, { tileOnly: true });
     } else if (countsForVerdict(p)) add("clash", "places", `${p.place}, which you added, has a page for exactly this name, "${p.page.title}"`, p.page.url);
     else if (p.exact && p.readBack) {
       const why = p.readBack.state === "failed" ? `it could not be read again (${p.readBack.why})` : p.readBack.works ? "" : p.readBack.why;
       add("note", "places", `${p.place} was found to have a page "${p.page.title}", but it does not count, because ${why}`, p.page.url);
-    } else add("note", "places", `A page on ${p.place} mentions the name, which does not count: "${p.page.title}"`, p.page.url);
+    } else add("note", "places", `A page on ${p.place} mentions the name, which does not count: "${p.page.title}"`, p.page.url, { tileOnly: true });
   }
 
   /** Checks that answered, but not in full: they may hide a holder, so they do not count as done. */
   const partly: Partial<Record<CheckId, string>> = {};
 
   const domains = facts("domains")?.domains;
+  const taken = (domains ?? []).filter((d) => d.state === "held" && (facts("companies")?.companies.some((c) => c.domain === d.domain) || facts("web")?.mentions.some((m) => isOnPlace(new URL(m.url).hostname, d.domain))
+    || (facts("web")?.site && isOnPlace(new URL(facts("web")!.site!.url).hostname, d.domain)))).map((d) => d.domain);
   if (domains) {
     const com = domains.find((d) => d.domain.endsWith(".com"));
-    if (com?.state === "held") add("clash", "domains", `${com.domain} cannot be registered`, com.url, { word: NOT_AVAILABLE });
+    const wordFor = (all: DomainFact[]) => (all.every((d) => taken.includes(d.domain)) ? TAKEN : NOT_AVAILABLE);
+    if (com?.state === "held") add("clash", "domains", heldText([com], taken), com.url, { word: wordFor([com]) });
     if (!com || com.state === "unknown") partly.domains = `the registrar's answer about ${com?.domain ?? ".com"} says nothing`;
     const others = domains.filter((d) => d !== com && d.state === "held");
-    if (others.length > 0) {
-      const list = others.map((d) => d.domain).join(", ");
-      add(others.length >= ENDINGS_FOR_CLASH ? "clash" : "note", "domains", `${list} cannot be registered`, others[0]!.url, { word: NOT_AVAILABLE });
-    }
+    if (others.length > 0) add(others.length >= ENDINGS_FOR_CLASH ? "clash" : "note", "domains", heldText(others, taken), others[0]!.url, { word: wordFor(others) });
   }
 
   const legal = facts("legal");
@@ -176,14 +192,14 @@ export function judge(answer: Answer): Verdict {
     const shown = active[0] ?? legal.entities[0];
     if (shown) {
       const more = (active.length || legal.entities.length) - 1;
-      const text = `${shown.name}${shown.country && ` (${shown.country})`} is ${shown.active ? "an active" : "an inactive"} registered firm${more ? `, and ${more} more with this name` : ""}`;
-      const aside = "The register does not say a firm's trade.";
+      const text = `${shown.name}${shown.country && `, ${countryName(shown.country)},`} is a registered company${shown.active ? "" : ", but no longer an active one"}${more ? `, and so ${more === 1 ? "is 1 more" : `are ${more} more`} with this name` : ""}`;
+      const aside = "The register does not say what a company does.";
       if (shown.active) add("clash", "legal", text, shown.url, { aside });
       else addUse("legal", text, shown.url, shown.name, { aside });
     }
     if (legal.total > legal.read) {
       if (!shown) partly.legal = `only the first ${legal.read} of ${legal.total} registered names containing the word were read`;
-      add("note", "legal", `Only the first ${legal.read} of ${legal.total} registered names containing the word were read`, "https://search.gleif.org/", { holder: false });
+      add("note", "legal", `Only the first ${legal.read} of ${legal.total} registered names containing the word were read`, "https://search.gleif.org/", { holder: false, tileOnly: true });
     }
   }
 
@@ -194,19 +210,19 @@ export function judge(answer: Answer): Verdict {
    * cannot be registered, all with exactly this name. Each of the three alone is weak. Together they are one strong holder.
    */
   const together = activeFirm && heldCom && {
-    text: `${activeFirm.name} is an active registered firm and ${heldCom.domain} cannot be registered`,
-    aside: "The sources do not say whether the entry, the firm and the domain belong to the same owner.",
+    text: `${activeFirm.name} is a registered company, and ${heldText([heldCom], taken)}`,
+    aside: "The sources do not say whether the entry, the company and the domain belong to the same owner.",
   };
 
   const entry = facts("encyclopedia")?.entry;
   if (entry?.kind === "organisation") {
     // The encyclopedia's main article under the bare name: known widely, so strong in any trade.
-    if (entry.exact) add("strong", "encyclopedia", `${entry.title} is the encyclopedia's main entry for this name: ${entry.description || "an organisation or product, trade not stated"}`, entry.url, { lead: 0 });
-    else add("clash", "encyclopedia", `The name leads to the encyclopedia entry ${entry.title}: ${entry.description}`, entry.url);
+    if (entry.exact) add("strong", "encyclopedia", `${entry.title} is already well known: ${entry.description || "an encyclopedia has an article about it"}`, entry.url, { lead: 0 });
+    else add("clash", "encyclopedia", `In the encyclopedia this name leads to ${entry.title}: ${entry.description}`, entry.url);
   } else if (entry?.kind === "common") {
     addUse("encyclopedia", "A common word with several meanings, so it is hard to own", entry.url, `${entry.title}, a word with several meanings`, { holder: false });
   } else if (entry && entry.kind !== "word") {
-    const text = `${entry.exact ? "" : "The name leads to: "}${entry.title} is listed in the encyclopedia${entry.description && `: ${entry.description}`}`;
+    const text = `${entry.exact ? "" : "The name leads to: "}${entry.title} is in the encyclopedia${entry.description && `: ${entry.description}`}`;
     if (entry.kind === "made" && entry.exact && together) {
       add("strong", "encyclopedia", `${text}. ${together.text}`, entry.url, { lead: 0, aside: together.aside });
     } else if (entry.kind === "made" || !entry.exact) add(entry.kind === "made" ? "clash" : "note", "encyclopedia", text, entry.url);
@@ -218,6 +234,8 @@ export function judge(answer: Answer): Verdict {
   }
   const companies = facts("companies")?.companies ?? [];
   const onCom = companies.find((c) => c.domain.split(".").length === 2 && c.domain.endsWith(".com") && sameName(domainLabel(c.domain), answer.name));
+  /** A company on the name's own domain, whatever its ending. */
+  const onOwnName = companies.some((c) => sameName(domainLabel(c.domain), answer.name));
   const { meanings } = followUps;
   if (meanings?.state === "failed") partly.encyclopedia = `the list of meanings could not be read: ${meanings.why}`;
   // Its stars may make it a strong holder.
@@ -257,10 +275,12 @@ export function judge(answer: Answer): Verdict {
         add("strong", "encyclopedia", `${text}. ${together.text}`, url, { aside: together.aside });
       }
       else if (m.past && exact) addUse("encyclopedia", `Listed as former or dated: ${text}`, url, m.title);
-      else if (m.past) add("note", "encyclopedia", `Listed as former or dated: ${text}`, url);
-      else add("clash", "encyclopedia", text, url, exact ? {} : { word: LONGER_NAME });
+      else if (m.past) add("note", "encyclopedia", `Listed as former or dated: ${text}`, url, { tileOnly: true });
+      else if (exact) add("clash", "encyclopedia", text, url);
+      // "Name Cloud" is not the name.
+      else add("note", "encyclopedia", text, url, { word: LONGER_NAME, tileOnly: true });
     }
-    if (more > 0) add("note", "encyclopedia", `The encyclopedia lists ${more} more ${more === 1 ? "holder whose name begins" : "holders whose names begin"} with this one`, listUrl, { holder: false });
+    if (more > 0) add("note", "encyclopedia", `The encyclopedia lists ${more} more ${more === 1 ? "holder whose name begins" : "holders whose names begin"} with this one`, listUrl, { holder: false, tileOnly: true });
   }
   // What a search missed can only matter while it has shown no strong holder.
   if (meanings?.state === "answered" && meanings.partly && !found.some((r) => r.check === "encyclopedia" && r.level === "strong")) {
@@ -352,24 +372,40 @@ export function judge(answer: Answer): Verdict {
   }));
   const [firstList] = lists.values();
   if (firstList && onCom && lists.size >= DIRECTORIES_FOR_STRONG && [...lists.values()].some((l) => l.as === "product")) {
-    add("strong", "web", `${lists.size} websites have a product or company page for this name, for example "${firstList.title}"`, firstList.url);
+    add("strong", "web", `${lists.size} websites list a product or company with this name, for example "${firstList.title}"`, firstList.url);
   }
   const unsigned = "The source does not say who runs these pages.";
   // Pages about a common word say little about who holds it.
   // When the encyclopedia did not answer, the name may be such a word.
   const everyday = checks.encyclopedia.state === "failed" || entry?.kind === "word" || entry?.kind === "common";
-  if (elsewhere.length < PAGES_FOR_CLASH) {
-    for (const m of everyday ? [] : elsewhere) addUse("web", `The page "${m.title}" uses the name`, m.url, m.title, { aside: unsigned });
-  } else {
-    add(everyday ? "note" : "clash", "web", `${elsewhere.length} web pages use the name, for example "${elsewhere[0]!.title}"`, elsewhere[0]!.url, { holder: !everyday, aside: unsigned });
+  // A page of somebody else about a known holder is no other holder, and "What is Name?" or "Name Help" is not the name.
+  const holderKnown = onOwnName || web?.site || web?.entry || (entry?.exact && (entry.kind === "organisation" || entry.kind === "made")) || found.some((r) => r.level === "strong");
+  const oncePerSite = (all: Link[]) => [...new Map([...all].reverse().map((m) => [wholeSite(new URL(m.url).hostname), m])).values()].reverse();
+  const titled = oncePerSite(elsewhere.filter((m) => titleIs(m.title, answer.name)));
+  const naming = oncePerSite(elsewhere);
+  if (!holderKnown && !everyday && titled.length > 0 && titled.length < WEBSITES_FOR_CLASH) {
+    for (const m of titled) addUse("web", `The page "${m.title}" has this name`, m.url, m.title, { aside: unsigned });
+  } else if (!holderKnown && titled.length >= WEBSITES_FOR_CLASH) {
+    add(everyday ? "note" : "clash", "web", `${titled.length} websites have a page with exactly this name, for example "${titled[0]!.title}"`, titled[0]!.url, { holder: !everyday, aside: unsigned });
+  } else if (naming.length > 0) {
+    const text = `${naming.length} ${naming.length === 1 ? "website writes" : "websites write"} about the name, for example "${naming[0]!.title}"`;
+    // While no holder is known, somebody they write about may be one, so the name is not one to take unseen.
+    if (!holderKnown && !everyday) addUse("web", text, naming[0]!.url, naming[0]!.title, { aside: unsigned });
+    else add("note", "web", text, naming[0]!.url, { tileOnly: true });
   }
 
   // The company on the name's own .com is never put below another holder. The verdict is "Avoid" already.
-  if (found.some((r) => r.level === "strong")) for (const r of found) if (r.lead === 1) Object.assign(r, { level: "strong", word: WORDS.strong });
+  if (found.some((r) => r.level === "strong")) {
+    for (const r of found) {
+      if (r.lead === 1) Object.assign(r, { level: "strong", word: WORDS.strong });
+      // Beside a strong holder neither a remark nor somebody's small project helps to decide.
+      else if (r.level === "note" || (r.level === "clash" && r.check === "code")) r.tileOnly = true;
+    }
+  }
   // The strongest first; among equals who holds the name, then domains, then remarks. The visitor's own places lead their level.
-  const reasons: Reason[] = found
-    .sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level) || (a.level === "strong" ? a.lead - b.lead : 0) || a.place - b.place)
-    .map(({ place: _place, lead: _lead, ...reason }) => reason);
+  const sorted = [...found].sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level) || (a.level === "strong" ? a.lead - b.lead : 0) || a.place - b.place);
+  const plain = ({ place: _place, lead: _lead, tileOnly: _tileOnly, ...reason }: (typeof found)[number]): Reason => reason;
+  const reasons = sorted.filter((r) => !r.tileOnly).map(plain);
   const missing = CHECK_IDS.flatMap((id) => {
     const result = checks[id];
     const why = result.state === "failed" ? result.why : partly[id];
@@ -386,34 +422,62 @@ export function judge(answer: Answer): Verdict {
   // Many weak holders make a name crowded. Only a strong one makes it one to avoid.
   // A failed check may hide a holder, so the best verdict needs every one of them.
   const label = strong > 0 ? "Avoid" : onlyDomains ? FEW_USES : clashes.length > 0 ? "Crowded" : missing.length > 0 ? null : uses.length > 0 ? FEW_USES : NO_MATCH;
-  const usesFound = `${uses.length} exact ${uses.length === 1 ? "use" : "uses"}`;
+  const open = missing.length > 0 ? `${unconfirmed(missing)} could not be checked in full` : "";
   const answered = missing.length === 0 ? `All ${CHECK_IDS.length} checks answered.` : `${restsOn} of ${CHECK_IDS.length} checks answered in full.`;
-  const crowded = missing.length > 0 ? "At least Crowded" : "Crowded";
-  const said =
-    label === null ? `No verdict: ${unconfirmed(missing)} could not be confirmed${uses.length > 0 ? `, but ${usesFound} ${uses.length === 1 ? "was" : "were"} found` : ""}`
-    : onlyDomains && uses.length === 0 ? `${FEW_USES}: ${clashes[0]!.text}, and no user of the name was found${answer.places?.some((p) => p.state === "answered" && p.page) ? " by the six checks" : ""}`
-    : label === FEW_USES ? `${usesFound} found, too few for Crowded${onlyDomains ? `, and ${clashes[0]!.text}` : ""}`
-    : label === "Avoid" && reasons[0]!.check === "places" ? `${label}, because ${reasons[0]!.text}`
-    : label !== "Crowded" ? label
-    : clashes.every((r) => r.check === "places") ? `${crowded}, because ${clashes[0]!.text}`
-    : crowded;
   // The visitor's places are no part of the six, so what failed there is said beside them.
   const places = answer.places ?? [];
   const unread = places.filter((p) => p.state === "failed").map((p) => p.place);
   const unproven = places.filter((p) => p.state === "answered" && p.readBack?.state === "failed").map((p) => p.place);
   const without = places.filter((p) => p.kind !== undefined && hasNoPage(p)).map((p) => p.place);
-  const beside = [
+  const unsought = answer.sites?.state === "failed" ? answer.sites.kind : "";
+  const gaps = [...unread, ...unproven.map((place) => `the page found on ${place}`), ...(unsought ? [`sites for “${unsought}”`] : [])];
+  // With a gap anywhere nobody can say "take it".
+  const advice: Advice = strong > 0 ? "Avoid" : label === NO_MATCH && gaps.length === 0 ? "Take it" : "Look closer";
+  const used = found.filter((r) => uses.some((u) => u.url === r.source));
+  // That the name is a word already says more than any single page.
+  const word = used.find((r) => r.check === "encyclopedia")?.text;
+  const example = used[0]?.text.replace(/^The /, "the ") ?? "";
+  const useFound = word ?? (uses.length === 1 ? `only one small use was found: ${example}` : `${uses.length} small uses were found, for example ${example}`);
+  const freeCom = domains?.find((d) => d.domain.endsWith(".com") && d.state === "free")?.domain;
+  // A page on the visitor's own site that does not count is still not denied.
+  const nobody = places.some((p) => p.state === "answered" && p.page) ? "the six checks found nobody using exactly this name" : "nobody was found using exactly this name";
+  const reason = capital(
+    label === "Avoid" ? reasons[0]!.text
+    : label === null ? `${open}${uses.length > 0 ? `. ${capital(useFound)}` : `, so this may change. ${capital(nobody)} so far`}`
+    : onlyDomains ? `${clashes[0]!.text}, ${uses.length === 0 ? `but ${nobody}` : `and ${useFound}`}`
+    : label === FEW_USES ? useFound
+    : label === "Crowded" ? clashes[0]!.text
+    : gaps.length > 0 ? `${nobody}, but ${spoken(gaps)} could not be checked`
+    : `${nobody}${freeCom ? `, and ${freeCom} is free` : ""}`);
+  const rest = [
+    answered,
+    ...(open && label !== null ? [`${capital(open)}, so this may change.`] : []),
     ...(without.length > 0 ? [`No page with exactly this name was found on ${spoken(without)}.`] : []),
     ...(unread.length > 0 ? [`${spoken(unread)} could not be checked.`] : []),
     ...(unproven.length > 0 ? [`The ${unproven.length === 1 ? "page" : "pages"} found on ${spoken(unproven)} could not be read again.`] : []),
-  ];
-  const line = [`${said}.`, answered, ...beside].join(" ");
-  const cells = Object.fromEntries(CHECK_IDS.map((id) => [id, { ...cellOf(id, answer, reasons, missing), ...answeredBy(id, answer) }])) as Verdict["cells"];
-  return { label, line, uses, caution: CAUTION, trademarks: TRADEMARK_SEARCHES, restsOn, of: CHECK_IDS.length, reasons, missing, cells, notChecked: NOT_CHECKED };
+  ].join(" ");
+  const cells = Object.fromEntries(CHECK_IDS.map((id) => [id, { ...cellOf(id, answer, sorted.map(plain), missing, taken), ...answeredBy(id, answer) }])) as Verdict["cells"];
+  const doubtful = domains?.some((d) => d.state === "held" && !taken.includes(d.domain));
+  return {
+    label, advice, reason: `${reason}.`, line: `${advice}. ${reason}.`, rest, taken, uses, caution: CAUTION, trademarks: TRADEMARK_SEARCHES, restsOn, of: CHECK_IDS.length, reasons, missing, cells,
+    notChecked: doubtful ? [...NOT_CHECKED, NOT_CONFIRMED] : NOT_CHECKED,
+  };
 }
 
+/** "a.com is taken; b.com and c.com cannot be registered". A domain is called taken only when a website is known there. */
+function heldText(held: DomainFact[], taken: string[]): string {
+  const sure = held.filter((d) => taken.includes(d.domain)).map((d) => d.domain);
+  const others = held.filter((d) => !taken.includes(d.domain)).map((d) => d.domain);
+  return [...(sure.length > 0 ? [`${spoken(sure)} ${sure.length === 1 ? "is" : "are"} taken`] : []), ...(others.length > 0 ? [`${spoken(others)} cannot be registered`] : [])].join("; ");
+}
+const COUNTRIES = new Intl.DisplayNames("en", { type: "region", fallback: "code" });
+/** "SE" is Sweden. Anything that is no such code stays as it is. */
+const countryName = (code: string): string => (/^[A-Z]{2}$/.test(code) ? (COUNTRIES.of(code) ?? code) : code);
+/** A sentence begins with a capital, but an address, a project's path or a company's own spelling stays as it is. */
+const capital = (text: string): string => (/^(?:nobody|only|a|an|the|companies|domains|registered|code|web|sites)\b(?![./])/.test(text) ? text[0]!.toUpperCase() + text.slice(1) : text);
+
 const SPOKEN: Record<CheckId, string> = {
-  domains: "domains", legal: "registered firms", encyclopedia: "the encyclopedia", companies: "companies", code: "code projects", web: "web pages",
+  domains: "domains", legal: "the company register", encyclopedia: "the encyclopedia", companies: "companies", code: "code projects", web: "web pages",
 };
 /** "domains, companies and web pages" */
 const spoken = (all: string[]): string => all.join(", ").replace(/, ([^,]*)$/, " and $1");
@@ -428,7 +492,7 @@ function answeredBy(id: CheckId, { checks, ran }: Answer): Pick<Cell, "service" 
 }
 
 /** The strongest thing found in one check. A failure is always in the text. */
-function cellOf(id: CheckId, { checks }: Answer, reasons: Reason[], missing: Verdict["missing"]): Cell {
+function cellOf(id: CheckId, { checks }: Answer, reasons: Reason[], missing: Verdict["missing"], taken: string[]): Cell {
   const own = reasons.filter((r) => r.check === id).sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level));
   const [top] = own;
   const failed = missing.find((m) => m.check === id)?.why;
@@ -437,7 +501,7 @@ function cellOf(id: CheckId, { checks }: Answer, reasons: Reason[], missing: Ver
   if (id === "domains" && checks.domains.state === "answered") {
     const { domains } = checks.domains.facts;
     const com = domains.find((d) => d.domain.endsWith(".com"));
-    if (top?.level === "clash") return { state: "clash", word: top.word, text: `${domains.filter((d) => d.state === "held").map((d) => d.domain).join(", ")} cannot be registered`, source: top.source };
+    if (top?.level === "clash") return { state: "clash", word: top.word, text: heldText(domains.filter((d) => d.state === "held"), taken), source: top.source };
     if (com?.state !== "free") return unknown("the registrar's answer about .com says nothing", com?.url ?? null);
     return { state: "free", word: "Free", text: `${com.domain} is free`, source: com.url };
   }

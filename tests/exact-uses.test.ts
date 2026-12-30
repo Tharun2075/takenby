@@ -17,10 +17,10 @@ const run = (results: object[], more: (s: Sent) => unknown = () => undefined) =>
 test("Z1 a few pages that use exactly the name are said in the verdict, with their number and links", async () => {
   const three = judge(await run([page(1), page(2), page(3), page(4, "Something else")]));
   assert.equal(three.label, FEW_USES);
-  assert.equal(three.line, "3 exact uses found, too few for Crowded. All 6 checks answered.");
+  assert.deepEqual([three.line, three.rest], ['Look closer. 3 small uses were found, for example the page "zuva_qen: page 1" has this name.', "All 6 checks answered."]);
   assert.deepEqual(three.uses.map((u) => u.url), [1, 2, 3].map((n) => page(n).url));
   assert.deepEqual(three.reasons.filter((r) => r.check === "web").map((r) => r.source), three.uses.map((u) => u.url), "each with its own link");
-  assert.equal(judge(await run([page(1)])).line, "1 exact use found, too few for Crowded. All 6 checks answered.");
+  assert.equal(judge(await run([page(1)])).line, 'Look closer. Only one small use was found: the page "zuva_qen: page 1" has this name.');
   assert.equal(judge(await run([1, 2, 3, 4, 5].map((n) => page(n)))).label, "Crowded");
 });
 
@@ -39,7 +39,7 @@ test("Z1 other exact uses that are only remarks count too: an old firm, an accou
 
 test("Z1 with a check missing there is still no verdict, and the uses are said", async () => {
   const answer = await run([page(1), page(2)], (s) => (s.route_id.startsWith("gleif") ? reply(500, null) : undefined));
-  assert.equal(judge(answer).line, "No verdict: registered firms could not be confirmed, but 2 exact uses were found. 5 of 6 checks answered in full.");
+  assert.equal(judge(answer).line, 'Look closer. The company register could not be checked in full. 2 small uses were found, for example the page "zuva_qen: page 1" has this name.');
 });
 
 test("Z2 a page on a code host whose address is a project of this name is that project", () => {
@@ -84,8 +84,8 @@ test("Z4 in a comparison a few uses stand between none and crowded, and the firs
   const [none, few, many] = await Promise.all([judged("None", []), judged("Few", [page(1), page(2)]), judged("Many", [1, 2, 3, 4, 5].map((n) => page(n)))]);
   const { names } = rank([many, few, none]);
   assert.deepEqual(names.map((n) => n.name), ["None", "Few", "Many"]);
-  assert.match(rank([many, few]).why, /^None of these is clear\. Few is the least taken: 2 exact uses were found, too few to call it crowded\. .*page 1/);
-  assert.match(names[1]!.main!, /page 1/);
+  assert.match(rank([many, few]).why, /^Look closer: none of these is clear\. Few is the least taken\. 2 small uses were found, for example the page .*page 1/);
+  assert.match(names[1]!.reason, /page 1/);
 });
 
 test("Z5 the record of a run still tells which service answered", async () => {

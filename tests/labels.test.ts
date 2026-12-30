@@ -82,19 +82,22 @@ test("J2 the company on the name's own .com is never put below a code project", 
 
 test("J2 the leading holder comes first: the main entry, then the company on .com, then the others", async () => {
   const all = await checked((a) => { project(a, "Fast build tool"); company(a); mainEntry(a); heldDomains(a, "com"); listed(a, ["Zuvaqen Cloud", "a hosting company", false]); });
-  assert.deepEqual(words(all), [["encyclopedia", "Clearly in use"], ["companies", "Clearly in use"], ["code", "Clearly in use"], ["encyclopedia", "Longer name"], ["domains", "Not available"]]);
+  assert.deepEqual(words(all), [["encyclopedia", "Clearly in use"], ["companies", "Clearly in use"], ["code", "Clearly in use"], ["domains", "Taken"]], "a longer name helps nobody beside them");
 });
 
-test("J2 a longer name is called so, and the firm on the .com is named once, with its trade", async () => {
+test("J2 a longer name is no reason, and the firm on the .com is named once, with its trade", async () => {
   const verdict = judge(await checked((a) => { company(a, "Zuvaqen Technologies"); listed(a, ["Zuvaqen Technologies", "telecommunications company", false], ["Zuvaqen (dating app)", "", true]); }));
   assert.deepEqual(verdict.reasons.map((r) => r.text), ["Zuvaqen Technologies is on zuvaqen.com: telecommunications company", "Zuvaqen (dating app)"]);
   assert.deepEqual(verdict.reasons.map((r) => r.word), ["Clearly in use", "Clearly in use"]);
-  assert.equal(judge(await checked((a) => listed(a, ["Zuvaqen Cloud", "a hosting company", false]))).reasons[0]!.word, "Longer name");
+  const alone = judge(await checked((a) => listed(a, ["Zuvaqen Cloud", "a hosting company", false])));
+  assert.deepEqual([alone.reasons, alone.cells.encyclopedia.word], [[], "Longer name"], "it stays in its tile");
 });
 
-test("J2 the strongest come first, whatever check they are from, and none is lost", async () => {
+test("J2 the strongest come first, whatever check they are from, and remarks that decide nothing stay in their tiles",async () => {
   const verdict = judge(await checked((a) => { project(a, "Fast build tool"); heldDomains(a, "com", "io"); if (a.checks.legal.state === "answered") a.checks.legal.facts.entities.push({ name: "ZUVAQEN LTD", lei: "X", active: false, country: "GB", url: "https://x.example/" }); }));
-  assert.deepEqual(verdict.reasons.map((r) => r.level), ["strong", "clash", "note", "note"]);
+  assert.deepEqual(verdict.reasons.map((r) => r.level), ["strong", "clash"]);
+  assert.match(verdict.cells.legal.text, /no longer an active one/);
+  assert.match(verdict.cells.domains.text, /zuvaqen\.io/);
   assert.match(script, /reasons\.slice\(0, MOST_SHOWN\)/);
   assert.match(script, /reasons\.slice\(MOST_SHOWN\)/);
   assert.match(script, /"details"/);
@@ -102,14 +105,14 @@ test("J2 the strongest come first, whatever check they are from, and none is los
 
 test("J3 three known kinds of name read well: a firm, an ordinary word, an invented name", async () => {
   const firm = judge(await checked((a) => { mainEntry(a); company(a); project(a, "A Go wrapper for the Zuvaqen Web API"); heldDomains(a, "com"); }));
-  assert.equal(firm.line, "Avoid. All 6 checks answered.");
-  assert.deepEqual(firm.reasons.map((r) => r.word), ["Clearly in use", "Clearly in use", "Not available", "Not a holder"]);
+  assert.deepEqual([firm.line, firm.rest], ["Avoid. Zuvaqen is already well known: Audio streaming service.", "All 6 checks answered."]);
+  assert.deepEqual(firm.reasons.map((r) => r.word), ["Clearly in use", "Clearly in use", "Taken"], "somebody's helper project is not beside a famous holder");
   const ordinary = judge(await checked((a) => {
     if (a.checks.encyclopedia.state === "answered") a.checks.encyclopedia.facts.entry = { title: "Zuvaqen", url: "https://en.wikipedia.org/wiki/Zuvaqen", kind: "word", description: "Volcanic glass", exact: true };
     company(a, "Zuvaqen", "zuvaqen.shop");
   }));
-  assert.deepEqual([ordinary.line, ordinary.reasons.map((r) => r.word)], ["Crowded. All 6 checks answered.", ["In use", "Note"]]);
-  assert.equal(judge(await checked()).line, "No exact match found. All 6 checks answered.");
+  assert.deepEqual([ordinary.line, ordinary.reasons.map((r) => r.word)], ["Look closer. The company Zuvaqen is on zuvaqen.shop.", ["In use", "Note"]]);
+  assert.equal(judge(await checked()).line, "Take it. Nobody was found using exactly this name, and zuvaqen.com is free.");
 });
 
 const named = (name: string, answer: Answer) => ({ name, verdict: judge(answer) });
@@ -118,23 +121,23 @@ test("J4 a comparison says first whether any name is clear, and does not praise 
   const avoid = named("Bad", await checked(mainEntry));
   const crowded = named("Two", await checked((a) => company(a, "Zuvaqen", "zuvaqen.shop")));
   const few = named("Few", await checked((a) => project(a, "", undefined, { life: "abandoned", stars: 0 })));
-  assert.equal(rank([avoid, clear]).why, "One of these has no exact match: One. zuvaqen.com is free.");
-  assert.equal(rank([clear, { ...clear, name: "Too" }, avoid]).why, "2 of these have no exact match: One and Too. For One, zuvaqen.com is free.");
-  assert.equal(rank([avoid, crowded]).why, "None of these is clear. Two is the least taken: 1 use of the name was found. The company Zuvaqen is on zuvaqen.shop.");
-  assert.match(rank([crowded, few]).why, /^None of these is clear\. Few is the least taken: 1 exact use was found, too few to call it crowded\. someone\/zuvaqen, a code project/);
-  assert.match(rank([avoid, { ...avoid, name: "Bad2" }]).why, /^None of these is clear, and each is clearly in use\. Bad is the least taken, level with Bad2/);
+  assert.equal(rank([avoid, clear]).why, "Take One. Nobody was found using exactly this name, and zuvaqen.com is free.");
+  assert.equal(rank([clear, { ...clear, name: "Too" }, avoid]).why, "Take One or Too. About One: nobody was found using exactly this name, and zuvaqen.com is free.");
+  assert.equal(rank([avoid, crowded]).why, "Look closer: none of these is clear. Two is the least taken. The company Zuvaqen is on zuvaqen.shop.");
+  assert.match(rank([crowded, few]).why, /^Look closer: none of these is clear\. Few is the least taken\. Only one small use was found: someone\/zuvaqen, a code project/);
+  assert.match(rank([avoid, { ...avoid, name: "Bad2" }]).why, /^Avoid all of these\. Bad is the least taken, level with Bad2/);
   for (const { why } of [rank([avoid, clear]), rank([avoid, crowded]), rank([crowded, few])]) assert.doesNotMatch(why, /comes first|main point|good choice/);
 });
 
 test("J5 the small sentences", async () => {
   const domains = judge(await checked((a) => heldDomains(a, "com", "io", "dev"))).cells.domains;
-  assert.equal(domains.text, "zuvaqen.com, zuvaqen.dev, zuvaqen.io cannot be registered");
+  assert.equal(domains.text, "zuvaqen.com, zuvaqen.dev and zuvaqen.io cannot be registered");
   const two = judge(await checked((a) => listed(a, ["Zuvaqen (app)", "a messenger", true], ["Zuvaqen (software)", "a build tool", true]))).cells.encyclopedia;
   assert.match(two.text, /, and this check found 1 more use$/);
   const pages = judge(await checked((a) => {
-    if (a.checks.web.state === "answered") a.checks.web.facts.mentions = Array.from({ length: 6 }, (_, i) => ({ title: `Zuvaqen ${i}`, url: `https://s${i}.example/` }));
+    if (a.checks.web.state === "answered") a.checks.web.facts.mentions = Array.from({ length: 6 }, (_, i) => ({ title: `Zuvaqen: ${i}`, url: `https://s${i}.example/` }));
   })).reasons.find((r) => r.check === "web")!;
-  assert.deepEqual([pages.text, pages.aside], ['6 web pages use the name, for example "Zuvaqen 0"', "The source does not say who runs these pages."]);
+  assert.deepEqual([pages.text, pages.aside], ['6 websites have a page with exactly this name, for example "Zuvaqen: 0"', "The source does not say who runs these pages."]);
   assert.match(script, /aside/, "what nobody can act on is in the fold");
   assert.match(page, /and which one is least taken/);
   assert.doesNotMatch(page + script + read("README.md"), /best choice|Strong holder|Weak holder|rests on|we have no reader/);

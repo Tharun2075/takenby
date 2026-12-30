@@ -65,7 +65,7 @@ test("A6 the verdict comes with the first strong holder, once, before the end, a
   const linear = await lines("Linear");
   const early = linear.filter((l) => l.type === "early");
   assert.equal(early.length, 1);
-  assert.match(early[0].line, /^Avoid, still checking: ./);
+  assert.match(early[0].line, /^Avoid\. .+\. Still checking the rest\.$/);
   const last = linear.at(-1).answer.verdict;
   assert.equal(last.label, "Avoid", "a strong holder is not taken back");
   assert.ok(last.reasons.some((r: any) => r.level === "strong" && early[0].line.includes(r.text)));

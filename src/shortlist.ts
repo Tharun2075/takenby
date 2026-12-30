@@ -7,9 +7,11 @@ export interface Judged { name: string; verdict: Verdict; places?: PlaceResult[]
 export interface Ranked {
   name: string;
   label: Verdict["label"];
+  advice: Verdict["advice"];
+  /** The one reason for it. */
+  reason: string;
   line: string;
-  /** What weighs most against it, or null. */
-  main: string | null;
+  rest: string;
   missing: Verdict["missing"];
   cells: Record<CheckId, Cell>;
   places?: PlaceResult[];
@@ -20,8 +22,6 @@ export interface Shortlist { names: Ranked[]; why: string; caution: string; trad
 
 const LABELS: Verdict["label"][] = [NO_MATCH, FEW_USES, "Crowded", null, "Avoid"];
 const count = (v: Verdict, level: "strong" | "clash") => v.reasons.filter((r) => r.level === level).length;
-
-const mainPoint = (v: Verdict) => (v.reasons.find((r) => r.level !== "note") ?? v.reasons.find((r) => r.source === v.uses[0]?.url))?.text;
 
 /** Smaller is better, compared from left to right. A failed check counts as a possible clash. */
 function score({ verdict }: Judged): number[] {
@@ -36,36 +36,22 @@ function compare(a: Judged, b: Judged): number {
   return at < 0 ? 0 : left[at]! - right[at]!;
 }
 
-/** First whether any name is clear, then the one to look at, then what was found about it. */
+/** The advice first: which one to take, or that none is safe and which is the least taken. Then the one reason. */
 function why(sorted: Judged[]): string {
   const [first, second] = sorted as [Judged, Judged];
   const { name, verdict } = first;
-  const clear = sorted.filter((j) => j.verdict.label === NO_MATCH).map((j) => j.name);
-  const domain = verdict.cells.domains;
-  if (clear.length > 0) {
-    const free = domain.state === "free" ? ` ${clear.length > 1 ? `For ${name}, ` : ""}${domain.text}.` : "";
-    return `${clear.length === 1 ? "One of these has no exact match" : `${clear.length} of these have no exact match`}: ${inWords(clear)}.${free}`;
-  }
+  const good = sorted.filter((j) => j.verdict.advice === "Take it").map((j) => j.name);
+  if (good.length > 0) return `Take ${inWords(good, "or")}. ${good.length > 1 ? `About ${name}: ` : ""}${good.length > 1 ? verdict.reason[0]!.toLowerCase() + verdict.reason.slice(1) : verdict.reason}`;
   const level = compare(first, second) === 0 ? `, level with ${second.name}` : "";
-  if (verdict.label === null) return `None of these is confirmed as clear. ${name} is the closest${level}: no holder was found, but ${unconfirmed(verdict.missing)} could not be confirmed.`;
-  const failed = verdict.missing.length;
-  const open = failed > 0 ? ` But ${failed} of its checks could not be done, so this may change.` : "";
-  const n = verdict.label === FEW_USES ? verdict.uses.length : verdict.reasons.filter((r) => r.level !== "note" && r.check !== "domains").length;
-  const domainsGone = verdict.reasons.some((r) => r.level === "clash" && r.check === "domains");
-  const uses = `${n} ${verdict.label === FEW_USES ? "exact " : ""}${n === 1 ? "use" : "uses"}`;
-  const found = n === 0 ? "no use was found, only domains that are not available"
-    : verdict.label === FEW_USES ? `${uses} ${n === 1 ? "was" : "were"} found, too few to call it crowded${domainsGone ? ", and domains are not available" : ""}`
-    : `${uses} of the name ${n === 1 ? "was" : "were"} found${domainsGone ? ", and domains are not available" : ""}`;
-  return `None of these is clear${verdict.label === "Avoid" ? ", and each is clearly in use" : ""}. ${name} is the least taken${level}: ${found}. ${capital(mainPoint(verdict) ?? "")}.${open}`;
+  const open = verdict.missing.length > 0 && verdict.label !== null ? ` But ${unconfirmed(verdict.missing)} could not be checked in full for it, so this may change.` : "";
+  return `${verdict.advice === "Avoid" ? "Avoid all of these" : "Look closer: none of these is clear"}. ${name} is the least taken${level}. ${verdict.reason}${open}`;
 }
-/** A sentence begins with a capital, but an address or a project's path stays as it is. */
-const capital = (text: string) => (/^\p{L}+[ ,]/u.test(text) ? text[0]!.toUpperCase() + text.slice(1) : text);
 
 export function rank(all: Judged[]): Shortlist {
   const sorted = [...all].sort(compare); // equal names keep the order they were typed in
   return {
     names: sorted.map(({ name, verdict, places, kind }) => ({
-      name, label: verdict.label, line: verdict.line, main: mainPoint(verdict) ?? null, missing: verdict.missing, cells: verdict.cells, ...(places && { places }),
+      name, label: verdict.label, advice: verdict.advice, reason: verdict.reason, line: verdict.line, rest: verdict.rest, missing: verdict.missing, cells: verdict.cells, ...(places && { places }),
       full: `/api/check?name=${encodeURIComponent(name)}${kind ? `&kind=${encodeURIComponent(kind)}` : places ? `&places=${places.map((p) => p.place).join(",")}` : ""}`,
     })),
     why: why(sorted),

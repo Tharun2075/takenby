@@ -150,6 +150,6 @@ test("S8 a page found by the site's own service is judged by the same rules as a
     const { checker } = world([route("lampworld"), webSearch("seeker")], (s) => (s.route_id.startsWith("lampworld") ? reply(200, { results: [{ name, url }] }) : reply(200, { results: [] })));
     return judge(await checker.check(NAME, undefined, ["lampworld.example"])).reasons.filter((r) => r.check === "places");
   };
-  assert.deepEqual(await outcome("Zuvaqen Labs", "https://lampworld.example/zuvaqen-labs").then((r) => r.map((x) => x.level)), ["note"]);
+  assert.deepEqual(await outcome("Zuvaqen Labs", "https://lampworld.example/zuvaqen-labs"), []);
   assert.deepEqual(await outcome("Zuvaqenium", "https://lampworld.example/zuvaqenium"), []);
 });

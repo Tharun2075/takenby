@@ -73,7 +73,7 @@ test("E2 firm, .com and an entry about a made thing are one strong holder togeth
   const all = (await verdictFor(MADE, { firm: true, com: true })).verdict;
   assert.equal(all.label, "Avoid");
   assert.equal(strong(all).length, 1);
-  assert.match(strong(all)[0]!.text, /Zuvaqen is listed in the encyclopedia: Parcel locker scheme.*ZUVAQEN LTD.*zuvaqen\.com/);
+  assert.match(strong(all)[0]!.text, /Zuvaqen is in the encyclopedia: Parcel locker scheme.*ZUVAQEN LTD.*zuvaqen\.com/);
   for (const part of [{ firm: true }, { com: true }, {}]) {
     assert.equal((await verdictFor(MADE, part)).verdict.label, "Crowded", JSON.stringify(part));
   }
@@ -91,7 +91,7 @@ test("E3 an entry of unknown kind is named with its description, and never as an
   const list = `<html><head><title>x</title><meta property="mw:PageProp/disambiguation"></head><body><ul><li>Zuvaqen, a river</li></ul></body></html>`;
   const { verdict } = await verdictFor(page("Zuvaqen", "Shape-shifting quux", "Zuvaqen is a shape-shifting quux."), { list });
   const reason = verdict.reasons.find((r) => r.check === "encyclopedia")!;
-  assert.equal(reason.text, "Zuvaqen is listed in the encyclopedia: Shape-shifting quux");
+  assert.equal(reason.text, "Zuvaqen is in the encyclopedia: Shape-shifting quux");
   assert.equal(verdict.label, FEW_USES);
   assert.doesNotMatch(JSON.stringify(verdict), /already a word|no company or product/i);
   assert.match(readFileSync(new URL("../web/app.ts", import.meta.url), "utf8"), /everyday[^\n]*No company or product is listed there/, "the page says it only for ordinary words");

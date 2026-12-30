@@ -5,7 +5,7 @@ import type { Checker } from "./checker.ts";
 import { type Answer, CHECK_IDS, type CheckEvent, type RanRow, type SitesResult } from "./facts.ts";
 import { KindError, parseKind } from "./kind.ts";
 import { type Name, NameError, parseName, parseNames } from "./names.ts";
-import { parsePlaces, PlacesError } from "./places.ts";
+import { isOnPlace, parsePlaces, PlacesError } from "./places.ts";
 import { MOST_COMPARED, MOST_FOUND } from "./sites.ts";
 import { type Cost, costOf, type Judged, rank, type Shortlist } from "./shortlist.ts";
 import { judge, type Verdict } from "./verdict.ts";
@@ -18,7 +18,7 @@ export interface FullAnswer extends Answer {
   about: string;
 }
 /** "early" is sent once, when the first strong holder is known and other answers are still to come. */
-export type StreamLine = CheckEvent | { type: "early"; line: string } | { type: "done"; answer: FullAnswer } | { type: "error"; error: string };
+export type StreamLine = CheckEvent | { type: "early"; reason: string; line: string } | { type: "done"; answer: FullAnswer } | { type: "error"; error: string };
 /**
  * A real run written by scripts/save-run.ts: runs/saved-run.json, where nothing was made to fail,
  * and runs/caused-failure.json, where we made one service fail.
@@ -70,7 +70,7 @@ export async function runCheck(checker: Checker, name: Name, places: string[], l
     const strong = judge(soFar).reasons.find((r) => r.level === "strong" && (r.check !== "web" || listRead));
     if (!strong) return;
     said = true;
-    line({ type: "early", line: `Avoid, still checking: ${strong.text}` });
+    line({ type: "early", reason: `${strong.text}.`, line: `Avoid. ${strong.text}. ${STILL}` });
   }, places, { kind });
   return { ...answer, verdict: judge(answer), about: ABOUT };
 }
@@ -88,14 +88,25 @@ export interface SavedRecords {
   comparison: { recordedAt: string; names: string[] };
   run: { recordedAt: string; name: string };
   /** One name as two kinds: which sites the words led to. */
-  kinds: { path: string; recordedAt: string; name: string; kind: string; sites: string[] }[];
+  kinds: { path: string; recordedAt: string; name: string; kind: string; sites: string[]; advice: string; reason: string;
+    /** The site that decided, and in how many of the example searches it came up. */
+    by: { site: string; times: number; of: number; words: string[]; url: string } | null }[];
 }
 /** The runs of one name as two kinds, by the address of their page. */
 const KIND_RUNS = { "/saved-one-kind": "../runs/one-kind.json", "/saved-other-kind": "../runs/other-kind.json" };
 const savedRecords = (comparison: SavedComparison, run: SavedRun, kinds: [string, SavedRun][]): SavedRecords => ({
   comparison: { recordedAt: comparison.recordedAt, names: comparison.answers.map((a) => a.name) }, run: { recordedAt: run.recordedAt, name: run.name },
-  kinds: kinds.map(([path, { recordedAt, name, kind = "", lines }]) =>
-    ({ path, recordedAt, name, kind, sites: lines.flatMap((l) => (l.type === "sites" && l.result.state === "answered" ? l.result.sites.map((s) => s.site) : [])) })),
+  kinds: kinds.map(([path, { recordedAt, name, kind = "", lines }]) => {
+    const { answer } = lines.at(-1) as Extract<StreamLine, { type: "done" }>;
+    const { advice, reason, reasons } = judge(answer);
+    const found = answer.sites?.state === "answered" ? answer.sites : null;
+    const page = reasons[0]?.check === "places" ? reasons[0].source : null;
+    const site = page && found?.sites.find((s) => isOnPlace(new URL(page).hostname, s.site));
+    return {
+      path, recordedAt, name, kind, advice, reason, sites: found?.sites.map((s) => s.site) ?? [],
+      by: page && site && found ?{ site: site.site, times: site.times, of: found.of, words: found.words, url: page } : null,
+    };
+  }),
 });
 
 /** A saved run with the verdict that the present rules give for its answers, as they came. */
@@ -139,6 +150,8 @@ const untilMidnight = () => Math.ceil((86_400_000 - (Date.now() % 86_400_000)) /
 const inWords = (seconds: number) =>
   seconds >= 5400 ? `${Math.round(seconds / 3600)} hours` : seconds > 90 ? `${Math.round(seconds / 60)} minutes` : `${seconds} seconds`;
 export const paidIn = (answer: { ran: RanRow[] }) => answer.ran.reduce((sum, row) => sum + (row.step === "call" ? row.paid : 0), 0);
+
+const STILL = "Still checking the rest.";
 
 /** For somebody who runs a copy without a key of their own. */
 export const NO_KEY = "This copy has no Produck key, so it cannot check a new name. To add one, start it with: PRODUCK_API_KEY=your-key npm start";

@@ -12,14 +12,14 @@ Produck router's search chooses the service, and the next one takes over when th
 encyclopedia and the second reading of a found page have a second way too. The other questions have one
 usable service each, listed below. A search answer is kept for 10 minutes.
 
-![The first screen: a saved comparison of Veltromi, Marrow and Spotify, with its date and the service that answered each check](docs/screenshot.png)
+![The first screen: a saved result with its date, what it found about the name Everdell on a website nobody had named, and the form beside it](docs/screenshot.png)
 
 **The same name as two kinds of thing:** [Everdell as "board game"](runs/one-kind.json) led to three board game
-sites and "Avoid"; [as "python package"](runs/other-kind.json) it led to three package sites and "Crowded". Both
+sites and "Avoid"; [as "python package"](runs/other-kind.json) it led to three package sites and "Look closer". Both
 are saved runs, at `/saved-one-kind` and `/saved-other-kind`.
 
 **No Produck key?** `npm ci`, then `npm start`: the page opens with this saved comparison and four saved runs,
-labelled with their date and "not live". It checks no new name until you add a key: `PRODUCK_API_KEY=your-key npm start`.
+all labelled with their date and "not live". It checks no new name until you add a key: `PRODUCK_API_KEY=your-key npm start`.
 
 Three numbers from the saved test output, [docs/test-output.txt](docs/test-output.txt):
 
@@ -34,7 +34,8 @@ An agent can call TakenBy too. Copy this, with the live address in place of loca
 curl "http://localhost:3000/api/check?name=Everdell&kind=board%20game"
 ```
 
-The answer is JSON: `verdict.line`, `verdict.reasons` with a source for each, `sites` (how the websites were
+The answer is JSON: `verdict.advice` ("Take it", "Look closer" or "Avoid"), `verdict.reason`, the one reason for it,
+`verdict.reasons`, all of them with a source for each, `sites` (how the websites were
 found), `places` (the name on each of them), and `ran`, the record of every search and call.
 
 **Not checked:** trademark registers and similar names. The page says so beside each verdict
@@ -79,7 +80,7 @@ ranks Wikipedia's own service first and also returns two others. When Wikipedia'
 pause, a web search limited to wikipedia.org gives the entry with the start of its text. If that finds nothing, the
 third loads the entry's ordinary page, because a search cannot prove that there is no entry. A page found on a
 website is read again by Firecrawl; if that fails, Exa is asked for a fresh copy of exactly that address. When Exa has
-none, the page says that we do not know whether the link works. Domains, registered firms, companies and repository
+none, the page says that we do not know whether the link works. Domains, the company register, companies and repository
 details have one usable service each: there the search confirms the route and finds no other.
 
 ### Your words decide where we look
@@ -109,7 +110,7 @@ hardly has any directories live; tests with invented answers cover it, and the p
 ### Execute: which answer starts which next call
 
 Six checks and the websites start at the same time ([src/checker.ts:131](src/checker.ts#L131)):
-domains, registered firms, encyclopedia, companies, code projects, web mentions. Then:
+domains, company register, encyclopedia, companies, code projects, web mentions. Then:
 
 | This answer | starts this call |
 | --- | --- |
@@ -123,6 +124,11 @@ domains, registered firms, encyclopedia, companies, code projects, web mentions.
 Only a page that passes the last step may move the verdict ([src/place-rule.ts:16](src/place-rule.ts#L16)).
 
 ### Errors, sign-in and retries
+
+**A real refusal, in the saved run.** For replicate.com the router's search returned Replicate's own search, labelled
+open. It answered 401. Nobody caused that. The app did not knock again, asked the next service the search had
+returned, and that one answered. [runs/saved-run.json](runs/saved-run.json) holds both calls, and `/saved-run` shows
+them. A failure that **we caused ourselves** is in a second run, labelled so; see below. The rules behind both:
 
 - **Sign-in.** The key stays on the server and is sent only to the router ([src/mcp.ts:89](src/mcp.ts#L89)).
   401, 402 and 403 mean "refused access" and are never tried again ([src/reliability.ts:94](src/reliability.ts#L94)).
@@ -149,7 +155,7 @@ Only a page that passes the last step may move the verdict ([src/place-rule.ts:1
 
 [runs/saved-run.json](runs/saved-run.json) is the full record, and `/saved-run` shows it without any call. Name:
 Marrow, with github.com, wikipedia.org and replicate.com, on 2026-12-30 at 17:56 UTC.
-Verdict: Crowded. All 6 checks answered. Cost: 4 paid calls. Nothing in it was made to fail.
+Verdict: Look closer. github.com, which you added, has a page for exactly this name, "marrow". All 6 checks answered. Cost: 4 paid calls. Nothing in it was made to fail.
 A question that two parts share, such as the code search, was sent once.
 
 | Part | Route | Answer | Paid |
@@ -183,8 +189,8 @@ it. One page title, "Everdell (2018) Board Game", was read again by a rule corre
 [runs/other-kind.json](runs/other-kind.json) made 6 paid calls and took 11 seconds; its six checks came from the
 answers of the first run, so only the websites were looked for and searched live.
 
-**A saved comparison** of three names, [runs/saved-comparison.json](runs/saved-comparison.json), is what the
-first screen shows before a visitor checks a name. It is labelled "Saved comparison, not live" with its date.
+**A saved comparison** of three names, [runs/saved-comparison.json](runs/saved-comparison.json), stands on the
+first screen under the finding of the board game run, before a visitor checks a name. It is labelled "Saved comparison, not live" with its date.
 
 ## Run it
 

@@ -18,12 +18,12 @@ const MADE_UP = parseName("Zuvaqen");
 
 test("T1 pages that use the name are not said to be by others, and the holder's own help site is not among them", async () => {
   const web = (hosts: string[]) => setup({ override: (s) => (s.route_id === "tavily:post:/search" && !s.body.include_domains
-    ? reply(200, { results: hosts.map((host, i) => ({ title: `What is Zuvaqen? ${i}`, url: `https://${host}/${i}` })) }) : undefined) }).checker.check(MADE_UP);
+    ? reply(200, { results: hosts.map((host, i) => ({ title: `Zuvaqen: part ${i}`, url: `https://${host}/${i}` })) }) : undefined) }).checker.check(MADE_UP);
   const others = judge(await web(["a.example", "b.example", "c.example", "d.example", "e.example"])).reasons.find((r) => r.check === "web")!;
-  assert.equal(others.text, '5 web pages use the name, for example "What is Zuvaqen? 0"');
+  assert.equal(others.text, '5 websites have a page with exactly this name, for example "Zuvaqen: part 0"');
   assert.equal(others.aside, "The source does not say who runs these pages.");
   const own = judge(await web(["help.zuvaqen.com", "www.zuvaqen.com", "learn.zuvaqen.com", "zuvaqen.com", "docs.zuvaqen.com", "a.example"]));
-  assert.ok(!own.reasons.some((r) => /web pages use the name/.test(r.text)), "one holder counts once");
+  assert.ok(!own.reasons.some((r) => /websites? (?:have|write)/.test(r.text)), "one holder counts once");
 });
 
 test("T2 a project under the account's name is not said to have the name itself", async () => {
@@ -54,7 +54,7 @@ test("T4 the comparison and the single view use the same words, and a domain is 
   const held = { override: (s: any) => (s.route_id.startsWith("vercel") ? reply(200, { results: s.body.domains.map((domain: string) => ({ domain, available: false })) }) : undefined) };
   const crowded = await judged("Zuvaqen", held);
   const { why } = rank([crowded, crowded]);
-  assert.match(why, /only domains that are not available\. zuvaqen\.com cannot be registered/);
+  assert.match(why, /zuvaqen\.com cannot be registered, but nobody was found/);
   for (const text of [why, rank([await judged("Linear"), await judged("Linear")]).why, page, script.replace(/\bclash\b(?=:|"|\s*\|)/g, "")].map((t) => t.replace(/\/\*\*.*?\*\//gs, ""))) assert.doesNotMatch(text, /clash/i);
   assert.equal(crowded.verdict.cells.domains.word, "Not available");
   assert.ok(crowded.verdict.reasons.every((r) => r.check !== "domains" || r.word === "Not available"));
@@ -149,7 +149,8 @@ test("T11 the saved comparison shows all three verdicts, and says under each nam
   const { shown } = await firstScreen();
   assert.deepEqual(new Set(shown.shortlist.names.map((n) => n.label)), new Set(["No exact match found", "Crowded", "Avoid"]));
   const famous = shown.shortlist.names.find((n) => n.label === "Avoid")!;
-  assert.match(famous.main!, new RegExp(`^${famous.name} is the encyclopedia's main entry for this name: `));
+  assert.match(famous.reason, new RegExp(`^${famous.name} is already well known: `));
+  assert.deepEqual(new Set(shown.shortlist.names.map((n) => n.advice)), new Set(["Take it", "Look closer", "Avoid"]));
 });
 
 test("T8 after Check the verdict comes before the places, and is brought into view", () => {

@@ -64,17 +64,17 @@ test("M2 a former or dated meaning is a note, and one that does not say is a cla
   ]) assert.equal(item(text).past, false, text);
 
   const { verdict } = await check("Hudson");
-  const soft = verdict.reasons.find((r) => r.text.includes("Hudson Soft"))!;
-  assert.equal(soft.level, "note");
-  assert.match(soft.text, /^Listed as former or dated/);
+  assert.ok(!verdict.reasons.some((r) => r.text.includes("Hudson Soft")), "beside a strong holder it stays in the tile");
+  const old = (await check("Zuvaqen", { list: () => reply(200, list("Zuvaqen (browser), a defunct web browser")) })).verdict.reasons.find((r) => r.text.includes("defunct"))!;
+  assert.equal(old.level, "note");
+  assert.match(old.text, /^Listed as former or dated/);
   assert.ok(verdict.reasons.every((r) => !/\b(active|alive|living)\b/.test(r.text)), "we never say that a meaning is active");
 });
 
 test("M2 what clashes: technology, or any holder with exactly this name", async () => {
   const { verdict } = await check("Acme", { list: () => reply(200, list("Acme Cloud, a cloud hosting company", "Acme (company), a maker of boats", "Acme Drug, a pharmacy chain")) });
   const level = (title: string) => verdict.reasons.find((r) => r.text.startsWith(title))?.level;
-  assert.deepEqual([level("Acme Cloud"), level("Acme (company)"), level("Acme Drug")], ["clash", "clash", undefined]);
-  assert.ok(verdict.reasons.some((r) => r.text === "The encyclopedia lists 1 more holder whose name begins with this one"), "the third is counted, not hidden");
+  assert.deepEqual([level("Acme Cloud"), level("Acme (company)"), level("Acme Drug")], [undefined, "clash", undefined], "a longer name is not the name");
 });
 
 test("M3 a page with no company or product meaning adds nothing", async () => {
@@ -178,23 +178,24 @@ test("M7 who holds the name comes first, domains after, remarks last", async () 
   const order = reasons.map((r) => r.check);
   const firstDomain = order.indexOf("domains");
   assert.ok(firstDomain > 0);
-  assert.ok(reasons.slice(0, firstDomain).some((r) => r.text.startsWith("Linear Orbit, Inc., an American software company")));
   for (const id of ["companies", "legal", "code"] as const) assert.ok(order.lastIndexOf(id) >= 0 && order.indexOf(id) < firstDomain, id);
-  const remark = reasons.findIndex((r) => r.text.startsWith("Only the first"));
-  assert.ok(remark > order.lastIndexOf("domains"));
+  assert.ok(!reasons.some((r) => r.level === "note"), "remarks stay in their tiles beside a strong holder");
 });
 
 test("M8 a clear answer is said clearly, and an unclear one is not", async () => {
   const answer = await setup().checker.check(parseName("Linear"));
   const { reasons } = judge(answer);
   assert.ok(reasons.some((r) => r.text === "linear.com cannot be registered"));
-  assert.doesNotMatch(JSON.stringify(reasons), /not confirmed|taken/);
+  assert.doesNotMatch(JSON.stringify(reasons), /not confirmed|linear\.com is taken/);
+  assert.ok(reasons.some((r) => r.text.startsWith("linear.app is taken; ")), "a website answers there");
   assert.ok(!reasons.some((r) => r.text.includes("linear.in")), ".in is never clear, so it is not asked");
 });
 
 test("M9 a failed look at GitHub is not in the verdict's reason", async () => {
   const answer = await setup({ override: noCodeSearch }).checker.check(parseName("Linear")); // the recorded answer is a 403
   assert.equal(answer.followUps.repo?.state, "failed");
-  const code = judge(answer).reasons.find((r) => r.check === "code")!;
-  assert.deepEqual([code.text, code.source], ["linear/linear is a code project with this name", "https://github.com/linear/linear"]);
+  const { reasons, cells } = judge(answer);
+  assert.ok(!reasons.some((r) => r.check === "code"), "a project without known stars says nothing beside a strong holder");
+  assert.match(cells.code.text, /^linear\/linear is a code project with this name; .*not available right now/);
+  assert.equal(cells.code.source, "https://github.com/linear/linear");
 });

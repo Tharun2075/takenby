@@ -236,7 +236,7 @@ test("I6 a page with exactly this name on a found site is a strong holder, comes
   const { label, line, reasons } = judge(answer);
   assert.equal(label, "Avoid");
   assert.deepEqual([reasons[0]!.check, reasons[0]!.level, reasons[0]!.text], ["places", "strong", "zindlebarn.example already lists a zindle called Zuvaqen"]);
-  assert.match(line, /^Avoid, because zindlebarn\.example already lists a zindle called Zuvaqen\./);
+  assert.equal(line, "Avoid. zindlebarn.example already lists a zindle called Zuvaqen.");
   const other = await check(world({ onSite: at("Zuvaqen | Zindlebarn", "/x/zuvaqen") }), "zindle");
   assert.equal(judge(other).reasons[0]!.text, "zindlebarn.example has a page titled Zuvaqen", "the page does not say what it is");
 });
@@ -248,10 +248,10 @@ test("I6 the address may be a number, when the title is exactly the name", async
 test("I6 a longer or unclear title does not count, unless the page's own heading is exactly the name", async () => {
   const unclear = await check(world({ onSite: at("Zuvaqen: the long way home"), heading: "Zuvaqen: the long way home" }), "zindle");
   assert.notEqual(judge(unclear).label, "Avoid");
-  assert.deepEqual(placeReasons(unclear).map((r) => r.level), ["note"]);
-  assert.match(placeReasons(unclear)[0]!.text, /longer or unclear title.*does not count/);
+  assert.deepEqual(placeReasons(unclear), [], "it is in the tile of its site");
+  assert.match(judge(unclear).line, /the six checks found nobody/i, "the page is not denied");
   const longer = await check(world({ onSite: at("Zuvaqen Labs", "/x/zuvaqen-labs"), heading: "Zuvaqen Labs" }), "zindle");
-  assert.deepEqual(placeReasons(longer).map((r) => r.level), ["note"]);
+  assert.deepEqual(placeReasons(longer), []);
   assert.equal(judge(await check(world({ onSite: at("Zuvaqen by Somebody") }), "zindle")).label, "Avoid", "its heading is the name");
 });
 
@@ -259,13 +259,14 @@ test("I6 lists, searches and dead links on a found site do not count", async () 
   for (const path of ["/tags/zuvaqen", "/search?q=zuvaqen", "/blog/zuvaqen"]) assert.notEqual(judge(await check(world({ onSite: at("Zuvaqen | Zindlebarn", path) }), "zindle")).label, "Avoid", path);
   const dead = await check(world({ onSite: at("Zuvaqen | Zindlebarn"), down: ["opener"], routes: [webSearch("seeker"), loader] }), "zindle");
   assert.notEqual(judge(dead).label, "Avoid");
-  assert.match(judge(dead).line, /could not be read again/);
+  assert.match(judge(dead).rest, /could not be read again/);
 });
 
 test("I6 nothing found is said as no page found, never as free", async () => {
-  const { line } = judge(await check(world(), "zindle"));
-  assert.match(line, /No page with exactly this name was found on zindlebarn\.example and zindles\.plurble\.example\./);
-  assert.doesNotMatch(line, /free|available/i);
+  const { rest, line } = judge(await check(world(), "zindle"));
+  assert.match(rest, /No page with exactly this name was found on zindlebarn\.example and zindles\.plurble\.example\./);
+  assert.doesNotMatch(rest, /free|available/i);
+  assert.doesNotMatch(line, /plurble/, "the large line keeps to the advice and its reason");
 });
 
 const saidOf = async (over: World = {}, kind = "zindle") => {

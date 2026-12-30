@@ -93,7 +93,7 @@ test("K3 a name that several directories list as a product, with its company on 
   const answer = await recorded("Framer").checker.check(parseName("Framer"));
   const [top] = reasons(answer, "web");
   assert.equal(top!.level, "strong");
-  assert.match(top!.text, /^5 websites have a product or company page for this name, for example "Framer company information/);
+  assert.match(top!.text, /^5 websites list a product or company with this name, for example "Framer company information/);
   assert.equal(judge(answer).label, "Avoid");
   assert.equal(judge(answer).reasons[0]!.check, "companies", "the company on the .com leads");
 
@@ -123,7 +123,7 @@ test("K4 a project with almost no stars is a note that says so, and never makes 
 test("K4 it leaves the other findings as they are", async () => {
   const { override } = project(0);
   const verdict = judge(await setup({ override: (s) => override(s) ?? (s.route_id.startsWith("vercel") ? reply(200, { results: s.body.domains.map((domain: string) => ({ domain, available: false })) }) : undefined) }).checker.check(parseName("Zuvaqen")));
-  assert.equal(verdict.line, "1 exact use found, too few for Crowded, and zuvaqen.com cannot be registered. All 6 checks answered.");
+  assert.equal(verdict.line, "Look closer. zuvaqen.com cannot be registered, and only one small use was found: someone/zuvaqen, a code project with this name, is alive, with 0 stars, last changed 2026-12-01; too few stars to count against the name.");
   assert.ok(verdict.reasons.filter((r) => r.level === "clash").every((r) => r.check === "domains"));
 });
 
@@ -177,15 +177,15 @@ test("R2 only the same address with the name on it counts, and finding nothing p
 test("R3 when every service fails, the place's own line and the verdict say so", async () => {
   const { answer, place } = await lookedAt(again(good), "firecrawl:500,exa:500");
   assert.match(place.how, /firecrawl was asked to read the page again\. It failed \(the service had an error \(500\)\), and so did exa \(the service had an error \(500\)\)\. So we do not know whether the link works\.$/);
-  const { line, reasons: all } = judge(answer);
-  assert.match(line, /All 6 checks answered\. The page found on github\.com could not be read again\.$/);
+  const { rest, reasons: all } = judge(answer);
+  assert.match(rest, /All 6 checks answered\. The page found on github\.com could not be read again\.$/);
   assert.ok(all.every((r) => r.check !== "places" || r.level === "note"));
 });
 
 test("R4 a website that could not be checked is said beside the six checks", async () => {
   const { checker } = setup({ fail: "exa:500,tavily:500", override: (s) => (isWeb(s) ? reply(200, { results: [] }) : undefined) });
-  const { line } = judge(await checker.check(parseName("Zuvaqen"), undefined, ["etsy.com", "pypi.org"]));
-  assert.match(line, /checks answered in full\. etsy\.com and pypi\.org could not be checked\.$/);
+  const { rest } = judge(await checker.check(parseName("Zuvaqen"), undefined, ["etsy.com", "pypi.org"]));
+  assert.match(rest, /checks answered in full\. etsy\.com and pypi\.org could not be checked\.$/);
 });
 
 test("R5 a route that needs an account is not said of the whole service", async () => {

@@ -10,7 +10,7 @@ import type { Cost } from "../src/shortlist.ts";
 import type { Cell, Reason } from "../src/verdict.ts";
 
 const TITLES: Record<CheckId, string> = {
-  domains: "Domains", legal: "Registered firms", encyclopedia: "Encyclopedia", companies: "Companies", code: "Code projects", web: "Web mentions",
+  domains: "Domains", legal: "Company register",encyclopedia: "Encyclopedia", companies: "Companies", code: "Code projects", web: "Web mentions",
 };
 /** A state is always a word; its colour only repeats the word. */
 type State = "strong" | "weak" | "free" | "unknown" | "plain";
@@ -49,7 +49,7 @@ const item = (...children: (Node | string)[]) => el("li", {}, ...children);
 const word = (text: string, state: State) => el("span", { class: `word is-${state}` }, text);
 const quiet = (text: string) => el("p", { class: "quiet" }, text);
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
-const moment = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+const moment = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZoneName: "short" });
 const timeOf = ({ cached, savedAt, ms }: { cached: boolean; savedAt?: string; ms: number }) => (!cached ? seconds(ms) : savedAt ? `saved ${moment(savedAt)}` : "saved answer");
 
 function list<T>(all: T[], row: (one: T) => Node): Node[] {
@@ -64,21 +64,25 @@ function price(d: DomainFact): string {
   const renewal = d.renewal !== d.price ? `, then $${d.renewal?.toFixed(2)}` : "";
   return `, $${d.price?.toFixed(2)} ${years}${renewal}${d.premium ? ", premium" : ""}`;
 }
-const domainRow = (d: DomainFact) => item(link(d.domain, d.url), ": ", ...(
+const domainRow = (d: DomainFact, taken: string[] = []) => item(link(d.domain, d.url), ": ", ...(
   d.state === "free" ? [word("free", "free"), price(d)]
-  : d.state === "held" ? [word("cannot be registered", "weak")]
+  : d.state === "held" ? [word(taken.includes(d.domain) ? "taken" : "cannot be registered", "weak")]
   : [word("could not check", "unknown")]));
+/** `taken`: a website is known there. That is known only when the other checks have answered. */
+const domainNodes = (domains: DomainFact[], taken: string[] = []): Node[] => [
+  el("ul", {}, ...domains.filter((d) => !d.domain.endsWith(".in")).map((d) => domainRow(d, taken)), item(".in: ", word("not checked", "unknown"))),
+  ...(domains.some((d) => d.state === "held" && !taken.includes(d.domain)) ? [quiet("\"Cannot be registered\" is the registrar's answer. It can also mean that the registrar could not confirm the domain just then.")] : []),
+];
+const countries = new Intl.DisplayNames("en", { type: "region", fallback: "code" });
+const country = (code: string) => (/^[A-Z]{2}$/.test(code) ? (countries.of(code) ?? code) : code);
 const nearNames = (n: number) => (n > 0 ? [quiet(n === 1 ? "1 result with another name was left out." : `${n} results with other names were left out.`)] : []);
 const linkRow = (l: Link) => item(link(l.title, l.url));
 
 /** What each tile shows when its check was answered. */
 const BODIES: { [Id in CheckId]: (facts: FactsOf[Id]) => Node[] } = {
-  domains: ({ domains }) => [
-    el("ul", {}, ...domains.filter((d) => !d.domain.endsWith(".in")).map(domainRow), item(".in: ", word("not checked", "unknown"))),
-    ...(domains.some((d) => d.state === "held") ? [quiet("\"Cannot be registered\" is the registrar's answer. It can also mean that the registrar could not confirm the domain just then.")] : []),
-  ],
+  domains: ({ domains }) => [el("div", { class: "domain-list" }, ...domainNodes(domains))],
   legal: ({ entities, total, read }) => [
-    ...(entities.length ? list(entities, (e) => item(link(e.name, e.url), ` ${e.country}, ${e.active ? "active" : "inactive"}`)) : [el("p", {}, "No firm with exactly this name.")]),
+    ...(entities.length ? list(entities, (e) => item(link(e.name, e.url), e.country && `, ${country(e.country)}`, e.active ? "" : ", no longer active")) : [el("p", {}, "No registered company with exactly this name.")]),
     ...(total > entities.length ? [quiet(`${total} registered names contain it${read < total ? `; the first ${read} were read` : ""}.`)] : []),
   ],
   encyclopedia: ({ entry, meanings }) => meanings && !entry ? [el("p", {}, "A search of the encyclopedia found no entry under the bare name, and these with an addition.")]
@@ -198,10 +202,15 @@ const hintResting = () => { get("kind-hint").textContent = "To look for sites ta
 
 /** The verdict was said before the last answer. */
 let early = false;
-function showEarly(line: string): void {
+function showEarly(reason: string): void {
   early = true;
-  get("verdict").textContent = line;
-  get("verdict").className = `verdict is-${VERDICTS.Avoid}`;
+  showVerdict("Avoid", reason, VERDICTS.Avoid!, "Still checking the rest.");
+}
+/** The advice and its one reason stand large, and all else under them in normal size. */
+function showVerdict(advice: string, reason: string, state: State, ...rest: (Node | string)[]): void {
+  get("verdict").className = "verdict";
+  get("verdict").replaceChildren(word(`${advice}.`, state), ` ${reason}`);
+  get("verdict-rest").replaceChildren(...rest);
 }
 
 function showCheck(result: CheckResult): void {
@@ -268,7 +277,7 @@ const FOLLOW_UPS: Partial<Record<Part, string>> = {
 };
 
 const plain = (outcome: string) => (outcome === "budget" ? "stopped by our own limit" : outcome.replaceAll("_", " "));
-const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB");
+const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZoneName: "short" });
 /** A saved record keeps the reason as it was written. We put this one more exactly since, and the page shows that. */
 const todays = (why: string) => (why === "needs an account we have not connected" ? "this route of theirs needs an account; others of the same service may not" : why);
 
@@ -371,7 +380,7 @@ const refusalOf = ({ error, startsAgain }: { error?: string; startsAgain?: strin
 
 /** When it goes on, in the visitor's own time, and what can be opened until then. */
 async function restNodes(startsAgain: string | null): Promise<Node[]> {
-  const time = startsAgain && new Date(startsAgain).toLocaleString("en-GB", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+  const time = startsAgain && new Date(startsAgain).toLocaleString("en-GB", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZoneName: "short" });
   const nodes = [el("p", {}, time ? `Full live checks start again on ${time}, your time.` : "We do not know when full live checks start again.")];
   const response = await fetch("/saved.json").catch(() => null);
   if (!response?.ok) return nodes;
@@ -415,11 +424,11 @@ function showAnswer(answer: FullAnswer): void {
   const { verdict } = answer;
   showStates(answer);
   // Too few to weigh much, so the visitor gets them to look at, right beside the number.
-  get("verdict").replaceChildren(verdict.line, ...(verdict.uses.length > 0 && VERDICTS[verdict.label ?? ""] !== "strong" && verdict.label !== "Crowded"
-    ? [el("span", { class: "by" }, "See for yourself: ", ...verdict.uses.flatMap((u, i) => [i > 0 ? " · " : "", link(u.title, u.url)]))] : []));
+  showVerdict(verdict.advice, verdict.reason, verdict.label ? VERDICTS[verdict.label]! : "unknown", verdict.rest, ...(verdict.uses.length > 0 && VERDICTS[verdict.label ?? ""] !== "strong" && verdict.label !== "Crowded"
+    ? [" See for yourself: ", ...verdict.uses.flatMap((u, i) => [i > 0 ? " · " : "", link(u.title, u.url)])] : []));
+  if (answer.checks.domains.state === "answered") tile("domains").querySelector(".domain-list")!.replaceChildren(...domainNodes(answer.checks.domains.facts.domains, verdict.taken));
   const { text, source } = verdict.cells.code;
   if (source && /, found by the web check/.test(text)) tile("code").querySelector(".body")!.append(el("p", {}, "Found by the web check, not by the code search: ", link(source.replace("https://", ""), source)));
-  get("verdict").className = `verdict is-${verdict.label ? VERDICTS[verdict.label] : "unknown"}`;
   showCaution("caution", verdict);
   showReasons(verdict.reasons);
   const missing = get("missing");
@@ -446,12 +455,10 @@ function showAnswer(answer: FullAnswer): void {
   get("not-checked").hidden = false;
   get("not-checked-list").replaceChildren(...verdict.notChecked.map((text) => item(text)));
   get("free").hidden = free.size === 0 || verdict.reasons.some((r) => r.level === "strong");
-  get("free-list").replaceChildren(...[...free.values()].map(domainRow));
-  const { domains } = answer.checks;
-  const label = domains.state === "answered" ? domains.facts.domains[0]?.domain.split(".")[0] : undefined;
+  get("free-list").replaceChildren(...[...free.values()].map((d) => domainRow(d)));
   const all = Object.values(answer.checks);
   const oldest = all.every((c) => c.cached) ? all.flatMap((c) => c.savedAt ?? []).sort()[0] : undefined;
-  get("checked").textContent = `Checked: ${answer.name}${label ? `, and ${label} as a domain` : ""}${oldest ? `. Saved answers from ${moment(oldest)}, your time` : ""}`;
+  get("checked").textContent = oldest ? `Saved answers from ${moment(oldest)}, your time.` : "";
 }
 
 function showLine(line: StreamLine, name: string, others?: KindSeen[]): void {
@@ -473,7 +480,7 @@ function showLine(line: StreamLine, name: string, others?: KindSeen[]): void {
       if (sitesNow) get("sites-said").replaceChildren(...sitesSaid(sitesNow, name, placesNow).map((text) => el("p", {}, text)));
       return showPlace(line.result);
     case "ran": return showRan(line.row);
-    case "early": return showEarly(line.line);
+    case "early": return showEarly(line.reason);
     case "done": return showAnswer(line.answer);
     case "error": throw new Error(line.error);
   }
@@ -487,7 +494,7 @@ function clear(): void {
   sitesNow = null;
   placesNow = [];
   get("kind-hint").textContent = HINT;
-  for (const id of ["rest", "saved", "saved-kinds", "saved-about", "cost", "shortlist", "side", "outcome", "sites", "sites-before", "chosen", "free", "missing", "not-checked", "ran"]) get(id).hidden = true;
+  for (const id of ["rest", "saved", "hero","saved-about", "cost", "shortlist", "side", "outcome", "sites", "sites-before", "chosen", "free", "missing", "not-checked", "ran"]) get(id).hidden = true;
   for (const node of [tiles, placeTiles, ...["order", "side-head", "side-rows", "reasons", "caution", "list-caution", "ran-rows", "free-list"].map((id) => get(id))]) node.replaceChildren();
 }
 
@@ -497,6 +504,7 @@ function reset({ places, kind }: Wish): void {
   get("outcome").hidden = false;
   get("verdict").textContent = "Checking, 0 of 6 done";
   get("verdict").className = "verdict";
+  get("verdict-rest").textContent = "";
   tiles.replaceChildren(...(Object.keys(TITLES) as CheckId[]).map((id) => newTile(TITLES[id], { "data-check": id })));
   get("outcome").after(get("sites"));
   if (kind) showLines(sitesTitle(kind), [places.length > 0 ? "You chose the sites yourself, so none were looked for." : "We know no such sites beforehand. We are looking for them now."]);
@@ -545,8 +553,8 @@ function showShortlist(shortlist: Omit<FullShortlist, "cost" | "about">, wish: W
   get("why").textContent = why;
   showCaution("list-caution", shortlist);
   get("order").replaceChildren(...names.map((n) => item(
-    whole(n.name), ": ", word(n.line, n.label ? VERDICTS[n.label]! : "unknown"),
-    ...(n.main ? [el("p", { class: "quiet" }, `${n.main}.`)] : []),
+    whole(n.name), ": ", word(`${n.advice}.`, n.label ? VERDICTS[n.label]! : "unknown"), ` ${n.reason}`,
+    el("p", { class: "quiet" }, n.rest),
     ...n.missing.map((m) => el("p", { class: "quiet" }, `Could not check ${TITLES[m.check].toLowerCase()}: ${m.why}`)),
   )));
   get("side-head").replaceChildren(el("tr", {}, el("th", { scope: "col" }, "Check"), ...names.map((n) => el("th", { scope: "col" }, whole(n.name)))));
@@ -595,7 +603,6 @@ async function showSavedComparison(): Promise<void> {
   const run = (await response.json()) as ShownComparison;
   if (button.disabled) return;
   showShortlist(run.shortlist, { places: [], kind: "" });
-  void offerSavedKinds();
   if (run.note) get("notice").textContent = run.note;
   get("saved").hidden = false;
   get("saved").replaceChildren(el("strong", {}, "Saved comparison, not live."), ` ${dated(run.recordedAt)}: ${run.shortlist.names.length} names, ${run.services.length} services answered in ${run.seconds} s. `,
@@ -603,14 +610,20 @@ async function showSavedComparison(): Promise<void> {
 }
 
 const savedRecords = async () => (await (await fetch("/saved.json")).json()) as SavedRecords;
-/** The same name as two kinds, from the records: one line on the first screen. */
-async function offerSavedKinds(): Promise<void> {
+/** The first thing a stranger sees: what one real run found, on a site that nobody had named. All of it is read from the records. */
+async function showHero(): Promise<void> {
   const { kinds } = await savedRecords();
-  const [first] = kinds;
-  if (!first || button.disabled) return;
-  get("saved-kinds").hidden = false;
-  get("saved-kinds").replaceChildren(`Two saved runs, not live, ${dated(first.recordedAt)}: `,
-    ...kinds.flatMap((k, i) => [i > 0 ? " and " : "", el("a", { href: k.path }, `${i > 0 ? "" : `${k.name} `}as “${k.kind}”`)]), ".");
+  const first = kinds.find((k) => k.by);
+  if (!first?.by || button.disabled) return void (get("hero").hidden = true);
+  const { by } = first;
+  get("hero-label").replaceChildren(el("strong", {}, "Saved result, not live"), `, ${dated(first.recordedAt)}`);
+  get("hero-asked").replaceChildren(`Is “${first.name}” free for a ${first.kind}? `, word(`${first.advice}.`, "strong"));
+  get("hero-found").textContent = first.reason;
+  get("hero-how").replaceChildren(`Nobody told TakenBy about ${by.site}. We typed “${first.kind}”, and it asked a web search for a ${first.kind} called ${by.words.join(", ").replace(/, ([^,]*)$/, " or $1")}. `,
+    `That site came up ${by.times} of ${by.of} times, so ${first.name} was looked up there. `, link("See the page it found", by.url), ".");
+  get("hero-other").replaceChildren(...kinds.filter((k) => k !== first).flatMap((k) =>
+    [`The same name as a “${k.kind}” led to other sites: ${k.sites.join(", ")}. `, el("a", { href: k.path }, "See that saved run"), " or ", el("a", { href: first.path }, "this one in full"), "."]));
+  get("hero").hidden = false;
 }
 
 async function compare(names: string[], wish: Wish): Promise<void> {
@@ -772,5 +785,9 @@ else {
   placesInput.value = asked.get("places") ?? "";
   if (placesInput.value) get<HTMLDetailsElement>("by-hand").open = true;
   if (input.value) form.requestSubmit();
-  else void showSavedComparison().catch(() => {}); // without it the form still works
+  else {
+    // Without them the form still works.
+    void showHero().catch(() => { get("hero").hidden = true; });
+    void showSavedComparison().catch(() => {});
+  }
 }

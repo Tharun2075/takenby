@@ -104,13 +104,17 @@ test("I10 one name was checked as two kinds, and the words led to other sites an
   }
 });
 
-test("I10 the first screen links both runs in one line, and each is said to be saved", async () => {
+test("F1 the first screen shows a finished saved result: its finding big, how its site was found, and the form beside it", async () => {
   const server = createApp({ checker: setup().checker, visitorCredits: 0 });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   try {
     const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     const saved = await (await fetch(`${base}/saved.json`)).json() as SavedRecords;
     assert.deepEqual(saved.kinds.map((k) => [k.path, k.name, k.kind]), [["/saved-one-kind", kinds[0]!.run.name, kinds[0]!.run.kind], ["/saved-other-kind", kinds[1]!.run.name, kinds[1]!.run.kind]]);
+    const [first] = saved.kinds;
+    assert.ok(first!.by, "the finding is on a site that came from the words");
+    assert.ok(first!.reason.startsWith(first!.by.site) && first!.by.words.length === 3 && first!.by.times >= 2);
+    assert.deepEqual([first!.advice, first!.reason], [judge(kinds[0]!.done.answer).advice, judge(kinds[0]!.done.answer).reason], "read from the record");
     for (const { path, sites, recordedAt } of saved.kinds) {
       assert.ok(sites.length > 0 && /^20\d\d-/.test(recordedAt));
       assert.equal((await fetch(base + path)).status, 200);
@@ -120,5 +124,25 @@ test("I10 the first screen links both runs in one line, and each is said to be s
     server.close();
     server.closeAllConnections();
   }
-  assert.match(read("web/app.ts"), /Two saved runs, not live, /);
+  const [html, script, styles] = ["web/index.html", "web/app.ts", "web/app.css"].map(read) as [string, string, string];
+  assert.match(html, /<div class="first">\s*<section id="hero"[\s\S]*?<strong>Saved result, not live<\/strong>[\s\S]*?<\/section>\s*<form id="form"/);
+  assert.match(script, /"Saved result, not live"\), `, \$\{dated\(first\.recordedAt\)\}`/);
+  for (const typed of [kinds[0]!.run.name, kinds[0]!.run.kind!, ...kinds.flatMap(({ done }) => (done.answer.sites?.state === "answered" ? done.answer.sites.sites.map((s) => s.site) : []))]) {
+    assert.ok(!`${html}${script}`.toLowerCase().includes(typed.toLowerCase()), `${typed} comes from the record`);
+  }
+  assert.equal(styles.match(/@keyframes/g)?.length, 1, "one effect at most");
+  assert.match(styles, /prefers-reduced-motion: reduce\) \{ \.hero \.verdict \{ animation: none/);
+});
+
+test("F2 the large line holds only the advice and its reason, times carry their zone, and what helps nobody is gone", () => {
+  const [html, script] = ["web/index.html", "web/app.ts"].map(read) as [string, string];
+  assert.match(html, /<p id="verdict" class="verdict" role="status"><\/p>\s*<p id="verdict-rest"/);
+  assert.match(script, /get\("verdict"\)\.replaceChildren\(word\(`\$\{advice\}\.`, state\), ` \$\{reason\}`\)/);
+  assert.equal(script.match(/toLocale(?:Time)?String\("en-GB"[^)]*(?:hour)[^)]*\)/g)?.every((call) => /timeZoneName: "short"/.test(call)), true);
+  assert.doesNotMatch(script, /`Checked: |Registered firms|active registered/);
+  for (const { done } of [...kinds, natural, caused]) {
+    const { verdict } = done.answer;
+    assert.ok(verdict.line === `${verdict.advice}. ${verdict.reason}` && !/checks answered|No page with/.test(verdict.line), verdict.line);
+    assert.doesNotMatch(JSON.stringify(verdict), /too few for|main entry|registered firm/);
+  }
 });
