@@ -31,7 +31,8 @@ export const MOST_NAMES = 5;
 /** One name, or a shortlist separated by commas. A name typed twice counts once. */
 export function parseNames(input: string): Name[] {
   const typed = input.split(/[,;\n]+/).filter((part) => part.trim());
-  const names = [...new Map(typed.map(parseName).map((name) => [name.key, name])).values()];
+  const all = typed.map(parseName);
+  const names = all.filter((name, i) => all.findIndex((other) => other.key === name.key) === i);
   if (names.length === 0) throw new NameError("Type a name to check.");
   if (names.length > MOST_NAMES) throw new NameError(`Compare up to ${MOST_NAMES} names. You gave ${names.length}.`);
   return names;

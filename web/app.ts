@@ -1,9 +1,12 @@
 import type {
   CallRow, CheckId, CheckResult, DomainFact, FactsOf, Link, MeaningsFollowUp, Part, PlaceResult, RanRow, RepoFollowUp, SearchRow, VariantsFollowUp,
 } from "../src/facts.ts";
+import { NameError, parseNames } from "../src/names.ts";
 import { parsePlaces, PlacesError, READY_SETS } from "../src/places.ts";
 import type { Attempt } from "../src/reliability.ts";
-import type { FullAnswer, StreamLine } from "../src/server.ts";
+import type { FullAnswer, FullShortlist, ShortlistLine, StreamLine } from "../src/server.ts";
+import type { Cost } from "../src/shortlist.ts";
+import type { Cell } from "../src/verdict.ts";
 
 const TITLES: Record<CheckId, string> = {
   domains: "Domains", legal: "Registered firms", encyclopedia: "Encyclopedia", companies: "Companies", code: "Code projects", web: "Web mentions",
@@ -13,7 +16,10 @@ type State = "strong" | "weak" | "free" | "unknown" | "plain";
 const LEVELS: Record<"strong" | "clash" | "note", [string, State]> = {
   strong: ["Strong holder", "strong"], clash: ["Weak holder", "weak"], note: ["Note", "plain"],
 };
-const VERDICTS: Record<string, State> = { Avoid: "strong", Crowded: "weak", Clear: "free" };
+const CELLS: Record<Cell["state"], [string, State]> = {
+  ...LEVELS, free: ["Free", "free"], none: ["No holder found", "free"], unknown: ["Could not check", "unknown"],
+};
+const VERDICTS: Record<string, State> ={ Avoid: "strong", Crowded: "weak", Clear: "free" };
 const MOST_SHOWN = 5;
 
 const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -230,19 +236,8 @@ function showRan(row: RanRow): void {
 }
 
 /** Once all is judged, each tile says the strongest thing found in it. */
-function showStates({ verdict, checks, followUps }: FullAnswer): void {
-  for (const id of Object.keys(TITLES) as CheckId[]) {
-    if (checks[id].state === "failed") continue;
-    const levels = verdict.reasons.filter((r) => r.check === id).map((r) => r.level);
-    const level = (["strong", "clash", "note"] as const).find((l) => levels.includes(l));
-    const result = checks.domains;
-    const comFree = result.state === "answered" && result.facts.domains.some((d) => d.domain.endsWith(".com") && d.state === "free");
-    const none: [string, State] = id !== "domains" ? ["No holder found", "free"] : comFree ? ["Free", "free"] : ["Could not check", "unknown"];
-    // Unread meanings may hide a holder, so the tile must not sound sure.
-    const unread = id === "encyclopedia" && followUps.meanings?.state === "failed" && level !== "strong" && level !== "clash";
-    const shown: [string, State] = unread ? ["Could not check all", "unknown"] : level ? LEVELS[level] : none;
-    tile(id).querySelector(".state")!.replaceChildren(word(...shown));
-  }
+function showStates({ verdict }: FullAnswer): void {
+  for (const id of Object.keys(TITLES) as CheckId[]) tile(id).querySelector(".state")!.replaceChildren(word(...CELLS[verdict.cells[id].state]));
 }
 
 function showAnswer(answer: FullAnswer): void {
@@ -278,10 +273,15 @@ function showLine(line: StreamLine): void {
   }
 }
 
-function reset(places: string[]): void {
+/** Takes away whatever an earlier check or shortlist has left on the page. */
+function clear(): void {
   free.clear();
-  for (const id of ["free", "missing", "not-checked", "ran"]) get(id).hidden = true;
-  for (const id of ["reasons", "ran-rows", "free-list"]) get(id).replaceChildren();
+  for (const id of ["cost", "shortlist", "side", "outcome", "chosen", "free", "missing", "not-checked", "ran"]) get(id).hidden = true;
+  for (const node of [tiles, placeTiles, ...["order", "side-head", "side-rows", "reasons", "ran-rows", "free-list"].map((id) => get(id))]) node.replaceChildren();
+}
+
+function reset(places: string[]): void {
+  clear();
   get("outcome").hidden = false;
   get("verdict").textContent = "Checking, 0 of 6 done";
   get("verdict").className = "verdict";
@@ -290,27 +290,103 @@ function reset(places: string[]): void {
   placeTiles.replaceChildren(...places.map((place) => newTile(place, { "data-place": place })));
 }
 
+/** Hands over each line of a streamed answer as it arrives. */
+async function readStream<Line extends { type: string }>(address: string, show: (line: Line) => void): Promise<void> {
+  const response = await fetch(address, { headers: { accept: "application/x-ndjson" } });
+  if (!response.ok || !response.body) throw new Error(((await response.json()) as { error: string }).error);
+  let finished = false;
+  let rest = "";
+  for await (const chunk of response.body.pipeThrough(new TextDecoderStream())) {
+    const lines = (rest + chunk).split("\n");
+    rest = lines.pop()!;
+    for (const line of lines) {
+      const parsed = JSON.parse(line) as Line;
+      show(parsed);
+      finished ||= parsed.type === "done";
+    }
+  }
+  if (!finished) throw new Error("The connection closed before the check was done. Check again.");
+}
+function problemText(error: unknown): string {
+  const known = error instanceof Error && !(error instanceof TypeError) && !(error instanceof SyntaxError);
+  return known ? error.message : "The server could not be reached. Check your connection and try again.";
+}
+
+function cell(name: string, [text, state]: [string, State], detail: string, source: string | null): HTMLElement {
+  return el("td", { "data-head": name }, word(text, state), detail, ...(source ? [detail ? ". " : "", link("Source", source)] : []));
+}
+
+function showShortlist({ names, why, notChecked }: FullShortlist, places: string[]): void {
+  const whole = (name: string) => el("a", { href: `/?${query(name, places)}` }, name);
+  get("why").textContent = why;
+  get("order").replaceChildren(...names.map((n) => item(
+    whole(n.name), ": ", word(n.line, n.label ? VERDICTS[n.label]! : "unknown"),
+    ...n.missing.map((m) => el("p", { class: "quiet" }, `Could not check ${TITLES[m.check].toLowerCase()}: ${m.why}`)),
+  )));
+  get("side-head").replaceChildren(el("tr", {}, el("th", { scope: "col" }, "Check"), ...names.map((n) => el("th", { scope: "col" }, whole(n.name)))));
+  const row = (title: string, cells: HTMLElement[]) => el("tr", {}, el("th", { scope: "row" }, title), ...cells);
+  get("side-rows").replaceChildren(
+    ...(Object.keys(TITLES) as CheckId[]).map((id) => row(TITLES[id], names.map((n) => cell(n.name, CELLS[n.cells[id].state], n.cells[id].text, n.cells[id].source)))),
+    ...places.map((place) => row(place, names.map((n) => {
+      const found = n.places!.find((p) => p.place === place)!;
+      if (found.state === "failed") return cell(n.name, CELLS.unknown, found.why, null);
+      return cell(n.name, [found.page ? "Page found" : "No page found", "plain"], found.page?.title ?? "", found.page?.url ?? null);
+    }))),
+  );
+  get("side").hidden = false;
+  get("not-checked").hidden = false;
+  get("not-checked-list").replaceChildren(...notChecked.map((text) => item(text)),
+    ...(places.length ? [item("Places come from a web search index, not from each site's own list. \"No page found\" does not mean that nobody uses the name there.")] : []));
+}
+
+async function compare(names: string[], places: string[]): Promise<void> {
+  button.disabled = true;
+  clear();
+  get("shortlist").hidden = false;
+  get("why").textContent = `Checking ${names.length} names, 0 done`;
+  try {
+    await readStream<ShortlistLine>(`/api/shortlist?${listQuery(names, places)}`, (line) => {
+      if (line.type === "error") throw new Error(line.error);
+      if (line.type === "done") return showShortlist(line.shortlist, places);
+      get("why").textContent = `Checking ${line.of} names, ${line.done} done`;
+      get("order").append(item(`${line.name}: ${line.line}`));
+    });
+  } catch (error) {
+    get("why").textContent = problemText(error);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+/** Says what a shortlist may cost. It starts at once only when it costs nothing. */
+async function offer(names: string[], places: string[]): Promise<void> {
+  button.disabled = true;
+  clear();
+  const start = get<HTMLButtonElement>("start");
+  start.hidden = true;
+  try {
+    const response = await fetch(`/api/shortlist/cost?${listQuery(names, places)}`);
+    const cost = (await response.json()) as Cost & { error?: string };
+    if (!response.ok) throw new Error(cost.error);
+    if (cost.paid === 0) return await compare(names, places);
+    get("cost-text").textContent = cost.text;
+    start.hidden = !cost.enough;
+    start.onclick = () => void compare(names, places);
+  } catch (error) {
+    get("cost-text").textContent = problemText(error);
+  } finally {
+    button.disabled = false;
+  }
+  get("cost").hidden = false;
+}
+
 async function check(name: string, places: string[]): Promise<void> {
   button.disabled = true;
   reset(places);
-  let finished = false;
   try {
-    const response = await fetch(`/api/check?${query(name, places)}`, { headers: { accept: "application/x-ndjson" } });
-    if (!response.ok || !response.body) throw new Error(((await response.json()) as { error: string }).error);
-    let rest = "";
-    for await (const chunk of response.body.pipeThrough(new TextDecoderStream())) {
-      const lines = (rest + chunk).split("\n");
-      rest = lines.pop()!;
-      for (const line of lines) {
-        const parsed = JSON.parse(line) as StreamLine;
-        showLine(parsed);
-        finished ||= parsed.type === "done";
-      }
-    }
-    if (!finished) throw new Error("The connection closed before the check was done. Check the name again.");
+    await readStream<StreamLine>(`/api/check?${query(name, places)}`, showLine);
   } catch (error) {
-    const known = error instanceof Error && !(error instanceof TypeError) && !(error instanceof SyntaxError);
-    get("verdict").textContent = known ? error.message : "The server could not be reached. Check your connection and try again.";
+    get("verdict").textContent = problemText(error);
     for (const node of document.querySelectorAll('.tile[data-state="waiting"]')) node.remove();
     if (placeTiles.childElementCount === 0) get("chosen").hidden = true;
   } finally {
@@ -318,21 +394,22 @@ async function check(name: string, places: string[]): Promise<void> {
   }
 }
 
-const query = (name: string, places: string[]) =>
-  `name=${encodeURIComponent(name)}${places.length ? `&places=${places.map(encodeURIComponent).join(",")}` : ""}`;
+const withPlaces = (places: string[]) => (places.length ? `&places=${places.map(encodeURIComponent).join(",")}` : "");
+const query = (name: string, places: string[]) => `name=${encodeURIComponent(name)}${withPlaces(places)}`;
+const listQuery = (names: string[], places: string[]) => `names=${names.map(encodeURIComponent).join(",")}${withPlaces(places)}`;
 
-/** The places as typed, or null after saying what is wrong with them. Nothing is sent then. */
-function readPlaces(): string[] | null {
-  const problem = get("places-error");
+/** What a field holds, or null after saying what is wrong with it. Nothing is sent then. */
+function read<T>(field: HTMLInputElement, parse: (text: string) => T): T | null {
+  const problem = get(`${field.id}-error`);
   problem.textContent = "";
-  placesInput.removeAttribute("aria-invalid");
+  field.removeAttribute("aria-invalid");
   try {
-    return parsePlaces(placesInput.value);
+    return parse(field.value);
   } catch (error) {
-    if (!(error instanceof PlacesError)) throw error;
+    if (!(error instanceof PlacesError) && !(error instanceof NameError)) throw error;
     problem.textContent = error.message;
-    placesInput.setAttribute("aria-invalid", "true");
-    placesInput.focus();
+    field.setAttribute("aria-invalid", "true");
+    field.focus();
     return null;
   }
 }
@@ -340,11 +417,17 @@ function readPlaces(): string[] | null {
 form.addEventListener("submit", (event) => {
   event.preventDefault();
   if (button.disabled) return;
-  const name = input.value.trim();
-  const places = readPlaces();
-  if (!places) return;
-  history.replaceState(null, "", `?${query(name, places)}`);
-  void check(name, places);
+  const places = read(placesInput, parsePlaces);
+  const names = read(input, parseNames)?.map((name) => name.display);
+  if (!places || !names) return;
+  const [only] = names;
+  if (names.length === 1) {
+    history.replaceState(null, "", `?${query(only!, places)}`);
+    void check(only!, places);
+  } else {
+    history.replaceState(null, "", `?${listQuery(names, places)}`);
+    void offer(names, places);
+  }
 });
 
 for (const [title, sites] of Object.entries(READY_SETS)) {
@@ -352,12 +435,12 @@ for (const [title, sites] of Object.entries(READY_SETS)) {
   add.addEventListener("click", () => {
     const typed = placesInput.value.split(/[\s,;]+/).filter(Boolean);
     placesInput.value = [...new Set([...typed, ...sites])].join(", ");
-    readPlaces();
+    read(placesInput, parsePlaces);
   });
   get("sets").append(add);
 }
 
 const asked = new URLSearchParams(location.search);
-input.value = asked.get("name") ?? "";
+input.value = asked.get("names")?.replaceAll(",", ", ") ?? asked.get("name") ?? "";
 placesInput.value = asked.get("places") ?? "";
 if (input.value) form.requestSubmit();

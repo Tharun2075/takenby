@@ -69,12 +69,28 @@ summary { cursor: pointer; font-weight: 600; }
 .ran { margin-top: 12px; overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
 th, td { padding: 8px 12px 8px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
-td:first-child { white-space: nowrap; }
+.ran td:first-child { white-space: nowrap; }
+
+#cost button { margin-top: 12px; }
+#shortlist .verdict { font-size: 1.375rem; }
+#order { list-style: decimal; padding-left: 24px; }
+.side { margin-top: 16px; table-layout: fixed; }
+.side td { overflow-wrap: anywhere; }
+.side .word { display: block; }
+@media (max-width: 900px) {
+  /* Names under each other: a check is a heading, and each cell says its name. */
+  .side thead { display: none; }
+  .side tr, .side th, .side td { display: block; border: 0; }
+  .side tr { padding: 16px 0; border-bottom: 1px solid var(--line); }
+  .side th { padding: 0; font: 700 1.125rem/1.2 var(--display); }
+  .side td { padding: 8px 0 0; }
+  .side td::before { content: attr(data-head); display: block; font-weight: 600; color: var(--ink); }
+}
 @media (max-width: 700px) {
   .plate { padding: 32px 16px 16px; }
   form > button { flex: 1 1 100%; }
-  thead { display: none; } /* each cell carries its own heading */
-  tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--line); }
-  td { display: block; padding: 0; border: 0; }
-  td::before { content: attr(data-head) ": "; color: var(--muted); }
+  .ran thead { display: none; } /* each cell carries its own heading */
+  .ran tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .ran td { display: block; padding: 0; border: 0; }
+  .ran td::before { content: attr(data-head) ": "; color: var(--muted); }
 }

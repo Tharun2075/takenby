@@ -20,14 +20,31 @@
   </div>
   <p class="intro">See who already holds a name, how strong they are, and the evidence.</p>
   <form id="form">
-    <label for="name">Product name</label>
-    <input id="name" name="name" maxlength="50" required autocomplete="off" autocapitalize="off" spellcheck="false">
+    <label for="name">Product name, or up to 5 names separated by commas</label>
+    <input id="name" name="name" maxlength="300" required autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="name-error">
+    <p id="name-error" class="problem" role="alert"></p>
     <label for="places">Places that matter to you (optional, up to 5 websites)</label>
     <input id="places" name="places" placeholder="etsy.com, pypi.org" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="places-error">
-    <button id="go">Check name</button>
+    <button id="go">Check</button>
     <div id="sets" class="sets"><span class="quiet">Add a set:</span></div>
     <p id="places-error" class="problem" role="alert"></p>
   </form>
+
+  <section id="cost" hidden>
+    <p id="cost-text" role="status"></p>
+    <button id="start" type="button">Compare them</button>
+  </section>
+  <section id="shortlist" class="plate" hidden>
+    <p id="why" class="verdict" role="status"></p>
+    <ol id="order" class="reasons"></ol>
+  </section>
+  <section id="side" hidden>
+    <h2>Side by side</h2>
+    <table class="side">
+      <thead id="side-head"></thead>
+      <tbody id="side-rows"></tbody>
+    </table>
+  </section>
 
   <section id="outcome" class="plate" hidden>
     <p id="verdict" class="verdict" role="status"></p>

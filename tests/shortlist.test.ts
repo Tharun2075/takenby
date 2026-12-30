@@ -37,7 +37,7 @@ const strong = (a: Answer) => {
 const order = (list: Judged[]) => rank(list).names.map((n) => n.name);
 
 test("L1 a shortlist is one to five names, and a repeat counts once", () => {
-  assert.deepEqual(parseNames("Acme, Bolt ;Zeta\nacme,").map((n) => n.display), ["acme", "Bolt", "Zeta"]);
+  assert.deepEqual(parseNames("Acme, Bolt ;Zeta\nacme,").map((n) => n.display), ["Acme", "Bolt", "Zeta"]);
   assert.throws(() => parseNames("a1,b1,c1,d1,e1,f1"), (e) => e instanceof NameError && /up to 5 names. You gave 6/.test(e.message));
   assert.throws(() => parseNames(" , "), NameError);
 });
