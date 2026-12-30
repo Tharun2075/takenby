@@ -37,10 +37,10 @@ function list<T>(all: T[], row: (one: T) => Node): Node[] {
 
 function price(d: DomainFact): string {
   const years = d.years === 1 ? "a year" : `for ${d.years} years`;
-  const renewal = d.renewal !== d.price ? `, then $${d.renewal}` : "";
-  return `free, $${d.price} ${years}${renewal}${d.premium ? ", premium" : ""}`;
+  const renewal = d.renewal !== d.price ? `, then $${d.renewal?.toFixed(2)}` : "";
+  return `free, $${d.price?.toFixed(2)} ${years}${renewal}${d.premium ? ", premium" : ""}`;
 }
-const nearNames = (n: number) => (n > 0 ? [quiet(`${n} results with other names were left out.`)] : []);
+const nearNames = (n: number) => (n > 0 ? [quiet(n === 1 ? "1 result with another name was left out." : `${n} results with other names were left out.`)] : []);
 const linkRow = (l: Link) => item(link(l.title, l.url));
 
 /** What each tile shows when its check was answered. */
@@ -91,7 +91,7 @@ function showRepo(repo: RepoFollowUp): void {
   const text = repo.state === "answered"
     ? `${repo.path}: ${repo.stars.toLocaleString("en")} stars, last changed ${repo.pushedAt.slice(0, 10)}, ${repo.archived ? "archived" : repo.life}`
     : `${repo.path}: ${repo.why}`;
-  tile("code").append(quiet(text));
+  tile("code").lastElementChild?.before(quiet(text));
 }
 
 const free = new Map<string, DomainFact>();

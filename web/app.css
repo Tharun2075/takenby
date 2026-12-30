@@ -41,8 +41,9 @@ summary { cursor: pointer; font-weight: 600; }
 .ran { margin-top: 12px; overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
 th, td { padding: 6px 12px 6px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+td:first-child { white-space: nowrap; }
 @media (max-width: 700px) {
-  thead { position: absolute; clip-path: inset(50%); }
+  thead { display: none; } /* each cell carries its own heading */
   tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--line); }
   td { display: block; padding: 0; border: 0; }
   td::before { content: attr(data-head) ": "; color: var(--quiet); }

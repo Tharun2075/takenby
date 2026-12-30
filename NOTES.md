@@ -15,7 +15,8 @@ no service and are counted separately.
 | 6 | Recording variants, GitHub details (403) and tavily | 3 | 1 | 0 |
 | 7 | Real server, first full check, "Namesake" | 8 | 3 | 7 |
 | 8 | Finding out why the domains search sometimes failed, and proving the fix | 0 | 0 | 98 |
-| | **Total** | **27** | **10** | **124** |
+| 9 | Real server in a real browser at 375 px, "Tavrona", then again from saved answers | 7 | 3 | 7 |
+| | **Total** | **34** | **13** | **131** |
 
 ## Router error shapes seen
 
