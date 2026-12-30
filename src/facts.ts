@@ -77,6 +77,14 @@ export interface MeaningsFacts {
   cut?: true;
 }
 export type MeaningsFollowUp = ({ state: "answered" } & MeaningsFacts) | { state: "failed"; why: string };
+/** The encyclopedia's page titled "Name (kind)", with the visitor's own words. `title` is the one asked for. */
+export interface SameKindFacts {
+  /** About exactly this name. `says` is what its own words say it is, "a musical", or null when they do not say the visitor's kind. */
+  page: (Link & { description: string; says: string | null; past?: true }) | null;
+  /** The title leads to a page about something else, or to a list of meanings, which may name several of that kind. */
+  ledTo?: Link & { isList?: true };
+}
+export type SameKindFollowUp = { title: string } & (({ state: "answered" } & SameKindFacts) | { state: "failed"; why: string });
 export type RepoFollowUp =({ state: "answered" } & RepoFacts) | { state: "failed"; path: string; why: string };
 export type VariantsFollowUp = { state: "answered"; tried: string[]; free: DomainFact[] } | { state: "failed"; why: string };
 
@@ -175,7 +183,7 @@ export interface Answer {
   /** Only there when the visitor said what is being named, and chose no places. */
   sites?: SitesResult;
   checks: { [Id in CheckId]: CheckResult<Id> };
-  followUps: { meanings: MeaningsFollowUp | null; repo: RepoFollowUp | null; variants: VariantsFollowUp | null; again?: Partial<Record<CheckId, AskedAgain>> };
+  followUps: { meanings: MeaningsFollowUp | null; repo: RepoFollowUp | null; variants: VariantsFollowUp | null; /** Only there when a kind was typed and the page was asked for. */ sameKind?: SameKindFollowUp; again?: Partial<Record<CheckId, AskedAgain>> };
   ran: RanRow[];
 }
 
@@ -187,6 +195,7 @@ export type CheckEvent =
   | { type: "again"; check: CheckId; result: AskedAgain }
   | { type: "check"; result: CheckResult }
   | { type: "meanings"; result: MeaningsFollowUp }
+  | { type: "sameKind"; result: SameKindFollowUp }
   | { type: "repo"; result: RepoFollowUp }
   | { type: "variants"; result: VariantsFollowUp }
   | { type: "sites"; result: SitesResult }

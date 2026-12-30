@@ -1,10 +1,10 @@
 import type { AnswerCache } from "./cache.ts";
 import {
   type Answer, type AskedAgain, type CallRow, CHECK_IDS, type CheckEvent, type CheckId, type CheckResult, type DomainFact, type FactsOf,
-  type Failed, type FoundSite, type Link, type MeaningsFacts, type MeaningsFollowUp, type Part, type PlaceFact, type PlaceResult, type RanRow, type ReadBack, type ReadBackFacts, type RepoFacts, type RepoFollowUp, type SitesResult, type VariantsFollowUp,
+  type Failed, type FoundSite, type Link, type MeaningsFacts, type MeaningsFollowUp, type Part, type PlaceFact, type PlaceResult, type RanRow, type ReadBack, type ReadBackFacts, type RepoFacts, type RepoFollowUp, type SameKindFacts, type SameKindFollowUp, type SitesResult, type VariantsFollowUp,
 } from "./facts.ts";
 import { WIKI } from "./entry-search.ts";
-import { whatPageSays } from "./kind.ts";
+import { saysItIs, titleKinds, whatPageSays } from "./kind.ts";
 import { inTitleCase, lostInDomain, mentions, type Name, sameName, titleKey } from "./names.ts";
 import { anyWords, commonSites, EXAMPLE_WORDS, MOST_FOUND, wholeSite, WORDS_ASKED } from "./sites.ts";
 import { argsFor, CODE_PLACE, missingFact, NEED_IDS, needOf, type NeedId } from "./needs.ts";
@@ -12,7 +12,7 @@ import type { PlannedRoute, Planner } from "./planner.ts";
 import type { Purse } from "./purse.ts";
 import {
   codeProjects, companiesByName, domainPrices, encyclopediaPage, ENDINGS, ENTRY_KINDS, exampleHosts, type KindInput, kindPage, legalRegister, loadedPage, type MeaningsInput, meaningsPage, type MissingInput, missingPage, missingQuestion,
-  type PlaceInput, placePages, type ReadBackInput, type Reader, repoDetails, webMentions,
+  type PlaceInput, placePages, type ReadBackInput, type Reader, repoDetails, type SameKindInput, sameKindPage, webMentions,
 } from "./readers.ts";
 import { CallError, noTime } from "./reliability.ts";
 import { madeFor } from "./code-project.ts";
@@ -37,6 +37,8 @@ interface Job<Input, Facts> {
   nothing?: Facts;
   /** The search for this question is already in the record of this part. */
   sameSearch?: boolean;
+  /** Only a free route that gives one page by its title. When its service has asked us to wait, it is not asked at all. */
+  freeByTitle?: true;
   /** A new question for the fact that this check could not get, not to be put to the services that failed. */
   missing?: { id: CheckId; not: string[] };
 }
@@ -162,6 +164,12 @@ export class Checker {
       run("legal"),
       run("encyclopedia").then(async (result) => {
         const { entry = null, meanings } = result.state === "answered" ? result.facts : {};
+        // The visitor's own words may name a page of their own: "Name (kind)". Not when the bare name is that thing already.
+        const kind = result.state === "answered" && naming?.kind && !(entry?.exact && saysItIs(entry.description, naming.kind)) ? naming.kind : "";
+        const sameKind = kind ? this.#sameKind(name, kind, entry, report).then((found) => {
+          followUps.sameKind = found;
+          report({ type: "sameKind", result: found });
+        }) : undefined;
         if (entry || meanings) {
           const listed = entry?.kind === "common";
           followUps.meanings = meanings || !entry ? { state: "answered", ...(meanings ?? NO_LIST) } : !listed && entry.list === null
@@ -173,6 +181,7 @@ export class Checker {
           if (elsewhere && list?.state === "answered" && !list.page && list.shown.length === 0) followUps.meanings = await this.#kinds(name, report);
           report({ type: "meanings", result: followUps.meanings });
         }
+        await sameKind;
         return result;
       }),
       run("companies", noLabel("company")),
@@ -399,6 +408,30 @@ export class Checker {
     }
   }
 
+  /** The page titled with the name and what the visitor is naming, such as "Name (garden lamp)". Asked for only where it is free. */
+  async #sameKind(name: Name, kind: string, entry: FactsOf["encyclopedia"]["entry"], report: Report): Promise<SameKindFollowUp> {
+    // The encyclopedia's own spelling, when it has the name.
+    const spelled = entry?.exact ? entry.title.replace(/ \([^()]*\)$/, "") : (inTitleCase(name.display) ?? name.display);
+    const own = titleKey(sameName(spelled, name.display) ? spelled : name.display);
+    const titles = titleKinds(kind).map((words) => `${own} (${words})`);
+    let title = titles[0]!;
+    try {
+      let facts: SameKindFacts = { page: null };
+      for (title of titles) {
+        const job: Job<SameKindInput, SameKindFacts> = {
+          need: "encyclopedia", part: "meanings", about: title, cacheKey: `page ${titleKey(title)}`, cacheHours: 24, input: { name, title, kind }, reader: sameKindPage, nothing: { page: null }, sameSearch: true, freeByTitle: true,
+        };
+        ({ facts } = await this.#run(job, report));
+        // Back to the page we have read, which has said already that it is something else.
+        if (facts.page && !facts.page.says && facts.page.url === entry?.url) facts = { page: null, ledTo: { title: facts.page.title, url: facts.page.url } };
+        if (facts.page || facts.ledTo) break;
+      }
+      return { title: facts.page || facts.ledTo ? title : titles[0]!, state: "answered", ...facts };
+    } catch (error) {
+      return { title, state: "failed", why: reason(error) };
+    }
+  }
+
   /** The check has no answer, so the router is asked for the missing fact in new words. What comes back narrows the gap and never closes it. */
   async #askAgain(input: MissingInput, ran: RanRow[], report: Report): Promise<AskedAgain> {
     const { id, name } = input;
@@ -502,8 +535,9 @@ export class Checker {
     const { asked } = report;
     let last: unknown;
     let switchedFrom: string | undefined;
-    const left = plan.routes.filter((r) => !job.missing?.not.includes(r.service));
+    const left = plan.routes.filter((r) => !job.missing?.not.includes(r.service) && (!job.freeByTitle || (!r.paid && r.way.byTitle)));
     if (job.missing && left.length === 0) throw new CallError("bad_request", "the search found no other service that is open to us");
+    if (job.freeByTitle && left.every((r) => this.#pausedUntil(r.service))) throw new CallError("bad_request", left.length > 0 ? `${left[0]!.service} has asked us to wait` : "no free service for it is open to us");
     while (left.length > 0) {
       if (last && performance.now() >= report.until) break; // the first reason says more than "no time left"
       const route = this.#next(left);
@@ -570,7 +604,7 @@ export class Checker {
       } catch (error) {
         if (!(error instanceof CallError)) throw error;
         const nothing = error.kind === "not_found" && error.layer === "inner" && route.way.byTitle ? job.nothing : undefined;
-        done({ ...failedWith(error), ...(nothing && { outcome: "ok", note: "a real nothing found" }) });
+        done({ ...failedWith(error), ...(nothing && { outcome: "ok", note: job.freeByTitle ? "no page under that title" : "a real nothing found" }) });
         if (nothing) {
           this.#cache.set(key, { facts: nothing, service, routeId }, job.cacheHours);
           return { facts: nothing, service, routeId, cached: false };

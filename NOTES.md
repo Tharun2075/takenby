@@ -271,6 +271,23 @@ each with a new name and a kind never asked before, through the real page addres
 - The estimate, without calls: two names 4, two names with a kind asked before 12, with a new kind 15, five names with
   a new kind 33. Not run live.
 
+## Tenth session, 30 December 2026: no paid call
+
+Only free Wikipedia calls, one name every 10 seconds; every other service was refused on our own machine.
+
+- **The cut list.** For "Hadestown" the app asked for the summary (1,873 characters), "Hadestown (disambiguation)" (404, 387
+  characters) and three more titles (404, 38 characters each). It never asks for the long article. None of the pages in
+  this session was cut, so what was cut at 20:08:56Z is not known, and the handling is tested with invented answers only.
+- **"Name (kind)", 18 names.** Counted (7): Hamilton (musical), Cosmopolitan (cocktail), Carousel (musical), Pandemic (board
+  game), Dune (novel), Serial (podcast), Cats (musical). No page (6): Mercury (band), Wicked (podcast), Echo (company), and the
+  invented Drindlemoor, Brolvane and Tisquary Mill. Leads elsewhere, so not counted (5): Avatar (film), Frozen (movie) and
+  Phoenix (band) to a list of meanings, Mars (chocolate bar) to "Mars bar", Uncharted (video game) to "Uncharted: Drake's
+  Fortune". Not asked for Hadestown, whose own entry says already that it is a musical.
+- **A miss:** Uncharted as a video game is not called one, because its entry says "Video game franchise".
+- Wikipedia answered 429 three times, although only one name was asked in 10 seconds. The limit is shared with others.
+- A name typed in small letters lost its list, because "carousel (disambiguation)" only forwards (301). It is now asked for
+  by its real title.
+
 ## Router error shapes seen
 
 - `{"result":null,"error":"text"}`: the script failed.

@@ -45,6 +45,16 @@ const wordsIn = (text: string) => text.split(/[^\p{L}\p{M}\p{N}+#]+/u).map(fold)
 
 /** One of several, so that "stories" and "story" are one kind. Used on both sides and never shown, so it need not be good English. */
 const oneOf = (word: string) => (word.length < 4 ? word : (/(?:x|ch|sh|ss|zz)es$/.test(word) ? word.slice(0, -2) : word.replace(/([^su])s$/, "$1")).replace(/ie$/, "y"));
+/**
+ * How the visitor's words may stand in an encyclopedia title, as in "Name (garden lamp)": one of the kind, in small letters.
+ * Two forms where the end does not tell which is right: "stories" is a story, and "movies" a movie.
+ */
+export function titleKinds(kind: string): string[] {
+  const small = kind.replace(/(?<![\p{L}\p{M}])\p{Lu}[\p{Ll}\p{M}]+(?![\p{L}\p{M}])/gu, (word) => word.toLowerCase());
+  if (/(?:series|species|[su]s)$/i.test(small) || !/[\p{L}\p{M}]{3}s$/u.test(small)) return [small];
+  if (/ies$/.test(small)) return [small.replace(/ies$/, "y"), small.slice(0, -1)];
+  return [/(?:x|ch|sh|ss|zz)es$/.test(small) ? small.slice(0, -2) : small.slice(0, -1)];
+}
 /** With one of these begins what is said about the thing. What comes after it is no longer the thing itself. */
 const ABOUT_IT = /^(?:about|as|at|by|between|during|featuring|for|from|in|into|of|off|on|over|since|starring|that|to|under|where|which|who|whose|with)$/;
 /** So does a word like "written" or "published", but only before one of those or a year: "animated film" is a film. */

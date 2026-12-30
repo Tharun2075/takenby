@@ -104,6 +104,12 @@ test("O16 a page about one subject is never read whole: its short summary and th
   assert.deepEqual([listOf(answer).partly, judge(answer).missing], [undefined, []]);
 });
 
+test("O16 a name typed in small letters asks for the list by its real title, because the other one only forwards", async () => {
+  const { checker, sent } = setup({ override: (s) => (isList(s) ? reply(404, null) : s.path_params?.title === "zuvaqen" ? entry("standard") : undefined) });
+  await checker.check(parseName("zuvaqen"));
+  assert.deepEqual(sent.filter(isList).map((s) => s.path_params.title), ["Zuvaqen_(disambiguation)"]);
+});
+
 test("O17 a cut summary is asked once more too, and a cut paid answer is not", async () => {
   let first = true;
   const { checker, sent } = setup({ override: (s) => {

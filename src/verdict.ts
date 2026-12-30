@@ -243,6 +243,19 @@ export function judge(answer: Answer): Verdict {
     if (entry.exact) addUse("encyclopedia", `Already a word or subject${about}`, entry.url, entry.title, { holder: false });
     else add("note", "encyclopedia", `Leads to the subject ${entry.title}${about}`, entry.url, { holder: false });
   }
+  /** The page titled "Name (kind)", with the visitor's own words. Its own words decide, not its title. */
+  const asKind = followUps.sameKind?.state === "answered" ? followUps.sameKind : null;
+  const ownPage = asKind?.page;
+  const what = oneKind(wanted ?? "");
+  if (ownPage?.says && !ownPage.past) {
+    add("strong", "encyclopedia", `${answer.name} is already ${ownPage.says}: ${ownPage.description}`, ownPage.url, { lead: -2 });
+  } else if (ownPage) {
+    const about = ownPage.description && `: ${ownPage.description}`;
+    addUse("encyclopedia", ownPage.past ? `Former or dated: ${ownPage.title}${about}` : `${ownPage.title} is in the encyclopedia${about}. Its own words do not say plainly that it is ${what}, so it does not count as one`, ownPage.url, ownPage.title);
+  } else if (asKind?.ledTo) {
+    const { title, url, isList } = asKind.ledTo;
+    add("note", "encyclopedia", isList ? `The title "${asKind.title}" leads to a list of meanings, so look there: it may name several of that kind` : `The title "${asKind.title}" leads to ${title}, which is not about ${what} of exactly this name`, url, { holder: false, tileOnly: !isList });
+  }
   const companies = facts("companies")?.companies ?? [];
   const onCom = companies.find((c) => c.domain.split(".").length === 2 && c.domain.endsWith(".com") && sameName(domainLabel(c.domain), answer.name));
   /** A company on the name's own domain, whatever its ending. */
@@ -253,7 +266,7 @@ export function judge(answer: Answer): Verdict {
   if (followUps.repo?.state === "failed") partly.code = `a project was found; ${followUps.repo.why}`;
   const webEntry = facts("web")?.entry?.url;
   /** The entry the web search found is also in the list, which says what it is. */
-  let webEntryListed = false;
+  let webEntryListed = ownPage != null && samePage(ownPage.url, webEntry);
   /** What the list says of the company on the name's .com. It is one holder, so it is named once. */
   let onComTrade = "";
   if (meanings?.state === "answered" && (meanings.page || meanings.shown.length > 0)) {
@@ -272,7 +285,7 @@ export function judge(answer: Answer): Verdict {
       }
       const url = m.url ?? listUrl;
       // One holder counts once: this page may already be named by another check.
-      if (m.url && samePage(m.url, entry?.url)) continue;
+      if (m.url && (samePage(m.url, entry?.url) || (ownPage?.says && !ownPage.past && samePage(m.url, ownPage.url)))) continue;
       const trade = m.description || (/\(.+\)$/.test(m.title) ? "" : "trade not stated");
       const text = `${m.title}${trade && `${trade.startsWith("(") ? " " : ", "}${trade}`}`;
       webEntryListed ||= (m.url !== null && samePage(m.url, webEntry)) || m.title === pageTitle(webEntry ?? null);
@@ -298,6 +311,9 @@ export function judge(answer: Answer): Verdict {
   // What a search missed can only matter while it has shown no strong holder.
   } else if (meanings?.state === "answered" && meanings.partly && !found.some((r) => r.check === "encyclopedia" && r.level === "strong")) {
     partly.encyclopedia = "it was searched, not looked up, so other entries with this name may be missing";
+  }
+  if (followUps.sameKind?.state === "failed" && !found.some((r) => r.check === "encyclopedia" && r.level === "strong")) {
+    partly.encyclopedia = [...(partly.encyclopedia ? [partly.encyclopedia] : []), `the page "${followUps.sameKind.title}" could not be read: ${followUps.sameKind.why}`].join("; ");
   }
 
   if (companies.length > 0) {

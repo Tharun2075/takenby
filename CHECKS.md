@@ -137,7 +137,20 @@ Each has an id used in the test names. A step is done when its checks pass.
 - O14 A second try that fails in another way does not lose the first part.
 - O15 A part of another page, or of no page of the encyclopedia, is not taken for the list.
 - O16 A page about one subject is never asked for whole.
+- O16 A name typed in small letters asks for its list by the real title.
 - O17 A cut summary is asked for once more too. A cut paid answer is not paid for twice.
+
+## The page "Name (kind)" (`tests/name-and-kind.test.ts`)
+- O20 A page under the name and the visitor's kind, whose own words say that it is one, is a strong holder with its link.
+- O21 No such page adds nothing, takes nothing away, and never reads as free.
+- O22 The title alone proves nothing. A page that says something else, nothing, or "was" is shown and does not count.
+- O23 A redirect counts only when it still fits the name and the kind. A list of meanings is named as such, and the page
+  already read is no second finding.
+- O24 A page that could not be read leaves the check open and is named, unless a strong holder is known.
+- O25 It is asked for only where it is free, once, and not when the answer is known already.
+- O26 It works with websites chosen by hand, in the encyclopedia's own spelling.
+- O27 The visitor's words stand in the title in small letters, one of the kind.
+- O28 The same page is one holder, also when the list or the web search names it too.
 
 ## Exact uses (`tests/exact-uses.test.ts`)
 - Z1 "No exact match found" only without any exact use. A few are said with their number and links.

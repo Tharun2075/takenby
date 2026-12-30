@@ -101,13 +101,21 @@ If the plain page is a list of meanings, that list is read. If it is about one s
 - A listed holder whose own page the web search found too is one strong holder, not two.
 - Other trades under a longer name ("Name Foods") are in the tile, and only counted in
   the verdict.
-- Wikipedia limits requests, so one check asks it twice at most, with one retry on the
+- Wikipedia limits requests, so one check of a plain name in one spelling asks it twice in most cases, with one retry on the
   second. If the list cannot be read, the check counts as missing and the best verdict is not given.
 - A redirect is not followed, as that would be a third request.
 - **An answer that was cut short** (the router says so) is asked for once more, when the route is free. If the list is
   cut again, or the second try fails, the part that arrived is used for what it does show: only whole items, and only
   when the title at its start is the list we asked for. The tile and the verdict name the incomplete list, the check
   counts as missing, and the part is not saved. An incomplete list never means that nobody is listed.
+- **"Name (kind)":** when the visitor says what is being named, the page under that title is asked for too, with the
+  visitor's own words as one of the kind in small letters (`titleKinds` in `src/kind.ts`). It counts as a strong holder of
+  the same kind only when its title is still exactly this name and its description or first sentence says itself that
+  it is one (`saysItIs`). A title that leads elsewhere is told and does not count; if it leads to a list of meanings,
+  the visitor is sent there. "Not found" means only that there is no page under that title. It is asked for only by a
+  free route, never through a paid second way, and not when the bare name's entry says already that it is one. So a check
+  with a kind asks Wikipedia one time more, and two times more for words that end in "-ies".
+  A page that could not be read leaves the check open, unless the encyclopedia has shown a strong holder.
 - **What is read whole:** only pages of meanings, which were 5,000 to 80,000 characters. For a name with one subject the
   app asks for the short summary (about 2,000 characters) and for "Name (disambiguation)", whose "not found" is
   small. The long article itself is never asked for, so there was no smaller call to change to.

@@ -1,5 +1,5 @@
 import type {
-  AskedAgain, Asking, CallRow, CheckId, CheckResult, DomainFact, FactsOf, Link, MeaningsFollowUp, Part, PlaceResult, RanRow, RepoFollowUp, SearchRow, SitesResult, VariantsFollowUp,
+  AskedAgain, Asking, CallRow, CheckId, CheckResult, DomainFact, FactsOf, Link, MeaningsFollowUp, Part, PlaceResult, RanRow, RepoFollowUp, SameKindFollowUp, SearchRow, SitesResult, VariantsFollowUp,
 } from "../src/facts.ts";
 import { KindError, parseKind, sitesSaid } from "../src/kind.ts";
 import { NameError, parseNames, projectName } from "../src/names.ts";
@@ -254,6 +254,16 @@ function showMeanings(result: MeaningsFollowUp): void {
   if (result.more > 0) body.append(el("p", { class: "quiet" }, `and ${result.more} more${result.page ? " on " : ""}`, ...(result.page ? [link(result.page.title, result.page.url)] : [])));
 }
 
+/** The page titled "Name (kind)", with the visitor's own words for what is being named. */
+function showSameKind(result: SameKindFollowUp): void {
+  const { title } = result;
+  tile("encyclopedia").querySelector(".body")!.append(result.state === "failed" ? el("p", {}, word("Could not check", "unknown"), `: the page titled “${title}” could not be read. Reason: ${result.why}.`)
+    : result.page ? el("p", {}, "Looked for the kind you named: ", link(result.page.title, result.page.url), result.page.description && `: ${result.page.description}`,
+      result.page.says && !result.page.past ? "" : result.page.past ? " (former or dated)" : ". Its own words do not say plainly that it is that kind, so it does not count as one.")
+    : result.ledTo ? el("p", {}, `The title “${title}” leads to `, link(result.ledTo.title, result.ledTo.url), result.ledTo.isList ? ", a list of meanings. It may name several of that kind, so look there." : ", which is not about one of that kind with exactly this name.")
+    : quiet(`The encyclopedia has no page titled “${title}”. That does not mean that the name is free to use.`));
+}
+
 /** The check had no answer, and a new question was asked for what is missing. */
 function showAgain(id: CheckId, result: AskedAgain): void {
   const { question } = result;
@@ -331,7 +341,7 @@ function callLines(row: CallRow): Node[] {
   if (row.source === "saved") return [item(`Saved answer from ${row.service}, at most a day old. Nothing was searched or called in this run`)];
   if (row.source === "shared") return [item(`The same question was already on its way to${row.service ? "" : " a service"}${row.service && ` ${row.service}`}; its answer is used here`)];
   const what = row.part === "places" ? ` to look for the name on ${row.place}` : row.part === "readback" ? (row.routeId.endsWith("/search") ? " to search for the page's address and read a fresh copy" : " to read the page again")
-    : row.part === "meanings" && row.routeId.includes("/summary/") ? " to look for an entry titled with the name and its kind, such as “Name (company)”"
+    : row.part === "meanings" && row.routeId.includes("/summary/") ? ` to look for an entry titled ${row.about ? `“${row.about}”` : "with the name and its kind, such as “Name (company)”"}`
     : (row.part !== "encyclopedia" && row.part !== "meanings") || row.routeId.includes("{title}") ? ""
     : row.routeId.endsWith("/search") ? " to search the encyclopedia's website for the name" : " to load the encyclopedia's ordinary page";
   if (row.outcome === "out_of_credits") return [item(`The router refused the call to ${row.service}, because ${row.note}`)];
@@ -533,6 +543,7 @@ function showLine(line: StreamLine, name: string, others?: KindSeen[]): void {
       if (line.result.id === "domains" && line.result.state === "answered") keepFree((line.result.facts as FactsOf["domains"]).domains);
       break;
     case "meanings": return showMeanings(line.result);
+    case "sameKind": return showSameKind(line.result);
     case "repo": return showRepo(line.result);
     case "again": return showAgain(line.check, line.result);
     case "variants": return showVariants(line.result);

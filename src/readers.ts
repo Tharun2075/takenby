@@ -4,13 +4,13 @@
  * use; a shape we do not know is a failure, never "nothing found".
  */
 import { z } from "zod";
-import type { CheckId, DomainFact, FactsOf, Link, MeaningsFacts, PlaceFact, ReadBackFacts, RepoFacts } from "./facts.ts";
+import type { CheckId, DomainFact, FactsOf, Link, MeaningsFacts, PlaceFact, ReadBackFacts, RepoFacts, SameKindFacts } from "./facts.ts";
 import { type Item, itemsOf } from "./items.ts";
 import { PAGE_START, readEntries, type Searched, WIKI } from "./entry-search.ts";
 import { ENTRY_TAGS, isEncyclopediaPage, isGame, kindOfPage, type Meaning, movedTo, namesHolder, type OrdinaryPage, phraseOf, readItem, readMeanings, readOrdinaryPage, readStart } from "./meanings.ts";
-import { domainLabel, mentions, type Name, sameLegalName, sameName, webLink, withoutHidden, wordsOf } from "./names.ts";
+import { domainLabel, mentions, type Name, sameLegalName, sameName, titleKey, webLink, withoutHidden, wordsOf } from "./names.ts";
 import { CODE_PLACE, type Said, type Way } from "./needs.ts";
-import { partsOf, whatPageSays } from "./kind.ts";
+import { partsOf, saysItIs, whatPageSays } from "./kind.ts";
 import { isAccount, isExactPage, isSearchPage, judgeReadBack, mayHold, projectAt, readableAddress, titleIs } from "./place-rule.ts";
 import { isOnPlace } from "./places.ts";
 import { CallError } from "./reliability.ts";
@@ -183,7 +183,8 @@ function shownOf(page: Link | null, all: Meaning[]): MeaningsFacts {
 /** A search may miss an entry, and gives only the start of a long list. */
 const searchedList = (list: Searched["list"], all: Meaning[]): MeaningsFacts =>
   ({ ...shownOf(list && { title: list.title, url: list.url }, all), ...((!list || list.cut) && { partly: true as const }) });
-const listTitle = ({ name, plain, listed, at }: MeaningsInput) => (listed ? plain : (at ?? `${name.display} (disambiguation)`));
+/** The encyclopedia's own spelling where we have it: a title in small letters only forwards to the real one. */
+const listTitle = ({ name, plain, listed, at }: MeaningsInput) => (listed ? plain : (at ?? `${sameName(bare(plain), name.display) ? bare(plain) : titleKey(name.display)} (disambiguation)`));
 
 export const meaningsPage: Reader<MeaningsInput, MeaningsFacts> = {
   say: (input) => ({ title: listTitle(input).replaceAll(" ", "_"), ...entrySearch(input.name) }),
@@ -254,6 +255,25 @@ export const kindPage: Reader<KindInput, MeaningsFacts> = {
     if (!meaning) return none;
     const past = meaning.past || /^[^.]{0,200}?\bwas (?:an?|the) /.test(page.extract);
     return { ...none, shown: [{ ...meaning, past, description: own ? about : `which leads to the entry ${page.title}, ${about}`, url: page.url }] };
+  },
+};
+
+/** `title` is "Name (kind)" with the visitor's own words, and `kind` those words. */
+export interface SameKindInput { name: Name; title: string; kind: string }
+/** The page under the name and the visitor's kind. Its title is not enough: its own words must say that it is one. */
+export const sameKindPage: Reader<SameKindInput, SameKindFacts> = {
+  say: ({ title }) => ({ title: title.replaceAll(" ", "_") }),
+  read: (body, { name, kind }) => {
+    const { type, title, description, extract, content_urls } = parse(pageBody, body);
+    const url = webLink(content_urls.desktop.page)?.href ?? wikiUrl(title);
+    // The title may lead elsewhere: "Name (2016 kind)" and "Name: The Kind" are still this name, "Name Nights" is not.
+    const isNamed = sameName(bare(title), name.display) || whatPageSays([title], new URL(url), { name: name.display, kind, place: "" }).exact;
+    if (type === "disambiguation" || !isNamed) return { page: null, ledTo: { title, url, ...(type === "disambiguation" && { isList: true as const }) } };
+    const said = phraseOf(extract);
+    return { page: {
+      title, url, description: description || said, says: (description && saysItIs(description, kind)) || saysItIs(said, kind),
+      ...(/^[^.]{0,200}?\bwas (?:an?|the) /.test(extract) && { past: true as const }),
+    } };
   },
 };
 

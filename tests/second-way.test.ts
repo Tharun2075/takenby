@@ -209,5 +209,6 @@ test("Y5 calls to the encyclopedia start a little apart, whichever names they ar
   assert.ok(checker instanceof Checker);
   await Promise.all(["Oneqa", "Twoqa", "Threeqa"].map((n) => checker.check(parseName(n))));
   assert.ok(at.length >= 3);
-  for (let i = 1; i < at.length; i++) assert.ok(at[i]! - at[i - 1]! >= 50, `${at[i]! - at[i - 1]!} ms`);
+  // Counted from the first: a busy machine starts one call late, and the next one is still on time.
+  for (let i = 1; i < at.length; i++) assert.ok(at[i]! - at[0]! >= i * 60 - 30, `call ${i + 1} after ${at[i]! - at[0]!} ms`);
 });

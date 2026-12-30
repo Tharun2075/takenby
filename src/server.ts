@@ -64,6 +64,7 @@ export async function runCheck(checker: Checker, name: Name, places: string[], l
     if (said) return;
     if (event.type === "check") Object.assign(soFar.checks, { [event.result.id]: event.result });
     else if (event.type === "meanings") soFar.followUps.meanings = event.result;
+    else if (event.type === "sameKind") soFar.followUps.sameKind = event.result;
     else if (event.type === "repo") soFar.followUps.repo = event.result;
     else if (event.type === "place") (soFar.places ??= []).push(event.result);
     else return;
