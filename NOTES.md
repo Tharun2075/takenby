@@ -198,6 +198,31 @@ The local count for 2026-12-30 says 96. The answers of 1 and 2, cut down, are in
 - No answer with used-up credits was ever recorded. Those in `tests/resting.test.ts` are written by hand, after
   the words we were told: 402, `out_of_credits`.
 
+### Eighth session
+
+Limit: 25 paid calls. All on 2026-12-30.
+
+| # | What | Paid (`instant`) |
+| --- | --- | --- |
+| 1 | "Everdell" as "board game", in full. Kept as `runs/one-kind.json` | 11 |
+| 2 | "Everdell" as "python package", with the goal of the web check. Not kept in the repository | 7 |
+| 3 | The same again with a goal of its own for this step; the six checks came from the answers of 1. Kept as `runs/other-kind.json` | 6 |
+| | **Total** | **24 of 25** |
+
+The local count for 2026-12-30 says 120.
+
+- Run 1: boardgameguys.com 3 of 3, board-game-rules.com and boardgame.tips 2 of 3, and boardgamegeek.com 2 of 3 but
+  fourth, so not searched. 34.3 seconds. Firecrawl timed out once at 12 seconds and answered on the second try.
+- Run 1 read "Everdell (2018) Board Game" as an unclear title. The rule was corrected and the saved record worked out
+  again from the recorded answers, without a call. The verdict was Avoid before and after, for another website.
+- Run 2: Tavily led to github.io and blog.csdn.net, 2 of 3 each, and to no package index. 10.0 seconds.
+- Two changes after run 2: this step has its own goal, for which the router ranks Exa before Tavily; and where only
+  parts of a host came up, all three words must lead to it. The second would have left out github.io, not the blog host.
+- Run 3: pypi.org and piwheels.org 3 of 3, pypistats.org 2 of 3. 10.8 seconds.
+- So runs 1 and 3 found their websites through different services. One try of each is no proof that Exa is better.
+- Not measured: a full check with a new kind and nothing saved, after the change for speed. Not tried live: a kind
+  with hardly any directories, and a comparison with a kind. The paid calls were used up.
+
 **Which well-known sites have a service of their own that we can ask?** 21 more sites through the free search,
 besides github.com and wikipedia.org, which have one:
 
@@ -249,7 +274,8 @@ ceiling (`DAILY_CREDITS`, 60 by default). The recording is in
 
 ### What the search can decide, 30 December 2026
 
-Recorded in `tests/fixtures/plans.json`: ten needs, and one place of each of eleven kinds.
+Recorded in `tests/fixtures/plans.json`: eleven needs, and some websites. The goals for websites were changed in the
+eighth session; what is said here about each website was seen with the earlier goals.
 
 - github.com: GitHub's own repository search answers on our key. wikipedia.org: so does Wikipedia.
 - replicate.com: Replicate's own search is labelled `public`, but answers 401 "You did not pass an

@@ -3,7 +3,7 @@ import type { CheckId, PlaceResult } from "./facts.ts";
 import { inWords } from "./place-said.ts";
 import { type Cell, FEW_USES, NO_MATCH, unconfirmed, type Verdict } from "./verdict.ts";
 
-export interface Judged { name: string; verdict: Verdict; places?: PlaceResult[] }
+export interface Judged { name: string; verdict: Verdict; places?: PlaceResult[]; /** What is being named, when the places were found for it. */ kind?: string }
 export interface Ranked {
   name: string;
   label: Verdict["label"];
@@ -64,9 +64,9 @@ const capital = (text: string) => (/^\p{L}+[ ,]/u.test(text) ? text[0]!.toUpperC
 export function rank(all: Judged[]): Shortlist {
   const sorted = [...all].sort(compare); // equal names keep the order they were typed in
   return {
-    names: sorted.map(({ name, verdict, places }) => ({
+    names: sorted.map(({ name, verdict, places, kind }) => ({
       name, label: verdict.label, line: verdict.line, main: mainPoint(verdict) ?? null, missing: verdict.missing, cells: verdict.cells, ...(places && { places }),
-      full: `/api/check?name=${encodeURIComponent(name)}${places ? `&places=${places.map((p) => p.place).join(",")}` : ""}`,
+      full: `/api/check?name=${encodeURIComponent(name)}${kind ? `&kind=${encodeURIComponent(kind)}` : places ? `&places=${places.map((p) => p.place).join(",")}` : ""}`,
     })),
     why: why(sorted),
     caution: sorted[0]!.verdict.caution,

@@ -4,9 +4,9 @@
  * name of its service. The `known` routes are only the last resort.
  */
 import { LIST_FIELDS } from "./items.ts";
-import { isOnPlace } from "./places.ts";
+import { domainLabel } from "./names.ts";
 
-export const NEED_IDS = ["domains", "legal", "encyclopedia", "companies", "code", "web", "meanings", "repo", "places", "readback"] as const;
+export const NEED_IDS = ["domains", "legal", "encyclopedia", "companies", "code", "web", "meanings", "repo", "places", "readback", "sites"] as const;
 export type NeedId = (typeof NEED_IDS)[number];
 
 /** The things we can tell a service, and the words in which services ask for them. */
@@ -61,9 +61,11 @@ export interface Need {
    * The goal, sent to the router to find services. It never names a service, so the router
    * decides. Its ranking varies with the wording, so each need is asked in two ways.
    */
-  words: [string, string];
+  words: string[];
   /** Sent to the router to find routes within each service it returned. */
   routeWords: string[];
+  /** A second search whose answer serves other questions too. Both answers make one list. */
+  shared?: Need;
   timeoutMs: number;
   /** Free calls to one service start a little apart, because it limits all users of the router together. */
   spaced?: true;
@@ -112,39 +114,19 @@ const LIMITED_ROUTES: KnownRoute[] = [
   { service: "tavily", routeId: "tavily:post:/search", paid: true, way: LIMITED, inputs: { text: "body:query", sites: "body:include_domains", count: "body:max_results" } },
 ];
 
-/** The kinds of place we have a goal for. A place of no known kind is only searched through the web. */
-const KINDS: { kind: string; goal: string; route: string; hosts: string[] }[] = [
-  { kind: "code", goal: "find a public code repository by name", route: "search repositories by keyword", hosts: ["github.com", "gitlab.com", "bitbucket.org", "codeberg.org", "sourceforge.net"] },
-  { kind: "models", goal: "find a machine learning model by name on a model hub", route: "search public models by text", hosts: ["huggingface.co", "replicate.com", "kaggle.com", "civitai.com", "ollama.com"] },
-  { kind: "encyclopedia", goal: "encyclopedia page by title", route: "page summary by title", hosts: ["wikipedia.org", "britannica.com", "fandom.com"] },
-  { kind: "coins", goal: "cryptocurrency coin by name with price", route: "find a coin by name", hosts: ["coingecko.com", "coinmarketcap.com", "defillama.com"] },
-  { kind: "packages", goal: "search a package registry for a package by name", route: "search packages by name", hosts: ["npmjs.com", "pypi.org", "crates.io", "rubygems.org", "packagist.org", "nuget.org"] },
-  { kind: "shops", goal: "search products in an online shop by name", route: "search products by name", hosts: ["etsy.com", "amazon.com", "ebay.com", "shopify.com"] },
-  { kind: "apps", goal: "find an app in an app store by name", route: "search apps by name", hosts: ["apps.apple.com", "play.google.com", "apps.microsoft.com", "steampowered.com"] },
-  { kind: "launches", goal: "search launched products by name on a product launch site", route: "search launches by name", hosts: ["producthunt.com", "betalist.com"] },
-  { kind: "papers", goal: "search research papers by title", route: "search works by title", hosts: ["openalex.org", "arxiv.org", "semanticscholar.org"] },
-  { kind: "videos", goal: "find a video channel by name", route: "search channels by name", hosts: ["youtube.com", "vimeo.com", "twitch.tv"] },
-  { kind: "music", goal: "search music artists or tracks by name", route: "search artists by name", hosts: ["spotify.com", "soundcloud.com", "bandcamp.com"] },
-];
 const LIMITED_WORDS = "web search limited to chosen websites";
 
-/** Websites that keep code projects. */
-export const CODE_HOSTS = KINDS[0]!.hosts;
-export const kindOf = (place: string): string => KINDS.find((k) => k.hosts.some((host) => isOnPlace(place, host)))?.kind ?? "any";
-/** One place of each kind, and one of none, for recording and tests. */
-export const PLACE_EXAMPLES = [...KINDS.map((k) => k.hosts[0]!), "example.com"];
+/** Looking a name up at one website: first with a service of that website, then with a web search limited to it. */
+const ON_ONE_SITE = { timeoutMs: 8000, ways: SITE_WAYS, known: LIMITED_ROUTES };
+/** The half that is the same for every website, so it is asked once and is there before a website is known. */
+export const ANY_PLACE: Need = { id: "places", words: [LIMITED_WORDS], routeWords: [LIMITED_ROUTE], ...ON_ONE_SITE };
+/** The goal is made of the website's own address, typed by the visitor or found in this run. We know no website beforehand. */
+const atPlace = (place: string): Need =>
+  ({ id: "places", words: [`${domainLabel(place)}: search by name`], routeWords: ["search by name", "one page by title"], shared: ANY_PLACE, ...ON_ONE_SITE });
 
-/** Looking a name up at one website: first with a service of that place, then with a web search limited to it. */
-function atPlace(id: "places" | "code", place: string): Need {
-  const kind = KINDS.find((k) => k.kind === kindOf(place));
-  return {
-    id, words: [kind?.goal ?? "search one chosen website for a name", LIMITED_WORDS],
-    routeWords: [...(kind ? [kind.route] : []), LIMITED_ROUTE],
-    timeoutMs: 8000, ways: SITE_WAYS, known: LIMITED_ROUTES,
-  };
-}
-
+/** For the check of code projects: where it looks, and the addresses at which a web page is such a project. */
 export const CODE_PLACE = "github.com";
+export const CODE_HOSTS = [CODE_PLACE, "gitlab.com", "bitbucket.org", "codeberg.org", "sourceforge.net"];
 
 const NEEDS: Record<Exclude<NeedId, "places">, Need> = {
   domains: {
@@ -181,10 +163,18 @@ const NEEDS: Record<Exclude<NeedId, "places">, Need> = {
     ways: [COMPANIES],
     known: [{ service: "companyenrich", routeId: "companyenrich:get:/v2/companies/autocomplete", paid: true, way: COMPANIES, inputs: { text: "query:query" } }],
   },
-  code: atPlace("code", CODE_PLACE),
+  code: { id: "code", words: ["find a public code repository by name", LIMITED_WORDS], routeWords: ["search repositories by keyword", LIMITED_ROUTE], ...ON_ONE_SITE },
   web: {
     id: "web",
     words: ["search the web for mentions of a name", "web search results for a query"],
+    routeWords: ["web search"],
+    timeoutMs: 8000,
+    ways: [WEB_SEARCH],
+    known: LIMITED_ROUTES.map((r) => ({ ...r, way: WEB_SEARCH })),
+  },
+  sites: {
+    id: "sites",
+    words: ["find websites that list things of one kind", "discover directories and catalogues on the web"],
     routeWords: ["web search"],
     timeoutMs: 8000,
     ways: [WEB_SEARCH],
@@ -219,9 +209,9 @@ const NEEDS: Record<Exclude<NeedId, "places">, Need> = {
   },
 };
 
-export const needOf = (id: NeedId, place = "example.com"): Need => (id === "places" ? atPlace("places", place) : NEEDS[id]);
+export const needOf = (id: NeedId, place = "example.com"): Need => (id === "places" ? atPlace(place) : NEEDS[id]);
 /** Needs with one key share one search. */
-export const searchKey = (id: NeedId, place = "example.com"): string => (id === "places" ? `places ${kindOf(place)}` : id);
+export const searchKey = (id: NeedId, place = "example.com"): string => (id === "places" ? `places ${place}` : id);
 
 /** Services that cost money, whatever the router's label says. */
 const PAID = new Set(NEED_IDS.flatMap((id) => needOf(id).known).filter((r) => r.paid).map((r) => r.service));

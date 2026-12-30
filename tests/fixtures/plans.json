@@ -2135,19 +2135,18 @@
   "logs": [],
   "latency_ms": 3446
  },
- "places any": {
+ "places": {
   "result": {
    "services": [
     "firecrawl",
     "spotify",
     "tavily",
-    "perplexity",
     "exa",
-    "parallel"
+    "jina"
    ],
    "closed": [
     "spotify",
-    "perplexity"
+    "jina"
    ],
    "routes": [
     {
@@ -2309,222 +2308,27 @@
      "routeId": "exa:get:/v0/websets/{id}",
      "service": "exa",
      "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1/search",
-     "service": "parallel",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1/images/search",
-     "service": "parallel",
-     "auth": "instant",
-     "method": "POST",
-     "path": "/v1/images/search",
-     "host": "api.parallel.ai",
-     "schema": {
-      "accepts": [
-       "body:mode",
-       "body:objective",
-       "body:session_id",
-       "body:client_model",
-       "body:search_queries",
-       "body:advanced_settings"
-      ],
-      "requires": [
-       "body:search_queries"
-      ],
-      "gives": [
-       "application/json"
-      ],
-      "fields": [
-       "title",
-       "name"
-      ]
-     }
-    },
-    {
-     "routeId": "parallel:post:/v1/flights/search",
-     "service": "parallel",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1/places/search",
-     "service": "parallel",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1/hotels/search",
-     "service": "parallel",
-     "auth": "connect_required"
     }
    ]
   },
   "error": null,
   "logs": [],
-  "latency_ms": 4538
+  "latency_ms": 4155
  },
- "places apps": {
+ "places etsy.com": {
   "result": {
    "services": [
-    "openalex",
     "spotify",
-    "qdrant",
-    "firecrawl",
-    "clerk",
     "tavily",
-    "companyenrich",
+    "firecrawl",
     "exa",
-    "parallel"
+    "jina"
    ],
    "closed": [
     "spotify",
-    "qdrant"
+    "jina"
    ],
    "routes": [
-    {
-     "routeId": "openalex:patch:/saved-searches/{id}",
-     "service": "openalex",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "openalex:post:/saved-searches",
-     "service": "openalex",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "openalex:get:/saved-searches/{id}",
-     "service": "openalex",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "openalex:get:/saved-searches",
-     "service": "openalex",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "openalex:delete:/saved-searches/{id}",
-     "service": "openalex",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "openalex:get:/works",
-     "service": "openalex",
-     "auth": "public",
-     "method": "GET",
-     "path": "/works",
-     "host": "api.openalex.org",
-     "schema": {
-      "accepts": [
-       "query:filter",
-       "query:sort",
-       "query:group_by",
-       "query:search",
-       "query:per_page",
-       "query:page",
-       "query:cursor",
-       "query:sample",
-       "query:select",
-       "query:api_key"
-      ],
-      "requires": [
-       "query:api_key"
-      ],
-      "gives": [
-       "application/json"
-      ],
-      "fields": [
-       "title",
-       "display_name",
-       "page"
-      ]
-     }
-    },
-    {
-     "routeId": "openalex:get:/domains/{id}",
-     "service": "openalex",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "openalex:get:/domains",
-     "service": "openalex",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "firecrawl:post:/search",
-     "service": "firecrawl",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "firecrawl:post:/search/developer",
-     "service": "firecrawl",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "firecrawl:post:/search/gov",
-     "service": "firecrawl",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "firecrawl:post:/search/{jobId}/feedback",
-     "service": "firecrawl",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "firecrawl:get:/search/research/papers",
-     "service": "firecrawl",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "firecrawl:get:/search/gov",
-     "service": "firecrawl",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "clerk:delete:/webhooks/svix",
-     "service": "clerk",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "clerk:post:/webhooks/svix",
-     "service": "clerk",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "clerk:get:/logs",
-     "service": "clerk",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "clerk:post:/sessions/{session_id}/tokens/{template_name}",
-     "service": "clerk",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "clerk:get:/organization_domains",
-     "service": "clerk",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "clerk:get:/jwks",
-     "service": "clerk",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "clerk:delete:/domains/{domain_id}",
-     "service": "clerk",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "clerk:post:/domains",
-     "service": "clerk",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "clerk:delete:/organizations/{organization_id}/domains/{domain_id}",
-     "service": "clerk",
-     "auth": "connect_required"
-    },
     {
      "routeId": "tavily:post:/search",
      "service": "tavily",
@@ -2594,58 +2398,58 @@
      "auth": "connect_required"
     },
     {
-     "routeId": "tavily:post:/map",
-     "service": "tavily",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "tavily:post:/crawl",
-     "service": "tavily",
-     "auth": "connect_required"
-    },
-    {
      "routeId": "tavily:post:/extract",
      "service": "tavily",
      "auth": "connect_required"
     },
     {
-     "routeId": "companyenrich:get:/v2/people/search/export/{id}/results",
-     "service": "companyenrich",
+     "routeId": "firecrawl:post:/search",
+     "service": "firecrawl",
      "auth": "connect_required"
     },
     {
-     "routeId": "companyenrich:post:/v2/companies/search",
-     "service": "companyenrich",
+     "routeId": "firecrawl:post:/search/developer",
+     "service": "firecrawl",
      "auth": "connect_required"
     },
     {
-     "routeId": "companyenrich:post:/v2/geo/cities",
-     "service": "companyenrich",
+     "routeId": "firecrawl:post:/search/gov",
+     "service": "firecrawl",
      "auth": "connect_required"
     },
     {
-     "routeId": "companyenrich:post:/v2/geo/countries",
-     "service": "companyenrich",
+     "routeId": "firecrawl:post:/search/{jobId}/feedback",
+     "service": "firecrawl",
      "auth": "connect_required"
     },
     {
-     "routeId": "companyenrich:post:/v2/geo/states",
-     "service": "companyenrich",
+     "routeId": "firecrawl:get:/search/research/papers",
+     "service": "firecrawl",
      "auth": "connect_required"
     },
     {
-     "routeId": "companyenrich:post:/v2/people/search",
-     "service": "companyenrich",
+     "routeId": "firecrawl:post:/monitor",
+     "service": "firecrawl",
      "auth": "connect_required"
     },
     {
-     "routeId": "companyenrich:get:/v2/companies/search/export/{id}/results",
-     "service": "companyenrich",
+     "routeId": "firecrawl:get:/agent",
+     "service": "firecrawl",
      "auth": "connect_required"
     },
     {
-     "routeId": "companyenrich:post:/v2/job-postings/search",
-     "service": "companyenrich",
+     "routeId": "firecrawl:get:/monitor",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:post:/parse",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:get:/interact",
+     "service": "firecrawl",
      "auth": "connect_required"
     },
     {
@@ -2716,164 +2520,285 @@
      "auth": "connect_required"
     },
     {
-     "routeId": "exa:get:/v0/websets/{id}",
+     "routeId": "exa:post:/v0/websets/{id}",
      "service": "exa",
      "auth": "connect_required"
     },
     {
-     "routeId": "parallel:post:/v1/images/search",
-     "service": "parallel",
-     "auth": "instant",
-     "method": "POST",
-     "path": "/v1/images/search",
-     "host": "api.parallel.ai",
-     "schema": {
-      "accepts": [
-       "body:mode",
-       "body:objective",
-       "body:session_id",
-       "body:client_model",
-       "body:search_queries",
-       "body:advanced_settings"
-      ],
-      "requires": [
-       "body:search_queries"
-      ],
-      "gives": [
-       "application/json"
-      ],
-      "fields": [
-       "title",
-       "name"
-      ]
-     }
-    },
-    {
-     "routeId": "parallel:post:/v1/flights/search",
-     "service": "parallel",
+     "routeId": "exa:get:/v0/websets",
+     "service": "exa",
      "auth": "connect_required"
     },
     {
-     "routeId": "parallel:post:/v1/places/search",
-     "service": "parallel",
+     "routeId": "exa:delete:/monitors/{id}",
+     "service": "exa",
      "auth": "connect_required"
     },
     {
-     "routeId": "parallel:post:/v1/hotels/search",
-     "service": "parallel",
+     "routeId": "exa:get:/monitors/{id}",
+     "service": "exa",
      "auth": "connect_required"
     },
     {
-     "routeId": "parallel:post:/v1/shopping/search",
-     "service": "parallel",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1/search",
-     "service": "parallel",
+     "routeId": "exa:get:/v0/imports",
+     "service": "exa",
      "auth": "connect_required"
     }
    ]
   },
   "error": null,
   "logs": [],
-  "latency_ms": 4958
+  "latency_ms": 2607
  },
- "places code": {
+ "places example.com": {
   "result": {
    "services": [
-    "openalex",
-    "spotify",
-    "github",
-    "firecrawl",
-    "open-meteo-geocoding",
     "tavily",
-    "companyenrich",
-    "exa",
-    "parallel"
+    "firecrawl",
+    "perplexity",
+    "spotify",
+    "exa"
    ],
    "closed": [
+    "perplexity",
     "spotify"
    ],
    "routes": [
     {
-     "routeId": "openalex:get:/keywords/{id}",
-     "service": "openalex",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "openalex:get:/keywords",
-     "service": "openalex",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "openalex:get:/text/keywords",
-     "service": "openalex",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "openalex:post:/text/keywords",
-     "service": "openalex",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "openalex:get:/text",
-     "service": "openalex",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "openalex:get:/works",
-     "service": "openalex",
-     "auth": "public",
-     "method": "GET",
-     "path": "/works",
-     "host": "api.openalex.org",
+     "routeId": "tavily:post:/search",
+     "service": "tavily",
+     "auth": "instant",
+     "method": "POST",
+     "path": "/search",
+     "host": "api.tavily.com",
      "schema": {
       "accepts": [
-       "query:filter",
-       "query:sort",
-       "query:group_by",
-       "query:search",
-       "query:per_page",
-       "query:page",
-       "query:cursor",
-       "query:sample",
-       "query:select",
-       "query:api_key"
+       "body:query",
+       "body:topic",
+       "body:country",
+       "body:end_date",
+       "body:language",
+       "body:start_date",
+       "body:time_range",
+       "body:exact_match",
+       "body:max_results",
+       "body:safe_search",
+       "body:search_depth",
+       "body:include_usage",
+       "body:max_age_hours",
+       "body:include_answer",
+       "body:include_images",
+       "body:auto_parameters",
+       "body:exclude_domains",
+       "body:include_domains",
+       "body:include_favicon",
+       "body:chunks_per_source",
+       "body:filter_by_language",
+       "body:include_raw_content",
+       "body:include_domains_mode",
+       "body:include_published_date",
+       "body:filter_by_published_date",
+       "body:include_image_descriptions"
       ],
       "requires": [
-       "query:api_key"
+       "body:query"
       ],
       "gives": [
        "application/json"
       ],
       "fields": [
        "title",
-       "display_name",
-       "page"
+       "url"
       ]
      }
     },
     {
-     "routeId": "openalex:get:/domains/{id}",
-     "service": "openalex",
+     "routeId": "tavily:post:/feedback",
+     "service": "tavily",
      "auth": "connect_required"
     },
     {
-     "routeId": "openalex:get:/domains",
-     "service": "openalex",
+     "routeId": "tavily:post:/org-usage",
+     "service": "tavily",
      "auth": "connect_required"
     },
     {
-     "routeId": "openalex:post:/saved-searches",
-     "service": "openalex",
+     "routeId": "tavily:post:/research",
+     "service": "tavily",
      "auth": "connect_required"
     },
     {
-     "routeId": "openalex:get:/saved-searches/{id}",
-     "service": "openalex",
+     "routeId": "tavily:post:/logs",
+     "service": "tavily",
      "auth": "connect_required"
     },
+    {
+     "routeId": "tavily:post:/extract",
+     "service": "tavily",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:post:/search",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:post:/search/developer",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:post:/search/gov",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:post:/search/{jobId}/feedback",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:get:/search/research/papers",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:post:/monitor",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:get:/agent",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:get:/monitor",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:post:/parse",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:get:/interact",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:post:/v0/websets/{webset}/searches",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:post:/search",
+     "service": "exa",
+     "auth": "instant",
+     "method": "POST",
+     "path": "/search",
+     "host": "api.exa.ai",
+     "schema": {
+      "accepts": [
+       "body:type",
+       "body:query",
+       "body:stream",
+       "body:context",
+       "body:category",
+       "body:contents",
+       "body:decisions",
+       "body:objective",
+       "body:compliance",
+       "body:moderation",
+       "body:numResults",
+       "body:excludeText",
+       "body:includeText",
+       "body:endCrawlDate",
+       "body:outputSchema",
+       "body:systemPrompt",
+       "body:userLocation",
+       "body:excludeDomains",
+       "body:includeDomains",
+       "body:startCrawlDate",
+       "body:userIdentifier",
+       "body:endPublishedDate",
+       "body:additionalQueries",
+       "body:startPublishedDate"
+      ],
+      "requires": [
+       "body:query"
+      ],
+      "gives": [
+       "application/json",
+       "text/event-stream"
+      ],
+      "fields": [
+       "title",
+       "url"
+      ]
+     }
+    },
+    {
+     "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:get:/monitors",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:post:/v0/websets/{id}",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:get:/v0/websets",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:delete:/monitors/{id}",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:get:/monitors/{id}",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:get:/v0/imports",
+     "service": "exa",
+     "auth": "connect_required"
+    }
+   ]
+  },
+  "error": null,
+  "logs": [],
+  "latency_ms": 3498
+ },
+ "places github.com": {
+  "result": {
+   "services": [
+    "github",
+    "tavily",
+    "firecrawl",
+    "perplexity",
+    "spotify"
+   ],
+   "closed": [
+    "perplexity",
+    "spotify"
+   ],
+   "routes": [
     {
      "routeId": "github:get:/search/repositories",
      "service": "github",
@@ -2904,11 +2829,6 @@
      }
     },
     {
-     "routeId": "github:get:/search/issues",
-     "service": "github",
-     "auth": "connect_required"
-    },
-    {
      "routeId": "github:get:/search/labels",
      "service": "github",
      "auth": "connect_required"
@@ -2919,13 +2839,111 @@
      "auth": "connect_required"
     },
     {
+     "routeId": "github:get:/search/users",
+     "service": "github",
+     "auth": "connect_required"
+    },
+    {
      "routeId": "github:get:/search/code",
      "service": "github",
      "auth": "connect_required"
     },
     {
-     "routeId": "github:get:/search/users",
+     "routeId": "github:post:/repos/{owner}/{repo}/pages/builds",
      "service": "github",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "github:get:/enterprises/{enterprise}/copilot/metrics/reports/repos-1-day",
+     "service": "github",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "github:get:/orgs/{org}/copilot/metrics/reports/repos-1-day",
+     "service": "github",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "github:get:/enterprises/{enterprise}/copilot/metrics/reports/user-teams-1-day",
+     "service": "github",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "github:get:/orgs/{org}/copilot/metrics/reports/user-teams-1-day",
+     "service": "github",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "tavily:post:/search",
+     "service": "tavily",
+     "auth": "instant",
+     "method": "POST",
+     "path": "/search",
+     "host": "api.tavily.com",
+     "schema": {
+      "accepts": [
+       "body:query",
+       "body:topic",
+       "body:country",
+       "body:end_date",
+       "body:language",
+       "body:start_date",
+       "body:time_range",
+       "body:exact_match",
+       "body:max_results",
+       "body:safe_search",
+       "body:search_depth",
+       "body:include_usage",
+       "body:max_age_hours",
+       "body:include_answer",
+       "body:include_images",
+       "body:auto_parameters",
+       "body:exclude_domains",
+       "body:include_domains",
+       "body:include_favicon",
+       "body:chunks_per_source",
+       "body:filter_by_language",
+       "body:include_raw_content",
+       "body:include_domains_mode",
+       "body:include_published_date",
+       "body:filter_by_published_date",
+       "body:include_image_descriptions"
+      ],
+      "requires": [
+       "body:query"
+      ],
+      "gives": [
+       "application/json"
+      ],
+      "fields": [
+       "title",
+       "url"
+      ]
+     }
+    },
+    {
+     "routeId": "tavily:post:/feedback",
+     "service": "tavily",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "tavily:post:/org-usage",
+     "service": "tavily",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "tavily:post:/research",
+     "service": "tavily",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "tavily:post:/logs",
+     "service": "tavily",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "tavily:post:/extract",
+     "service": "tavily",
      "auth": "connect_required"
     },
     {
@@ -2954,62 +2972,51 @@
      "auth": "connect_required"
     },
     {
-     "routeId": "firecrawl:get:/search/gov",
+     "routeId": "firecrawl:post:/monitor",
      "service": "firecrawl",
      "auth": "connect_required"
     },
     {
-     "routeId": "open-meteo-geocoding:get:/v1/search",
-     "service": "open-meteo-geocoding",
-     "auth": "public",
-     "method": "GET",
-     "path": "/v1/search",
-     "host": "geocoding-api.open-meteo.com",
-     "schema": {
-      "accepts": [
-       "query:name",
-       "query:count",
-       "query:countryCode",
-       "query:language",
-       "query:format"
-      ],
-      "requires": [
-       "query:name"
-      ],
-      "gives": [
-       "application/json",
-       "application/x-protobuf"
-      ],
-      "fields": [
-       "name"
-      ]
-     }
+     "routeId": "firecrawl:get:/agent",
+     "service": "firecrawl",
+     "auth": "connect_required"
     },
     {
-     "routeId": "open-meteo-geocoding:get:/v1/get",
-     "service": "open-meteo-geocoding",
-     "auth": "public",
-     "method": "GET",
-     "path": "/v1/get",
-     "host": "geocoding-api.open-meteo.com",
-     "schema": {
-      "accepts": [
-       "query:id",
-       "query:language",
-       "query:format"
-      ],
-      "requires": [
-       "query:id"
-      ],
-      "gives": [
-       "application/json",
-       "application/x-protobuf"
-      ],
-      "fields": [
-       "name"
-      ]
-     }
+     "routeId": "firecrawl:get:/monitor",
+     "service": "firecrawl",
+     "auth": "connect_required"
     },
+    {
+     "routeId": "firecrawl:post:/parse",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:get:/interact",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    }
+   ]
+  },
+  "error": null,
+  "logs": [],
+  "latency_ms": 3965
+ },
+ "places gitlab.com": {
+  "result": {
+   "services": [
+    "gitlab",
+    "tavily",
+    "firecrawl",
+    "perplexity",
+    "spotify"
+   ],
+   "closed": [
+    "gitlab",
+    "perplexity",
+    "spotify"
+   ],
+   "routes": [
     {
      "routeId": "tavily:post:/search",
      "service": "tavily",
@@ -3064,6 +3071,11 @@
      "auth": "connect_required"
     },
     {
+     "routeId": "tavily:post:/org-usage",
+     "service": "tavily",
+     "auth": "connect_required"
+    },
+    {
      "routeId": "tavily:post:/research",
      "service": "tavily",
      "auth": "connect_required"
@@ -3074,386 +3086,8 @@
      "auth": "connect_required"
     },
     {
-     "routeId": "tavily:get:/usage",
-     "service": "tavily",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "tavily:post:/map",
-     "service": "tavily",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "tavily:post:/crawl",
-     "service": "tavily",
-     "auth": "connect_required"
-    },
-    {
      "routeId": "tavily:post:/extract",
      "service": "tavily",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "companyenrich:get:/v2/keywords/autocomplete",
-     "service": "companyenrich",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "companyenrich:post:/v2/companies/search",
-     "service": "companyenrich",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "companyenrich:post:/v2/job-postings/search",
-     "service": "companyenrich",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "companyenrich:post:/v2/companies/search/export",
-     "service": "companyenrich",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "companyenrich:post:/v2/people/search/export",
-     "service": "companyenrich",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "companyenrich:post:/v2/people/search",
-     "service": "companyenrich",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "companyenrich:get:/v2/companies/search/export/{id}/results",
-     "service": "companyenrich",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "companyenrich:get:/v2/people/search/export/{id}/results",
-     "service": "companyenrich",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:post:/v0/websets/{webset}/searches",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:post:/search",
-     "service": "exa",
-     "auth": "instant",
-     "method": "POST",
-     "path": "/search",
-     "host": "api.exa.ai",
-     "schema": {
-      "accepts": [
-       "body:type",
-       "body:query",
-       "body:stream",
-       "body:context",
-       "body:category",
-       "body:contents",
-       "body:decisions",
-       "body:objective",
-       "body:compliance",
-       "body:moderation",
-       "body:numResults",
-       "body:excludeText",
-       "body:includeText",
-       "body:endCrawlDate",
-       "body:outputSchema",
-       "body:systemPrompt",
-       "body:userLocation",
-       "body:excludeDomains",
-       "body:includeDomains",
-       "body:startCrawlDate",
-       "body:userIdentifier",
-       "body:endPublishedDate",
-       "body:additionalQueries",
-       "body:startPublishedDate"
-      ],
-      "requires": [
-       "body:query"
-      ],
-      "gives": [
-       "application/json",
-       "text/event-stream"
-      ],
-      "fields": [
-       "title",
-       "url"
-      ]
-     }
-    },
-    {
-     "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:post:/v0/websets/preview",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:get:/v0/websets/{id}",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1/images/search",
-     "service": "parallel",
-     "auth": "instant",
-     "method": "POST",
-     "path": "/v1/images/search",
-     "host": "api.parallel.ai",
-     "schema": {
-      "accepts": [
-       "body:mode",
-       "body:objective",
-       "body:session_id",
-       "body:client_model",
-       "body:search_queries",
-       "body:advanced_settings"
-      ],
-      "requires": [
-       "body:search_queries"
-      ],
-      "gives": [
-       "application/json"
-      ],
-      "fields": [
-       "title",
-       "name"
-      ]
-     }
-    },
-    {
-     "routeId": "parallel:post:/v1/flights/search",
-     "service": "parallel",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1/places/search",
-     "service": "parallel",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1/hotels/search",
-     "service": "parallel",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1/shopping/search",
-     "service": "parallel",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1/search",
-     "service": "parallel",
-     "auth": "connect_required"
-    }
-   ]
-  },
-  "error": null,
-  "logs": [],
-  "latency_ms": 5016
- },
- "places coins": {
-  "result": {
-   "services": [
-    "coingecko",
-    "spotify",
-    "gleif",
-    "firecrawl",
-    "open-meteo-geocoding",
-    "tavily",
-    "twelve-data",
-    "exa",
-    "parallel"
-   ],
-   "closed": [
-    "spotify"
-   ],
-   "routes": [
-    {
-     "routeId": "coingecko:get:/simple/price",
-     "service": "coingecko",
-     "auth": "public",
-     "method": "GET",
-     "path": "/simple/price",
-     "host": "api.coingecko.com",
-     "schema": {
-      "accepts": [
-       "query:vs_currencies",
-       "query:ids",
-       "query:names",
-       "query:symbols",
-       "query:include_tokens",
-       "query:include_market_cap",
-       "query:include_24hr_vol",
-       "query:include_24hr_change",
-       "query:include_last_updated_at",
-       "query:precision"
-      ],
-      "requires": [
-       "query:vs_currencies"
-      ],
-      "gives": [
-       "application/json"
-      ],
-      "fields": null
-     }
-    },
-    {
-     "routeId": "coingecko:get:/coins/{id}",
-     "service": "coingecko",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "coingecko:get:/coins/markets",
-     "service": "coingecko",
-     "auth": "public",
-     "method": "GET",
-     "path": "/coins/markets",
-     "host": "api.coingecko.com",
-     "schema": {
-      "accepts": [
-       "query:vs_currency",
-       "query:ids",
-       "query:names",
-       "query:symbols",
-       "query:include_tokens",
-       "query:category",
-       "query:order",
-       "query:per_page",
-       "query:page",
-       "query:sparkline",
-       "query:price_change_percentage",
-       "query:locale",
-       "query:precision",
-       "query:include_rehypothecated"
-      ],
-      "requires": [
-       "query:vs_currency"
-      ],
-      "gives": [
-       "application/json"
-      ],
-      "fields": [
-       "name"
-      ]
-     }
-    },
-    {
-     "routeId": "coingecko:get:/coins/list",
-     "service": "coingecko",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "coingecko:get:/coins/categories/list",
-     "service": "coingecko",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "coingecko:get:/onchain/search/pools",
-     "service": "coingecko",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "coingecko:get:/search",
-     "service": "coingecko",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "coingecko:get:/search/trending",
-     "service": "coingecko",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "coingecko:get:/onchain/simple/networks/{network}/token_price/{addresses}",
-     "service": "coingecko",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "gleif:get:/lei-records",
-     "service": "gleif",
-     "auth": "public",
-     "method": "GET",
-     "path": "/lei-records",
-     "host": "api.gleif.org",
-     "schema": {
-      "accepts": [
-       "query:page[number]",
-       "query:page[size]",
-       "query:filter[fulltext]",
-       "query:filter[entity.legalName]",
-       "query:filter[entity.status]",
-       "query:filter[registration.status]",
-       "query:filter[entity.jurisdiction]",
-       "query:filter[entity.legalForm.id]",
-       "query:filter[registration.managingLou]",
-       "query:sort"
-      ],
-      "requires": [],
-      "gives": [
-       "application/vnd.api+json"
-      ],
-      "fields": [
-       "name"
-      ]
-     }
-    },
-    {
-     "routeId": "gleif:get:/lei-records/{lei}",
-     "service": "gleif",
-     "auth": "public",
-     "method": "GET",
-     "path": "/lei-records/{lei}",
-     "host": "api.gleif.org",
-     "schema": {
-      "accepts": [
-       "path:lei"
-      ],
-      "requires": [
-       "path:lei"
-      ],
-      "gives": [
-       "application/vnd.api+json"
-      ],
-      "fields": [
-       "name"
-      ]
-     }
-    },
-    {
-     "routeId": "gleif:get:/lei-records/{lei}/lei-issuer",
-     "service": "gleif",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "gleif:get:/lei-records/{lei}/managing-lou",
-     "service": "gleif",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "gleif:get:/lei-records/{lei}/direct-children",
-     "service": "gleif",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "firecrawl:get:/search/research/papers/{id}/similar",
-     "service": "firecrawl",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "firecrawl:get:/search/gov",
-     "service": "firecrawl",
      "auth": "connect_required"
     },
     {
@@ -3477,62 +3111,55 @@
      "auth": "connect_required"
     },
     {
-     "routeId": "open-meteo-geocoding:get:/v1/search",
-     "service": "open-meteo-geocoding",
-     "auth": "public",
-     "method": "GET",
-     "path": "/v1/search",
-     "host": "geocoding-api.open-meteo.com",
-     "schema": {
-      "accepts": [
-       "query:name",
-       "query:count",
-       "query:countryCode",
-       "query:language",
-       "query:format"
-      ],
-      "requires": [
-       "query:name"
-      ],
-      "gives": [
-       "application/json",
-       "application/x-protobuf"
-      ],
-      "fields": [
-       "name"
-      ]
-     }
-    },
-    {
-     "routeId": "open-meteo-geocoding:get:/v1/get",
-     "service": "open-meteo-geocoding",
-     "auth": "public",
-     "method": "GET",
-     "path": "/v1/get",
-     "host": "geocoding-api.open-meteo.com",
-     "schema": {
-      "accepts": [
-       "query:id",
-       "query:language",
-       "query:format"
-      ],
-      "requires": [
-       "query:id"
-      ],
-      "gives": [
-       "application/json",
-       "application/x-protobuf"
-      ],
-      "fields": [
-       "name"
-      ]
-     }
-    },
-    {
-     "routeId": "tavily:post:/org-usage",
-     "service": "tavily",
+     "routeId": "firecrawl:get:/search/research/papers",
+     "service": "firecrawl",
      "auth": "connect_required"
     },
+    {
+     "routeId": "firecrawl:post:/monitor",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:get:/agent",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:get:/monitor",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:post:/parse",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:get:/interact",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    }
+   ]
+  },
+  "error": null,
+  "logs": [],
+  "latency_ms": 4776
+ },
+ "places npmjs.com": {
+  "result": {
+   "services": [
+    "tavily",
+    "firecrawl",
+    "perplexity",
+    "spotify",
+    "exa"
+   ],
+   "closed": [
+    "perplexity",
+    "spotify"
+   ],
+   "routes": [
     {
      "routeId": "tavily:post:/search",
      "service": "tavily",
@@ -3587,12 +3214,17 @@
      "auth": "connect_required"
     },
     {
-     "routeId": "tavily:post:/map",
+     "routeId": "tavily:post:/org-usage",
      "service": "tavily",
      "auth": "connect_required"
     },
     {
-     "routeId": "tavily:post:/crawl",
+     "routeId": "tavily:post:/research",
+     "service": "tavily",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "tavily:post:/logs",
      "service": "tavily",
      "auth": "connect_required"
     },
@@ -3602,318 +3234,28 @@
      "auth": "connect_required"
     },
     {
-     "routeId": "twelve-data:get:/symbol_search",
-     "service": "twelve-data",
+     "routeId": "firecrawl:post:/search",
+     "service": "firecrawl",
      "auth": "connect_required"
     },
     {
-     "routeId": "twelve-data:get:/exchanges",
-     "service": "twelve-data",
+     "routeId": "firecrawl:post:/search/developer",
+     "service": "firecrawl",
      "auth": "connect_required"
     },
     {
-     "routeId": "twelve-data:get:/cryptocurrency_exchanges",
-     "service": "twelve-data",
+     "routeId": "firecrawl:post:/search/gov",
+     "service": "firecrawl",
      "auth": "connect_required"
     },
     {
-     "routeId": "twelve-data:get:/countries",
-     "service": "twelve-data",
+     "routeId": "firecrawl:post:/search/{jobId}/feedback",
+     "service": "firecrawl",
      "auth": "connect_required"
     },
     {
-     "routeId": "twelve-data:get:/profile",
-     "service": "twelve-data",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "twelve-data:get:/cash_flow",
-     "service": "twelve-data",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "twelve-data:get:/etfs",
-     "service": "twelve-data",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "twelve-data:get:/trange",
-     "service": "twelve-data",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "twelve-data:get:/ppo",
-     "service": "twelve-data",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:get:/monitors",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:get:/v0/websets",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:delete:/monitors/{id}",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:get:/monitors/{id}",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:get:/v0/imports",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:post:/search",
-     "service": "exa",
-     "auth": "instant",
-     "method": "POST",
-     "path": "/search",
-     "host": "api.exa.ai",
-     "schema": {
-      "accepts": [
-       "body:type",
-       "body:query",
-       "body:stream",
-       "body:context",
-       "body:category",
-       "body:contents",
-       "body:decisions",
-       "body:objective",
-       "body:compliance",
-       "body:moderation",
-       "body:numResults",
-       "body:excludeText",
-       "body:includeText",
-       "body:endCrawlDate",
-       "body:outputSchema",
-       "body:systemPrompt",
-       "body:userLocation",
-       "body:excludeDomains",
-       "body:includeDomains",
-       "body:startCrawlDate",
-       "body:userIdentifier",
-       "body:endPublishedDate",
-       "body:additionalQueries",
-       "body:startPublishedDate"
-      ],
-      "requires": [
-       "body:query"
-      ],
-      "gives": [
-       "application/json",
-       "text/event-stream"
-      ],
-      "fields": [
-       "title",
-       "url"
-      ]
-     }
-    },
-    {
-     "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:post:/v0/websets/{webset}/searches",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:get:/v0/websets/{id}",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1beta/findall/ingest",
-     "service": "parallel",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:get:/v1beta/findall/runs/{findall_id}",
-     "service": "parallel",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:get:/v1beta/findall/runs/{findall_id}/schema",
-     "service": "parallel",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1beta/findall/runs/{findall_id}/cancel",
-     "service": "parallel",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:get:/v1beta/findall/runs/{findall_id}/result",
-     "service": "parallel",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1/search",
-     "service": "parallel",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1/images/search",
-     "service": "parallel",
-     "auth": "instant",
-     "method": "POST",
-     "path": "/v1/images/search",
-     "host": "api.parallel.ai",
-     "schema": {
-      "accepts": [
-       "body:mode",
-       "body:objective",
-       "body:session_id",
-       "body:client_model",
-       "body:search_queries",
-       "body:advanced_settings"
-      ],
-      "requires": [
-       "body:search_queries"
-      ],
-      "gives": [
-       "application/json"
-      ],
-      "fields": [
-       "title",
-       "name"
-      ]
-     }
-    },
-    {
-     "routeId": "parallel:post:/v1/flights/search",
-     "service": "parallel",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1/places/search",
-     "service": "parallel",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1/hotels/search",
-     "service": "parallel",
-     "auth": "connect_required"
-    }
-   ]
-  },
-  "error": null,
-  "logs": [],
-  "latency_ms": 4185
- },
- "places encyclopedia": {
-  "result": {
-   "services": [
-    "notion",
-    "spotify",
-    "wikipedia",
-    "firecrawl",
-    "exa",
-    "tavily",
-    "parallel"
-   ],
-   "closed": [
-    "notion",
-    "spotify"
-   ],
-   "routes": [
-    {
-     "routeId": "wikipedia:get:/page/summary/{title}",
-     "service": "wikipedia",
-     "auth": "public",
-     "method": "GET",
-     "path": "/page/summary/{title}",
-     "host": "en.wikipedia.org",
-     "schema": {
-      "accepts": [
-       "path:title",
-       "query:redirect",
-       "header:Accept-Language"
-      ],
-      "requires": [
-       "path:title"
-      ],
-      "gives": [
-       "application/json; charset=utf-8; profile=\"https://www.mediawiki.org/wiki/Specs/Summary/1.4.2\""
-      ],
-      "fields": [
-       "title"
-      ]
-     }
-    },
-    {
-     "routeId": "wikipedia:get:/page/talk/{title}",
-     "service": "wikipedia",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "wikipedia:get:/page/html/{title}",
-     "service": "wikipedia",
-     "auth": "public",
-     "method": "GET",
-     "path": "/page/html/{title}",
-     "host": "en.wikipedia.org",
-     "schema": {
-      "accepts": [
-       "path:title",
-       "query:redirect",
-       "query:stash",
-       "header:Accept-Language"
-      ],
-      "requires": [
-       "path:title"
-      ],
-      "gives": [
-       "application/json",
-       "text/html; charset=utf-8; profile=\"https://www.mediawiki.org/wiki/Specs/HTML/2.1.0\""
-      ],
-      "fields": null
-     }
-    },
-    {
-     "routeId": "wikipedia:get:/page/talk/{title}/{revision}",
-     "service": "wikipedia",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "wikipedia:get:/page/",
-     "service": "wikipedia",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "wikipedia:get:/data/recommendation/article/creation/morelike/{seed_article}",
-     "service": "wikipedia",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "wikipedia:get:/data/recommendation/article/creation/translation/{from_lang}",
-     "service": "wikipedia",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "wikipedia:get:/data/recommendation/article/creation/translation/{from_lang}/{seed_article}",
-     "service": "wikipedia",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "wikipedia:get:/data/lists/",
-     "service": "wikipedia",
+     "routeId": "firecrawl:get:/search/research/papers",
+     "service": "firecrawl",
      "auth": "connect_required"
     },
     {
@@ -3942,52 +3284,7 @@
      "auth": "connect_required"
     },
     {
-     "routeId": "firecrawl:get:/search/gov",
-     "service": "firecrawl",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "firecrawl:post:/search",
-     "service": "firecrawl",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "firecrawl:post:/search/developer",
-     "service": "firecrawl",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "firecrawl:post:/search/gov",
-     "service": "firecrawl",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "firecrawl:post:/search/{jobId}/feedback",
-     "service": "firecrawl",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:post:/answer",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:post:/contents",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:post:/v0/websets/{id}",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:get:/v0/websets",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:delete:/monitors/{id}",
+     "routeId": "exa:post:/v0/websets/{webset}/searches",
      "service": "exa",
      "auth": "connect_required"
     },
@@ -4044,267 +3341,60 @@
      "auth": "connect_required"
     },
     {
-     "routeId": "exa:post:/v0/websets/{webset}/searches",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
      "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
      "service": "exa",
      "auth": "connect_required"
     },
     {
-     "routeId": "exa:get:/v0/websets/{id}",
+     "routeId": "exa:get:/monitors",
      "service": "exa",
      "auth": "connect_required"
     },
     {
-     "routeId": "tavily:post:/org-usage",
-     "service": "tavily",
+     "routeId": "exa:post:/v0/websets/{id}",
+     "service": "exa",
      "auth": "connect_required"
     },
     {
-     "routeId": "tavily:post:/logs",
-     "service": "tavily",
+     "routeId": "exa:get:/v0/websets",
+     "service": "exa",
      "auth": "connect_required"
     },
     {
-     "routeId": "tavily:post:/feedback",
-     "service": "tavily",
+     "routeId": "exa:delete:/monitors/{id}",
+     "service": "exa",
      "auth": "connect_required"
     },
     {
-     "routeId": "tavily:post:/map",
-     "service": "tavily",
+     "routeId": "exa:get:/monitors/{id}",
+     "service": "exa",
      "auth": "connect_required"
     },
     {
-     "routeId": "tavily:post:/search",
-     "service": "tavily",
-     "auth": "instant",
-     "method": "POST",
-     "path": "/search",
-     "host": "api.tavily.com",
-     "schema": {
-      "accepts": [
-       "body:query",
-       "body:topic",
-       "body:country",
-       "body:end_date",
-       "body:language",
-       "body:start_date",
-       "body:time_range",
-       "body:exact_match",
-       "body:max_results",
-       "body:safe_search",
-       "body:search_depth",
-       "body:include_usage",
-       "body:max_age_hours",
-       "body:include_answer",
-       "body:include_images",
-       "body:auto_parameters",
-       "body:exclude_domains",
-       "body:include_domains",
-       "body:include_favicon",
-       "body:chunks_per_source",
-       "body:filter_by_language",
-       "body:include_raw_content",
-       "body:include_domains_mode",
-       "body:include_published_date",
-       "body:filter_by_published_date",
-       "body:include_image_descriptions"
-      ],
-      "requires": [
-       "body:query"
-      ],
-      "gives": [
-       "application/json"
-      ],
-      "fields": [
-       "title",
-       "url"
-      ]
-     }
-    },
-    {
-     "routeId": "tavily:post:/crawl",
-     "service": "tavily",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "tavily:post:/extract",
-     "service": "tavily",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1/hotels/search",
-     "service": "parallel",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1/shopping/search",
-     "service": "parallel",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:get:/v1/monitors",
-     "service": "parallel",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1/extract",
-     "service": "parallel",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1/decisions",
-     "service": "parallel",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1/search",
-     "service": "parallel",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1/images/search",
-     "service": "parallel",
-     "auth": "instant",
-     "method": "POST",
-     "path": "/v1/images/search",
-     "host": "api.parallel.ai",
-     "schema": {
-      "accepts": [
-       "body:mode",
-       "body:objective",
-       "body:session_id",
-       "body:client_model",
-       "body:search_queries",
-       "body:advanced_settings"
-      ],
-      "requires": [
-       "body:search_queries"
-      ],
-      "gives": [
-       "application/json"
-      ],
-      "fields": [
-       "title",
-       "name"
-      ]
-     }
-    },
-    {
-     "routeId": "parallel:post:/v1/flights/search",
-     "service": "parallel",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1/places/search",
-     "service": "parallel",
+     "routeId": "exa:get:/v0/imports",
+     "service": "exa",
      "auth": "connect_required"
     }
    ]
   },
   "error": null,
   "logs": [],
-  "latency_ms": 4248
+  "latency_ms": 3315
  },
- "places launches": {
+ "places producthunt.com": {
   "result": {
    "services": [
-    "hubspot",
+    "firecrawl",
     "spotify",
     "tavily",
-    "firecrawl",
-    "perplexity",
     "exa",
-    "parallel"
+    "qdrant"
    ],
    "closed": [
-    "hubspot",
     "spotify",
-    "perplexity"
+    "qdrant"
    ],
    "routes": [
-    {
-     "routeId": "tavily:post:/search",
-     "service": "tavily",
-     "auth": "instant",
-     "method": "POST",
-     "path": "/search",
-     "host": "api.tavily.com",
-     "schema": {
-      "accepts": [
-       "body:query",
-       "body:topic",
-       "body:country",
-       "body:end_date",
-       "body:language",
-       "body:start_date",
-       "body:time_range",
-       "body:exact_match",
-       "body:max_results",
-       "body:safe_search",
-       "body:search_depth",
-       "body:include_usage",
-       "body:max_age_hours",
-       "body:include_answer",
-       "body:include_images",
-       "body:auto_parameters",
-       "body:exclude_domains",
-       "body:include_domains",
-       "body:include_favicon",
-       "body:chunks_per_source",
-       "body:filter_by_language",
-       "body:include_raw_content",
-       "body:include_domains_mode",
-       "body:include_published_date",
-       "body:filter_by_published_date",
-       "body:include_image_descriptions"
-      ],
-      "requires": [
-       "body:query"
-      ],
-      "gives": [
-       "application/json"
-      ],
-      "fields": [
-       "title",
-       "url"
-      ]
-     }
-    },
-    {
-     "routeId": "tavily:post:/feedback",
-     "service": "tavily",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "tavily:post:/logs",
-     "service": "tavily",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "tavily:post:/map",
-     "service": "tavily",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "tavily:post:/org-usage",
-     "service": "tavily",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "tavily:post:/crawl",
-     "service": "tavily",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "tavily:post:/extract",
-     "service": "tavily",
-     "auth": "connect_required"
-    },
     {
      "routeId": "firecrawl:post:/search",
      "service": "firecrawl",
@@ -4331,8 +3421,101 @@
      "auth": "connect_required"
     },
     {
-     "routeId": "firecrawl:get:/search/gov",
+     "routeId": "firecrawl:post:/monitor",
      "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:get:/agent",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:get:/monitor",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:post:/parse",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:get:/interact",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "tavily:post:/search",
+     "service": "tavily",
+     "auth": "instant",
+     "method": "POST",
+     "path": "/search",
+     "host": "api.tavily.com",
+     "schema": {
+      "accepts": [
+       "body:query",
+       "body:topic",
+       "body:country",
+       "body:end_date",
+       "body:language",
+       "body:start_date",
+       "body:time_range",
+       "body:exact_match",
+       "body:max_results",
+       "body:safe_search",
+       "body:search_depth",
+       "body:include_usage",
+       "body:max_age_hours",
+       "body:include_answer",
+       "body:include_images",
+       "body:auto_parameters",
+       "body:exclude_domains",
+       "body:include_domains",
+       "body:include_favicon",
+       "body:chunks_per_source",
+       "body:filter_by_language",
+       "body:include_raw_content",
+       "body:include_domains_mode",
+       "body:include_published_date",
+       "body:filter_by_published_date",
+       "body:include_image_descriptions"
+      ],
+      "requires": [
+       "body:query"
+      ],
+      "gives": [
+       "application/json"
+      ],
+      "fields": [
+       "title",
+       "url"
+      ]
+     }
+    },
+    {
+     "routeId": "tavily:post:/feedback",
+     "service": "tavily",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "tavily:post:/org-usage",
+     "service": "tavily",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "tavily:post:/research",
+     "service": "tavily",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "tavily:post:/logs",
+     "service": "tavily",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "tavily:post:/extract",
+     "service": "tavily",
      "auth": "connect_required"
     },
     {
@@ -4403,575 +3586,48 @@
      "auth": "connect_required"
     },
     {
-     "routeId": "exa:get:/v0/websets/{id}",
+     "routeId": "exa:post:/v0/websets/{id}",
      "service": "exa",
      "auth": "connect_required"
     },
     {
-     "routeId": "parallel:post:/v1/images/search",
-     "service": "parallel",
-     "auth": "instant",
-     "method": "POST",
-     "path": "/v1/images/search",
-     "host": "api.parallel.ai",
-     "schema": {
-      "accepts": [
-       "body:mode",
-       "body:objective",
-       "body:session_id",
-       "body:client_model",
-       "body:search_queries",
-       "body:advanced_settings"
-      ],
-      "requires": [
-       "body:search_queries"
-      ],
-      "gives": [
-       "application/json"
-      ],
-      "fields": [
-       "title",
-       "name"
-      ]
-     }
-    },
-    {
-     "routeId": "parallel:post:/v1/flights/search",
-     "service": "parallel",
+     "routeId": "exa:get:/v0/websets",
+     "service": "exa",
      "auth": "connect_required"
     },
     {
-     "routeId": "parallel:post:/v1/places/search",
-     "service": "parallel",
+     "routeId": "exa:delete:/monitors/{id}",
+     "service": "exa",
      "auth": "connect_required"
     },
     {
-     "routeId": "parallel:post:/v1/hotels/search",
-     "service": "parallel",
+     "routeId": "exa:get:/monitors/{id}",
+     "service": "exa",
      "auth": "connect_required"
     },
     {
-     "routeId": "parallel:post:/v1/shopping/search",
-     "service": "parallel",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1/search",
-     "service": "parallel",
+     "routeId": "exa:get:/v0/imports",
+     "service": "exa",
      "auth": "connect_required"
     }
    ]
   },
   "error": null,
   "logs": [],
-  "latency_ms": 4087
+  "latency_ms": 3397
  },
- "places models": {
+ "places replicate.com": {
   "result": {
    "services": [
-    "hugging-face",
-    "spotify",
     "replicate",
-    "firecrawl",
-    "openrouter",
     "tavily",
-    "fal",
-    "exa",
-    "jina",
-    "parallel"
-   ],
-   "closed": [
-    "spotify",
-    "fal",
-    "jina"
-   ],
-   "routes": [
-    {
-     "routeId": "hugging-face:get:/api/docs/search/full-text",
-     "service": "hugging-face",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "hugging-face:get:/api/search/full-text",
-     "service": "hugging-face",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "hugging-face:get:/api/papers/search",
-     "service": "hugging-face",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "hugging-face:get:/api/docs/search",
-     "service": "hugging-face",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "hugging-face:get:/api/spaces/semantic-search",
-     "service": "hugging-face",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "hugging-face:post:/api/spaces/{namespace}/{repo}/custom-domain",
-     "service": "hugging-face",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "hugging-face:get:/api/quicksearch",
-     "service": "hugging-face",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "hugging-face:post:/api/quicksearch",
-     "service": "hugging-face",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "replicate:get:/search",
-     "service": "replicate",
-     "auth": "public",
-     "method": "GET",
-     "path": "/search",
-     "host": "api.replicate.com",
-     "schema": {
-      "accepts": [
-       "query:query",
-       "query:limit"
-      ],
-      "requires": [
-       "query:query"
-      ],
-      "gives": [
-       "application/json"
-      ],
-      "fields": [
-       "name",
-       "url",
-       "href"
-      ]
-     }
-    },
-    {
-     "routeId": "replicate:get:/models",
-     "service": "replicate",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "replicate:get:/models/{model_owner}/{model_name}",
-     "service": "replicate",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "replicate:post:/models",
-     "service": "replicate",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "replicate:get:/models/{model_owner}/{model_name}/versions/{version_id}",
-     "service": "replicate",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "replicate:get:/predictions",
-     "service": "replicate",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "replicate:get:/trainings",
-     "service": "replicate",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "replicate:get:/predictions/{prediction_id}",
-     "service": "replicate",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "replicate:get:/trainings/{training_id}",
-     "service": "replicate",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "firecrawl:post:/search",
-     "service": "firecrawl",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "firecrawl:post:/search/developer",
-     "service": "firecrawl",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "firecrawl:post:/search/gov",
-     "service": "firecrawl",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "firecrawl:post:/search/{jobId}/feedback",
-     "service": "firecrawl",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "firecrawl:get:/search/research/papers",
-     "service": "firecrawl",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "firecrawl:get:/search/gov",
-     "service": "firecrawl",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "openrouter:get:/audio/speech/models",
-     "service": "openrouter",
-     "auth": "public",
-     "method": "GET",
-     "path": "/audio/speech/models",
-     "host": "openrouter.ai",
-     "schema": {
-      "accepts": [
-       "header:HTTP-Referer",
-       "header:X-OpenRouter-Title",
-       "header:X-OpenRouter-Categories"
-      ],
-      "requires": [],
-      "gives": [
-       "application/json"
-      ],
-      "fields": [
-       "name"
-      ]
-     }
-    },
-    {
-     "routeId": "openrouter:get:/audio/transcriptions/models/{author}/{slug}",
-     "service": "openrouter",
-     "auth": "public",
-     "method": "GET",
-     "path": "/audio/transcriptions/models/{author}/{slug}",
-     "host": "openrouter.ai",
-     "schema": {
-      "accepts": [
-       "header:HTTP-Referer",
-       "header:X-OpenRouter-Title",
-       "header:X-OpenRouter-Categories",
-       "path:author",
-       "path:slug"
-      ],
-      "requires": [
-       "path:author",
-       "path:slug"
-      ],
-      "gives": [
-       "application/json"
-      ],
-      "fields": [
-       "name"
-      ]
-     }
-    },
-    {
-     "routeId": "openrouter:get:/audio/transcriptions/models",
-     "service": "openrouter",
-     "auth": "public",
-     "method": "GET",
-     "path": "/audio/transcriptions/models",
-     "host": "openrouter.ai",
-     "schema": {
-      "accepts": [
-       "header:HTTP-Referer",
-       "header:X-OpenRouter-Title",
-       "header:X-OpenRouter-Categories"
-      ],
-      "requires": [],
-      "gives": [
-       "application/json"
-      ],
-      "fields": [
-       "name"
-      ]
-     }
-    },
-    {
-     "routeId": "openrouter:get:/audio/speech/models/{author}/{slug}",
-     "service": "openrouter",
-     "auth": "public",
-     "method": "GET",
-     "path": "/audio/speech/models/{author}/{slug}",
-     "host": "openrouter.ai",
-     "schema": {
-      "accepts": [
-       "header:HTTP-Referer",
-       "header:X-OpenRouter-Title",
-       "header:X-OpenRouter-Categories",
-       "path:author",
-       "path:slug"
-      ],
-      "requires": [
-       "path:author",
-       "path:slug"
-      ],
-      "gives": [
-       "application/json"
-      ],
-      "fields": [
-       "name"
-      ]
-     }
-    },
-    {
-     "routeId": "openrouter:get:/datasets/rankings-daily",
-     "service": "openrouter",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "openrouter:get:/benchmarks",
-     "service": "openrouter",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "openrouter:get:/classifications/task",
-     "service": "openrouter",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "openrouter:put:/workspaces/{workspace_ref}/budgets/{interval}",
-     "service": "openrouter",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "openrouter:post:/guardrails",
-     "service": "openrouter",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "openrouter:get:/keys",
-     "service": "openrouter",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "tavily:post:/search",
-     "service": "tavily",
-     "auth": "instant",
-     "method": "POST",
-     "path": "/search",
-     "host": "api.tavily.com",
-     "schema": {
-      "accepts": [
-       "body:query",
-       "body:topic",
-       "body:country",
-       "body:end_date",
-       "body:language",
-       "body:start_date",
-       "body:time_range",
-       "body:exact_match",
-       "body:max_results",
-       "body:safe_search",
-       "body:search_depth",
-       "body:include_usage",
-       "body:max_age_hours",
-       "body:include_answer",
-       "body:include_images",
-       "body:auto_parameters",
-       "body:exclude_domains",
-       "body:include_domains",
-       "body:include_favicon",
-       "body:chunks_per_source",
-       "body:filter_by_language",
-       "body:include_raw_content",
-       "body:include_domains_mode",
-       "body:include_published_date",
-       "body:filter_by_published_date",
-       "body:include_image_descriptions"
-      ],
-      "requires": [
-       "body:query"
-      ],
-      "gives": [
-       "application/json"
-      ],
-      "fields": [
-       "title",
-       "url"
-      ]
-     }
-    },
-    {
-     "routeId": "tavily:post:/feedback",
-     "service": "tavily",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "tavily:post:/research",
-     "service": "tavily",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "tavily:post:/logs",
-     "service": "tavily",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "tavily:get:/usage",
-     "service": "tavily",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "tavily:post:/map",
-     "service": "tavily",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "tavily:post:/crawl",
-     "service": "tavily",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "tavily:post:/extract",
-     "service": "tavily",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:post:/v0/websets/{webset}/searches",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:post:/search",
-     "service": "exa",
-     "auth": "instant",
-     "method": "POST",
-     "path": "/search",
-     "host": "api.exa.ai",
-     "schema": {
-      "accepts": [
-       "body:type",
-       "body:query",
-       "body:stream",
-       "body:context",
-       "body:category",
-       "body:contents",
-       "body:decisions",
-       "body:objective",
-       "body:compliance",
-       "body:moderation",
-       "body:numResults",
-       "body:excludeText",
-       "body:includeText",
-       "body:endCrawlDate",
-       "body:outputSchema",
-       "body:systemPrompt",
-       "body:userLocation",
-       "body:excludeDomains",
-       "body:includeDomains",
-       "body:startCrawlDate",
-       "body:userIdentifier",
-       "body:endPublishedDate",
-       "body:additionalQueries",
-       "body:startPublishedDate"
-      ],
-      "requires": [
-       "body:query"
-      ],
-      "gives": [
-       "application/json",
-       "text/event-stream"
-      ],
-      "fields": [
-       "title",
-       "url"
-      ]
-     }
-    },
-    {
-     "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:post:/contents",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:get:/v0/websets/{id}",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1/search",
-     "service": "parallel",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1/images/search",
-     "service": "parallel",
-     "auth": "instant",
-     "method": "POST",
-     "path": "/v1/images/search",
-     "host": "api.parallel.ai",
-     "schema": {
-      "accepts": [
-       "body:mode",
-       "body:objective",
-       "body:session_id",
-       "body:client_model",
-       "body:search_queries",
-       "body:advanced_settings"
-      ],
-      "requires": [
-       "body:search_queries"
-      ],
-      "gives": [
-       "application/json"
-      ],
-      "fields": [
-       "title",
-       "name"
-      ]
-     }
-    },
-    {
-     "routeId": "parallel:post:/v1/flights/search",
-     "service": "parallel",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1/places/search",
-     "service": "parallel",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1/hotels/search",
-     "service": "parallel",
-     "auth": "connect_required"
-    }
-   ]
-  },
-  "error": null,
-  "logs": [],
-  "latency_ms": 5725
- },
- "places music": {
-  "result": {
-   "services": [
-    "spotify",
-    "replicate",
     "firecrawl",
-    "tavily",
-    "exa",
     "perplexity",
-    "parallel"
+    "spotify"
    ],
    "closed": [
-    "spotify",
-    "perplexity"
+    "perplexity",
+    "spotify"
    ],
    "routes": [
     {
@@ -5020,6 +3676,21 @@
      "auth": "connect_required"
     },
     {
+     "routeId": "replicate:get:/models/{model_owner}/{model_name}/versions/{version_id}",
+     "service": "replicate",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "replicate:get:/trainings/{training_id}",
+     "service": "replicate",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "replicate:get:/predictions/{prediction_id}",
+     "service": "replicate",
+     "auth": "connect_required"
+    },
+    {
      "routeId": "replicate:get:/predictions",
      "service": "replicate",
      "auth": "connect_required"
@@ -5030,46 +3701,6 @@
      "auth": "connect_required"
     },
     {
-     "routeId": "replicate:get:/predictions/{prediction_id}",
-     "service": "replicate",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "replicate:get:/trainings/{training_id}",
-     "service": "replicate",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "firecrawl:post:/search",
-     "service": "firecrawl",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "firecrawl:post:/search/developer",
-     "service": "firecrawl",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "firecrawl:post:/search/gov",
-     "service": "firecrawl",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "firecrawl:post:/search/{jobId}/feedback",
-     "service": "firecrawl",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "firecrawl:get:/search/research/papers",
-     "service": "firecrawl",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "firecrawl:get:/search/gov",
-     "service": "firecrawl",
-     "auth": "connect_required"
-    },
-    {
      "routeId": "tavily:post:/search",
      "service": "tavily",
      "auth": "instant",
@@ -5138,245 +3769,6 @@
      "auth": "connect_required"
     },
     {
-     "routeId": "tavily:post:/map",
-     "service": "tavily",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "tavily:post:/crawl",
-     "service": "tavily",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "tavily:post:/extract",
-     "service": "tavily",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:post:/v0/websets/{webset}/searches",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:post:/search",
-     "service": "exa",
-     "auth": "instant",
-     "method": "POST",
-     "path": "/search",
-     "host": "api.exa.ai",
-     "schema": {
-      "accepts": [
-       "body:type",
-       "body:query",
-       "body:stream",
-       "body:context",
-       "body:category",
-       "body:contents",
-       "body:decisions",
-       "body:objective",
-       "body:compliance",
-       "body:moderation",
-       "body:numResults",
-       "body:excludeText",
-       "body:includeText",
-       "body:endCrawlDate",
-       "body:outputSchema",
-       "body:systemPrompt",
-       "body:userLocation",
-       "body:excludeDomains",
-       "body:includeDomains",
-       "body:startCrawlDate",
-       "body:userIdentifier",
-       "body:endPublishedDate",
-       "body:additionalQueries",
-       "body:startPublishedDate"
-      ],
-      "requires": [
-       "body:query"
-      ],
-      "gives": [
-       "application/json",
-       "text/event-stream"
-      ],
-      "fields": [
-       "title",
-       "url"
-      ]
-     }
-    },
-    {
-     "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:get:/monitors",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:get:/v0/websets/{id}",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1/images/search",
-     "service": "parallel",
-     "auth": "instant",
-     "method": "POST",
-     "path": "/v1/images/search",
-     "host": "api.parallel.ai",
-     "schema": {
-      "accepts": [
-       "body:mode",
-       "body:objective",
-       "body:session_id",
-       "body:client_model",
-       "body:search_queries",
-       "body:advanced_settings"
-      ],
-      "requires": [
-       "body:search_queries"
-      ],
-      "gives": [
-       "application/json"
-      ],
-      "fields": [
-       "title",
-       "name"
-      ]
-     }
-    },
-    {
-     "routeId": "parallel:post:/v1/flights/search",
-     "service": "parallel",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1/places/search",
-     "service": "parallel",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1/hotels/search",
-     "service": "parallel",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1/shopping/search",
-     "service": "parallel",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1/search",
-     "service": "parallel",
-     "auth": "connect_required"
-    }
-   ]
-  },
-  "error": null,
-  "logs": [],
-  "latency_ms": 3567
- },
- "places packages": {
-  "result": {
-   "services": [
-    "tavily",
-    "spotify",
-    "firecrawl",
-    "perplexity",
-    "exa",
-    "parallel"
-   ],
-   "closed": [
-    "spotify",
-    "perplexity"
-   ],
-   "routes": [
-    {
-     "routeId": "tavily:post:/search",
-     "service": "tavily",
-     "auth": "instant",
-     "method": "POST",
-     "path": "/search",
-     "host": "api.tavily.com",
-     "schema": {
-      "accepts": [
-       "body:query",
-       "body:topic",
-       "body:country",
-       "body:end_date",
-       "body:language",
-       "body:start_date",
-       "body:time_range",
-       "body:exact_match",
-       "body:max_results",
-       "body:safe_search",
-       "body:search_depth",
-       "body:include_usage",
-       "body:max_age_hours",
-       "body:include_answer",
-       "body:include_images",
-       "body:auto_parameters",
-       "body:exclude_domains",
-       "body:include_domains",
-       "body:include_favicon",
-       "body:chunks_per_source",
-       "body:filter_by_language",
-       "body:include_raw_content",
-       "body:include_domains_mode",
-       "body:include_published_date",
-       "body:filter_by_published_date",
-       "body:include_image_descriptions"
-      ],
-      "requires": [
-       "body:query"
-      ],
-      "gives": [
-       "application/json"
-      ],
-      "fields": [
-       "title",
-       "url"
-      ]
-     }
-    },
-    {
-     "routeId": "tavily:post:/feedback",
-     "service": "tavily",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "tavily:post:/org-usage",
-     "service": "tavily",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "tavily:post:/research",
-     "service": "tavily",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "tavily:post:/logs",
-     "service": "tavily",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "tavily:post:/map",
-     "service": "tavily",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "tavily:post:/crawl",
-     "service": "tavily",
-     "auth": "connect_required"
-    },
-    {
      "routeId": "tavily:post:/extract",
      "service": "tavily",
      "auth": "connect_required"
@@ -5407,541 +3799,136 @@
      "auth": "connect_required"
     },
     {
-     "routeId": "firecrawl:get:/search/gov",
+     "routeId": "firecrawl:post:/monitor",
      "service": "firecrawl",
      "auth": "connect_required"
     },
     {
-     "routeId": "exa:post:/v0/websets/{webset}/searches",
-     "service": "exa",
+     "routeId": "firecrawl:get:/agent",
+     "service": "firecrawl",
      "auth": "connect_required"
     },
     {
-     "routeId": "exa:post:/search",
-     "service": "exa",
-     "auth": "instant",
-     "method": "POST",
-     "path": "/search",
-     "host": "api.exa.ai",
-     "schema": {
-      "accepts": [
-       "body:type",
-       "body:query",
-       "body:stream",
-       "body:context",
-       "body:category",
-       "body:contents",
-       "body:decisions",
-       "body:objective",
-       "body:compliance",
-       "body:moderation",
-       "body:numResults",
-       "body:excludeText",
-       "body:includeText",
-       "body:endCrawlDate",
-       "body:outputSchema",
-       "body:systemPrompt",
-       "body:userLocation",
-       "body:excludeDomains",
-       "body:includeDomains",
-       "body:startCrawlDate",
-       "body:userIdentifier",
-       "body:endPublishedDate",
-       "body:additionalQueries",
-       "body:startPublishedDate"
-      ],
-      "requires": [
-       "body:query"
-      ],
-      "gives": [
-       "application/json",
-       "text/event-stream"
-      ],
-      "fields": [
-       "title",
-       "url"
-      ]
-     }
-    },
-    {
-     "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
-     "service": "exa",
+     "routeId": "firecrawl:get:/monitor",
+     "service": "firecrawl",
      "auth": "connect_required"
     },
     {
-     "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
-     "service": "exa",
+     "routeId": "firecrawl:post:/parse",
+     "service": "firecrawl",
      "auth": "connect_required"
     },
     {
-     "routeId": "exa:get:/monitors",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:get:/v0/websets/{id}",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1/images/search",
-     "service": "parallel",
-     "auth": "instant",
-     "method": "POST",
-     "path": "/v1/images/search",
-     "host": "api.parallel.ai",
-     "schema": {
-      "accepts": [
-       "body:mode",
-       "body:objective",
-       "body:session_id",
-       "body:client_model",
-       "body:search_queries",
-       "body:advanced_settings"
-      ],
-      "requires": [
-       "body:search_queries"
-      ],
-      "gives": [
-       "application/json"
-      ],
-      "fields": [
-       "title",
-       "name"
-      ]
-     }
-    },
-    {
-     "routeId": "parallel:post:/v1/flights/search",
-     "service": "parallel",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1/places/search",
-     "service": "parallel",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1/hotels/search",
-     "service": "parallel",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1/shopping/search",
-     "service": "parallel",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1/search",
-     "service": "parallel",
+     "routeId": "firecrawl:get:/interact",
+     "service": "firecrawl",
      "auth": "connect_required"
     }
    ]
   },
   "error": null,
   "logs": [],
-  "latency_ms": 4228
+  "latency_ms": 3415
  },
- "places papers": {
+ "places wikipedia.org": {
   "result": {
    "services": [
-    "openalex",
-    "spotify",
+    "wikipedia",
     "tavily",
     "firecrawl",
-    "exa",
     "perplexity",
-    "parallel"
+    "spotify"
    ],
    "closed": [
-    "spotify",
-    "perplexity"
+    "perplexity",
+    "spotify"
    ],
    "routes": [
     {
-     "routeId": "openalex:get:/works",
-     "service": "openalex",
+     "routeId": "wikipedia:put:/data/lists/{id}",
+     "service": "wikipedia",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "wikipedia:get:/data/citation/{format}/{query}",
+     "service": "wikipedia",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "wikipedia:post:/data/lists/",
+     "service": "wikipedia",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "wikipedia:get:/page/mobile-html/{title}",
+     "service": "wikipedia",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "wikipedia:get:/page/mobile-html/{title}/{revision}",
+     "service": "wikipedia",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "wikipedia:get:/page/html/{title}",
+     "service": "wikipedia",
      "auth": "public",
      "method": "GET",
-     "path": "/works",
-     "host": "api.openalex.org",
+     "path": "/page/html/{title}",
+     "host": "en.wikipedia.org",
      "schema": {
       "accepts": [
-       "query:filter",
-       "query:sort",
-       "query:group_by",
-       "query:search",
-       "query:per_page",
-       "query:page",
-       "query:cursor",
-       "query:sample",
-       "query:select",
-       "query:api_key"
+       "path:title",
+       "query:redirect",
+       "query:stash",
+       "header:Accept-Language"
       ],
       "requires": [
-       "query:api_key"
-      ],
-      "gives": [
-       "application/json"
-      ],
-      "fields": [
-       "title",
-       "display_name",
-       "page"
-      ]
-     }
-    },
-    {
-     "routeId": "openalex:get:/works/{id}/references",
-     "service": "openalex",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "openalex:get:/work-types",
-     "service": "openalex",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "openalex:get:/works/{id}",
-     "service": "openalex",
-     "auth": "public",
-     "method": "GET",
-     "path": "/works/{id}",
-     "host": "api.openalex.org",
-     "schema": {
-      "accepts": [
-       "path:id",
-       "query:select",
-       "query:api_key"
-      ],
-      "requires": [
-       "path:id",
-       "query:api_key"
-      ],
-      "gives": [
-       "application/json"
-      ],
-      "fields": [
-       "title",
-       "display_name"
-      ]
-     }
-    },
-    {
-     "routeId": "openalex:get:/work-types/{id}",
-     "service": "openalex",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "openalex:get:/domains/{id}",
-     "service": "openalex",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "openalex:get:/domains",
-     "service": "openalex",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "openalex:post:/saved-searches",
-     "service": "openalex",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "openalex:get:/saved-searches/{id}",
-     "service": "openalex",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "tavily:post:/search",
-     "service": "tavily",
-     "auth": "instant",
-     "method": "POST",
-     "path": "/search",
-     "host": "api.tavily.com",
-     "schema": {
-      "accepts": [
-       "body:query",
-       "body:topic",
-       "body:country",
-       "body:end_date",
-       "body:language",
-       "body:start_date",
-       "body:time_range",
-       "body:exact_match",
-       "body:max_results",
-       "body:safe_search",
-       "body:search_depth",
-       "body:include_usage",
-       "body:max_age_hours",
-       "body:include_answer",
-       "body:include_images",
-       "body:auto_parameters",
-       "body:exclude_domains",
-       "body:include_domains",
-       "body:include_favicon",
-       "body:chunks_per_source",
-       "body:filter_by_language",
-       "body:include_raw_content",
-       "body:include_domains_mode",
-       "body:include_published_date",
-       "body:filter_by_published_date",
-       "body:include_image_descriptions"
-      ],
-      "requires": [
-       "body:query"
-      ],
-      "gives": [
-       "application/json"
-      ],
-      "fields": [
-       "title",
-       "url"
-      ]
-     }
-    },
-    {
-     "routeId": "tavily:post:/feedback",
-     "service": "tavily",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "tavily:post:/research",
-     "service": "tavily",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "tavily:post:/logs",
-     "service": "tavily",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "tavily:get:/usage",
-     "service": "tavily",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "tavily:post:/map",
-     "service": "tavily",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "tavily:post:/crawl",
-     "service": "tavily",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "tavily:post:/extract",
-     "service": "tavily",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "firecrawl:post:/search",
-     "service": "firecrawl",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "firecrawl:post:/search/developer",
-     "service": "firecrawl",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "firecrawl:post:/search/gov",
-     "service": "firecrawl",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "firecrawl:post:/search/{jobId}/feedback",
-     "service": "firecrawl",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "firecrawl:get:/search/research/papers",
-     "service": "firecrawl",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "firecrawl:get:/search/gov",
-     "service": "firecrawl",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:post:/v0/websets/{webset}/searches",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:post:/search",
-     "service": "exa",
-     "auth": "instant",
-     "method": "POST",
-     "path": "/search",
-     "host": "api.exa.ai",
-     "schema": {
-      "accepts": [
-       "body:type",
-       "body:query",
-       "body:stream",
-       "body:context",
-       "body:category",
-       "body:contents",
-       "body:decisions",
-       "body:objective",
-       "body:compliance",
-       "body:moderation",
-       "body:numResults",
-       "body:excludeText",
-       "body:includeText",
-       "body:endCrawlDate",
-       "body:outputSchema",
-       "body:systemPrompt",
-       "body:userLocation",
-       "body:excludeDomains",
-       "body:includeDomains",
-       "body:startCrawlDate",
-       "body:userIdentifier",
-       "body:endPublishedDate",
-       "body:additionalQueries",
-       "body:startPublishedDate"
-      ],
-      "requires": [
-       "body:query"
+       "path:title"
       ],
       "gives": [
        "application/json",
-       "text/event-stream"
+       "text/html; charset=utf-8; profile=\"https://www.mediawiki.org/wiki/Specs/HTML/2.1.0\""
       ],
-      "fields": [
-       "title",
-       "url"
-      ]
+      "fields": null
      }
     },
     {
-     "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
-     "service": "exa",
+     "routeId": "wikipedia:get:/page/talk/{title}",
+     "service": "wikipedia",
      "auth": "connect_required"
     },
     {
-     "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:post:/v0/websets/{id}",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:get:/v0/websets/{id}",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1/images/search",
-     "service": "parallel",
-     "auth": "instant",
-     "method": "POST",
-     "path": "/v1/images/search",
-     "host": "api.parallel.ai",
+     "routeId": "wikipedia:get:/page/summary/{title}",
+     "service": "wikipedia",
+     "auth": "public",
+     "method": "GET",
+     "path": "/page/summary/{title}",
+     "host": "en.wikipedia.org",
      "schema": {
       "accepts": [
-       "body:mode",
-       "body:objective",
-       "body:session_id",
-       "body:client_model",
-       "body:search_queries",
-       "body:advanced_settings"
+       "path:title",
+       "query:redirect",
+       "header:Accept-Language"
       ],
       "requires": [
-       "body:search_queries"
+       "path:title"
       ],
       "gives": [
-       "application/json"
+       "application/json; charset=utf-8; profile=\"https://www.mediawiki.org/wiki/Specs/Summary/1.4.2\""
       ],
       "fields": [
-       "title",
-       "name"
+       "title"
       ]
      }
     },
     {
-     "routeId": "parallel:post:/v1/places/search",
-     "service": "parallel",
+     "routeId": "wikipedia:get:/page/talk/{title}/{revision}",
+     "service": "wikipedia",
      "auth": "connect_required"
     },
     {
-     "routeId": "parallel:post:/v1/flights/search",
-     "service": "parallel",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1beta/findall/entity-search",
-     "service": "parallel",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1/hotels/search",
-     "service": "parallel",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1/search",
-     "service": "parallel",
-     "auth": "connect_required"
-    }
-   ]
-  },
-  "error": null,
-  "logs": [],
-  "latency_ms": 4432
- },
- "places shops": {
-  "result": {
-   "services": [
-    "hubspot",
-    "firecrawl",
-    "tavily",
-    "spotify",
-    "perplexity",
-    "exa",
-    "jina"
-   ],
-   "closed": [
-    "hubspot",
-    "spotify",
-    "perplexity",
-    "jina"
-   ],
-   "routes": [
-    {
-     "routeId": "firecrawl:post:/search",
-     "service": "firecrawl",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "firecrawl:post:/search/developer",
-     "service": "firecrawl",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "firecrawl:post:/search/gov",
-     "service": "firecrawl",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "firecrawl:post:/search/{jobId}/feedback",
-     "service": "firecrawl",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "firecrawl:get:/search/research/papers",
-     "service": "firecrawl",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "firecrawl:get:/search/gov",
-     "service": "firecrawl",
+     "routeId": "wikipedia:get:/page/",
+     "service": "wikipedia",
      "auth": "connect_required"
     },
     {
@@ -6013,178 +4000,8 @@
      "auth": "connect_required"
     },
     {
-     "routeId": "tavily:post:/map",
-     "service": "tavily",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "tavily:post:/crawl",
-     "service": "tavily",
-     "auth": "connect_required"
-    },
-    {
      "routeId": "tavily:post:/extract",
      "service": "tavily",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:post:/v0/websets/{webset}/searches",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:post:/search",
-     "service": "exa",
-     "auth": "instant",
-     "method": "POST",
-     "path": "/search",
-     "host": "api.exa.ai",
-     "schema": {
-      "accepts": [
-       "body:type",
-       "body:query",
-       "body:stream",
-       "body:context",
-       "body:category",
-       "body:contents",
-       "body:decisions",
-       "body:objective",
-       "body:compliance",
-       "body:moderation",
-       "body:numResults",
-       "body:excludeText",
-       "body:includeText",
-       "body:endCrawlDate",
-       "body:outputSchema",
-       "body:systemPrompt",
-       "body:userLocation",
-       "body:excludeDomains",
-       "body:includeDomains",
-       "body:startCrawlDate",
-       "body:userIdentifier",
-       "body:endPublishedDate",
-       "body:additionalQueries",
-       "body:startPublishedDate"
-      ],
-      "requires": [
-       "body:query"
-      ],
-      "gives": [
-       "application/json",
-       "text/event-stream"
-      ],
-      "fields": [
-       "title",
-       "url"
-      ]
-     }
-    },
-    {
-     "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:get:/monitors",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:get:/v0/websets/{id}",
-     "service": "exa",
-     "auth": "connect_required"
-    }
-   ]
-  },
-  "error": null,
-  "logs": [],
-  "latency_ms": 4063
- },
- "places videos": {
-  "result": {
-   "services": [
-    "discord",
-    "spotify",
-    "supadata",
-    "firecrawl",
-    "heygen",
-    "tavily",
-    "openalex",
-    "exa",
-    "companyenrich",
-    "parallel"
-   ],
-   "closed": [
-    "discord",
-    "spotify",
-    "heygen"
-   ],
-   "routes": [
-    {
-     "routeId": "supadata:get:/youtube/search",
-     "service": "supadata",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "supadata:get:/youtube/channel",
-     "service": "supadata",
-     "auth": "instant",
-     "method": "GET",
-     "path": "/youtube/channel",
-     "host": "api.supadata.ai",
-     "schema": {
-      "accepts": [
-       "query:id"
-      ],
-      "requires": [
-       "query:id"
-      ],
-      "gives": [
-       "application/json"
-      ],
-      "fields": [
-       "name"
-      ]
-     }
-    },
-    {
-     "routeId": "supadata:get:/youtube/channel/videos",
-     "service": "supadata",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "supadata:post:/youtube/transcript/batch",
-     "service": "supadata",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "supadata:post:/youtube/video/batch",
-     "service": "supadata",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "supadata:get:/web/map",
-     "service": "supadata",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "supadata:get:/web/scrape",
-     "service": "supadata",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "supadata:post:/web/crawl",
-     "service": "supadata",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "supadata:get:/web/crawl/{jobId}",
-     "service": "supadata",
      "auth": "connect_required"
     },
     {
@@ -6213,331 +4030,35 @@
      "auth": "connect_required"
     },
     {
-     "routeId": "firecrawl:get:/search/gov",
+     "routeId": "firecrawl:post:/monitor",
      "service": "firecrawl",
      "auth": "connect_required"
     },
     {
-     "routeId": "tavily:post:/search",
-     "service": "tavily",
-     "auth": "instant",
-     "method": "POST",
-     "path": "/search",
-     "host": "api.tavily.com",
-     "schema": {
-      "accepts": [
-       "body:query",
-       "body:topic",
-       "body:country",
-       "body:end_date",
-       "body:language",
-       "body:start_date",
-       "body:time_range",
-       "body:exact_match",
-       "body:max_results",
-       "body:safe_search",
-       "body:search_depth",
-       "body:include_usage",
-       "body:max_age_hours",
-       "body:include_answer",
-       "body:include_images",
-       "body:auto_parameters",
-       "body:exclude_domains",
-       "body:include_domains",
-       "body:include_favicon",
-       "body:chunks_per_source",
-       "body:filter_by_language",
-       "body:include_raw_content",
-       "body:include_domains_mode",
-       "body:include_published_date",
-       "body:filter_by_published_date",
-       "body:include_image_descriptions"
-      ],
-      "requires": [
-       "body:query"
-      ],
-      "gives": [
-       "application/json"
-      ],
-      "fields": [
-       "title",
-       "url"
-      ]
-     }
-    },
-    {
-     "routeId": "tavily:post:/feedback",
-     "service": "tavily",
+     "routeId": "firecrawl:get:/agent",
+     "service": "firecrawl",
      "auth": "connect_required"
     },
     {
-     "routeId": "tavily:post:/org-usage",
-     "service": "tavily",
+     "routeId": "firecrawl:get:/monitor",
+     "service": "firecrawl",
      "auth": "connect_required"
     },
     {
-     "routeId": "tavily:post:/research",
-     "service": "tavily",
+     "routeId": "firecrawl:post:/parse",
+     "service": "firecrawl",
      "auth": "connect_required"
     },
     {
-     "routeId": "tavily:post:/logs",
-     "service": "tavily",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "tavily:post:/map",
-     "service": "tavily",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "tavily:post:/crawl",
-     "service": "tavily",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "tavily:post:/extract",
-     "service": "tavily",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "openalex:patch:/saved-searches/{id}",
-     "service": "openalex",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "openalex:get:/saved-searches/{id}",
-     "service": "openalex",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "openalex:get:/saved-searches",
-     "service": "openalex",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "openalex:post:/saved-searches",
-     "service": "openalex",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "openalex:delete:/saved-searches/{id}",
-     "service": "openalex",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "openalex:get:/works",
-     "service": "openalex",
-     "auth": "public",
-     "method": "GET",
-     "path": "/works",
-     "host": "api.openalex.org",
-     "schema": {
-      "accepts": [
-       "query:filter",
-       "query:sort",
-       "query:group_by",
-       "query:search",
-       "query:per_page",
-       "query:page",
-       "query:cursor",
-       "query:sample",
-       "query:select",
-       "query:api_key"
-      ],
-      "requires": [
-       "query:api_key"
-      ],
-      "gives": [
-       "application/json"
-      ],
-      "fields": [
-       "title",
-       "display_name",
-       "page"
-      ]
-     }
-    },
-    {
-     "routeId": "openalex:get:/domains/{id}",
-     "service": "openalex",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "openalex:get:/domains",
-     "service": "openalex",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:post:/v0/websets/{webset}/searches",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:post:/search",
-     "service": "exa",
-     "auth": "instant",
-     "method": "POST",
-     "path": "/search",
-     "host": "api.exa.ai",
-     "schema": {
-      "accepts": [
-       "body:type",
-       "body:query",
-       "body:stream",
-       "body:context",
-       "body:category",
-       "body:contents",
-       "body:decisions",
-       "body:objective",
-       "body:compliance",
-       "body:moderation",
-       "body:numResults",
-       "body:excludeText",
-       "body:includeText",
-       "body:endCrawlDate",
-       "body:outputSchema",
-       "body:systemPrompt",
-       "body:userLocation",
-       "body:excludeDomains",
-       "body:includeDomains",
-       "body:startCrawlDate",
-       "body:userIdentifier",
-       "body:endPublishedDate",
-       "body:additionalQueries",
-       "body:startPublishedDate"
-      ],
-      "requires": [
-       "body:query"
-      ],
-      "gives": [
-       "application/json",
-       "text/event-stream"
-      ],
-      "fields": [
-       "title",
-       "url"
-      ]
-     }
-    },
-    {
-     "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:get:/monitors",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "exa:get:/v0/websets/{id}",
-     "service": "exa",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "companyenrich:get:/v2/people/search/export/{id}/results",
-     "service": "companyenrich",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "companyenrich:post:/v2/companies/search",
-     "service": "companyenrich",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "companyenrich:post:/v2/geo/cities",
-     "service": "companyenrich",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "companyenrich:post:/v2/geo/countries",
-     "service": "companyenrich",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "companyenrich:post:/v2/geo/states",
-     "service": "companyenrich",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "companyenrich:post:/v2/people/search",
-     "service": "companyenrich",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "companyenrich:get:/v2/companies/search/export/{id}/results",
-     "service": "companyenrich",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "companyenrich:post:/v2/job-postings/search",
-     "service": "companyenrich",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1/images/search",
-     "service": "parallel",
-     "auth": "instant",
-     "method": "POST",
-     "path": "/v1/images/search",
-     "host": "api.parallel.ai",
-     "schema": {
-      "accepts": [
-       "body:mode",
-       "body:objective",
-       "body:session_id",
-       "body:client_model",
-       "body:search_queries",
-       "body:advanced_settings"
-      ],
-      "requires": [
-       "body:search_queries"
-      ],
-      "gives": [
-       "application/json"
-      ],
-      "fields": [
-       "title",
-       "name"
-      ]
-     }
-    },
-    {
-     "routeId": "parallel:post:/v1/flights/search",
-     "service": "parallel",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1/places/search",
-     "service": "parallel",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1/hotels/search",
-     "service": "parallel",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1/shopping/search",
-     "service": "parallel",
-     "auth": "connect_required"
-    },
-    {
-     "routeId": "parallel:post:/v1/search",
-     "service": "parallel",
+     "routeId": "firecrawl:get:/interact",
+     "service": "firecrawl",
      "auth": "connect_required"
     }
    ]
   },
   "error": null,
   "logs": [],
-  "latency_ms": 4721
+  "latency_ms": 3941
  },
  "readback": {
   "result": {
@@ -7072,6 +4593,429 @@
   "error": null,
   "logs": [],
   "latency_ms": 920
+ },
+ "sites": {
+  "result": {
+   "services": [
+    "firecrawl",
+    "spotify",
+    "openalex",
+    "exa",
+    "companyenrich",
+    "parallel",
+    "tavily",
+    "frankfurter",
+    "fal"
+   ],
+   "closed": [
+    "spotify",
+    "fal"
+   ],
+   "routes": [
+    {
+     "routeId": "firecrawl:post:/search",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:post:/search/developer",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:post:/search/gov",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:post:/search/{jobId}/feedback",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "firecrawl:get:/search/research/papers",
+     "service": "firecrawl",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "openalex:post:/saved-searches",
+     "service": "openalex",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "openalex:get:/works",
+     "service": "openalex",
+     "auth": "public",
+     "method": "GET",
+     "path": "/works",
+     "host": "api.openalex.org",
+     "schema": {
+      "accepts": [
+       "query:filter",
+       "query:sort",
+       "query:group_by",
+       "query:search",
+       "query:per_page",
+       "query:page",
+       "query:cursor",
+       "query:sample",
+       "query:select",
+       "query:api_key"
+      ],
+      "requires": [
+       "query:api_key"
+      ],
+      "gives": [
+       "application/json"
+      ],
+      "fields": [
+       "title",
+       "display_name",
+       "page"
+      ]
+     }
+    },
+    {
+     "routeId": "openalex:get:/saved-searches/{id}",
+     "service": "openalex",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "openalex:get:/saved-searches",
+     "service": "openalex",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "openalex:delete:/saved-searches/{id}",
+     "service": "openalex",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:post:/search",
+     "service": "exa",
+     "auth": "instant",
+     "method": "POST",
+     "path": "/search",
+     "host": "api.exa.ai",
+     "schema": {
+      "accepts": [
+       "body:type",
+       "body:query",
+       "body:stream",
+       "body:context",
+       "body:category",
+       "body:contents",
+       "body:decisions",
+       "body:objective",
+       "body:compliance",
+       "body:moderation",
+       "body:numResults",
+       "body:excludeText",
+       "body:includeText",
+       "body:endCrawlDate",
+       "body:outputSchema",
+       "body:systemPrompt",
+       "body:userLocation",
+       "body:excludeDomains",
+       "body:includeDomains",
+       "body:startCrawlDate",
+       "body:userIdentifier",
+       "body:endPublishedDate",
+       "body:additionalQueries",
+       "body:startPublishedDate"
+      ],
+      "requires": [
+       "body:query"
+      ],
+      "gives": [
+       "application/json",
+       "text/event-stream"
+      ],
+      "fields": [
+       "title",
+       "url"
+      ]
+     }
+    },
+    {
+     "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:post:/v0/websets/{webset}/searches",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:post:/v0/websets/preview",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "companyenrich:post:/v2/companies/search/export",
+     "service": "companyenrich",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "companyenrich:post:/v2/companies/search",
+     "service": "companyenrich",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "companyenrich:post:/v2/people/search/export",
+     "service": "companyenrich",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "companyenrich:get:/v2/companies/search/export/{id}/results",
+     "service": "companyenrich",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "companyenrich:get:/v2/people/search/export/{id}/results",
+     "service": "companyenrich",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "parallel:post:/v1/search",
+     "service": "parallel",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "parallel:post:/v1/images/search",
+     "service": "parallel",
+     "auth": "instant",
+     "method": "POST",
+     "path": "/v1/images/search",
+     "host": "api.parallel.ai",
+     "schema": {
+      "accepts": [
+       "body:mode",
+       "body:objective",
+       "body:session_id",
+       "body:client_model",
+       "body:search_queries",
+       "body:advanced_settings"
+      ],
+      "requires": [
+       "body:search_queries"
+      ],
+      "gives": [
+       "application/json"
+      ],
+      "fields": [
+       "title",
+       "name"
+      ]
+     }
+    },
+    {
+     "routeId": "parallel:post:/v1/flights/search",
+     "service": "parallel",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "parallel:post:/v1/places/search",
+     "service": "parallel",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "parallel:post:/v1/hotels/search",
+     "service": "parallel",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "tavily:post:/search",
+     "service": "tavily",
+     "auth": "instant",
+     "method": "POST",
+     "path": "/search",
+     "host": "api.tavily.com",
+     "schema": {
+      "accepts": [
+       "body:query",
+       "body:topic",
+       "body:country",
+       "body:end_date",
+       "body:language",
+       "body:start_date",
+       "body:time_range",
+       "body:exact_match",
+       "body:max_results",
+       "body:safe_search",
+       "body:search_depth",
+       "body:include_usage",
+       "body:max_age_hours",
+       "body:include_answer",
+       "body:include_images",
+       "body:auto_parameters",
+       "body:exclude_domains",
+       "body:include_domains",
+       "body:include_favicon",
+       "body:chunks_per_source",
+       "body:filter_by_language",
+       "body:include_raw_content",
+       "body:include_domains_mode",
+       "body:include_published_date",
+       "body:filter_by_published_date",
+       "body:include_image_descriptions"
+      ],
+      "requires": [
+       "body:query"
+      ],
+      "gives": [
+       "application/json"
+      ],
+      "fields": [
+       "title",
+       "url"
+      ]
+     }
+    },
+    {
+     "routeId": "tavily:post:/feedback",
+     "service": "tavily",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "tavily:post:/map",
+     "service": "tavily",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "tavily:post:/crawl",
+     "service": "tavily",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "tavily:post:/extract",
+     "service": "tavily",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "frankfurter:get:/rate/{base}/{quote}",
+     "service": "frankfurter",
+     "auth": "public",
+     "method": "GET",
+     "path": "/rate/{base}/{quote}",
+     "host": "api.frankfurter.dev",
+     "schema": {
+      "accepts": [
+       "path:base",
+       "path:quote",
+       "query:date",
+       "query:providers"
+      ],
+      "requires": [
+       "path:base",
+       "path:quote"
+      ],
+      "gives": [
+       "application/json"
+      ],
+      "fields": []
+     }
+    },
+    {
+     "routeId": "frankfurter:get:/rates",
+     "service": "frankfurter",
+     "auth": "public",
+     "method": "GET",
+     "path": "/rates",
+     "host": "api.frankfurter.dev",
+     "schema": {
+      "accepts": [
+       "query:date",
+       "query:from",
+       "query:to",
+       "query:base",
+       "query:quotes",
+       "query:providers",
+       "query:group",
+       "query:expand"
+      ],
+      "requires": [],
+      "gives": [
+       "text/csv",
+       "application/json",
+       "application/x-ndjson"
+      ],
+      "fields": []
+     }
+    },
+    {
+     "routeId": "frankfurter:get:/currency/{code}",
+     "service": "frankfurter",
+     "auth": "public",
+     "method": "GET",
+     "path": "/currency/{code}",
+     "host": "api.frankfurter.dev",
+     "schema": {
+      "accepts": [
+       "path:code"
+      ],
+      "requires": [
+       "path:code"
+      ],
+      "gives": [
+       "application/json"
+      ],
+      "fields": [
+       "name"
+      ]
+     }
+    },
+    {
+     "routeId": "frankfurter:get:/providers",
+     "service": "frankfurter",
+     "auth": "public",
+     "method": "GET",
+     "path": "/providers",
+     "host": "api.frankfurter.dev",
+     "schema": {
+      "accepts": [],
+      "requires": [],
+      "gives": [
+       "application/json"
+      ],
+      "fields": [
+       "name"
+      ]
+     }
+    },
+    {
+     "routeId": "frankfurter:get:/providers/{provider}",
+     "service": "frankfurter",
+     "auth": "public",
+     "method": "GET",
+     "path": "/providers/{provider}",
+     "host": "api.frankfurter.dev",
+     "schema": {
+      "accepts": [
+       "path:provider"
+      ],
+      "requires": [
+       "path:provider"
+      ],
+      "gives": [
+       "application/json"
+      ],
+      "fields": [
+       "name"
+      ]
+     }
+    }
+   ]
+  },
+  "error": null,
+  "logs": [],
+  "latency_ms": 3934
  },
  "web": {
   "result": {

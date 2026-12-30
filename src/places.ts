@@ -1,23 +1,13 @@
 /**
- * "Places that matter to you": the websites a visitor wants looked at. The page and
- * the server both run this file, so it uses nothing that only one of them has.
+ * The websites a name is looked up on: those a visitor types, and those that are found. The page
+ * and the server both run this file, so it uses nothing that only one of them has.
  */
 
 export const MOST_PLACES = 5;
 
-/** Single websites to add with one click. */
-export const EXAMPLE_PLACES = ["github.com", "wikipedia.org", "producthunt.com"];
-/** Starting points. Each is a plain list that the visitor can edit. */
-export const READY_SETS: Record<string, string[]> = {
-  Makers: ["etsy.com"],
-  Apps: ["apps.apple.com", "play.google.com"],
-  Developers: ["npmjs.com", "pypi.org"],
-  Launches: ["producthunt.com"],
-};
-
 export class PlacesError extends Error {}
 
-const EXAMPLE = "Write only the site, such as etsy.com.";
+const EXAMPLE = "Write only the site, such as example.com.";
 const HOST = /^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9]$/;
 /** Endings that only mean something inside a private network. */
 const PRIVATE = /(^|\.)(localhost|local|internal|lan|home|arpa)$/;
@@ -42,7 +32,7 @@ function parsePlace(typed: string): string {
   return host.replace(/^www\.(?=.*\.)/, "");
 }
 
-/** Reads "etsy.com, pypi.org". Throws a PlacesError that can be shown as it is. */
+/** Reads "one.com, two.org". Throws a PlacesError that can be shown as it is. */
 export function parsePlaces(input: string): string[] {
   const typed = input.split(/[\s,;]+/).filter(Boolean);
   const places = [...new Set(typed.map(parsePlace))];
@@ -50,7 +40,7 @@ export function parsePlaces(input: string): string[] {
   return places;
 }
 
-/** The site itself or a part of it: shop.etsy.com is etsy.com, notetsy.com is not. */
+/** The site itself or a part of it: shop.example.com is example.com, notexample.com is not. */
 export function isOnPlace(host: string, place: string): boolean {
   return host === place || host.endsWith(`.${place}`);
 }

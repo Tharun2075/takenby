@@ -1,4 +1,5 @@
 /** The facts each check brings back, in our own shapes. */
+import type { TitleSays } from "./kind.ts";
 import type { Meaning, PageKind } from "./meanings.ts";
 import type { Attempt, FailKind } from "./reliability.ts";
 import type { NeedId } from "./needs.ts";
@@ -84,13 +85,24 @@ export interface PlaceFact {
   exact: boolean;
   /** A service of the website itself was asked, not a web search limited to it. */
   own: boolean;
+  /** Only for a site found for what the visitor is naming: what the page's titles say in that light. */
+  titled?: TitleSays;
 }
-/** What came back when the found page was read again. */
-export type ReadBackFacts = { works: true } | { works: false; why: string };
+/** What came back when the found page was read again. `titles` only for a found site. */
+export type ReadBackFacts = { works: true; titles?: string[] } | { works: false; why: string };
 export type ReadBack = ({ state: "answered" } & ReadBackFacts) | Failed;
 /** One website the visitor chose. `readBack` is null when there was no exact page to read, or the rule is off. */
-export type PlaceResult = { place: string; service: string; ms: number; cached: boolean; savedAt?: string; /** What the search offered and what was taken, in a sentence. */ how: string } &
-  (({ state: "answered"; readBack: ReadBack | null } & PlaceFact) | Failed);
+export type PlaceResult = {
+  place: string; service: string; ms: number; cached: boolean; savedAt?: string; /** What the search offered and what was taken, in a sentence. */ how: string;
+  /** What the visitor is naming, when the site was found for it and not chosen by hand. */
+  kind?: string;
+} & (({ state: "answered"; readBack: ReadBack | null } & PlaceFact) | Failed);
+
+/** `times`: for how many of the example words the site came up. */
+export interface FoundSite { site: string; times: number }
+/** The sites found for what the visitor is naming. `words` are the example words asked, `of` how many of those searches answered. */
+export type SitesResult = { kind: string; words: string[]; service: string; ms: number; cached: boolean; savedAt?: string } &
+  ({ state: "answered"; of: number; sites: FoundSite[]; /** They came up as well, but are not searched. */ more: number } | Failed);
 
 /** What a step was for. "variants" uses the domains need a second time. */
 export type Part = NeedId | "variants";
@@ -123,6 +135,8 @@ export interface CallRow {
   step: "call";
   part: Part;
   place?: string;
+  /** The question, where one part asks several. */
+  about?: string;
   /** "live": called in this run. "saved": from an earlier check. "shared": from a check of the same name under way. */
   source: "live" | "saved" | "shared";
   service: string;
@@ -146,8 +160,10 @@ export type RanRow = SearchRow | CallRow;
 
 export interface Answer {
   name: string;
-  /** Only there when the visitor chose places. */
+  /** Only there when the visitor chose places, or some were found. */
   places?: PlaceResult[];
+  /** Only there when the visitor said what is being named, and chose no places. */
+  sites?: SitesResult;
   checks: { [Id in CheckId]: CheckResult<Id> };
   followUps: { meanings: MeaningsFollowUp | null; repo: RepoFollowUp | null; variants: VariantsFollowUp | null };
   ran: RanRow[];
@@ -158,5 +174,6 @@ export type CheckEvent =
   | { type: "meanings"; result: MeaningsFollowUp }
   | { type: "repo"; result: RepoFollowUp }
   | { type: "variants"; result: VariantsFollowUp }
+  | { type: "sites"; result: SitesResult }
   | { type: "place"; result: PlaceResult }
   | { type: "ran"; row: RanRow };

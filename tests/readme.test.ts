@@ -16,8 +16,8 @@ const calls = answer.ran.filter((r) => r.step === "call") as CallRow[];
 const LINES = JSON.parse(read("docs/readme-lines.json")) as Record<string, string>;
 
 test("W1 every line of code that the README names holds what it says", () => {
-  assert.equal(NEED_IDS.length, 10);
-  assert.match(readme, /There are ten needs/);
+  assert.equal(NEED_IDS.length, 11);
+  assert.match(readme, /There are eleven needs/);
   const named = [...readme.matchAll(/\[(src\/[a-z-]+\.ts):(\d+)\]\((src\/[a-z-]+\.ts)#L(\d+)\)/g)];
   for (const [, file, line, linked, anchor] of named) assert.equal(`${linked}:${anchor}`, `${file}:${line}`);
   assert.deepEqual([...new Set(named.map(([, file, line]) => `${file}:${line}`))].sort(), Object.keys(LINES).sort());

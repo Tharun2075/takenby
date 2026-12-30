@@ -38,6 +38,8 @@ export type SearchFacts = z.infer<typeof searchFacts>;
 export interface PlannedRoute {
   service: string;
   routeId: string;
+  /** Where the service answers. Not known for a written-down route. */
+  host?: string;
   paid: boolean;
   origin: "search" | "pinned";
   way: Way;
@@ -184,7 +186,7 @@ export function choose(need: Need, facts: SearchFacts, place?: string): Pick<Pla
     const own = facts.routes.filter((r) => r.service === service);
     const inputs = Object.values(fits.inputs).map((p) => p.slice(p.indexOf(":") + 1)).join(", ");
     chosen.set(service, {
-      service, routeId, ...fits, way: need.known.some((k) => k.routeId === routeId) ? { ...fits.way, trusted: true } : fits.way, paid: auth === "instant" || costsMoney(service), origin: "search", why: "",
+      service, routeId, ...(route.host && { host: route.host }), ...fits, way: need.known.some((k) => k.routeId === routeId) ? { ...fits.way, trusted: true } : fits.way, paid: auth === "instant" || costsMoney(service), origin: "search", why: "",
       detail: `route ${own.indexOf(route) + 1} of ${own.length} from ${service}; ${fits.way.name}; access is ${auth}; takes ${inputs}`,
     });
   }
@@ -202,6 +204,16 @@ export function choose(need: Need, facts: SearchFacts, place?: string): Pick<Pla
 
 interface Searched { facts: SearchFacts | null; problem: string; attempts: Attempt[]; ms: number; searchedAt: string }
 
+/** Two answers as one: a service stands where it stood best, as within one search. The first answer tells the time and the tries. */
+function together(first: Searched, second: Searched): Searched {
+  if (!first.facts || !second.facts) return { ...first, facts: first.facts ?? second.facts, problem: first.facts || second.facts ? "" : first.problem };
+  const lists = [first.facts, second.facts];
+  const best = (service: string) => Math.min(...lists.map((f) => f.services.indexOf(service)).filter((i) => i >= 0));
+  const services = [...new Set(lists.flatMap((f) => f.services))].sort((a, b) => best(a) - best(b));
+  const routes = new Map(lists.flatMap((f) => f.routes).map((r) => [r.routeId, r]));
+  return { ...first, facts: { services, closed: [...new Set(lists.flatMap((f) => f.closed))], routes: [...routes.values()] } };
+}
+
 export class Planner {
   readonly #router: RouterClient;
   readonly #now: () => number;
@@ -215,17 +227,26 @@ export class Planner {
   /** Never fails: the last resort is the written-down route. `place` is the website that is asked about. */
   async plan(id: NeedId, place?: string): Promise<{ plan: Plan; reused: boolean }> {
     const need = needOf(id, place);
-    const key = searchKey(id, place);
+    const [{ searched, reused }, shared] = await Promise.all([this.#searchOnce(need, searchKey(id, place)), need.shared && this.#searchOnce(need.shared, id)]);
+    const plan = this.#planFrom(need, shared ? together(searched, shared.searched) : searched, place);
+    const kept = this.#searches.get(searchKey(id, place));
+    if (plan.pinnedBecause && !reused && kept) kept.until = this.#now() + FAILED_MS;
+    return { plan, reused };
+  }
+
+  /** From the last 10 minutes, or from a search that is under way, or from a new one. */
+  async #searchOnce(need: Need, key: string): Promise<{ searched: Searched; reused: boolean }> {
     let kept = this.#searches.get(key);
     const reused = kept !== undefined && kept.until > this.#now();
     if (!kept || !reused) {
+      // Each website has a search of its own, so old ones must not pile up.
+      for (const [old, { until }] of this.#searches) if (until <= this.#now()) this.#searches.delete(old);
       kept = { result: this.#search(need), until: this.#now() + PLAN_MS };
       this.#searches.set(key, kept);
     }
     const searched = await kept.result;
-    const plan = this.#planFrom(need, searched, place);
-    if (plan.pinnedBecause && !reused) kept.until = this.#now() + FAILED_MS;
-    return { plan, reused };
+    if (!searched.facts && !reused) kept.until = this.#now() + FAILED_MS;
+    return { searched, reused };
   }
 
   #planFrom(need: Need, { facts, problem, ...rest }: Searched, place: string | undefined): Plan {
@@ -234,7 +255,7 @@ export class Planner {
       ({ ...k, way: { ...k.way, trusted: true }, origin: "pinned", why: "it is written down in our code as the last resort", detail: k.way.name }));
     const pinnedBecause = problem || (routes.length === 0 ? "search found no route that fits" : "");
     return {
-      need: need.id, words: need.words, services: facts?.services ?? [], routes: [...routes, ...known], skipped, ...rest, ...(pinnedBecause && { pinnedBecause }),
+      need: need.id, words: [...need.words, ...(need.shared?.words ?? [])], services: facts?.services ?? [], routes: [...routes, ...known], skipped, ...rest, ...(pinnedBecause && { pinnedBecause }),
     };
   }
 

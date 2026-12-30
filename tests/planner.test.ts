@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CODE_PLACE, NEED_IDS, needOf, type NeedId, PLACE_EXAMPLES, searchKey } from "../src/needs.ts";
+import { CODE_PLACE, NEED_IDS, needOf, type NeedId, searchKey } from "../src/needs.ts";
+import { PLACE_EXAMPLES } from "./example-places.ts";
 import { choose, Planner, type SearchFacts, searchScript } from "../src/planner.ts";
 import { RouterClient } from "../src/router.ts";
 import { plans as recorded, recordedSearch } from "./helpers.ts";
@@ -43,7 +44,7 @@ test("S1 the recorded searches lead to a found route for every question, in the 
 test("S1 a service of the place itself is used where the search returned one we may ask", async () => {
   const { planner } = setup(recordedSearch);
   const own: Record<string, string> = {};
-  for (const place of [...PLACE_EXAMPLES, "replicate.com"]) {
+  for (const place of PLACE_EXAMPLES) {
     const [first] = (await planner.plan("places", place)).plan.routes;
     if (first!.way.own) own[place] = first!.routeId;
   }
@@ -58,7 +59,11 @@ test("S7 every need is asked as a goal and names no service", () => {
   const services = new Set(Object.values(recorded).flatMap((r) => (r as { result: SearchFacts }).result.services));
   for (const [id, place] of QUESTIONS) {
     const need = needOf(id, place);
-    const text = [...need.words, ...need.routeWords].join(" ").toLowerCase();
+    // A website's own address, typed or found, is the only name in a goal, and it does not come from our code.
+    const own = id === "places" ? `${place!.split(".").at(-2)}: ` : "";
+    const [first = "", ...others] = need.words;
+    assert.ok(first.startsWith(own));
+    const text = [first.slice(own.length), ...others, ...need.routeWords, ...(need.shared?.words ?? [])].join(" ").toLowerCase();
     for (const service of services) assert.ok(!text.includes(service.toLowerCase()), `${id} names ${service}`);
   }
 });
@@ -141,7 +146,7 @@ test("S3 a route that does not describe its answer is used only when no describe
   assert.deepEqual(choose(needOf("domains"), found(["vercel"], [route({ routeId: "vague" }, { fields: null })])).routes.map((r) => r.routeId), ["vague"]);
 });
 
-test("S4 S6 one search serves simultaneous checks and all places of a kind, and lasts 10 minutes", async () => {
+test("S4 S6 one search serves simultaneous checks, and lasts 10 minutes; each place has its own", async () => {
   const s = setup(recordedSearch);
   await Promise.all([s.planner.plan("legal"), s.planner.plan("legal")]);
   s.pass(9.9 * 60_000);
@@ -153,9 +158,10 @@ test("S4 S6 one search serves simultaneous checks and all places of a kind, and 
 
   const github = await s.planner.plan("places", "github.com");
   const gitlab = await s.planner.plan("places", "gitlab.com");
-  assert.equal(searchKey("places", "github.com"), searchKey("places", "gitlab.com"));
-  assert.deepEqual([github.reused, gitlab.reused, s.searches()], [false, true, 3]);
-  assert.equal(gitlab.plan.routes[0]!.way.own, undefined, "one search, but each place is judged for itself");
+  assert.notEqual(searchKey("places", "github.com"), searchKey("places", "gitlab.com"));
+  assert.deepEqual([github.reused, gitlab.reused, s.searches()], [false, false, 5], "each website has its own goal, made of its address, and all share one general search");
+  assert.deepEqual([github.plan.routes[0]!.way.own, gitlab.plan.routes[0]!.way.own], [true, undefined]);
+  assert.equal((await s.planner.plan("places", "github.com")).reused, true);
 });
 
 test("S5 a failing, unreadable or useless search gives the written-down route, marked, and is retried soon", async () => {

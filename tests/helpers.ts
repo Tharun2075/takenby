@@ -4,7 +4,8 @@ import { Checker } from "../src/checker.ts";
 import { type CountStore, MemoryCounts } from "../src/counts.ts";
 import { Credits } from "../src/credits.ts";
 import { type Faults, parseFaults } from "../src/faults.ts";
-import { CODE_PLACE, NEED_IDS, needOf, PLACE_EXAMPLES, searchKey } from "../src/needs.ts";
+import { ANY_PLACE, CODE_PLACE, NEED_IDS, needOf, searchKey } from "../src/needs.ts";
+import { PLACE_EXAMPLES } from "./example-places.ts";
 import { Planner, searchScript } from "../src/planner.ts";
 import { RouterClient } from "../src/router.ts";
 
@@ -18,10 +19,12 @@ export const code = load("code.json");
 /** Every recorded search, by the script that asked for it. */
 const searches = new Map([
   ...NEED_IDS.filter((id) => id !== "places").map((id) => [searchScript(needOf(id)), plans[searchKey(id)]] as const),
+  [searchScript(ANY_PLACE), plans.places] as const,
   ...PLACE_EXAMPLES.map((place) => [searchScript(needOf("places", place)), plans[searchKey("places", place)]] as const),
 ]);
 export function recordedSearch(script: string): unknown {
-  const found = searches.get(script);
+  // A website with no recording of its own is one for which the router has no service.
+  const found = searches.get(script) ?? (/"[\w-]+: search by name"/.test(script) ? plans[searchKey("places", "example.com")] : undefined);
   if (!found) throw new Error("no recording for this search; run scripts/record-plans.ts");
   return found;
 }

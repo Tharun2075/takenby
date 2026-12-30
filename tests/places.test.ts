@@ -3,7 +3,7 @@ import type { AddressInfo } from "node:net";
 import { test } from "node:test";
 import type { Answer, CallRow, PlaceResult, SearchRow } from "../src/facts.ts";
 import { parseName } from "../src/names.ts";
-import { isOnPlace, MOST_PLACES, parsePlaces, PlacesError, READY_SETS } from "../src/places.ts";
+import { isOnPlace, MOST_PLACES, parsePlaces, PlacesError } from "../src/places.ts";
 import { LIMITED, needOf } from "../src/needs.ts";
 import { loadedPage, placePages } from "../src/readers.ts";
 import { createApp } from "../src/server.ts";
@@ -153,13 +153,10 @@ test("P5 a typed login is not repeated in the message", () => {
   }
 });
 
-test("P5 good places are tidied, and the ready sets are good", () => {
+test("P5 good places are tidied", () => {
   assert.deepEqual(parsePlaces(" Etsy.com, www.etsy.com\nPYPI.org "), ["etsy.com", "pypi.org"]);
   assert.deepEqual(parsePlaces(""), []);
-  for (const sites of Object.values(READY_SETS)) {
-    assert.deepEqual(parsePlaces(sites.join(", ")), sites);
-    assert.ok(sites.length <= MOST_PLACES);
-  }
+  assert.equal(parsePlaces("a.com,b.com,c.com,d.com,e.com").length, MOST_PLACES);
 });
 
 test("P5 the API refuses bad places before any call is made", async () => {
@@ -196,7 +193,7 @@ test("P6 when the chosen search fails, the next one the router returned answers,
   const rows = answer.ran.filter((r) => r.part === "places");
   const [search, first, second] = rows as [SearchRow, CallRow, CallRow];
   assert.deepEqual(search.picked.map((p) => p.service), ["tavily", "exa"]);
-  assert.deepEqual(search.asked, ["search launched products by name on a product launch site", "web search limited to chosen websites"]);
+  assert.deepEqual(search.asked, ["producthunt: search by name", "web search limited to chosen websites"]);
   assert.deepEqual([first.service, first.outcome, first.attempts.length], ["tavily", "server_error", 2]);
   assert.deepEqual([second.service, second.outcome, second.switchedFrom], ["exa", "ok", "tavily"]);
 });

@@ -37,6 +37,6 @@ if (import.meta.main) {
     const url = new URL(`../runs/${file}`, import.meta.url);
     writeFileSync(url, `${JSON.stringify(how(JSON.parse(readFileSync(url, "utf8")) as T), null, 1)}\n`);
   };
-  change<SavedRun>("saved-run.json", (run) => ({ ...run, lines: linesWithoutAccounts(run.lines) }));
+  for (const file of ["saved-run.json", "one-kind.json", "other-kind.json"]) change<SavedRun>(file, (run) => ({ ...run, lines: linesWithoutAccounts(run.lines) }));
   change<SavedComparison>("saved-comparison.json", (run) => ({ ...run, answers: run.answers.map((a) => withoutAccounts(a, a)) }));
 }

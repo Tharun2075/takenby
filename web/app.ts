@@ -1,8 +1,9 @@
 import type {
-  CallRow, CheckId, CheckResult, DomainFact, FactsOf, Link, MeaningsFollowUp, Part, PlaceResult, RanRow, RepoFollowUp, SearchRow, VariantsFollowUp,
+  CallRow, CheckId, CheckResult, DomainFact, FactsOf, Link, MeaningsFollowUp, Part, PlaceResult, RanRow, RepoFollowUp, SearchRow, SitesResult, VariantsFollowUp,
 } from "../src/facts.ts";
+import { KindError, parseKind, sitesSaid } from "../src/kind.ts";
 import { NameError, parseNames, projectName } from "../src/names.ts";
-import { EXAMPLE_PLACES, parsePlaces, PlacesError, READY_SETS } from "../src/places.ts";
+import { parsePlaces, PlacesError } from "../src/places.ts";
 import type { Attempt } from "../src/reliability.ts";
 import type { FullAnswer, FullShortlist, SavedRecords, SavedRun, ShortlistLine, ShownComparison, StreamLine } from "../src/server.ts";
 import type { Cost } from "../src/shortlist.ts";
@@ -25,7 +26,10 @@ const MOST_SHOWN = 5;
 const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const form = get<HTMLFormElement>("form");
 const input = get<HTMLInputElement>("name");
+const kindInput = get<HTMLInputElement>("kind");
 const placesInput = get<HTMLInputElement>("places");
+/** What the visitor asks for beside the names. Sites chosen by hand win over the words. */
+interface Wish { places: string[]; kind: string }
 const button = get<HTMLButtonElement>("go");
 const tiles = get("tiles");
 const placeTiles = get("place-tiles");
@@ -110,9 +114,12 @@ function newTile(title: string, attributes: Record<string, string>): HTMLElement
 
 type Looked = Extract<PlaceResult, { state: "answered" }>;
 const counts = (p: Looked) => p.readBack?.state === "answered" && p.readBack.works;
-const placeState = (p: Looked): [string, State] => (!p.page ? ["No page found", "plain"] : counts(p) ? ["Exact name found", "weak"] : ["Page found", "plain"]);
+const placeState = (p: Looked): [string, State] => (p.page && p.kind && p.titled ? (counts(p) && p.titled.exact ? ["Exact name found", "strong"] : ["Page found, does not count", "plain"]) : !p.page ? ["No page found", "plain"] : counts(p) ? ["Exact name found", "weak"] : ["Page found", "plain"]);
 /** Whether the page moves the verdict, and why. */
-function placeWeight({ exact, readBack }: Looked): string {
+function placeWeight({ exact, readBack, kind, titled }: Looked): string {
+  if (kind && titled && readBack?.state === "answered" && readBack.works) {
+    return titled.exact ? "The link works and the page's title is exactly this name, so it counts as a clear holder." : "The page's title is longer or unclear, so it does not move the verdict.";
+  }
   if (!exact) return "It mentions the name but is not about exactly this name, so it does not move the verdict.";
   if (!readBack) return "Pages on your places do not move the verdict on this server.";
   if (readBack.state === "failed") return `It could not be read again, so it does not move the verdict. Reason: ${readBack.why}.`;
@@ -139,6 +146,55 @@ function showPlace(result: PlaceResult): void {
     );
   }
 }
+
+/** What is known so far of the sites that were found, and of the name on them. */
+let sitesNow: SitesResult | null = null;
+let placesNow: PlaceResult[] = [];
+interface KindSeen { kind: string; sites: string[] }
+
+/** Other kinds this name was checked as in this browser tab. Kept in the tab only. */
+function seenBefore(name: string, now: KindSeen | null): KindSeen[] {
+  try {
+    const all = JSON.parse(sessionStorage.getItem("kinds") ?? "{}") as Record<string, KindSeen[]>;
+    const key = `name ${name.toLowerCase()}`;
+    const others = (all[key] ?? []).filter((k) => k.kind.toLowerCase() !== now?.kind.toLowerCase());
+    if (now) sessionStorage.setItem("kinds", JSON.stringify({ ...all, [key]: [...others, now] }));
+    return others;
+  } catch {
+    return []; // a browser that keeps nothing
+  }
+}
+/** The same name as several kinds, one list of sites under the other. */
+function showKinds(all: KindSeen[]): void {
+  const node = get("sites-before");
+  node.hidden = all.length < 2;
+  node.replaceChildren(el("p", {}, "The same name as another kind, and the sites that each led to:"),
+    el("ul", {}, ...all.map((k) => item(el("strong", {}, k.kind), `: ${k.sites.join(", ") || "none"}`))));
+}
+
+const showLines = (title: string, lines: string[]): void => {
+  get("sites").hidden = false;
+  get("sites-title").textContent = title;
+  get("sites-said").replaceChildren(...lines.map((text) => el("p", {}, text)));
+};
+const sitesTitle = (kind: string) => `Sites found for “${kind}”`;
+/** `others` are the lists for the same name as another kind. */
+function showSites(result: SitesResult, name: string, others: KindSeen[]): void {
+  sitesNow = result;
+  if (result.state === "failed") {
+    if (result.resting) hintResting();
+    return showLines(sitesTitle(result.kind), sitesSaid(result, name, []));
+  }
+  const sites = result.sites.map((s) => s.site);
+  showKinds([...others, { kind: result.kind, sites }]);
+  get("chosen").hidden = sites.length === 0;
+  get("chosen-title").textContent = `The name on ${sites.length === 1 ? "that site" : "those sites"}`;
+  placeTiles.replaceChildren(...sites.map((site) => newTile(site, { "data-place": site })));
+  showLines(sitesTitle(result.kind), sitesSaid(result, name, placesNow));
+}
+
+const HINT = get("kind-hint").textContent;
+const hintResting = () => { get("kind-hint").textContent = "To look for sites takes paid calls, and none can be made now. Sites that were found for the same words in the last day are still used."; };
 
 /** The verdict was said before the last answer. */
 let early = false;
@@ -201,7 +257,7 @@ function showVariants(result: VariantsFollowUp): void {
 }
 
 /** The tile that tells the story of a part. Places have tiles of their own. */
-const TILE_OF: Record<Exclude<Part, "places" | "readback">, CheckId> = {
+const TILE_OF: Record<Exclude<Part, "places" | "readback" | "sites">, CheckId> = {
   domains: "domains", variants: "domains", legal: "legal", encyclopedia: "encyclopedia", meanings: "encyclopedia", companies: "companies", code: "code", repo: "code", web: "web",
 };
 const FOLLOW_UPS: Partial<Record<Part, string>> = {
@@ -268,18 +324,28 @@ function callLines(row: CallRow): Node[] {
   ];
 }
 
-function showRan(row: RanRow): void {
+/** In the tile of its check or website. How the sites were found is told above their tiles. */
+function showTrail(row: RanRow): void {
+  if (row.part === "sites") return;
   const trail = (row.part === "places" || row.part === "readback" ? placeTile(row.place!) : tile(TILE_OF[row.part])).querySelector(".trail")!;
   const followUp = FOLLOW_UPS[row.part];
   if (followUp && !trail.querySelector(`[data-part="${row.part}"]`)) trail.append(el("li", { "data-part": row.part, class: "follow-up" }, followUp));
   trail.append(...(row.step === "search" ? searchLines(row) : callLines(row)));
+}
+function whatFor(row: RanRow): string {
+  if (row.part === "sites") return `looking for sites${row.step === "call" && row.about ? `: “${row.about}”` : ""}`;
+  return row.part === "readback" ? `reading the page on ${row.place} again` : row.place ?? row.part;
+}
+
+function showRan(row: RanRow): void {
+  showTrail(row);
 
   const result: (Node | string)[] = row.step === "call"
     ? [[row.outcome === "ok" ? "ok" : plain(row.outcome), row.status, row.note && `(${row.note})`, row.caused && "caused by our failure switch"].filter(Boolean).join(" ")]
     : [`${row.servicesFound.length} services found. ${row.pinnedBecause ?? ""} Passed over:`,
       el("ul", {}, ...row.passedOver.map((p) => item(route(p.routeId), ` ${todays(p.why)}`)))];
   const cells: [string, (Node | string)[]][] = [
-    ["For", [row.part === "readback" ? `reading the page on ${row.place} again` : row.place ?? row.part]],
+    ["For", [whatFor(row)]],
     ["Step", [row.step === "search" ? "find a route" : "call it"]],
     ["Route", row.step === "search" ? row.picked.map((p) => el("div", {}, route(p.routeId))) : [route(row.routeId)]],
     ["Source", [row.step === "search" && row.pinnedBecause ? "pinned" : row.source]],
@@ -360,8 +426,10 @@ function showAnswer(answer: FullAnswer): void {
   const resting = [
     ...Object.values(answer.checks).filter((c) => c.state === "failed" && c.resting).map((c) => TITLES[c.id]),
     ...(answer.places ?? []).filter((p) => p.state === "failed" && p.resting).map((p) => p.place),
+    ...(answer.sites?.state === "failed" && answer.sites.resting ? [`Sites for “${answer.sites.kind}”`] : []),
   ];
-  const restingWhy = [...Object.values(answer.checks), ...(answer.places ?? [])].flatMap((r) => (r.state === "failed" && r.resting ? [r.why] : []))[0];
+  const asked = [...Object.values(answer.checks), ...(answer.places ?? []), ...(answer.sites ? [answer.sites] : [])];
+  const restingWhy = asked.flatMap((r) => (r.state === "failed" && r.resting ? [r.why] : []))[0];
   const broken = verdict.missing.filter((m) => !resting.includes(TITLES[m.check]));
   missing.hidden = broken.length + resting.length === 0;
   missing.replaceChildren(
@@ -372,7 +440,7 @@ function showAnswer(answer: FullAnswer): void {
     ...(resting.length ? [el("p", {}, word("Resting", "unknown"), `: ${resting.join(", ")}. The reason: ${restingWhy}. The free checks still ran, and the verdict may change.`)] : []),
   );
   if (resting.length > 0) {
-    const [rests] = [...Object.values(answer.checks), ...(answer.places ?? [])].filter((r) => r.state === "failed" && r.resting);
+    const [rests] = asked.filter((r) => r.state === "failed" && r.resting);
     void restNodes((rests?.state === "failed" && rests.startsAgain) || null).then((nodes) => missing.append(...nodes));
   }
   get("not-checked").hidden = false;
@@ -386,8 +454,13 @@ function showAnswer(answer: FullAnswer): void {
   get("checked").textContent = `Checked: ${answer.name}${label ? `, and ${label} as a domain` : ""}${oldest ? `. Saved answers from ${moment(oldest)}, your time` : ""}`;
 }
 
-function showLine(line: StreamLine): void {
+function showLine(line: StreamLine, name: string, others?: KindSeen[]): void {
   switch (line.type) {
+    case "sites": {
+      const { result } = line;
+      const now = result.state === "answered" ? { kind: result.kind, sites: result.sites.map((s) => s.site) } : null;
+      return showSites(result, name, others ?? seenBefore(name, now));
+    }
     case "check":
       showCheck(line.result);
       if (line.result.id === "domains" && line.result.state === "answered") keepFree((line.result.facts as FactsOf["domains"]).domains);
@@ -395,7 +468,10 @@ function showLine(line: StreamLine): void {
     case "meanings": return showMeanings(line.result);
     case "repo": return showRepo(line.result);
     case "variants": return showVariants(line.result);
-    case "place": return showPlace(line.result);
+    case "place":
+      placesNow.push(line.result);
+      if (sitesNow) get("sites-said").replaceChildren(...sitesSaid(sitesNow, name, placesNow).map((text) => el("p", {}, text)));
+      return showPlace(line.result);
     case "ran": return showRan(line.row);
     case "early": return showEarly(line.line);
     case "done": return showAnswer(line.answer);
@@ -408,17 +484,23 @@ function clear(): void {
   free.clear();
   get("notice").textContent = "";
   get("checked").textContent = "";
-  for (const id of ["rest", "saved", "saved-about", "cost", "shortlist", "side", "outcome", "chosen", "free", "missing", "not-checked", "ran"]) get(id).hidden = true;
+  sitesNow = null;
+  placesNow = [];
+  get("kind-hint").textContent = HINT;
+  for (const id of ["rest", "saved", "saved-kinds", "saved-about", "cost", "shortlist", "side", "outcome", "sites", "sites-before", "chosen", "free", "missing", "not-checked", "ran"]) get(id).hidden = true;
   for (const node of [tiles, placeTiles, ...["order", "side-head", "side-rows", "reasons", "caution", "list-caution", "ran-rows", "free-list"].map((id) => get(id))]) node.replaceChildren();
 }
 
-function reset(places: string[]): void {
+function reset({ places, kind }: Wish): void {
   clear();
   early = false;
   get("outcome").hidden = false;
   get("verdict").textContent = "Checking, 0 of 6 done";
   get("verdict").className = "verdict";
   tiles.replaceChildren(...(Object.keys(TITLES) as CheckId[]).map((id) => newTile(TITLES[id], { "data-check": id })));
+  get("outcome").after(get("sites"));
+  if (kind) showLines(sitesTitle(kind), [places.length > 0 ? "You chose the sites yourself, so none were looked for." : "We know no such sites beforehand. We are looking for them now."]);
+  get("chosen-title").textContent = "Places that matter to you";
   get("chosen").hidden = places.length === 0;
   placeTiles.replaceChildren(...places.map((place) => newTile(place, { "data-place": place })));
 }
@@ -449,10 +531,17 @@ function cell(name: string, [text, state]: [string, State], detail: string, sour
   return el("td", { "data-head": name }, word(text, state), detail, ...(source ? [detail ? ". " : "", link("Source", source)] : []));
 }
 
-function showShortlist(shortlist: Omit<FullShortlist, "cost" | "about">, places: string[]): void {
-  const { names, why, notChecked } = shortlist;
+function showShortlist(shortlist: Omit<FullShortlist, "cost" | "about">, wish: Wish): void {
+  const { names, why, notChecked, sites } = shortlist;
+  const places = sites?.state === "answered" ? sites.sites.map((s) => s.site) : sites ? [] : wish.places;
   get("shortlist").hidden = false;
-  const whole = (name: string) => el("a", { href: `/?${query(name, places)}` }, name);
+  if (sites) {
+    get("shortlist").after(get("sites"));
+    const [how, which, ...rest] = sitesSaid(sites, "", []);
+    showLines(sitesTitle(sites.kind), [how!, ...(which ? [which] : []), ...(rest.length > 0 ? ["Then every name was searched on each of them. The table says what was found."] : [])]);
+    if (sites.state === "failed" && sites.resting) hintResting();
+  }
+  const whole = (name: string) => el("a", { href: `/?${query(name, wish)}` }, name);
   get("why").textContent = why;
   showCaution("list-caution", shortlist);
   get("order").replaceChildren(...names.map((n) => item(
@@ -491,7 +580,10 @@ function bringUp(id: string): void {
 async function refuse(error: unknown): Promise<void> {
   clear();
   get("notice").textContent = problemText(error);
-  if (error instanceof Refusal) await showRest(error.startsAgain);
+  if (error instanceof Refusal) {
+    hintResting();
+    await showRest(error.startsAgain);
+  }
   await showSavedComparison();
 }
 const dated = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
@@ -502,26 +594,38 @@ async function showSavedComparison(): Promise<void> {
   if (!response.ok || button.disabled) return; // a check was started meanwhile
   const run = (await response.json()) as ShownComparison;
   if (button.disabled) return;
-  showShortlist(run.shortlist, []);
+  showShortlist(run.shortlist, { places: [], kind: "" });
+  void offerSavedKinds();
   if (run.note) get("notice").textContent = run.note;
   get("saved").hidden = false;
   get("saved").replaceChildren(el("strong", {}, "Saved comparison, not live."), ` ${dated(run.recordedAt)}: ${run.shortlist.names.length} names, ${run.services.length} services answered in ${run.seconds} s. `,
     el("a", { href: "/saved-run" }, "See a run in full"));
 }
 
-async function compare(names: string[], places: string[]): Promise<void> {
+const savedRecords = async () => (await (await fetch("/saved.json")).json()) as SavedRecords;
+/** The same name as two kinds, from the records: one line on the first screen. */
+async function offerSavedKinds(): Promise<void> {
+  const { kinds } = await savedRecords();
+  const [first] = kinds;
+  if (!first || button.disabled) return;
+  get("saved-kinds").hidden = false;
+  get("saved-kinds").replaceChildren(`Two saved runs, not live, ${dated(first.recordedAt)}: `,
+    ...kinds.flatMap((k, i) => [i > 0 ? " and " : "", el("a", { href: k.path }, `${i > 0 ? "" : `${k.name} `}as “${k.kind}”`)]), ".");
+}
+
+async function compare(names: string[], wish: Wish): Promise<void> {
   button.disabled = true;
   clear();
   get("shortlist").hidden = false;
   get("why").textContent = `Checking ${names.length} names, 0 done`;
   bringUp("shortlist");
   try {
-    await readStream<ShortlistLine>(`/api/shortlist?${listQuery(names, places)}`, (line) => {
+    await readStream<ShortlistLine>(`/api/shortlist?${listQuery(names, wish)}`, (line) => {
       if (line.type === "error") throw new Error(line.error);
       if (line.type === "done") {
         const rests = line.shortlist.names.flatMap((n) => n.missing).find((m) => m.resting);
         if (rests) void showRest(rests.startsAgain ?? null);
-        return showShortlist(line.shortlist, places);
+        return showShortlist(line.shortlist, wish);
       }
       get("why").textContent = `Checking ${line.of} names, ${line.done} done`;
       get("order").append(item(`${line.name}: ${line.line}`));
@@ -535,20 +639,20 @@ async function compare(names: string[], places: string[]): Promise<void> {
 }
 
 /** Says what a shortlist may cost. It starts at once only when it costs nothing. */
-async function offer(names: string[], places: string[]): Promise<void> {
+async function offer(names: string[], wish: Wish): Promise<void> {
   button.disabled = true;
   clear();
   const start = get<HTMLButtonElement>("start");
   start.hidden = true;
   try {
-    const response = await fetch(`/api/shortlist/cost?${listQuery(names, places)}`);
+    const response = await fetch(`/api/shortlist/cost?${listQuery(names, wish)}`);
     const cost = (await response.json()) as Cost & { error?: string };
     if (!response.ok) throw new Error(cost.error);
     if (!cost.enough) throw new Refusal(cost.text, cost.startsAgain ?? null);
-    if (cost.paid === 0) return await compare(names, places);
+    if (cost.paid === 0) return await compare(names, wish);
     get("cost-text").textContent = cost.text;
     start.hidden = false;
-    start.onclick = () => void compare(names, places);
+    start.onclick = () => void compare(names, wish);
   } catch (error) {
     button.disabled = false;
     return refuse(error);
@@ -559,13 +663,13 @@ async function offer(names: string[], places: string[]): Promise<void> {
   bringUp("cost");
 }
 
-async function check(name: string, places: string[]): Promise<void> {
+async function check(name: string, wish: Wish): Promise<void> {
   button.disabled = true;
-  reset(places);
+  reset(wish);
   bringUp("outcome");
   let arrived = false;
   try {
-    await readStream<StreamLine>(`/api/check?${query(name, places)}`, (line) => { arrived = true; showLine(line); });
+    await readStream<StreamLine>(`/api/check?${query(name, wish)}`, (line) => { arrived = true; showLine(line, name); });
   } catch (error) {
     if (!arrived) {
       button.disabled = false;
@@ -579,9 +683,9 @@ async function check(name: string, places: string[]): Promise<void> {
   }
 }
 
-const withPlaces = (places: string[]) => (places.length ? `&places=${places.map(encodeURIComponent).join(",")}` : "");
-const query = (name: string, places: string[]) => `name=${encodeURIComponent(name)}${withPlaces(places)}`;
-const listQuery = (names: string[], places: string[]) => `names=${names.map(encodeURIComponent).join(",")}${withPlaces(places)}`;
+const withWish = ({ places, kind }: Wish) => `${kind ? `&kind=${encodeURIComponent(kind)}` : ""}${places.length ? `&places=${places.map(encodeURIComponent).join(",")}` : ""}`;
+const query = (name: string, wish: Wish) => `name=${encodeURIComponent(name)}${withWish(wish)}`;
+const listQuery = (names: string[], wish: Wish) => `names=${names.map(encodeURIComponent).join(",")}${withWish(wish)}`;
 
 /** What a field holds, or null after saying what is wrong with it. Nothing is sent then. */
 function read<T>(field: HTMLInputElement, parse: (text: string) => T): T | null {
@@ -591,7 +695,8 @@ function read<T>(field: HTMLInputElement, parse: (text: string) => T): T | null 
   try {
     return parse(field.value);
   } catch (error) {
-    if (!(error instanceof PlacesError) && !(error instanceof NameError)) throw error;
+    if (!(error instanceof PlacesError) && !(error instanceof NameError) && !(error instanceof KindError)) throw error;
+    field.closest("details")?.setAttribute("open", "");
     problem.textContent = error.message;
     field.setAttribute("aria-invalid", "true");
     field.focus();
@@ -603,37 +708,35 @@ form.addEventListener("submit", (event) => {
   event.preventDefault();
   if (button.disabled) return;
   const places = read(placesInput, parsePlaces);
+  const kind = read(kindInput, parseKind);
   const names = read(input, parseNames)?.map((name) => name.display);
-  if (!places || !names) return;
+  if (!places || kind === null || !names) return;
+  const wish = { places, kind };
   const [only] = names;
   if (names.length === 1) {
-    history.replaceState(null, "", `?${query(only!, places)}`);
-    void check(only!, places);
+    history.replaceState(null, "", `?${query(only!, wish)}`);
+    void check(only!, wish);
   } else {
-    history.replaceState(null, "", `?${listQuery(names, places)}`);
-    void offer(names, places);
+    history.replaceState(null, "", `?${listQuery(names, wish)}`);
+    void offer(names, wish);
   }
 });
 
-for (const [title, sites] of [...EXAMPLE_PLACES.map((place) => [place, [place]] as const), ...Object.entries(READY_SETS)]) {
-  const add = el("button", { type: "button", class: "small", title: sites.join(", ") }, title);
-  add.addEventListener("click", () => {
-    const typed = placesInput.value.split(/[\s,;]+/).filter(Boolean);
-    placesInput.value = [...new Set([...typed, ...sites])].join(", ");
-    read(placesInput, parsePlaces);
+/** A visitor's first check with one click: the name and the words of a saved run, typed into the form and checked like any other. */
+async function offerExample(): Promise<void> {
+  const [example] = (await savedRecords()).kinds;
+  if (!example) return;
+  get("example").textContent = "Try an example live";
+  get("example").title = `${example.name}, as “${example.kind}”`;
+  get("example").hidden = false;
+  get("example").addEventListener("click", () => {
+    if (button.disabled) return;
+    input.value = example.name;
+    kindInput.value = example.kind;
+    placesInput.value = "";
+    form.requestSubmit();
   });
-  get("sets").append(add);
 }
-
-/** A visitor's first check with one click. It is typed into the form and runs like any other. */
-const EXAMPLE = { name: "Marrow", places: ["github.com", "producthunt.com"] };
-get("example").textContent = `Try ${EXAMPLE.name} live`;
-get("example").addEventListener("click", () => {
-  if (button.disabled) return;
-  input.value = EXAMPLE.name;
-  placesInput.value = EXAMPLE.places.join(", ");
-  form.requestSubmit();
-});
 
 /** Shows a run from a file, through the same code as a live one, and always says so. */
 async function showSavedRun(): Promise<void> {
@@ -645,24 +748,29 @@ async function showSavedRun(): Promise<void> {
   try {
     const run = (await (await fetch(`${location.pathname}.json`)).json()) as SavedRun;
     get("saved-link").hidden = true;
-    reset(run.places);
+    const others = run.kind ? (await savedRecords()).kinds.filter((k) => k.kind !== run.kind) : [];
+    reset({ places: run.places, kind: run.kind ?? "" });
     saved.hidden = false;
     saved.replaceChildren(el("strong", {}, "Saved run, not live."), ` ${dated(run.recordedAt)}. `, el("a", { href: "/" }, "Check a name live"));
     get("saved-about").hidden = false;
-    get("saved-about").replaceChildren(`A real check of the name ${run.name}, with ${run.paidCalls} paid calls. `, ...(run.failureSwitch
-      ? [`We made ${run.failureSwitch.split(":")[0]} fail on purpose, to show the switch to another service. Everything else is what the services answered.`]
+    get("saved-about").replaceChildren(`A real check of the name ${run.name}${run.kind ? ` as “${run.kind}”` : ""}, with ${run.paidCalls} paid calls. `, ...(run.kind
+      ? ["Nothing in it was made to fail. ", ...(run.lines.every((l) => l.type !== "check" || l.result.cached) ? ["Its six checks were saved from an earlier check of the name; the sites were looked for and searched in this run. "] : []), ...others.map((k) => el("a", { href: k.path }, `See the same name as “${k.kind}”`))]
+      : run.failureSwitch ? [`We made ${run.failureSwitch.split(":")[0]} fail on purpose, to show the switch to another service. Everything else is what the services answered.`]
       : ["Nothing in it was made to fail: a service that refused did so by itself, and the next one took over. ", el("a", { href: "/caused-failure" }, "See a run where we made a service fail on purpose")]));
-    run.lines.forEach(showLine);
+    for (const line of run.lines) showLine(line, run.name, others);
   } catch {
     saved.replaceChildren("The saved run could not be loaded. ", el("a", { href: "/" }, "Check a name live"));
   }
 }
 
-if (["/saved-run", "/caused-failure"].includes(location.pathname)) void showSavedRun();
+if (["/saved-run", "/caused-failure", "/saved-one-kind", "/saved-other-kind"].includes(location.pathname)) void showSavedRun();
 else {
+  void offerExample().catch(() => {});
   const asked = new URLSearchParams(location.search);
   input.value = asked.get("names")?.replaceAll(",", ", ") ?? asked.get("name") ?? "";
+  kindInput.value = asked.get("kind") ?? "";
   placesInput.value = asked.get("places") ?? "";
+  if (placesInput.value) get<HTMLDetailsElement>("by-hand").open = true;
   if (input.value) form.requestSubmit();
   else void showSavedComparison().catch(() => {}); // without it the form still works
 }

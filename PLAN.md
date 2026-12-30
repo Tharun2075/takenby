@@ -37,9 +37,8 @@ The name of its service plays no part. Lists are read by their shape, a name or 
 is on the website asked about, or an encyclopedia page that never mentions the name, is a failure
 ("answered about something else"), and the next service is asked.
 
-A website the visitor chose is asked for by its kind (code host, model hub, encyclopedia, coins, package
-registry, shop, app store, launch site, papers, videos, music). A service whose address is on that
-website comes first. Without one, a web search limited to the website is used. github.com in the
+A website is asked for with a goal made of its own address, and with a second goal that all websites share.
+There is no table of kinds or sites. A service whose address is on that website comes first. Without one, a web search limited to the website is used. github.com in the
 code check is looked up in the same way.
 
 | Need | Route found on 30 December 2026 | Time limit |
@@ -50,6 +49,7 @@ code check is looked up in the same way.
 | companies | companyenrich `GET /v2/companies/autocomplete` | 6 s |
 | code | github `GET /search/repositories`, then tavily or exa `POST /search` on github.com only | 8 s |
 | web | tavily or exa `POST /search` | 8 s |
+| sites (optional) | exa, then tavily `POST /search`, three example searches side by side | 8 s |
 | places (optional) | the site's own (github, wikipedia, replicate), else tavily or exa `POST /search`, one per website | 8 s |
 | readback (follow-up) | firecrawl `POST /scrape`, then exa `POST /search` for a fresh copy of that address | 12 s |
 | meanings (follow-up) | wikipedia `GET /page/html/{title}`, then the same search | 6 s |
@@ -123,9 +123,28 @@ encyclopedia start 250 ms apart over all checks. The same question is sent once 
 visitor chose wikipedia.org. A page with several meanings still takes two requests, because the encyclopedia's
 short answer does not hold the list.
 
-## Places that matter to you
+## What are you naming?
 
-A visitor can choose up to 5 websites to look at. A user asked another name checker
+The visitor's own words decide which websites are searched. Rules in `src/kind.ts` and `src/sites.ts`:
+
+- At most 40 characters: letters, digits, spaces and simple punctuation. Anything else is refused before any call.
+- A web search is asked for "<kind> called <word>" with three ordinary words, never with the visitor's name.
+  A website that comes up for two of the three is kept, best first, at most 3 for one name and 2 in a comparison.
+- Where only parts of a website came up (one.host.example, two.host.example), all three words must lead to it. Two
+  unrelated pages can stand on one host of other people's pages.
+- Left out: the encyclopedia, the code host of the code check, the websites of the services our checks use, and
+  everything a typed website would be refused for. No other website is excluded, because that would be a list.
+- One lost search leaves two, and both must then agree. Two lost searches are a failure, and it is said.
+- Kept for a day per kind, only when all three searches answered and a website was found.
+- Websites chosen by hand win. Then nothing is looked for.
+- A page on a found website whose title is exactly the name, and whose link works, is a strong holder and comes
+  first. "Already lists a <kind> called" needs the kind in the title or the address; otherwise "has a page titled".
+  What may stand beside the name in a title: the site's name, the words of the kind, small words, a year, and
+  what stands in that site's other titles too. A longer or unclear title is a note.
+
+## Or choose the websites yourself
+
+A visitor can choose up to 5 websites to look at, behind a fold. A user asked another name checker
 for this on Hacker News (item 37315942).
 
 - The service is found with a live router search, like every other need, and is asked for
@@ -143,7 +162,6 @@ for this on Hacker News (item 37315942).
 - The places come first in the result. Without opening anything each one says in one sentence what the
   search offered, what was taken and why, and any switch (`src/place-said.ts`, `how` in the JSON answer).
   Below it stand the goal, the services returned and the calls.
-- Three websites can be added with one click. They were chosen because today they lead to three services.
 - Only plain site names are accepted. The page and the server check them with the same
   code, `src/places.ts`. Our server never opens these sites. A service of the router reads
   the found page again.
@@ -153,6 +171,7 @@ for this on Hacker News (item 37315942).
 
 Strong clash, each with exactly this name:
 
+- A page on a website found for the visitor's own words, under the rule above. It comes first.
 - The encyclopedia's main entry for the name is an organisation or product, in any trade.
   Whoever has the main article is known widely.
 - The encyclopedia lists a technology or software holder that is not a game and not former.
@@ -251,7 +270,8 @@ saved and costs nothing. Rules in `src/shortlist.ts`:
   a web search that fails moves to a second paid service; the page says so.
 - If today's credits do not cover it, it is refused before any call, and the page says how
   many names would fit. The API answers 429 with Retry-After until midnight UTC.
-- API: `/api/shortlist?names=a,b` and `/api/shortlist/cost?names=a,b`, both with `places`.
+- API: `/api/shortlist?names=a,b` and `/api/shortlist/cost?names=a,b`, both with `places` or `kind`.
+- With `kind` the websites are looked for once, and every name is searched on the same two.
 
 ## Limits and hosting
 
@@ -320,5 +340,6 @@ fills in the form. Other people's code accounts are left out of the saved files.
 10. Shortlist view
 11. Limits per visitor, credit stop and host settings
 12. Places first, trademark line, verdict that tells names apart, saved run, README
+13. What are you naming: websites found from the visitor's own words
 
 Later: the live link, the video and the Produck proof in README.md.

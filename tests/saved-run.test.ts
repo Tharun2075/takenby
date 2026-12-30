@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { test } from "node:test";
 import type { CallRow } from "../src/facts.ts";
-import { createApp, type SavedRun, type StreamLine } from "../src/server.ts";
+import { createApp, type SavedRecords, type SavedRun, type StreamLine } from "../src/server.ts";
 import { judge } from "../src/verdict.ts";
 import { setup } from "./helpers.ts";
 
@@ -80,7 +80,45 @@ test("G2 a visitor opens it without any call, and the page says that it is saved
 
 test("G3 a saved answer is never shown as a live one: the example only fills in the form", () => {
   const page = read("web/app.ts");
-  assert.match(page, /if \(\["\/saved-run", "\/caused-failure"\]\.includes\(location\.pathname\)\) void showSavedRun\(\);/);
+  assert.match(page, /if \(\["\/saved-run", "\/caused-failure", "\/saved-one-kind", "\/saved-other-kind"\]\.includes\(location\.pathname\)\) void showSavedRun\(\);/);
   assert.equal(page.match(/showSavedRun\(/g)?.length, 2, "only their own addresses show the saved runs");
-  assert.match(page, /placesInput\.value = EXAMPLE\.places\.join\(", "\);\s*form\.requestSubmit\(\);/);
+  assert.match(page, /input\.value = example\.name;\s*kindInput\.value = example\.kind;\s*placesInput\.value = "";\s*form\.requestSubmit\(\);/);
+});
+
+const kinds = [load("one-kind.json"), load("other-kind.json")];
+test("I10 one name was checked as two kinds, and the words led to other sites and to another verdict", () => {
+  const [one, other] = kinds.map(({ run, done }) => ({ run, answer: done.answer, sites: done.answer.sites! }));
+  assert.equal(one!.run.name, other!.run.name);
+  assert.notEqual(one!.run.kind, other!.run.kind);
+  assert.ok(one!.sites.state === "answered" && other!.sites.state === "answered");
+  const of = (s: typeof one) => (s!.sites.state === "answered" ? s!.sites.sites.map((x) => x.site) : []);
+  assert.ok(of(one).length > 0 && of(other).length > 0 && !of(one).some((site) => of(other).includes(site)));
+  assert.notEqual(judge(one!.answer).label, judge(other!.answer).label);
+  for (const { run, done, calls } of kinds) {
+    assert.equal(run.failureSwitch, null);
+    assert.ok(calls.every((r) => !r.caused));
+    assert.equal(calls.reduce((sum, r) => sum + r.paid, 0), run.paidCalls);
+    assert.equal(calls.filter((r) => r.part === "sites" && r.source === "live").length, 3, "three real example searches");
+    assert.ok(done.answer.places!.every((p) => p.kind === run.kind));
+    assert.deepEqual(judge(done.answer).line, done.answer.verdict.line);
+  }
+});
+
+test("I10 the first screen links both runs in one line, and each is said to be saved", async () => {
+  const server = createApp({ checker: setup().checker, visitorCredits: 0 });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const saved = await (await fetch(`${base}/saved.json`)).json() as SavedRecords;
+    assert.deepEqual(saved.kinds.map((k) => [k.path, k.name, k.kind]), [["/saved-one-kind", kinds[0]!.run.name, kinds[0]!.run.kind], ["/saved-other-kind", kinds[1]!.run.name, kinds[1]!.run.kind]]);
+    for (const { path, sites, recordedAt } of saved.kinds) {
+      assert.ok(sites.length > 0 && /^20\d\d-/.test(recordedAt));
+      assert.equal((await fetch(base + path)).status, 200);
+      assert.equal(((await (await fetch(`${base}${path}.json`)).json()) as SavedRun).kind, saved.kinds.find((k) => k.path === path)!.kind);
+    }
+  } finally {
+    server.close();
+    server.closeAllConnections();
+  }
+  assert.match(read("web/app.ts"), /Two saved runs, not live, /);
 });

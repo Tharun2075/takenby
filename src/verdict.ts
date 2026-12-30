@@ -1,6 +1,7 @@
 /** Plain written rules. The same rules are in PLAN.md, in words. */
 import { type Answer, CHECK_IDS, type CheckId, type FactsOf, type Link } from "./facts.ts";
 import { madeFor } from "./code-project.ts";
+import { hasNoPage, oneKind } from "./kind.ts";
 import { isGame, TECH_WORDS } from "./meanings.ts";
 import { domainLabel, projectName, sameName } from "./names.ts";
 import { CODE_PLACE } from "./needs.ts";
@@ -9,7 +10,7 @@ import { isOnPlace } from "./places.ts";
 
 export interface Reason {
   level: "strong" | "clash" | "note";
-  /** "places" is a website the visitor chose; it is not one of the six checks. */
+  /** "places" is a website the visitor chose, or one found for what is being named; it is not one of the six checks. */
   check: CheckId | "places";
   /** What it means for the name, in two or three words. It says nothing about how good or big a holder is. */
   word: string;
@@ -118,7 +119,7 @@ function samePage(a: string, b: string | undefined): boolean {
 export function judge(answer: Answer): Verdict {
   const { checks, followUps } = answer;
   const found: (Reason & { place: number; lead: number })[] = [];
-  /** `holder` is false for remarks that name nobody. `lead` is 0 for the main entry, 1 for the company on the name's .com. */
+  /** `holder` is false for remarks that name nobody. `lead` is -1 for a page on a site found for the visitor, 0 for the main entry, 1 for the company on the name's .com. */
   interface More { holder?: boolean; word?: string; aside?: string | undefined; lead?: number }
   const add = (level: Reason["level"], check: Reason["check"], text: string, source: string, { holder = true, word, aside, lead = 2 }: More = {}) => {
     const place = check === "domains" ? HOLDERS.length : holder && HOLDERS.includes(check) ? HOLDERS.indexOf(check) : HOLDERS.length + 1;
@@ -143,7 +144,11 @@ export function judge(answer: Answer): Verdict {
 
   for (const p of answer.places ?? []) {
     if (p.state === "failed" || !p.page) continue;
-    if (countsForVerdict(p)) add("clash", "places", `${p.place}, which you added, has a page for exactly this name, "${p.page.title}"`, p.page.url);
+    if (p.kind !== undefined && countsForVerdict(p) && p.titled) {
+      // The site was found for what the visitor is naming, so nothing says more than a page of exactly this name there.
+      if (p.titled.exact) add("strong", "places", p.titled.kind ? `${p.place} already lists ${oneKind(p.kind)} called ${answer.name}` : `${p.place} has a page titled ${answer.name}`, p.page.url, { lead: -1 });
+      else add("note", "places", `A page on ${p.place} has a longer or unclear title, so it does not count: "${p.page.title}"`, p.page.url);
+    } else if (countsForVerdict(p)) add("clash", "places", `${p.place}, which you added, has a page for exactly this name, "${p.page.title}"`, p.page.url);
     else if (p.exact && p.readBack) {
       const why = p.readBack.state === "failed" ? `it could not be read again (${p.readBack.why})` : p.readBack.works ? "" : p.readBack.why;
       add("note", "places", `${p.place} was found to have a page "${p.page.title}", but it does not count, because ${why}`, p.page.url);
@@ -388,6 +393,7 @@ export function judge(answer: Answer): Verdict {
     label === null ? `No verdict: ${unconfirmed(missing)} could not be confirmed${uses.length > 0 ? `, but ${usesFound} ${uses.length === 1 ? "was" : "were"} found` : ""}`
     : onlyDomains && uses.length === 0 ? `${FEW_USES}: ${clashes[0]!.text}, and no user of the name was found${answer.places?.some((p) => p.state === "answered" && p.page) ? " by the six checks" : ""}`
     : label === FEW_USES ? `${usesFound} found, too few for Crowded${onlyDomains ? `, and ${clashes[0]!.text}` : ""}`
+    : label === "Avoid" && reasons[0]!.check === "places" ? `${label}, because ${reasons[0]!.text}`
     : label !== "Crowded" ? label
     : clashes.every((r) => r.check === "places") ? `${crowded}, because ${clashes[0]!.text}`
     : crowded;
@@ -395,7 +401,9 @@ export function judge(answer: Answer): Verdict {
   const places = answer.places ?? [];
   const unread = places.filter((p) => p.state === "failed").map((p) => p.place);
   const unproven = places.filter((p) => p.state === "answered" && p.readBack?.state === "failed").map((p) => p.place);
+  const without = places.filter((p) => p.kind !== undefined && hasNoPage(p)).map((p) => p.place);
   const beside = [
+    ...(without.length > 0 ? [`No page with exactly this name was found on ${spoken(without)}.`] : []),
     ...(unread.length > 0 ? [`${spoken(unread)} could not be checked.`] : []),
     ...(unproven.length > 0 ? [`The ${unproven.length === 1 ? "page" : "pages"} found on ${spoken(unproven)} could not be read again.`] : []),
   ];

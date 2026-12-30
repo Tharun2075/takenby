@@ -59,7 +59,7 @@ export class RouterClient {
     return this.#options.faults?.has(service) ?? false;
   }
 
-  /** Read-only discovery. `code` is ours; visitor text never goes into it. */
+  /** Read-only discovery. `code` is ours. Of what a visitor types only a tested website name can be in it, as a JSON string. */
   async search(code: string, timeoutMs: number): Promise<{ value: unknown; attempts: Attempt[] }> {
     return reliably(async (signal) => {
       const faked = await this.#fault("search");

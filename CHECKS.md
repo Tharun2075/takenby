@@ -145,7 +145,7 @@ Each has an id used in the test names. A step is done when its checks pass.
 - J5 No "and 1 more" without saying of what, one label for each finding, no line that nobody can act on, and
   no old words in the saved runs.
 - J6 Each chosen website says what the search offered and what was taken. A saved answer claims no search.
-- J7 The three websites to add with one click go to three different services.
+- J7 The page offers no website of its own. They come from the visitor's words or hand.
 
 ## Known holders and small projects (`tests/known-holders.test.ts`)
 - K1 When the plain entry is another subject, an entry titled with the name and its kind is a clear holder. A failed
@@ -168,6 +168,22 @@ Each has an id used in the test names. A step is done when its checks pass.
 - U2 When only domains are gone, the verdict is "A few exact uses" and says that no user was found. Any holder in
   another check, or a website of this name, keeps it Crowded. A failed check keeps it "at least Crowded".
 - U3 In a comparison it stands between "No exact match found" and Crowded, and the summary fits.
+
+## What are you naming (`tests/naming.test.ts`, I10 in `tests/saved-run.test.ts`)
+- I1 Free words are tidied. Markup, addresses and more than 40 characters are refused with a sentence.
+- I2 A website counts when it comes up for two of the three example words, best first. Two people's pages on one
+  host are no list.
+- I3 Two unknown kinds lead to two different websites that stand nowhere in `src/` or `web/`, and the source holds no
+  list of kinds or websites.
+- I4 Three ordinary words, side by side, never the visitor's name. The next service takes over. Found websites are
+  kept for a day, an empty or failed result is not. At most three, and websites chosen by hand win.
+- I5 A website's own service is asked where the router offers an open one.
+- I6 Only a title of exactly the name, with a working link, is a strong holder, and it comes first. A longer or unclear
+  title, a list, a search page and a dead link do not count. Nothing found is never said as free.
+- I7 Two or three short lines tell how the websites were found, which words were asked and how often each came up.
+- I8 The cost holds these calls, in a comparison only once. The limits hold, and with none left the field says so.
+- I9 The field stands right after the names, and the websites chosen by hand are in a fold.
+- I10 Two saved runs of one name as two kinds: other websites, another verdict, nothing caused, linked in one line.
 
 ## When paid calls are used up (`tests/resting.test.ts`)
 - N1 Each stop says when it ends, or that nobody knows.

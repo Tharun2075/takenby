@@ -23,18 +23,24 @@
     <label for="name">Names you are considering, up to 5</label>
     <input id="name" name="name" maxlength="300" placeholder="First name, second name, third name" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="name-error">
     <p id="name-error" class="problem" role="alert"></p>
-    <label for="places">Places that matter to you (optional)</label>
-    <input id="places" name="places" placeholder="github.com, etsy.com" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="places-hint places-error">
-    <p id="places-hint" class="quiet hint">Up to 5 websites, each searched for exactly your name.</p>
-    <p id="places-error" class="problem" role="alert"></p>
+    <label for="kind">What are you naming? (optional)</label>
+    <input id="kind" name="kind" maxlength="40" placeholder="A few words of your own" autocomplete="off" autocapitalize="off" aria-describedby="kind-hint kind-error">
+    <p id="kind-hint" class="quiet hint">We find the sites that list such things, and search them for your name.</p>
+    <p id="kind-error" class="problem" role="alert"></p>
+    <details id="by-hand" class="by-hand">
+      <summary>or choose the sites yourself</summary>
+      <label for="places">Up to 5 websites, each searched for exactly your name</label>
+      <input id="places" name="places" placeholder="example.com, example.org" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="places-error">
+      <p id="places-error" class="problem" role="alert"></p>
+    </details>
     <button id="go">Check</button>
-    <button id="example" type="button" class="second"></button>
-    <div id="sets" class="sets"><span class="quiet">Add places:</span></div>
+    <button id="example" type="button" class="second" hidden></button>
   </form>
   <p id="notice" class="problem notice" role="alert"></p>
   <div id="rest" class="missing" hidden></div>
 
   <p id="saved" class="saved" hidden></p>
+  <p id="saved-kinds" class="caution" hidden></p>
   <p id="saved-about" class="caution" hidden></p>
 
   <section id="cost" hidden>
@@ -61,8 +67,13 @@
     <ul id="reasons" class="reasons"></ul>
     <div id="missing" class="missing" hidden></div>
   </section>
+  <section id="sites" hidden>
+    <h2 id="sites-title"></h2>
+    <div id="sites-said"></div>
+    <div id="sites-before" hidden></div>
+  </section>
   <section id="chosen" hidden>
-    <h2>Places that matter to you</h2>
+    <h2 id="chosen-title">Places that matter to you</h2>
     <p>Each tile says what Produck's search offered for the site and what was taken. "No page found" does not mean that nobody uses the name there. <a id="saved-link" href="/saved-run">See a saved run where sites answered through their own search and one service refused</a></p>
     <div id="place-tiles" class="tiles"></div>
   </section>

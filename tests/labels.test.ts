@@ -172,11 +172,7 @@ test("J6 a saved answer does not claim a search in this run, and no usable servi
   assert.match(await how("producthunt.com", { fail: "search:500" }), /^Produck's search gave no usable service for this site, so the one written in our code was called: exa\.$/);
 });
 
-test("J7 websites to add with one click go to different services, and the button names none", async () => {
-  const added = /EXAMPLE_PLACES\s*=\s*\[([^\]]+)\]/.exec(read("src/places.ts"))![1]!.match(/[\w.]+/g)!;
-  assert.equal(added.length, 3);
-  const answer = await setup().checker.check(parseName("Raycast"), undefined, added);
-  const asked = added.map((place) => answer.ran.find((r) => r.step === "call" && r.part === "places" && r.place === place)).map((r) => (r?.step === "call" ? r.service : ""));
-  assert.equal(new Set(asked).size, 3, asked.join());
-  assert.match(script, /EXAMPLE_PLACES/);
+test("J7 the page offers no site of its own: the sites come from the visitor's words or hand", () => {
+  assert.doesNotMatch(read("web/index.html"), /id="sets"|Add places/);
+  assert.match(script, /kindInput\.value = example\.kind;/, "the example takes its words from a saved run");
 });

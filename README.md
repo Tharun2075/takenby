@@ -1,7 +1,8 @@
 # TakenBy
 
 For people about to name a product, app or shop: compare up to 5 names and see who already holds
-each one, which one is least taken, and the evidence, on the open web and on the websites that matter to you.
+each one, which one is least taken, and the evidence, on the open web and on the websites where such things are
+listed. Say in your own words what you are naming, and TakenBy finds those websites while it runs.
 
 **Live:** _to be filled_ · **Video:** _to be filled_ · **Produck proof:** _to be filled_, and
 [one saved real run](runs/saved-run.json) in this repository
@@ -13,12 +14,16 @@ usable service each, listed below. A search answer is kept for 10 minutes.
 
 ![The first screen: a saved comparison of Veltromi, Marrow and Spotify, with its date and the service that answered each check](docs/screenshot.png)
 
-**No Produck key?** `npm ci`, then `npm start`: the page opens with this saved comparison and two saved runs,
+**The same name as two kinds of thing:** [Everdell as "board game"](runs/one-kind.json) led to three board game
+sites and "Avoid"; [as "python package"](runs/other-kind.json) it led to three package sites and "Crowded". Both
+are saved runs, at `/saved-one-kind` and `/saved-other-kind`.
+
+**No Produck key?** `npm ci`, then `npm start`: the page opens with this saved comparison and four saved runs,
 labelled with their date and "not live". It checks no new name until you add a key: `PRODUCK_API_KEY=your-key npm start`.
 
 Three numbers from the saved test output, [docs/test-output.txt](docs/test-output.txt):
 
-- **314** automatic tests, and none fails
+- **342** automatic tests, and none fails
 - **1 of 1** failed searches in the saved run was answered by another service (a refusal that we did
   not cause)
 - **4** paid calls for that whole check, three chosen websites included
@@ -26,11 +31,11 @@ Three numbers from the saved test output, [docs/test-output.txt](docs/test-outpu
 An agent can call TakenBy too. Copy this, with the live address in place of localhost:
 
 ```
-curl "http://localhost:3000/api/check?name=Marrow&places=producthunt.com,npmjs.com"
+curl "http://localhost:3000/api/check?name=Everdell&kind=board%20game"
 ```
 
-The answer is JSON: `verdict.line`, `verdict.reasons` with a source for each, `places`, and
-`ran`, the record of every search and call.
+The answer is JSON: `verdict.line`, `verdict.reasons` with a source for each, `sites` (how the websites were
+found), `places` (the name on each of them), and `ran`, the record of every search and call.
 
 **Not checked:** trademark registers and similar names. The page says so beside each verdict
 and links the official searches of India, the United States and the European Union. Other
@@ -44,25 +49,26 @@ both tools, `search` and `execute`. Everything below is in the code at the line 
 
 ### Search: which service, which route
 
-There are ten needs, each written as a goal in words and never with the name of a service
-([src/needs.ts:149](src/needs.ts#L149)). A website that you choose gets the goal of its kind: "find a public code
-repository by name" for a code host, "encyclopedia page by title" for an encyclopedia. For each goal one
-`search` call does three things:
+There are eleven needs, each written as a goal in words and never with the name of a service
+([src/needs.ts:131](src/needs.ts#L131)). A website gets a goal made of its own address, "… : search by name", which
+brings up a service of the site itself if there is one ([src/needs.ts:125](src/needs.ts#L125)). A second goal, a web
+search limited to chosen websites, is shared by all websites ([src/needs.ts:122](src/needs.ts#L122)). For each goal
+one `search` call does three things:
 
-1. It asks `produck.search` for services, with the goal in two wordings ([src/planner.ts:74](src/planner.ts#L74)).
-2. It asks for the routes of each returned service that is open to us ([src/planner.ts:122](src/planner.ts#L122)).
-3. It reads the full description of each route we may call with `produck.getRoute` ([src/planner.ts:81](src/planner.ts#L81)).
+1. It asks `produck.search` for services, with the goal in two wordings ([src/planner.ts:76](src/planner.ts#L76)).
+2. It asks for the routes of each returned service that is open to us ([src/planner.ts:124](src/planner.ts#L124)).
+3. It reads the full description of each route we may call with `produck.getRoute` ([src/planner.ts:83](src/planner.ts#L83)).
 
-A route is chosen by its description, never by the name of its service ([src/planner.ts:148](src/planner.ts#L148)): we may
+A route is chosen by its description, never by the name of its service ([src/planner.ts:150](src/planner.ts#L150)): we may
 call it, it only reads, it takes what we can say ([src/needs.ts:36](src/needs.ts#L36)), and its answer has the fields
 we look for. Lists are read by their shape, a name and a link ([src/items.ts:43](src/items.ts#L43)), so a service that
 is nowhere in our code can be used. `tests/discovery.test.ts` shows it: another search answer gives another
 call, with no change in the code.
 
 For a website, a service that belongs to it by its address comes first. Otherwise the router's ranking decides
-([src/planner.ts:192](src/planner.ts#L192)). Routes written in the code are tried last, when the found ones fail, and are
-shown as such ([src/planner.ts:234](src/planner.ts#L234)). The searches run when the server starts
-([src/checker.ts:182](src/checker.ts#L182)) and are kept for 10 minutes.
+([src/planner.ts:194](src/planner.ts#L194)). Routes written in the code are tried last, when the found ones fail, and are
+shown as such ([src/planner.ts:255](src/planner.ts#L255)). The searches run when the server starts
+([src/checker.ts:269](src/checker.ts#L269)) and are kept for 10 minutes.
 
 **What the router allows today** (recorded in `tests/fixtures/plans.json`): for github.com and wikipedia.org the
 search returns the site's own service, and it answers us. For replicate.com it does too, but that service
@@ -76,18 +82,43 @@ website is read again by Firecrawl; if that fails, Exa is asked for a fresh copy
 none, the page says that we do not know whether the link works. Domains, registered firms, companies and repository
 details have one usable service each: there the search confirms the route and finds no other.
 
+### Your words decide where we look
+
+There is no list of kinds or websites in the code; a test (`tests/naming.test.ts`, I3) looks for one. When you say
+what you are naming, this happens ([src/checker.ts:179](src/checker.ts#L179)):
+
+1. The router's search finds a web search for the goal "find websites that list things of one kind".
+2. That service is asked three times, side by side: "board game called feather", "… willow", "… harbour". The words
+   come from a pool of ordinary words ([src/sites.ts:10](src/sites.ts#L10)), never from your name.
+3. A website that comes up for at least two of the three words probably lists such things
+   ([src/sites.ts:43](src/sites.ts#L43)). At most three are kept, two in a comparison. The encyclopedia, the code host
+   and the services' own websites are left out, because other checks read them.
+4. Each website goes back to the router's search for a service of its own, and your name is searched there.
+
+A page there counts as a clear holder only when its title is exactly the name and its link works
+([src/kind.ts:56](src/kind.ts#L56)). The websites found for a kind are kept for a day. Websites that you type yourself
+win over found ones.
+
+**What we saw live.** The websites are only as good as the web search's answers. In the board game run a fourth
+website, boardgamegeek.com, came up for two words and was not searched, as only three are. "python package" was first
+tried with the goal of the web check, which chose Tavily: that led to github.io and a blog host, and to no package
+index. We then gave this step a goal of its own, for which the router ranks Exa first, and pypi.org came up for all
+three words. So the two saved runs found their websites through two different services. We did not try a kind that
+hardly has any directories live; tests with invented answers cover it, and the page then says that no site was added.
+
 ### Execute: which answer starts which next call
 
-Six checks and the chosen websites start at the same time ([src/checker.ts:115](src/checker.ts#L115)):
+Six checks and the websites start at the same time ([src/checker.ts:131](src/checker.ts#L131)):
 domains, registered firms, encyclopedia, companies, code projects, web mentions. Then:
 
 | This answer | starts this call |
 | --- | --- |
-| .com cannot be registered | prices for four variants, such as get- and -hq ([src/checker.ts:119](src/checker.ts#L119)) |
-| the encyclopedia has an entry | the page that lists all meanings of the word ([src/checker.ts:131](src/checker.ts#L131)) |
-| the encyclopedia's entry of that name is about something else, and there is no such list | entries titled with the name and its kind, "Name (software)", "(company)", "(app)", until one is found ([src/checker.ts:257](src/checker.ts#L257)) |
-| a code project has exactly the name | its stars, last change and archived state ([src/checker.ts:147](src/checker.ts#L147)) |
-| a page for exactly the name on a chosen website | that page is read again, to see that the link works ([src/checker.ts:220](src/checker.ts#L220)) |
+| a website comes up for two of the three example words | the router's search for a service of that website, then your name there ([src/checker.ts:224](src/checker.ts#L224)) |
+| .com cannot be registered | prices for four variants, such as get- and -hq ([src/checker.ts:135](src/checker.ts#L135)) |
+| the encyclopedia has an entry | the page that lists all meanings of the word ([src/checker.ts:147](src/checker.ts#L147)) |
+| the encyclopedia's entry of that name is about something else, and there is no such list | entries titled with the name and its kind, "Name (software)", "(company)", "(app)", until one is found ([src/checker.ts:352](src/checker.ts#L352)) |
+| a code project has exactly the name | its stars, last change and archived state ([src/checker.ts:163](src/checker.ts#L163)) |
+| a page for exactly the name on a chosen website | that page is read again, to see that the link works ([src/checker.ts:310](src/checker.ts#L310)) |
 
 Only a page that passes the last step may move the verdict ([src/place-rule.ts:16](src/place-rule.ts#L16)).
 
@@ -102,10 +133,10 @@ Only a page that passes the last step may move the verdict ([src/place-rule.ts:1
   ([src/reliability.ts:64](src/reliability.ts#L64), [src/reliability.ts:111](src/reliability.ts#L111)). Retry-After is
   respected; if it asks for more than 3 seconds we stop ([src/reliability.ts:161](src/reliability.ts#L161)).
 - **Next service.** When a service still fails, the next one the search returned is used
-  ([src/checker.ts:349](src/checker.ts#L349)). Web, code and website searches have two or three, the
+  ([src/checker.ts:446](src/checker.ts#L446)). Web, code and website searches have two or three, the
   encyclopedia has three, its list of meanings and the second reading of a page have two, and the other needs have one.
 - **A pause when we are asked for one.** After a 429 a service is left alone for as long as it says, or for one
-  minute, and the names that follow go to the next service at once ([src/checker.ts:403](src/checker.ts#L403)). The page
+  minute, and the names that follow go to the next service at once ([src/checker.ts:500](src/checker.ts#L500)). The page
   says so. Calls to the encyclopedia start a quarter of a second apart, and no question is sent twice in one check.
 - **Paid calls.** Each try is counted before it is sent, a second try too ([src/router.ts:80](src/router.ts#L80)).
   Routes labelled `instant`, and all of a service we know to cost money, count as paid. We found nothing from
@@ -146,6 +177,12 @@ Figma: Tavily did not answer in time, twice, and Exa answered. That run was not 
 [runs/caused-failure.json](runs/caused-failure.json), at `/caused-failure`, is a run where **we made Tavily fail
 on purpose** (`FAIL=tavily:500`), and it is labelled so.
 
+**One name as two kinds.** [runs/one-kind.json](runs/one-kind.json) made 11 paid calls and took 34 seconds, before
+we made this step faster; 12 of them were one timeout of Firecrawl, which answered on the second try. We did not cause
+it. One page title, "Everdell (2018) Board Game", was read again by a rule corrected after that run.
+[runs/other-kind.json](runs/other-kind.json) made 6 paid calls and took 11 seconds; its six checks came from the
+answers of the first run, so only the websites were looked for and searched live.
+
 **A saved comparison** of three names, [runs/saved-comparison.json](runs/saved-comparison.json), is what the
 first screen shows before a visitor checks a name. It is labelled "Saved comparison, not live" with its date.
 
@@ -160,7 +197,8 @@ PRODUCK_API_KEY=... npm start
 
 Open http://localhost:3000. All settings are explained in `.env.example`.
 
-- **Places that matter to you:** up to 5 websites, on the page or as `&places=etsy.com,pypi.org`.
+- **What you are naming:** a few plain words, on the page or as `&kind=garden%20lamp`. See above.
+- **Or choose the websites yourself:** up to 5, on the page or as `&places=etsy.com,pypi.org`.
   Most of them are looked up in a web search index, not in the site's own list, so "no page found" does
   not mean that nobody uses the name there. `PLACES_COUNT=off` keeps them out of the verdict.
 - **Shortlist:** 2 to 5 names separated by commas, compared side by side. The page says how many
@@ -170,8 +208,9 @@ Open http://localhost:3000. All settings are explained in `.env.example`.
 
 ## Limits
 
-- **Per visitor:** 30 paid calls in a UTC day (`VISITOR_CREDITS`), second tries included. A check makes 2, and
-  up to 2 more for each website. At the limit the answer is a 429 with Retry-After. The address is never
+- **Per visitor:** 30 paid calls in a UTC day (`VISITOR_CREDITS`), second tries included. A check makes 2, finding
+  the websites for a new kind 3, and each website up to 2. So five new names with a new kind may need 33 and are
+  refused for one visitor; four fit. At the limit the answer is a 429 with Retry-After. The address is never
   kept, only a keyed hash that is forgotten at midnight.
 - **Per day and for the event:** 60 and 300 paid calls (`DAILY_CREDITS`, `EVENT_CREDITS`), each counted before
   it is made ([src/router.ts:80](src/router.ts#L80)). At the stop the free checks still run, and the page says

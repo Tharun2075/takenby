@@ -66,20 +66,23 @@ export function readableAddress(url: URL, place: string): string {
   }
 }
 
-export function isExactPage(title: string, url: URL, name: Name, place: string): boolean {
-  return titleIs(title, name.display) && mentions(readableAddress(url, place), name.display)
-    && !url.pathname.split("/").some((part) => NOT_A_HOLDER.test(part)) && !isSearchPage(url);
+/** False for a list, a search or an article. When the visitor is naming a blog, the site's blogs are what we look for. */
+export const mayHold = (url: URL, kind = ""): boolean =>
+  !isSearchPage(url) && !url.pathname.split("/").some((part) => NOT_A_HOLDER.test(part) && !mentions(kind, part) && !mentions(`${kind}s`, part));
+
+export function isExactPage(title: string, url: URL, name: Name, place: string, kind?: string): boolean {
+  return titleIs(title, name.display) && mentions(readableAddress(url, place), name.display) && mayHold(url, kind);
 }
 
 /**
  * Judges the page as it was read again. `named` means that the site's own service gave the thing
  * exactly this name, so its page only has to show it: a page title there may read "Site - owner/name".
  */
-export function judgeReadBack(page: { status: number; url: string; title: string; heading: string }, name: Name, place: string, named: boolean): ReadBackFacts {
+export function judgeReadBack(page: { status: number; url: string; title: string; heading: string }, name: Name, place: string, named: boolean, kind?: string): ReadBackFacts {
   if (page.status < 200 || page.status > 299) return { works: false, why: `the link answers ${page.status}` };
   if (!page.url) throw new CallError("unreadable", "the service did not say where the link ends, so the page could not be confirmed", { layer: "inner" });
   if (!isOnPlace(URL.parse(page.url)?.hostname ?? "", place)) return { works: false, why: "the link now leads to another site" };
   const carries = (text: string) => titleIs(text, name.display) || (named && mentions(text, name.display));
   if (!carries(page.title) && !carries(page.heading)) return { works: false, why: "the page itself does not carry exactly this name" };
-  return { works: true };
+  return { works: true, ...(kind !== undefined && { titles: [page.title, page.heading].filter(Boolean) }) };
 }
