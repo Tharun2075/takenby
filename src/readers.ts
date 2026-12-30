@@ -473,17 +473,18 @@ export const placePages: Reader<PlaceInput, PlaceFact> = {
       const fact = { page: { title: titleOf(title, url), url: url.href }, own, ...(titled && { titled }) };
       // The site's address may be a number, so a title of nothing but the name is enough.
       if (titled?.exact && mayHold(url, kind)) return { ...fact, exact: true };
-      if (isExactPage(title, url, name, place, kind)) {
+      const quoted = kind !== undefined && isNameWithKind(title, name.display, kind, place);
+      if (!quoted && isExactPage(title, url, name, place, kind)) {
         if (!titled) return { ...fact, exact: true };
         exact ??= { ...fact, exact: true };
       }
       // "Name by Maker" may be the name or a longer one. The page's own heading tells, so the page is read again.
-      else if (titled && isExactPage(title.replace(/\s+by\s.+$/i, ""), url, name, place, kind)) exact ??= { ...fact, exact: true };
+      else if (!quoted && titled && isExactPage(title.replace(/\s+by\s.+$/i, ""), url, name, place, kind)) exact ??= { ...fact, exact: true };
       // The place's own name is left out of the address, or a site's own name would be found on it.
       else if (mentions(title, name.display) || mentions(readableAddress(url, place), name.display)) {
         const only = { ...fact, exact: false, ...(titled && { titled: { ...titled, exact: false } }) };
         mentioned ??= only;
-        if (kind && isNameWithKind(title, name.display, kind)) withKind ??= only;
+        if (quoted) withKind ??= only;
       }
     }
     return exact ?? withKind ?? mentioned ?? { page: null, exact: false, own };

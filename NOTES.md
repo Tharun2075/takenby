@@ -363,10 +363,12 @@ not at all. "Before" is the code of commit 7febd33. Only the new page answers 42
 | two names | 7 | 15 | 7 |
 | five names | 13 | 36 | 13 |
 
-- When the lists of meanings arrive whole, no single check or comparison made more paid calls than `step-7a` (1,440 runs).
-- More paid calls remain in two cases, both only when Wikipedia's limit is really used up. The next visitor: the last page took
-  one of the requests that were left (up to 3 more paid calls). And a cut list asked for once more, in a comparison of five
-  (2 more, in 10 of 120 runs; in most other runs with a cut list there were fewer than before).
+- No single check and no comparison made more paid calls than `step-7a`, also when the lists of meanings arrive cut: since
+  30 December 2026, 23:00, a cut list is asked for once more only after everything else.
+- More paid calls remain in one case, and we accept it: the **next visitor**, when Wikipedia's limit is nearly used up and the
+  last pages of the visitor before took the requests that were left. A reviewer counted up to 7 more for that visitor. In our
+  own runs it was up to 3; an earlier version of this note gave that as the most, which was too low. It happens only in that
+  state, and always inside the paid limits.
 - In these runs the limit never fills up again, which is harder than the real one. No real 429 to this page was seen.
 
 ## Recorded answers

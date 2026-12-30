@@ -161,6 +161,65 @@ test("O75 nor does a pause that came from asking once more for a list that was c
   assert.ok(!sent.slice(before).some((s) => s.body?.includeDomains?.[0] === "en.wikipedia.org"), "no paid second way");
 });
 
+/** As `limited`, but each list arrives cut. Asking for one again may be left out of the count, as if it were never done. */
+function cutLists(most: number, free: boolean) {
+  let left = most;
+  const titles: string[] = [];
+  const again = new Set<string>();
+  const override = (s: Sent): unknown => {
+    if (!isWiki(s)) return PAID.test(s.route_id) ? reply(200, s.route_id.startsWith("companyenrich") ? { companies: [] } : { results: [] }) : undefined;
+    const title = titleOf(s);
+    titles.push(title);
+    const cutList = cut(list(title, "Zuvaqen (stone), a soft mineral").slice(0, -60));
+    // Asked for again only after a part of it had come. A second try after a 429 is another thing.
+    if (free && again.has(title)) return cutList;
+    if (left-- <= 0) return reply(429, null);
+    if (s.route_id.includes("/page/html/")) {
+      again.add(title);
+      return cutList;
+    }
+    return /\(/.test(title) ? reply(404, null) : page(title, "River in Norway", `The ${title} is a river in Norway.`);
+  };
+  return { override, titles };
+}
+
+test("O81 a cut list is asked for once more after everything else, and never costs a paid call", async () => {
+  let refused = 0;
+  for (const count of [1, 2, 5]) {
+    for (const kind of ["", "&kind=musical"]) {
+      const path = count === 1 ? `/api/check?name=Zuvaqen${kind}` : `/api/shortlist?names=${NAMES.slice(0, count).join(",")}${kind}`;
+      for (let most = 0; most <= count * 4 + 2; most++) {
+        const paid = async (free: boolean) => {
+          const world = cutLists(most, free);
+          return served(world.override, async (get, sent) => {
+            await get(path);
+            if (!free && most < world.titles.length) refused++;
+            return sent.filter((s) => PAID.test(s.route_id)).length;
+          });
+        };
+        const [without, once] = [await paid(true), await paid(false)];
+        assert.ok(once <= without, `${count} names${kind}, ${most} answers: ${once} paid calls instead of ${without}`);
+      }
+    }
+  }
+  assert.ok(refused > 20, String(refused));
+
+  for (const kind of ["", "&kind=musical"]) {
+    const world = cutLists(1000, false);
+    await served(world.override, (get) => get(`/api/shortlist?names=${NAMES.join(",")}${kind}`));
+    const lists = world.titles.map((t, i) => [t, i] as const).filter(([t]) => t.endsWith("(disambiguation)"));
+    const seconds = lists.filter(([t], i) => lists.findIndex(([o]) => o === t) !== i).map(([, i]) => i);
+    assert.equal(seconds.length, 5, world.titles.join(", "));
+    const firstOfLast = Math.min(...seconds, ...world.titles.flatMap((t, i) => (t.endsWith("(musical)") ? [i] : [])));
+    assert.ok(world.titles.slice(firstOfLast).every((t, i) => t.endsWith("(musical)") || seconds.includes(i + firstOfLast)), world.titles.join(", "));
+  }
+  // The same in one check: also after the website that the visitor chose.
+  const world = cutLists(1000, false);
+  const { checker, sent } = setup({ override: world.override });
+  await checker.check(parseName("Zuvaqen"), undefined, ["wikipedia.org"]);
+  assert.equal(titleOf(sent.filter(isWiki).at(-1)!), "Zuvaqen (disambiguation)");
+});
+
 // ---- 3 What makes a thing a former one ---------------------------------------
 
 const asked = async (extract: string, { description = "2010 musical", kind = "musical", title = "Zuvaqen (musical)" } = {}): Promise<Answer> => {
@@ -174,10 +233,15 @@ const asked = async (extract: string, { description = "2010 musical", kind = "mu
 const STILL = [
   "Zuvaqen is a musical that was a hit.", "Zuvaqen is a musical by Ada Quill, who was a teacher.", "Zuvaqen, which was a hit in Norway, is a musical.",
   "Zuvaqen is a musical. It was a success.", "Zuvaqen tells of a man who was a thief.", "Zuvaqen is a 2010 musical based on what was a novel.", "Zuvaqen (it was a working title) is a musical.",
+  "Zuvaqen premiered in 2001 and was a Broadway hit.", "Zuvaqen opened in 2003, was a hit and still runs.", "Zuvaqen won three prizes and was the hit of the year.", "Zuvaqen has run since 2003; it was a surprise.",
+  "Written by Ada Quill, Zuvaqen was a hit in Norway.", "In Norway Zuvaqen was a hit.", "Zuvaqen, also known as Zuva, opened in 2003 and was a hit.", "Zuvaqen tells of Oslo when it was a village.",
+  "Zuvaqen Live. It was a hit.", "Zuvaqen by Quill, who was a teacher, is a musical.",
 ];
 const FORMER = [
   "Zuvaqen was a musical that never opened.", "Zuvaqen was an American musical by Ada Quill.", "Zuvaqen, also known as Zuva, was a musical.",
   "Zuvaqen (Norwegian for “river”) was a musical that is a favourite of many.", "The Zuvaqen was the musical of the year.",
+  "Zuvaqen Inc. was an American company.", "Zuvaqen Corporation, Ltd., was an American company.", "Zuvaqen & Co. KG was a company.", "Zuvaqen plc was a British company.", "Zuvaqen S.A. (formerly Zuva) was a company.",
+  "Zuvaqen, originally called Zuva until it was renamed, was a musical.", "“Zuvaqen” was a musical.", "Zuvaqen Inc., commonly known as Zuva, was a company.",
 ];
 
 test("O76 only a sentence that says of the thing itself that it was one makes it a former one", async () => {

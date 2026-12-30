@@ -100,18 +100,58 @@ export function articleSaid(description: string, kind: string, ownPage = false):
 const isMany = (word: string) => word.length > 3 && !/(?:series|species)$/.test(word) && /(?:[^su]s|(?:x|ch|sh|ss|zz)es)$/.test(word);
 /** The part of a title before "on Site" or "at Site". */
 const ON_SITE = /^(.+?)\s+(?:on|at)\s+(.+)$/i;
+/** What stands behind a title's first part when that is the name alone. Null when it is not. */
+function behindName(title: string, name: string): string[] | null {
+  const [first = "", ...rest] = partsOf(title);
+  if (sameName(title, name)) return [];
+  if (sameName(first, name)) return rest;
+  const onSite = ON_SITE.exec(first);
+  return onSite && sameName(onSite[1]!, name) ? [onSite[2]!, ...rest] : null;
+}
+
+const isOfSite = (word: string, place: string) => word.length > 2 && fold(place).includes(word);
+/** "Lamp Shop" on lampshop.example is the site's name, and no word about this page. */
+function isBrand(part: string, kind: string, place: string): boolean {
+  const kindWords = wordsIn(kind).map(single);
+  const words = wordsIn(part).filter((w) => !SMALL_WORDS.has(w));
+  return (isOfSite(fold(part), place) || words.every((w) => isOfSite(w, place))) && !words.every((w) => kindWords.includes(single(w)));
+}
+
 /**
- * The title begins with the name and one of the visitor's kind: "Name Kind", or "Name Kind - Buy". That may be the name, or a
- * plain word such as "green" before "tea", so it is a class of its own: quoted for the visitor to look at. With several of
- * the kind, as in "Paris Hotels", it is a list. Half of a kind, or a word between, makes another name.
+ * "Name | Kinds": behind the separator stands the kind in the form for several, and nowhere one of it. That can be the part of
+ * a shop where the page stands, so it does not say that the thing is one of the kind.
  */
-export function isNameWithKind(title: string, name: string, kind: string): boolean {
+function namesCategory(title: string, name: string, kind: string, place: string): boolean {
+  const wanted = wordsIn(kind).map(oneOf);
+  if (wanted.length === 0) return false;
+  const forms = (behindName(title, name) ?? []).filter((part) => !isBrand(part, kind, place)).flatMap((part) => {
+    const words = wordsIn(part);
+    return words.flatMap((_, i) => {
+      const run = words.slice(i, i + wanted.length);
+      return run.length === wanted.length && run.every((w, k) => oneOf(w) === wanted[k]) ? [isMany(run.at(-1)!)] : [];
+    });
+  });
+  return forms.length > 0 && forms.every(Boolean);
+}
+
+/**
+ * A title that is quoted for the visitor to look at, because it does not tell what it means:
+ *
+ * - "Name Kind", also with "- Buy" behind it: that may be the name, or a plain word such as "green" before "tea". The
+ *   visitor's own word counts whatever it ends in, as "lens" and "news" look like several. Otherwise several of the kind,
+ *   as in "Paris Hotels", make a list. Half of a kind, or a word between, makes another name.
+ * - "Name | Kinds" (see namesCategory).
+ */
+export function isNameWithKind(title: string, name: string, kind: string, place = ""): boolean {
   const [first = ""] = partsOf(title);
   const wanted = kind.trim().split(/[\s-]+/).filter(Boolean).map(fold);
-  return wanted.length > 0 && !sameName(first, name) && [first, ON_SITE.exec(first)?.[1] ?? ""].some((text) => {
+  if (wanted.length === 0) return false;
+  if (sameName(first, name)) return namesCategory(title, name, kind, place);
+  return namesCategory(title, name, kind, place) || [first, ON_SITE.exec(first)?.[1] ?? ""].some((text) => {
     const words = text.split(/[\s-]+/).filter(Boolean);
     const tail = words.slice(-wanted.length).map(fold);
-    return words.length > wanted.length && !isMany(tail.at(-1)!) && tail.every((w, i) => oneOf(w) === oneOf(wanted[i]!)) && sameName(words.slice(0, -wanted.length).join(" "), name);
+    return words.length > wanted.length && (tail.at(-1) === wanted.at(-1) || !isMany(tail.at(-1)!))
+      && tail.every((w, i) => oneOf(w) === oneOf(wanted[i]!)) && sameName(words.slice(0, -wanted.length).join(" "), name);
   });
 }
 
@@ -127,27 +167,20 @@ export interface TitleSays {
 /** Reads the titles of one page on a found website: as found, as read again, and its main heading. */
 export function whatPageSays(titles: string[], url: URL, { name, kind, place, usual = [] }: TitleContext): TitleSays {
   const kindWords = wordsIn(kind).map(single);
-  const site = fold(place);
-  const ofSite = (word: string) => word.length > 2 && site.includes(word);
+  const ofSite = (word: string) => isOfSite(word, place);
   const ofKind = (word: string) => kindWords.includes(single(word));
   const always = new Set(usual.map(fold));
   const adds = (part: string) => always.has(fold(part)) || ofSite(fold(part)) || wordsIn(part).every((w) => SMALL_WORDS.has(w) || YEAR.test(w) || ofSite(w) || ofKind(w));
-  /** "Lamp Shop" on lampshop.example is the site's name, and no word about this page. */
-  const isBrand = (part: string) => {
-    const words = wordsIn(part).filter((w) => !SMALL_WORDS.has(w));
-    return (ofSite(fold(part)) || words.every(ofSite)) && !words.every(ofKind);
-  };
   const saysKind = (words: string[]) => kindWords.length > 0 && kindWords.every((k) => words.some((w) => single(w) === k));
 
   let exact = false;
   const about: string[] = [];
   for (const title of titles) {
-    const [first = "", ...rest] = partsOf(title);
-    const onSite = ON_SITE.exec(first);
-    const after = sameName(title, name) ? [] : sameName(first, name) ? rest : onSite && sameName(onSite[1]!, name) ? [onSite[2]!, ...rest] : null;
-    if (!after) continue;
+    const after = behindName(title, name);
+    // An encyclopedia, which has no `place`, puts no category into its titles.
+    if (!after || (place && namesCategory(title, name, kind, place))) continue;
     exact ||= after.every(adds);
-    about.push(...after.filter((part) => !isBrand(part)).flatMap(wordsIn));
+    about.push(...after.filter((part) => !isBrand(part, kind, place)).flatMap(wordsIn));
   }
   const filed = url.pathname.split("/").slice(0, -1).some((part) => fold(part) !== "" && (saysKind(wordsIn(part)) || single(fold(part)) === single(fold(kind))));
   return { exact, kind: filed || saysKind(about) };
@@ -161,8 +194,8 @@ export const hasNoPage = (p: PlaceResult): boolean => p.state === "answered" && 
 /** A page there has the name in it, and we cannot say that it is about exactly this name. The visitor is sent there. */
 export const isUnsure = (p: PlaceResult): boolean => p.state === "answered" && p.page !== null
   && (p.exact ? p.titled?.exact === false && p.readBack?.state === "answered" && p.readBack.works : !p.titled?.exact);
-/** Of those, one whose title is the name with one of the kind behind it. */
-export const isTitledWithKind = (p: PlaceResult, name: string, kind: string): boolean => isUnsure(p) && p.state === "answered" && !p.exact && isNameWithKind(p.page!.title, name, kind);
+/** Of those, one whose title is the name with the kind behind it. */
+export const isTitledWithKind = (p: PlaceResult, name: string, kind: string): boolean => isUnsure(p) && p.state === "answered" && !p.exact && isNameWithKind(p.page!.title, name, kind, p.place);
 /** `a.example has a page titled "Name Kind". Look at it yourself`: true for a thing of that name, and for a plain word before the kind. */
 export const titledWithKind = (places: PlaceResult[], name: string, kind: string): string[] =>
   places.flatMap((p) => (p.state === "answered" && isTitledWithKind(p, name, kind) ? [`${p.place} has a page titled "${p.page!.title}". Look at it yourself`] : []));

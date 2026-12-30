@@ -16,7 +16,12 @@ export async function standIn(silent = false) {
   const sockets = new Set<Socket>();
   /** Connections that stay open and get no answer any more. */
   const hushed = new Set<Socket>();
-  const faults = { /** How long every answer takes. */ delayMs: 0, /** The same for one command only, by a word in it. */ late: "" };
+  const faults = {
+    /** How long every answer takes. */ delayMs: 0, /** The same for one command only, by a word in it. */ late: "",
+    /** What every script is refused with, as "NOPERM this user has no permissions to run the 'eval' command". */ refuse: "",
+    /** A key that holds a list and no number. */ list: "",
+  };
+  const WRONG = "-WRONGTYPE Operation against a key holding the wrong kind of value\r\n";
   const add = (key: string, n: number, until: number) => {
     const old = kept.get(key);
     const value = Number(old?.value ?? 0) + n;
@@ -25,9 +30,15 @@ export async function standIn(silent = false) {
   };
   const script = (text: string, words: string[]): string => {
     const [keys, given] = [words.slice(1, 1 + Number(words[0])), words.slice(1 + Number(words[0]))];
+    if (faults.refuse) return `-${faults.refuse}\r\n`;
+    if (keys.includes(faults.list)) return WRONG;
     if (text === ADD_SCRIPT) {
-      const [n = "", until = "", onlyIfThere] = given;
+      const [n = "", until = "", onlyIfThere, guard] = given;
       if (onlyIfThere === "1" && !kept.has(keys[0]!)) return "$-1\r\n";
+      if (keys[1] && kept.get(keys[1])?.value !== guard) return "$-1\r\n";
+      // The real store takes only the plain form of a number.
+      const old = kept.get(keys[0]!)?.value;
+      if (old !== undefined && !/^(?:0|-?[1-9]\d*)$/.test(old)) return "-ERR value is not an integer or out of range\r\n";
       const now = add(keys[0]!, Number(n), until ? Number(until) : Infinity);
       return `:${Number(n) < 0 && now < 0 ? add(keys[0]!, -now, Infinity) : now}\r\n`;
     }
@@ -49,6 +60,7 @@ export async function standIn(silent = false) {
       case "EVAL": return script(key, rest);
       case "GET": {
         const found = kept.get(key);
+        if (key === faults.list) return WRONG;
         return found ? `$${found.value.length}\r\n${found.value}\r\n` : "$-1\r\n";
       }
       case "DEL": return kept.delete(key) ? ":1\r\n" : ":0\r\n";

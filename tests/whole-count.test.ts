@@ -81,7 +81,10 @@ test("Q17 the mark opens nothing without a whole number of 0 or more beside it",
     store.kept.set(OPEN, { value: "1", until: Infinity });
     if (number !== undefined) store.kept.set(EVENT, { value: number, until: Infinity });
     assert.equal(await made(credits, 3), 0, `number ${number}`);
-    assert.deepEqual(await credits.left(), { left: 0, why: "our count of limited lookups is empty, so none is made until we have opened it again" }, `number ${number}`);
+    // The store itself refuses to count on from something that is no whole number.
+    const why = number === undefined || /^-\d+$/.test(number) ? "our count of limited lookups is empty, so none is made until we have opened it again"
+      : "the store that counts limited lookups refuses to count, so none is made. Waiting does not help: we have to repair it";
+    assert.deepEqual(await credits.left(), { left: 0, why }, `number ${number}`);
     const { get, paid } = await start(await store.connect());
     assert.match((await get("/healthz")).body.paidLookups, /^resting: /);
     await get("/api/check?name=Zuvaqen");
@@ -305,7 +308,7 @@ test("Q24 when the store's answer to the opening comes late, the command does no
     read: async (key) => (store.kept.get(key) ? Number(store.kept.get(key)!.value) : undefined),
   };
   await assert.rejects(openCount(slowly, 12, 0), (e: Error) => e instanceof NotOpened && /not known whether the count is open now\. Run the command again/.test(e.message));
-  assert.equal(store.kept.get(OPEN)?.value, "1", "it was opened");
+  assert.ok(store.kept.has(OPEN), "it was opened");
 });
 
 test("Q24 the store's address can be typed where nobody sees it, and is never printed", async () => {

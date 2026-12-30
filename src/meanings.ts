@@ -135,14 +135,21 @@ export function phraseOf(extract: string): string {
   return said.length > MOST_TEXT ? `${said.slice(0, MOST_TEXT).replace(/\s+\S*$/, "")}…` : said;
 }
 
+/** More of a firm's name: "Inc.", "& Co. KG", "plc". A pronoun with a capital begins a new sentence. */
+const LONGER_NAME = String.raw`(?:[\s,]+(?!(?:It|He|She|They|This|That|These|Those|There|Its|His|Her|Their|The|An?)\b)(?:[\p{Lu}\p{N}&][\p{L}\p{M}\p{N}.&'’/-]*|(?:plc|ltd|inc|llc|gmbh|a\.?s|s\.?a|s\.?r\.?o)\b\.?))*`;
+/** ", also known as Other," or ", originally called Other until 1990,". */
+const OTHER_NAME = String.raw`(?:,\s+(?:\p{L}+\s+){0,3}(?:known|called|named|styled|stylized|abbreviated|spelled|written|titled|trading|shortened)\b[^,]*(?=,))*`;
+const WAS_ONE = new RegExp(String.raw`^${LONGER_NAME}${OTHER_NAME}[\s,]+(?:was|were) (?:an?|the) `, "u");
 /**
- * The first sentence says of the thing itself that it was one: "Name was a …". What it is comes first, so "Name is a … that
- * was a hit" does not, nor does anything it says of somebody else: "…, who was a teacher".
+ * The text says of the thing itself that it was one: "Name was a …". Only when "was" is the first verb after the name, with
+ * nothing between them but the rest of the name, a bracket, or another name for it. "Name opened in 2003 and was a hit"
+ * is no proof, nor is a sentence that begins with something else.
  */
 export function wasOne(extract: string, title: string): boolean {
-  const rest = (extract.startsWith(title) ? extract.slice(title.length) : extract).replace(/\([^()]*\)/g, " ");
-  const main = rest.replace(/,\s+(?:which|who|whose|that|where|when)\b[^,.]*,/gi, " ");
-  return /^(?:(?!\b(?:is|are|was|were|that|which|who|whose|what|where|when)\b)[^.]){0,200}\b(?:was|were) (?:an?|the) /.test(main);
+  let text = extract.replace(/["“”„«»]/g, "").trim().replace(/^the\s+/i, "");
+  for (let i = 0; i < 3; i++) text = text.replace(/\s*\([^()]*\)/g, "");
+  const end = endOfName(text, title.replace(/^the\s+/i, ""));
+  return end > 0 && WAS_ONE.test(text.slice(end));
 }
 
 /** "A lantern is …", or "marble" in lower case although a sentence can begin with "Marble". */

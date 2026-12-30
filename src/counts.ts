@@ -7,18 +7,22 @@
  * afterwards means that two visitors at the same moment can never both take the last one.
  */
 import { accessSync, closeSync, constants, mkdirSync, openSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
-import { createClient } from "@redis/client";
+import { basename, dirname } from "node:path";
+import { createClient, ErrorReply } from "@redis/client";
 
 /** A number that is set only if nobody changed it since it was read. */
 export interface Change { key: string; from: number | undefined; to: number; until: number | null }
+/** Another number, and what it must still be. */
+export interface Guard { key: string; is: number }
 
 export interface CountStore {
   /**
    * Adds `n` and gives the new total. A new count is forgotten at `until`, or never. Taking away never leads below 0.
-   * With `onlyIfThere` a count that is missing stays missing, and the answer is undefined.
+   * With `onlyIfThere` a count that is missing stays missing, and with a `guard` nothing is added once that number is
+   * another one; the answer is then undefined. Adding 0 to a count that is there changes nothing, and fails where adding
+   * more would fail.
    */
-  add(key: string, n: number, until: number | null, onlyIfThere?: boolean): Promise<number | undefined>;
+  add(key: string, n: number, until: number | null, onlyIfThere?: boolean, guard?: Guard): Promise<number | undefined>;
   /** NaN when something else than a whole number is there. */
   read(key: string): Promise<number | undefined>;
   /** Takes a mark that only one can have, in one step. True when it was free. It ends by itself at `until`. */
@@ -48,18 +52,25 @@ export const notOpen = ({ howToOpen }: CountStore) => new ClosedCount("The count
   ? `no count of limited lookups is open on this computer, so none is made. To open it, run ${howToOpen}`
   : "our count of limited lookups is empty, so none is made until we have opened it again");
 
+/** The store answers, but it does not do what counting needs. `word` is its own word for that, such as NOPERM. */
+export const refusing = (word: string) => new ClosedCount(
+  `The store of counts refuses to count (${word}), so no paid call is made. Waiting does not help: look at the rights and the memory of that store, and at its keys that begin with "takenby:".`,
+  "the store that counts limited lookups refuses to count, so none is made. Waiting does not help: we have to repair it");
+
 /** Typed by a person, and never run by the app. */
 const COMMAND = "npm run open-count -- --used";
 
 /** `opened`: only a person starts this count, so when it is missing nothing may be taken from it. */
 export interface Counter { key: string; most: number; until: number | null; opened?: boolean }
 
+/** Takes `n` off again. Never from a count that is gone, nor once the `guard` is another number. */
+export async function giveBackTo(store: CountStore, counters: Counter[], n: number, guard?: Guard): Promise<void> {
+  for (const { key, until } of counters) await store.add(key, -n, until, true, guard);
+}
 /** Adds `n` to all the counters or to none. Gives the first one that has no room, or null. */
-export async function takeFrom(store: CountStore, counters: Counter[], n: number): Promise<Counter | null> {
+export async function takeFrom(store: CountStore, counters: Counter[], n: number, guard?: Guard): Promise<Counter | null> {
   const added: Counter[] = [];
-  const undo = async () => {
-    for (const { key, until } of added) await store.add(key, -n, until, true);
-  };
+  const undo = () => giveBackTo(store, added, n, guard);
   for (const counter of counters) {
     const total = await store.add(counter.key, n, counter.until, counter.opened);
     if (total === undefined) {
@@ -96,11 +107,12 @@ export class MemoryCounts implements CountStore {
     return work();
   }
 
-  async add(key: string, n: number, until: number | null, onlyIfThere = false): Promise<number | undefined> {
+  async add(key: string, n: number, until: number | null, onlyIfThere = false, guard?: Guard): Promise<number | undefined> {
+    if (n === 0) return this.read(key);
     return this.alone(() => {
       const kept = this.#fresh();
       const old = kept[key];
-      if (!old && onlyIfThere) return undefined;
+      if ((!old && onlyIfThere) || (guard && kept[guard.key]?.n !== guard.is)) return undefined;
       const sum = (old?.n ?? 0) + n;
       const total = n < 0 ? Math.max(0, sum) : sum;
       this.save({ ...kept, [key]: { n: total, until: old ? old.until : until } });
@@ -197,28 +209,37 @@ export class FileCounts extends MemoryCounts {
 
   /** The server and the opening command are two programs, so a second file says that one of them is writing. */
   protected override alone<T>(work: () => T): T {
-    const lock = `${this.file}.lock`;
     for (;;) {
       try {
         mkdirSync(dirname(this.file), { recursive: true });
-        closeSync(openSync(lock, "wx"));
+        closeSync(openSync(this.#lock, "wx"));
         break;
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw this.#unwritable();
       }
-      // Never taken over: a program that died while writing leaves a closed count, for a person to look at.
-      const since = statSync(lock, { throwIfNoEntry: false })?.mtimeMs;
-      if (since !== undefined && Date.now() - since > LOCK_MS) throw new DamagedCount(`${lock} was left behind by a program that stopped while writing, so no paid call is made. Delete that file if no TakenBy is running.`, UNUSABLE);
+      this.#mustNotBeLeftLocked();
       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 2);
     }
     try {
       return work();
     } finally {
-      rmSync(lock, { force: true });
+      rmSync(this.#lock, { force: true });
     }
   }
 
+  get #lock(): string {
+    return `${this.file}.lock`;
+  }
+  /** Never taken over: a program that died while writing leaves a closed count, for a person to look at. A lock of a moment is another program at work. */
+  #mustNotBeLeftLocked(): void {
+    const since = statSync(this.#lock, { throwIfNoEntry: false })?.mtimeMs;
+    if (since === undefined || Date.now() - since <= LOCK_MS) return;
+    const name = `${basename(dirname(this.file))}/${basename(this.#lock)}`;
+    throw new DamagedCount(`${this.#lock} was left behind by a program that stopped while writing, so no paid call is made. Delete that file if no other TakenBy is running.`,
+      `a lock file, ${name}, was left behind by a program that stopped, so no limited lookup can be counted and none is made. Delete that file if no other TakenBy is running`);
+  }
   #mustBeWritable(): void {
+    this.#mustNotBeLeftLocked();
     try {
       accessSync(dirname(this.file), constants.W_OK);
     } catch (error) {
@@ -267,9 +288,13 @@ const ANSWER_MS = 1500;
 const PING_MS = 4000;
 const SILENT_MS = 6000;
 
+/** With these words a store says that it cannot answer just now. That ends by itself. */
+const PASSING = new Set(["LOADING", "BUSY", "TRYAGAIN", "CLUSTERDOWN", "MASTERDOWN"]);
+
 /** The end is set in the same step as a new count, so that none can stay for ever by accident. */
 export const ADD_SCRIPT = `local there = redis.call('EXISTS', KEYS[1]) == 1
 if not there and ARGV[3] == '1' then return false end
+if KEYS[2] and redis.call('GET', KEYS[2]) ~= ARGV[4] then return false end
 local now = redis.call('INCRBY', KEYS[1], ARGV[1])
 if now < 0 and tonumber(ARGV[1]) < 0 then now = redis.call('INCRBY', KEYS[1], -now) end
 if not there and ARGV[2] ~= '' then redis.call('PEXPIREAT', KEYS[1], ARGV[2]) end
@@ -297,6 +322,8 @@ export class RedisCounts implements CountStore {
   readonly #now: () => number;
   #client: Client;
   #told = false;
+  /** What it refused with, which stands in the log already, and at which count. */
+  #refused: { word: string; key: string } | null = null;
   #closed = false;
 
   constructor(url: string, now: () => number = Date.now) {
@@ -317,13 +344,18 @@ export class RedisCounts implements CountStore {
     return client;
   }
 
-  async add(key: string, n: number, until: number | null, onlyIfThere = false): Promise<number | undefined> {
-    const total = await this.#inTime((client) => client.eval(ADD_SCRIPT, { keys: [key], arguments: [String(n), until === null ? "" : String(Math.max(until, this.#now() + 1000)), onlyIfThere ? "1" : "0"] }));
+  async add(key: string, n: number, until: number | null, onlyIfThere = false, guard?: Guard): Promise<number | undefined> {
+    const total = await this.#inTime((client) => client.eval(ADD_SCRIPT, {
+      keys: [key, ...(guard ? [guard.key] : [])],
+      arguments: [String(n), until === null ? "" : String(Math.max(until, this.#now() + 1000)), onlyIfThere ? "1" : "0", ...(guard ? [String(guard.is)] : [])],
+    }), key);
+    if (this.#refused?.key === key) this.#refused = null;
     return total === null ? undefined : Number(total);
   }
   async read(key: string): Promise<number | undefined> {
     const text = await this.#inTime((client) => client.get(key));
-    return text === null ? undefined : /^-?\d+$/.test(text) ? Number(text) : NaN;
+    // "007" is a number to us and none to the store, which could not count on from it.
+    return text === null ? undefined : /^(?:0|-?[1-9]\d*)$/.test(text) ? Number(text) : NaN;
   }
   async claim(key: string, until: number | null): Promise<boolean> {
     return (await this.#inTime((client) => client.set(key, "1", { condition: "NX", ...(until !== null && { expiration: { type: "PXAT" as const, value: until } }) }))) !== null;
@@ -354,7 +386,7 @@ export class RedisCounts implements CountStore {
     if (silent.isOpen) silent.destroy();
   }
 
-  async #inTime<T>(ask: (client: Client) => Promise<T>): Promise<T> {
+  async #inTime<T>(ask: (client: Client) => Promise<T>, key = ""): Promise<T> {
     const client = this.#client;
     let timer: NodeJS.Timeout | undefined;
     const late = new Promise<never>((_, reject) => { timer = setTimeout(() => {
@@ -363,6 +395,16 @@ export class RedisCounts implements CountStore {
     }, ANSWER_MS); });
     try {
       return await Promise.race([ask(client), late]);
+    } catch (error) {
+      // Only the first word of what the store says: the rest may name a user or a key.
+      const word = error instanceof ErrorReply ? (/^[A-Z]+/.exec(error.message)?.[0] ?? "ERR") : "";
+      if (!word || PASSING.has(word)) throw error;
+      const refusal = refusing(word);
+      if (this.#refused?.word !== word) {
+        console.error(refusal.message);
+        this.#refused = { word, key };
+      }
+      throw refusal;
     } finally {
       clearTimeout(timer);
     }
