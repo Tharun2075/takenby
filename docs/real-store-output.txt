@@ -1,0 +1,78 @@
+Store: redis_version:7.2.4, valkey_version:7.2.14
+
+1 An empty store
+ok    paid calls made: 0
+ok    the page: Not checked: companies and web pages. The reason: our count of limited lookups is empty, so none is made until we have opened it again. What they would have found is not known.
+ok    /healthz: 200 resting: our count of limited lookups is empty, so none is made until we have opened it again
+
+2 The store loses its data while the app runs
+ok    a person opens it: The count is open: 0 paid calls used in the event, 0 of them today. A running server sees it at its next check.
+ok    open: 2 paid calls made, and the store has counted 2
+ok    restarted empty, 5 checks at once and 5 when it was connected again after 491 ms: 0 more paid calls
+ok    the page: Not checked: companies and web pages. The reason: our count of limited lookups is empty, so none is made until we have opened it again. What they would have found is not known.
+ok    the app restarted too, 5 checks: 0 paid calls
+ok    nothing has written a new count by itself
+ok    a person opens it: The count is open: 2 paid calls used in the event, 2 of them today. A running server sees it at its next check.
+ok    open again: 2 more paid calls, and the store has 4
+
+3 A silent store, and one that is gone
+      with a working store the four free checks land within 4 ms, /healthz answers in 1 ms
+ok    silent (SIGSTOP): 0 paid calls
+FAULT silent (SIGSTOP): in 9 checks, one a second, the four free checks landed after 1511, 4, 4, 4, 7, 8, 10, 9, 7 ms
+ok    silent (SIGSTOP): /healthz 200 after 2 ms: resting: the store that counts limited lookups does not answer, so none is made until it does
+ok    silent (SIGSTOP): the page: Not checked: companies and web pages. The reason: the store that counts limited lookups does not answer, so none is made until it does. What they would have found is not known.
+ok    silent (SIGSTOP), and back: after 1 ms /healthz says "open"
+ok    gone: 0 paid calls
+ok    gone: in 9 checks, one a second, the four free checks landed after 4, 11, 3, 9, 7, 8, 6, 8, 5 ms
+ok    gone: /healthz 200 after 1 ms: resting: the store that counts limited lookups does not answer, so none is made until it does
+ok    gone: the page: Not checked: companies and web pages. The reason: the store that counts limited lookups does not answer, so none is made until it does. What they would have found is not known.
+ok    gone, and back: after 2403 ms /healthz says "resting: our count of limited lookups is empty, so none is m"
+
+4 A limit is raised while the count is open
+ok    day: at 4 of 4 it said "resting: the limited lookups today are used up; they start again at mi…"; started with 10 it is "open", with 4 used
+ok    day: then 6 more, up to 10
+ok    event: at 4 of 4 it said "resting: the limited lookups in this event are used up…"; started with 10 it is "open", with 4 used
+ok    event: then 6 more, up to 10
+
+5 At the same moment, one process
+ok    day, 2 checks at once with 1 calls left, 10 rounds: 1 1 1 1 1 1 1 1 1 1 made
+ok    day: the store counted 1 1 1 1 1 1 1 1 1 1
+ok    day, 2 checks at once with 3 calls left, 10 rounds: 3 3 3 3 3 3 3 3 3 3 made
+ok    day: the store counted 3 3 3 3 3 3 3 3 3 3
+ok    day, 40 checks at once with 5 calls left, 10 rounds: 5 5 5 5 5 5 5 5 5 5 made
+ok    day: the store counted 5 5 5 5 5 5 5 5 5 5
+ok    event, 2 checks at once with 1 calls left, 10 rounds: 1 1 1 1 1 1 1 1 1 1 made
+ok    event: the store counted 1 1 1 1 1 1 1 1 1 1
+ok    event, 2 checks at once with 3 calls left, 10 rounds: 3 3 3 3 3 3 3 3 3 3 made
+ok    event: the store counted 3 3 3 3 3 3 3 3 3 3
+ok    event, 40 checks at once with 5 calls left, 10 rounds: 5 5 5 5 5 5 5 5 5 5 made
+ok    event: the store counted 5 5 5 5 5 5 5 5 5 5
+ok    visitor, 2 checks at once with 2 calls left, 10 rounds: 2 2 2 2 2 2 2 2 2 2 made
+ok    visitor: the store counted 2 2 2 2 2 2 2 2 2 2
+ok    visitor, 2 checks at once with 4 calls left, 10 rounds: 4 4 4 4 4 4 4 4 4 4 made
+ok    visitor: the store counted 4 4 4 4 4 4 4 4 4 4
+ok    visitor, 40 checks at once with 6 calls left, 10 rounds: 6 6 6 6 6 6 6 6 6 6 made
+ok    visitor: the store counted 6 6 6 6 6 6 6 6 6 6
+
+6 At the same moment, two processes on one store
+ok    day, 2 checks at once with 1 calls left, 10 rounds: 1 1 1 1 1 1 1 1 1 1 made
+ok    day: the store counted 1 1 1 1 1 1 1 1 1 1
+ok    day, 2 checks at once with 3 calls left, 10 rounds: 3 3 3 3 3 3 3 3 3 3 made
+ok    day: the store counted 3 3 3 3 3 3 3 3 3 3
+ok    day, 40 checks at once with 5 calls left, 10 rounds: 5 5 5 5 5 5 5 5 5 5 made
+ok    day: the store counted 5 5 5 5 5 5 5 5 5 5
+ok    event, 2 checks at once with 1 calls left, 10 rounds: 1 1 1 1 1 1 1 1 1 1 made
+ok    event: the store counted 1 1 1 1 1 1 1 1 1 1
+ok    event, 2 checks at once with 3 calls left, 10 rounds: 3 3 3 3 3 3 3 3 3 3 made
+ok    event: the store counted 3 3 3 3 3 3 3 3 3 3
+ok    event, 40 checks at once with 5 calls left, 10 rounds: 5 5 5 5 5 5 5 5 5 5 made
+ok    event: the store counted 5 5 5 5 5 5 5 5 5 5
+ok    visitor, 2 checks at once with 2 calls left, 10 rounds: 2 2 2 2 2 2 2 2 2 2 made
+ok    visitor: the store counted 2 2 2 2 2 2 2 2 2 2
+ok    visitor, 2 checks at once with 4 calls left, 10 rounds: 4 4 4 4 4 4 4 4 4 4 made
+ok    visitor: the store counted 4 4 4 4 4 4 4 4 4 4
+ok    visitor, 40 checks at once with 6 calls left, 10 rounds: 6 6 6 6 6 6 6 6 6 6 made
+ok    visitor: the store counted 6 6 6 6 6 6 6 6 6 6
+
+1 FAULTS
+

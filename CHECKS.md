@@ -416,6 +416,8 @@ Each has an id used in the test names. A step is done when its checks pass.
 - Q24 When the answer to the opening is late, the command says that it does not know. The store's address can be typed
   unseen and is never printed.
 - By hand, `node tests/real-store.ts <path of valkey-server>`: the scripts, Q13, Q17, Q19, Q25 and Q27 in a real store.
+- By hand, `node tests/real-store-app.ts <path of valkey-server>`: the whole app with a real store that is empty, loses its
+  data, is silent or gone, and near each limit with one and two processes. What came out is in `docs/REAL-STORE.md`.
 - Q8 A visitor's address is never in the store, and the count is forgotten within a day.
 - Q9 When one counter is full, nothing is added to the others.
 - H8 At the daily stop the free checks still run and the answer says which ones rest.
