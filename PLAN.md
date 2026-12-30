@@ -105,8 +105,8 @@ If the plain page is a list of meanings, that list is read. If it is about one s
   second. If the list cannot be read, the check counts as missing and the best verdict is not given.
 - A redirect is not followed, as that would be a third request.
 - **An answer that was cut short** (the router says so) is asked for once more, when the route is free. If the list is
-  cut again, or the second try fails, the part that arrived is used for what it does show: only whole items, and only
-  when the title at its start is the list we asked for. The tile and the verdict name the incomplete list, the check
+  cut again, or the second try fails, the parts that arrived are used for what they do show: only whole items, and only
+  when the title at the start is the list we asked for. The tile and the verdict name the incomplete list, the check
   counts as missing, and the part is not saved. An incomplete list never means that nobody is listed.
 - **"Name (kind)":** when the visitor says what is being named, the page under that title is asked for too, with the
   visitor's own words as one of the kind in small letters (`titleKinds` in `src/kind.ts`). It counts as a strong holder of
@@ -114,8 +114,15 @@ If the plain page is a list of meanings, that list is read. If it is about one s
   it is one (`saysItIs`). A title that leads elsewhere is told and does not count; if it leads to a list of meanings,
   the visitor is sent there. "Not found" means only that there is no page under that title. It is asked for only by a
   free route, never through a paid second way, and not when the bare name's entry says already that it is one. So a check
-  with a kind asks Wikipedia one time more, and two times more for words that end in "-ies".
-  A page that could not be read leaves the check open, unless the encyclopedia has shown a strong holder.
+  with a kind asks Wikipedia one time more, and one more again when the first title has no page and the words may be
+  written in two ways ("stories", "lamps", "APP"); a failed request has its one retry.
+  A page that could not be read leaves the check open, also beside a strong holder: it cannot make that name better, but
+  it can change which name comes first.
+- **It is the last lookup of all**, in a comparison after those of every name. Wikipedia limits requests, so asked for
+  earlier it could use up what another lookup needs, and send that one to a paid service. A 429 to it is remembered
+  apart (`#pausedExtras` in `src/checker.ts`) and keeps back only other pages of this sort. What this cannot rule out:
+  two visitors at the same moment share Wikipedia's limit, so one visitor's last page may still take a request that the
+  other one's lookup needed.
 - **What is read whole:** only pages of meanings, which were 5,000 to 80,000 characters. For a name with one subject the
   app asks for the short summary (about 2,000 characters) and for "Name (disambiguation)", whose "not found" is
   small. The long article itself is never asked for, so there was no smaller call to change to.
@@ -124,7 +131,7 @@ If the plain page is a list of meanings, that list is read. If it is about one s
 of each page as text. An entry is taken only from its own address, when its title is exactly the name. Other
 entries with the name in their title, and the items of the list of meanings, go through the same rules as
 above. Finding nothing is a failure, because a search cannot prove that there is no entry. If the list was
-not found, or only its first 5,000 characters came, the check counts as missing unless a strong holder is known.
+not found, or only its first 5,000 characters came, the check counts as missing, also beside a strong holder.
 
 **The third way** (`loadedWiki` in `src/readers.ts`) loads the entry's ordinary page and reads its title, short
 description, first paragraph and the box that marks a list. "No entry" is only the encyclopedia's own 404

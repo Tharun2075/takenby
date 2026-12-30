@@ -117,7 +117,8 @@ test("Y3 when the encyclopedia's own service fails, the search is asked once, an
   const { checker, sent } = setup({ override: (s) => (isWiki(s) ? reply(500, null) : isSearch(s) ? reply(200, results(["Zuvaqen", "Zuvaqen is a web application for folding paper."])) : undefined) });
   const answer = await checker.check(MADE_UP);
   const verdict = judge(answer);
-  assert.deepEqual([verdict.label, verdict.restsOn], ["Avoid", 6]);
+  // A search may miss another holder, so the check is not whole. That takes nothing back from the strong one.
+  assert.deepEqual([verdict.label, verdict.settled, verdict.restsOn], ["Avoid", true, 5]);
   const [failed, second] = calls(answer, "encyclopedia");
   assert.deepEqual([failed!.service, failed!.outcome, second!.service, second!.switchedFrom, second!.paid], ["wikipedia", "server_error", "exa", "wikipedia", 1]);
   assert.deepEqual([verdict.cells.encyclopedia.service, verdict.cells.encyclopedia.insteadOf], ["exa", "wikipedia"]);

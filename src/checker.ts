@@ -59,7 +59,13 @@ const PAUSE_MS = 60_000;
 const SPACING_MS = 250;
 const NO_LIST: MeaningsFacts = { page: null, shown: [], more: 0 };
 /** What the visitor is naming, and at most how many of the sites found for it are searched. Or the search for them that is under way. */
-export interface Naming { kind: string; most?: number; sites?: Promise<SitesResult> }
+export interface Naming {
+  kind: string; most?: number; sites?: Promise<SitesResult>;
+  /** Takes the one lookup that must come after those of every other name. The answer is whole only when it has run. */
+  last?: (ask: () => Promise<void>) => void;
+}
+/** The time for that lookup, when the other names have taken what this one had. */
+const LAST_MS = 5000;
 /** What reading the found page again adds to a place. */
 type Seen = Pick<Extract<PlaceResult, { state: "answered" }>, "readBack" | "titled">;
 /** The site whose page was read again and is about this name, and the reading that is under way. */
@@ -82,6 +88,8 @@ export class Checker {
   readonly #early = new Set<string>();
   /** Services that answered 429, and until when they are left alone. */
   readonly #paused = new Map<string, number>();
+  /** The same, told to a call that we could have left out. It keeps back only others of that sort, and sends nothing to a paid service. */
+  readonly #pausedExtras = new Map<string, number>();
   /** When the next call to a service may start. */
   readonly #turns = new Map<string, number>();
   readonly #spacingMs: number;
@@ -166,12 +174,6 @@ export class Checker {
       run("legal"),
       run("encyclopedia").then(async (result) => {
         const { entry = null, meanings } = result.state === "answered" ? result.facts : {};
-        // The visitor's own words may name a page of their own: "Name (kind)". Not when the bare name is that thing already.
-        const kind = result.state === "answered" && naming?.kind && !(entry?.exact && saysItIs(entry.description, naming.kind)) ? naming.kind : "";
-        const sameKind = kind ? this.#sameKind(name, kind, entry, report).then((found) => {
-          followUps.sameKind = found;
-          report({ type: "sameKind", result: found });
-        }) : undefined;
         if (entry || meanings) {
           const listed = entry?.kind === "common";
           followUps.meanings = meanings || !entry ? { state: "answered", ...(meanings ?? NO_LIST) } : !listed && entry.list === null
@@ -183,7 +185,6 @@ export class Checker {
           if (elsewhere && list?.state === "answered" && !list.page && list.shown.length === 0) followUps.meanings = await this.#kinds(name, report);
           report({ type: "meanings", result: followUps.meanings });
         }
-        await sameKind;
         return result;
       }),
       run("companies", noLabel("companies")),
@@ -202,6 +203,22 @@ export class Checker {
     const places = await lookedAt;
     const sites = await finding;
     const checks = { domains, legal, encyclopedia, companies, code, web: await web };
+    // The visitor's own words may name a page of their own: "Name (kind)". Not when the bare name is that thing already.
+    // It is asked for after everything else, in a comparison after every name. The encyclopedia limits requests, so
+    // before another lookup it could use up what that one needs, and send it to a paid service.
+    const kind = naming?.kind;
+    const entry = encyclopedia.state === "answered" ? encyclopedia.facts.entry : null;
+    if (kind && encyclopedia.state === "answered" && !(entry?.exact && saysItIs(entry.description, kind))) {
+      const ask = async () => {
+        followUps.sameKind = await this.#sameKind(name, kind, entry, report);
+        report({ type: "sameKind", result: followUps.sameKind });
+      };
+      if (naming.last) naming.last(() => {
+        report.until = Math.max(report.until, performance.now() + LAST_MS);
+        return ask();
+      });
+      else await ask();
+    }
     return { name: name.display, ...(naming?.kind && { kind: naming.kind }), ...(places.length > 0 && { places }), ...(sites && { sites }), checks, followUps, ran };
   }
 
@@ -416,12 +433,17 @@ export class Checker {
   }
 
   /** The page titled with the name and what the visitor is naming, such as "Name (garden lamp)". Asked for only where it is free. */
-  async #sameKind(name: Name, kind: string, entry: FactsOf["encyclopedia"]["entry"], report: Report): Promise<SameKindFollowUp> {
+  async #sameKind(typed: Name, kind: string, entry: FactsOf["encyclopedia"]["entry"], report: Report): Promise<SameKindFollowUp> {
+    // "Name (kind)" may be what was typed. Then the kind is not put behind it a second time.
+    const [, plain, words] = /^(.+?) ?\(([^()]+)\)$/.exec(typed.display) ?? [];
+    const name = plain && titleKinds(words!).some((t) => titleKinds(kind).includes(t)) ? { ...typed, display: plain } : typed;
     // The encyclopedia's own spelling, when it has the name.
     const spelled = entry?.exact ? entry.title.replace(/ \([^()]*\)$/, "") : (inTitleCase(name.display) ?? name.display);
     const own = titleKey(sameName(spelled, name.display) ? spelled : name.display);
     const titles = titleKinds(kind).map((words) => `${own} (${words})`);
-    let title = titles[0]!;
+    /** When none is there, the one nearest to what was typed is named. */
+    const nearest = titles.find((t) => t.toLowerCase().endsWith(` (${kind.toLowerCase()})`)) ?? titles[0]!;
+    let title = nearest;
     try {
       let facts: SameKindFacts = { page: null };
       for (title of titles) {
@@ -433,7 +455,7 @@ export class Checker {
         if (facts.page && !facts.page.says && facts.page.url === entry?.url) facts = { page: null, ledTo: { title: facts.page.title, url: facts.page.url } };
         if (facts.page || facts.ledTo) break;
       }
-      return { title: facts.page || facts.ledTo ? title : titles[0]!, state: "answered", ...facts };
+      return { title: facts.page || facts.ledTo ? title : nearest, state: "answered", ...facts };
     } catch (error) {
       return { title, state: "failed", why: reason(error) };
     }
@@ -545,7 +567,7 @@ export class Checker {
     let switchedFrom: string | undefined;
     const left = plan.routes.filter((r) => !job.missing?.not.includes(r.service) && (!job.freeByTitle || (!r.paid && r.way.byTitle)));
     if (job.missing && left.length === 0) throw new CallError("bad_request", "the search found no other service that is open to us");
-    if (job.freeByTitle && left.every((r) => this.#pausedUntil(r.service))) throw new CallError("bad_request", left.length > 0 ? `${left[0]!.service} has asked us to wait` : "no free service for it is open to us");
+    if (job.freeByTitle && left.every((r) => this.#pausedUntil(r.service) ?? this.#pausedUntil(r.service, this.#pausedExtras))) throw new CallError("bad_request", left.length > 0 ? `${left[0]!.service} has asked us to wait` : "no free service for it is open to us");
     while (left.length > 0) {
       if (last && performance.now() >= report.until) break; // the first reason says more than "no time left"
       const route = this.#next(left);
@@ -567,8 +589,8 @@ export class Checker {
         ...(this.#router.isFaulted(service) && { caused: true as const }),
         ms: Math.round(performance.now() - started), ...rest, ...(first && { attempts: [], paid: 0 }),
       } });
-      const failedWith = (error: CallError) => {
-        if (error.status === 429 && error.layer === "inner") this.#paused.set(service, this.#now() + (error.retryAfterMs ?? PAUSE_MS));
+      const failedWith = (error: CallError, extra = job.freeByTitle === true) => {
+        if (error.status === 429 && error.layer === "inner") (extra ? this.#pausedExtras : this.#paused).set(service, this.#now() + (error.retryAfterMs ?? PAUSE_MS));
         return { outcome: error.kind, status: error.status ?? null, attempts: error.attempts, paid: error.paid, note: error.message };
       };
       const ask = (time: "" | "once more") => {
@@ -582,22 +604,23 @@ export class Checker {
       try {
         let answer = await ask("");
         // A cut answer comes and goes, so the encyclopedia is asked once more. A paid answer is not paid for twice.
-        const again = answer.truncated && need.spaced && !route.paid && performance.now() < report.until;
-        if (again) {
+        const parts = [answer.body];
+        if (answer.truncated && need.spaced && !route.paid && !this.#pausedUntil(service, this.#pausedExtras) && performance.now() < report.until) {
           done({ outcome: "unreadable", status: 200, attempts: answer.attempts, paid: answer.paid, note: "the answer was cut short, so it was asked once more" });
           await this.#turn(service);
           try {
             answer = await ask("once more");
+            parts.push(answer.body);
           } catch (error) {
             if (!(error instanceof CallError)) throw error;
-            done(failedWith(error)); // the part that arrived first is still there
+            done(failedWith(error, true)); // the part that arrived first is still there
           }
         }
         const { truncated } = answer;
         let facts: Facts;
         try {
           if (truncated && !reader.readCut) throw new CallError("unreadable", "the service's answer was cut short", { layer: "inner" });
-          facts = truncated ? reader.readCut!(answer.body, job.input, route.way) : reader.read(answer.body, job.input, route.way);
+          facts = truncated ? reader.readCut!(parts, job.input, route.way) : reader.read(answer.body, job.input, route.way);
         } catch (thrown) {
           // Whatever a strange answer does to a reader, it is this answer that failed and no more.
           const error = thrown instanceof CallError ? thrown : new CallError("unreadable", "the service's answer could not be read", { layer: "inner" });
@@ -605,7 +628,7 @@ export class Checker {
           throw Object.assign(error, { attempts: answer.attempts, paid: answer.paid });
         }
         done({ outcome: "ok", status: 200, attempts: answer.attempts, paid: answer.paid,
-          note: truncated ? `the answer was cut short${again ? " again" : ""}; only the part that arrived was used` : answer.warnings ? `${answer.warnings} warnings from the router` : "" });
+          note: truncated ? `the answer was cut short${parts.length > 1 ? " again" : ""}; only the part that arrived was used` : answer.warnings ? `${answer.warnings} warnings from the router` : "" });
         // A part is not kept: the next check may get the whole.
         if (job.cacheHours > 0 && !truncated) this.#cache.set(key, { facts, service, routeId }, job.cacheHours);
         return { facts, service, routeId, cached: false };
@@ -625,8 +648,8 @@ export class Checker {
   }
 
   /** Until when a service that answered 429 is left alone. Undefined when it is not, or no longer. */
-  #pausedUntil(service: string): number | undefined {
-    const until = this.#paused.get(service);
+  #pausedUntil(service: string, paused = this.#paused): number | undefined {
+    const until = paused.get(service);
     return until !== undefined && until > this.#now() ? until : undefined;
   }
   /** The first route whose service is not left alone. When all are, or nothing else is left, the first of all. */

@@ -74,7 +74,7 @@ export interface MeaningsFacts {
   page: Link | null; shown: Meaning[]; more: number;
   /** They come from a search and there may be more, which it did not find or cut off. */
   partly?: true;
-  /** The page itself arrived only in part, twice. */
+  /** The page itself arrived only in part, and asking once more did not give the whole. */
   cut?: true;
 }
 export type MeaningsFollowUp = ({ state: "answered" } & MeaningsFacts) | { state: "failed"; why: string };

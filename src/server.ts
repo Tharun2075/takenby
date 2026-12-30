@@ -45,7 +45,7 @@ interface Wish { places: string[]; kind: string; naming: string }
 export type ShortlistLine =
   | ({ type: "asking"; name?: string } & Asking)
   | { type: "over"; id: number }
-  | { type: "name"; name: string; line: string; done: number; of: number }
+  | { type: "name"; name: string; /** Left out while one more lookup is to come, after those of all names. */ line?: string; done: number; of: number }
   | { type: "done"; shortlist: FullShortlist }
   | { type: "error"; error: string };
 
@@ -226,18 +226,23 @@ export function createApp(options: AppOptions): Server {
       else if (event.type === "over") line(event);
     };
     const sites = kind ? checker.sites(kind, { most: MOST_COMPARED, not: names, purse }, steps()) : undefined;
-    const judged: Judged[] = [];
+    const answers: Answer[] = [];
+    const last: (() => Promise<void>)[] = [];
     const waiting = names.entries();
     let done = 0;
     const worker = async () => {
       for (const [i, name] of waiting) {
-        const answer = await checker.check(name, steps(name.display), places, naming ? { kind: naming, ...(sites && { sites }) } : undefined, purse);
-        const verdict = judge(answer);
-        judged[i] = { name: answer.name, verdict, ...(answer.places && { places: answer.places }), ...(naming && { kind: naming }), ...(answer.sites?.state === "failed" && { unsought: { kind: answer.sites.kind, ...(answer.sites.notRun && { notRun: true as const }) } }) };
-        line({ type: "name", name: answer.name, line: verdict.line, done: ++done, of: names.length });
+        const before = last.length;
+        const answer = await checker.check(name, steps(name.display), places, naming ? { kind: naming, ...(sites && { sites }), last: (ask) => last.push(ask) } : undefined, purse);
+        answers[i] = answer;
+        line({ type: "name", name: answer.name, ...(last.length === before && { line: judge(answer).line }), done: ++done, of: names.length });
       }
     };
     await Promise.all(Array.from({ length: AT_ONCE }, worker));
+    await Promise.all(last.map((ask) => ask()));
+    const judged = answers.map((answer): Judged => ({
+      name: answer.name, verdict: judge(answer), ...(answer.places && { places: answer.places }), ...(naming && { kind: naming }), ...(answer.sites?.state === "failed" && { unsought: { kind: answer.sites.kind, ...(answer.sites.notRun && { notRun: true as const }) } }),
+    }));
     return { ...rank(judged), cost: price, about: ABOUT, ...(sites && { sites: await sites }) };
   }
 

@@ -135,6 +135,16 @@ export function phraseOf(extract: string): string {
   return said.length > MOST_TEXT ? `${said.slice(0, MOST_TEXT).replace(/\s+\S*$/, "")}…` : said;
 }
 
+/**
+ * The first sentence says of the thing itself that it was one: "Name was a …". What it is comes first, so "Name is a … that
+ * was a hit" does not, nor does anything it says of somebody else: "…, who was a teacher".
+ */
+export function wasOne(extract: string, title: string): boolean {
+  const rest = (extract.startsWith(title) ? extract.slice(title.length) : extract).replace(/\([^()]*\)/g, " ");
+  const main = rest.replace(/,\s+(?:which|who|whose|that|where|when)\b[^,.]*,/gi, " ");
+  return /^(?:(?!\b(?:is|are|was|were|that|which|who|whose|what|where|when)\b)[^.]){0,200}\b(?:was|were) (?:an?|the) /.test(main);
+}
+
 /** "A lantern is …", or "marble" in lower case although a sentence can begin with "Marble". */
 function isCommonNoun(name: string, extract: string): boolean {
   const word = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

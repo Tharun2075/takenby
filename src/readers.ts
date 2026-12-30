@@ -7,7 +7,7 @@ import { z } from "zod";
 import type { CheckId, DomainFact, FactsOf, Link, MeaningsFacts, PlaceFact, ReadBackFacts, RepoFacts, SameKindFacts } from "./facts.ts";
 import { type Item, itemsOf } from "./items.ts";
 import { PAGE_START, readEntries, type Searched, WIKI } from "./entry-search.ts";
-import { ENTRY_TAGS, isEncyclopediaPage, isGame, kindOfPage, type Meaning, movedTo, namesHolder, type OrdinaryPage, phraseOf, readItem, readMeanings, readOrdinaryPage, readStart } from "./meanings.ts";
+import { byWeight, ENTRY_TAGS, isEncyclopediaPage, isGame, kindOfPage, type Meaning, movedTo, namesHolder, type OrdinaryPage, phraseOf, readItem, readMeanings, readOrdinaryPage, readStart, wasOne } from "./meanings.ts";
 import { domainLabel, mentions, type Name, sameLegalName, sameName, spellingsOf, titleKey, webLink, withAnd, withoutHidden, wordsOf } from "./names.ts";
 import { CODE_PLACE, type Said, type Way } from "./needs.ts";
 import { isNameAndKind, partsOf, saysItIs, whatPageSays } from "./kind.ts";
@@ -18,8 +18,8 @@ import { CallError } from "./reliability.ts";
 export interface Reader<Input, Facts> {
   say(input: Input, way: Way): Said;
   read(body: unknown, input: Input, way: Way): Facts;
-  /** What an answer that was cut short does show. Without it such an answer is a failure. */
-  readCut?(body: unknown, input: Input, way: Way): Facts;
+  /** What an answer that was cut short does show, from every part that arrived. Without it such an answer is a failure. */
+  readCut?(parts: unknown[], input: Input, way: Way): Facts;
 }
 
 const unreadable = (why: string) => new CallError("unreadable", why, { layer: "inner" });
@@ -212,12 +212,14 @@ export const meaningsPage: Reader<MeaningsInput, MeaningsFacts> = {
     const title = listTitle(input);
     return shownOf({ title, url: wikiUrl(title) }, meanings);
   },
-  readCut: (body, input) => {
+  readCut: (parts, input) => {
     const title = listTitle(input);
     // The mark of a list stands at the end of the page, so here only the title at its start can say what it is.
-    const start = typeof body === "string" && isEncyclopediaPage(body) ? readStart(body, input.name.display) : null;
-    if (!start || !sameName(start.title, title)) throw unreadable("the service's answer was cut short");
-    return { ...shownOf({ title, url: wikiUrl(title) }, start.meanings), partly: true, cut: true };
+    const starts = parts.flatMap((body) => (typeof body === "string" && isEncyclopediaPage(body) ? [readStart(body, input.name.display)] : [])).filter((start) => sameName(start.title, title));
+    if (starts.length === 0) throw unreadable("the service's answer was cut short");
+    const all = starts.flatMap((start) => start.meanings);
+    const once = all.filter((m, i) => all.findIndex((o) => o.title === m.title && o.description === m.description) === i);
+    return { ...shownOf({ title, url: wikiUrl(title) }, byWeight(once)), partly: true, cut: true };
   },
 };
 
@@ -253,7 +255,7 @@ export const kindPage: Reader<KindInput, MeaningsFacts> = {
     if (what === "word" || (!own && what === "unknown")) return none;
     const meaning = readItem(`${kindTitle(input)}, ${about}`, "", input.name.display);
     if (!meaning) return none;
-    const past = meaning.past || /^[^.]{0,200}?\bwas (?:an?|the) /.test(page.extract);
+    const past = meaning.past || wasOne(page.extract, bare(page.title));
     return { ...none, shown: [{ ...meaning, past, description: own ? about : `which leads to the entry ${page.title}, ${about}`, url: page.url }] };
   },
 };
@@ -273,7 +275,7 @@ export const sameKindPage: Reader<SameKindInput, SameKindFacts> = {
     const said = phraseOf(extract);
     return { page: {
       title, url, description: description || said, says: (description && saysItIs(description, kind)) || saysItIs(said, kind),
-      ...(/^[^.]{0,200}?\bwas (?:an?|the) /.test(extract) && { past: true as const }),
+      ...(wasOne(extract, bare(title)) && { past: true as const }),
     } };
   },
 };

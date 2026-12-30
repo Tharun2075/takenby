@@ -110,9 +110,9 @@ test("O24 a page that could not be read leaves the check open and says which pag
   assert.match(got.verdict.missing[0]!.why, /^the page "Zuvaqen \(musical\)" could not be read: /);
   assert.equal(got.verdict.advice, "Look closer");
   assert.match(rank([{ name: "One", verdict: got.verdict }, { name: "Two", verdict: got.verdict }]).why, /^No name is put first yet: the encyclopedia/);
-  // While a strong holder is known it can only add.
+  // Beside a strong holder it can only add, so the advice stays. It is missing all the same: it may change the order.
   const known = await look({ Zuvaqen: { title: "Zuvaqen", description: "Norwegian software company" }, "Zuvaqen (musical)": reply(401, null) });
-  assert.deepEqual([known.verdict.advice, known.verdict.missing], ["Avoid", []]);
+  assert.deepEqual([known.verdict.advice, known.verdict.settled, known.verdict.missing.map((m) => m.check)], ["Avoid", true, ["encyclopedia"]]);
 });
 
 test("O25 it is asked for only where it is free, and not when the answer is known already or the encyclopedia did not answer", async () => {
@@ -137,7 +137,7 @@ test("O26 it works with websites chosen by hand, and the encyclopedia's own spel
 
 test("O27 how the visitor's words stand in a title", () => {
   const cases: [string, string[]][] = [
-    ["Musical", ["musical"]], ["musicals", ["musical"]], ["Garden Lamps", ["garden lamp"]], ["TV series", ["TV series"]], ["glasses", ["glass"]], ["boxes", ["box"]],
+    ["Musical", ["musical"]], ["musicals", ["musical", "musicals"]], ["Garden Lamps", ["garden lamp", "garden lamps"]], ["TV series", ["TV series"]], ["glasses", ["glass"]], ["boxes", ["box"]],
     ["glass", ["glass"]], ["bus", ["bus"]], ["stories", ["story", "storie"]], ["movies", ["movy", "movie"]], ["app", ["app"]], ["café", ["café"]],
   ];
   for (const [kind, said] of cases) assert.deepEqual(titleKinds(kind), said, kind);

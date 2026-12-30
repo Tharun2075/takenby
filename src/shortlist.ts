@@ -66,9 +66,11 @@ function gapsSaid(all: Gap[]): string {
   return [...(left.length > 0 ? [`${inWords(left)} ${one ? "was" : "were"} not checked`] : []), ...(open.length > 0 ? [`${inWords(open)} could not be checked in full`] : [])].join(", and ");
 }
 
-/** A check that is missing for every name may still change who comes first, so nobody is put first. */
-function noWinnerYet(all: Judged[], shared: Gap[]): string {
-  const none = `No name is put first yet: ${gapsSaid(shared)}.`;
+/** A missing check may still change who comes first, so nobody is put first. What no check can take back is said all the same. */
+function noWinnerYet(all: Judged[], { shared, unequal }: Gaps): string {
+  const none = unequal.length === 0 ? `No name is put first yet: ${gapsSaid(shared)}.`
+    : ["No name is put first, because they were not checked equally.", ...unequal.map((u) => `Not checked in full for ${u.name}: ${inWords(u.missing)}.`),
+      ...(shared.length > 0 ? [`For all of them: ${gapsSaid(shared)}.`] : [])].join(" ");
   const settled = all.filter((j) => j.verdict.settled).map((j) => j.name);
   if (settled.length === 0) return none;
   const avoid = (who: string) => `Avoid ${who} in any case: a missing check can only add to what was found.`;
@@ -97,9 +99,7 @@ export function rank(all: Judged[]): Shortlist {
       name, label: verdict.label, advice: verdict.advice, reason: verdict.reason, line: verdict.line, notRun: verdict.notRun, rest: verdict.rest, missing: verdict.missing, cells: verdict.cells, ...(places && { places }),
       full: `/api/check?name=${encodeURIComponent(name)}${kind ? `&kind=${encodeURIComponent(kind)}` : ""}${places?.some((p) => p.kind === undefined) ? `&places=${places.map((p) => p.place).join(",")}` : ""}`,
     })),
-    why: ranked ? why(sorted) : unequal.length === 0 ? noWinnerYet(all, shared)
-      : ["No name is put first, because they were not checked equally.", ...unequal.map((u) => `Not checked in full for ${u.name}: ${inWords(u.missing)}.`),
-        ...(shared.length > 0 ? [`For all of them: ${gapsSaid(shared)}.`] : [])].join(" "),
+    why: ranked ? why(sorted) : noWinnerYet(all, { shared, unequal }),
     caution: sorted[0]!.verdict.caution,
     trademarks: sorted[0]!.verdict.trademarks,
     notChecked: sorted[0]!.verdict.notChecked,

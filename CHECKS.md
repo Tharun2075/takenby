@@ -146,11 +146,23 @@ Each has an id used in the test names. A step is done when its checks pass.
 - O22 The title alone proves nothing. A page that says something else, nothing, or "was" is shown and does not count.
 - O23 A redirect counts only when it still fits the name and the kind. A list of meanings is named as such, and the page
   already read is no second finding.
-- O24 A page that could not be read leaves the check open and is named, unless a strong holder is known.
+- O24 A page that could not be read leaves the check open and is named, also beside a strong holder.
 - O25 It is asked for only where it is free, once, and not when the answer is known already.
 - O26 It works with websites chosen by hand, in the encyclopedia's own spelling.
 - O27 The visitor's words stand in the title in small letters, one of the kind.
 - O28 The same page is one holder, also when the list or the web search names it too.
+
+## The same page after a second review (`tests/last-page.test.ts`)
+- O70 It counts as missing for the order, also beside a strong holder. No winner is named, and the check is.
+- O71 The same for a list of meanings that was only searched. A strong holder stays one to avoid in any case.
+- O72 When names were not checked equally, those to avoid in any case are named all the same.
+- O73 With it no more paid calls than without it: one, two and five names, wherever the encyclopedia's limit is reached.
+- O74 It is asked for after every other lookup, in a comparison after those of every name.
+- O75 A 429 to it, or to asking once more for a cut page, sends no later lookup to a paid service.
+- O76 Only a sentence that says of the thing itself that it was one makes it a former one.
+- O77 Words typed in capitals stand in small letters. "lens" and "news" are asked for as typed too.
+- O78 A name typed with its kind in brackets does not get the brackets twice.
+- O79 A list cut twice uses what both parts show. "Again" is said only when the second answer was cut too.
 
 ## Exact uses (`tests/exact-uses.test.ts`)
 - Z1 "No exact match found" only without any exact use. A few are said with their number and links.

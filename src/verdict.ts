@@ -314,11 +314,11 @@ export function judge(answer: Answer): Verdict {
   }
   if (meanings?.state === "answered" && meanings.cut) {
     partly.encyclopedia = `its list "${meanings.page!.title}" arrived only in part, so other entries with this name may be missing`;
-  // What a search missed can only matter while it has shown no strong holder.
-  } else if (meanings?.state === "answered" && meanings.partly && !found.some((r) => r.check === "encyclopedia" && r.level === "strong")) {
+  // Beside a strong holder too: another one would still change how this name stands against others.
+  } else if (meanings?.state === "answered" && meanings.partly) {
     partly.encyclopedia = "it was searched, not looked up, so other entries with this name may be missing";
   }
-  if (followUps.sameKind?.state === "failed" && !found.some((r) => r.check === "encyclopedia" && r.level === "strong")) {
+  if (followUps.sameKind?.state === "failed") {
     partly.encyclopedia = [...(partly.encyclopedia ? [partly.encyclopedia] : []), `the page "${followUps.sameKind.title}" could not be read: ${followUps.sameKind.why}`].join("; ");
   }
 
