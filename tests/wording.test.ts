@@ -68,6 +68,13 @@ test("T5 the page says who it is for, invites several names, and claims no more 
   assert.match(page, /kept for 10 minutes/);
 });
 
+test("T14 nowhere is it claimed that every kind of thing can be checked: websites are looked for, shown, and it is said when there are none", () => {
+  for (const file of ["web/index.html", "web/app.ts", "README.md", "PLAN.md"]) {
+    assert.doesNotMatch(read(file), /\b(?:any|every|all) kinds? of (?:thing|product|name)|whatever you(?: are|'re) naming|sites (?:that|where) (?:such things|list such)|for anything you/i, file);
+  }
+  for (const file of ["web/index.html", "README.md"]) assert.match(read(file).replace(/\s+/g, " "), /looks? for websites about it.*shows? which ones .*found.*When (?:we|it) finds? none/, file);
+});
+
 test("T6 markup is refused with a plain sentence and never turned into another name", () => {
   assert.throws(() => parseName("<b>x</b>"), (e) => e instanceof NameError && e.message === 'A name cannot contain "<". Type the plain name.');
   assert.throws(() => parseName(""), (e) => e instanceof NameError && e.message === "Type a name to check.");

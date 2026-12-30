@@ -552,6 +552,8 @@ function showShortlist(shortlist: Omit<FullShortlist, "cost" | "about">, wish: W
   const whole = (name: string) => el("a", { href: `/?${query(name, wish)}` }, name);
   get("why").textContent = why;
   showCaution("list-caution", shortlist);
+  // Numbers would put one name before another.
+  get("order").classList.toggle("unranked", !shortlist.equal);
   get("order").replaceChildren(...names.map((n) => item(
     whole(n.name), ": ", word(`${n.advice}.`, n.label ? VERDICTS[n.label]! : "unknown"), ` ${n.reason}`,
     el("p", { class: "quiet" }, n.rest),

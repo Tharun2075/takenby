@@ -1,8 +1,8 @@
 # TakenBy
 
 For people about to name a product, app or shop: compare up to 5 names and see who already holds
-each one, which one is least taken, and the evidence, on the open web and on the websites where such things are
-listed. Say in your own words what you are naming, and TakenBy finds those websites while it runs.
+each one, with the evidence. Say in your own words what you are naming, and TakenBy looks for websites about it
+while it runs, shows which ones it found, and searches them for the name. When it finds none, it says so.
 
 **Live:** _to be filled_ · **Video:** _to be filled_ · **Produck proof:** _to be filled_, and
 [one saved real run](runs/saved-run.json) in this repository
@@ -85,7 +85,9 @@ details have one usable service each: there the search confirms the route and fi
 
 ### Your words decide where we look
 
-There is no list of kinds or websites in the code; a test (`tests/naming.test.ts`, I3) looks for one. When you say
+There is no list of kinds or websites in the code; a test (`tests/naming.test.ts`, I3) looks for one. That does not
+mean that it works for everything one can name: it finds websites when a web search shows the same ones again and
+again, and it may find none, or miss the one you would have chosen. When you say
 what you are naming, this happens ([src/checker.ts:179](src/checker.ts#L179)):
 
 1. The router's search finds a web search for the goal "find websites that list things of one kind".

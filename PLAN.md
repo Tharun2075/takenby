@@ -286,6 +286,9 @@ saved and costs nothing. Rules in `src/shortlist.ts`:
   comes first because something broke. Equal names keep the order they were typed in.
 - The headline says first which names to take, if any. If none: "Look closer: none of these is clear" or
   "Avoid all of these", then the least taken and its one reason.
+- **Not checked equally:** when a check or a website answered for one name and not for another, there is no winner. The
+  names stay in the order typed, without numbers, and the headline says what was not checked for which name. A gap
+  that all of them share is no difference between them.
 - A failed check is named under its name and in its cell, with the reason.
 - Before the start the page says how many paid calls it may use: up to 2 per name and 2
   per name and place, less what is saved and what a site's own free search answers. A failed call that is tried again costs more, and

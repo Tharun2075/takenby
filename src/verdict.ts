@@ -476,7 +476,7 @@ const countryName = (code: string): string => (/^[A-Z]{2}$/.test(code) ? (COUNTR
 /** A sentence begins with a capital, but an address, a project's path or a company's own spelling stays as it is. */
 const capital = (text: string): string => (/^(?:nobody|only|a|an|the|companies|domains|registered|code|web|sites)\b(?![./])/.test(text) ? text[0]!.toUpperCase() + text.slice(1) : text);
 
-const SPOKEN: Record<CheckId, string> = {
+export const SPOKEN: Record<CheckId, string> = {
   domains: "domains", legal: "the company register", encyclopedia: "the encyclopedia", companies: "companies", code: "code projects", web: "web pages",
 };
 /** "domains, companies and web pages" */

@@ -223,6 +223,8 @@ Each has an id used in the test names. A step is done when its checks pass.
   A name typed twice counts once.
 - L2 Order: No exact match found, a few exact uses, Crowded, no verdict, Avoid; then the least against it. A failed check
   counts as a possible clash, so a name never wins because a check failed.
+- L8 Names that were not checked equally, by a check or on a website, get no winner and no order. What was not checked
+  is named for each name.
 - L3 The headline says whether any name is without an exact match, or that none is clear and which is the
   least taken.
 - L4 A failed check is in its cell with the reason, and never reads as free or no holder.

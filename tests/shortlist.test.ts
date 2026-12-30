@@ -58,19 +58,23 @@ test("L1 the API refuses bad shortlists before any call", async () => {
 });
 
 test("L2 the order is no exact match, Crowded, no verdict, Avoid", async () => {
-  const [clear, crowded, none, avoid] = await Promise.all([
-    judged("clear"), judged("crowded", {}, firm), judged("none", { fail: "gleif:500" }), judged("avoid", {}, strong),
-  ]);
-  assert.deepEqual([clear, crowded, none, avoid].map((j) => j.verdict.label), [NO_MATCH, "Crowded", null, "Avoid"]);
-  assert.deepEqual(order([avoid, none, crowded, clear]), ["clear", "crowded", "none", "avoid"]);
+  const [clear, crowded, avoid] = await Promise.all([judged("clear"), judged("crowded", {}, firm), judged("avoid", {}, strong)]);
+  assert.deepEqual([clear, crowded, avoid].map((j) => j.verdict.label), [NO_MATCH, "Crowded", "Avoid"]);
+  assert.deepEqual(order([avoid, crowded, clear]), ["clear", "crowded", "avoid"]);
+  // The same check failed for all of them.
+  const fail = { fail: "companyenrich:500" };
+  const [held, none, worst] = await Promise.all([judged("held", fail, firm), judged("none", fail), judged("worst", fail, strong)]);
+  assert.deepEqual([held, none, worst].map((j) => j.verdict.label), ["Crowded", null, "Avoid"]);
+  assert.deepEqual(order([worst, none, held]), ["held", "none", "worst"]);
 });
 
 test("L2 a failed check never helps a name to the first place", async () => {
   const [whole, broken] = await Promise.all([judged("whole", {}, taken), judged("broken", { fail: "companyenrich:500" }, taken)]);
-  assert.deepEqual(order([broken, whole]), ["whole", "broken"]);
-  const [clear, five] = await Promise.all([judged("clear"), judged("five", { fail: "companyenrich:500" })]);
-  assert.equal(five.verdict.label, null, "a failed check never gives the best verdict");
-  assert.deepEqual(order([five, clear]), ["clear", "five"]);
+  for (const typed of [[broken, whole], [whole, broken]]) {
+    assert.equal(rank(typed).equal, false);
+    assert.deepEqual(order(typed), typed.map((j) => j.name), "no order at all, so no first place");
+  }
+  assert.equal((await judged("five", { fail: "companyenrich:500" })).verdict.label, null, "a failed check never gives the best verdict");
 });
 
 test("L2 equal names keep the order they were typed in, and are called level", async () => {
@@ -82,14 +86,46 @@ test("L2 equal names keep the order they were typed in, and are called level", a
 });
 
 test("L3 one sentence says why the first is first", async () => {
-  const [clear, crowded, five, none, avoid] = await Promise.all([
-    judged("One"), judged("Two", {}, taken), judged("Five", { fail: "companyenrich:500" }, taken),judged("None", { fail: "gleif:500" }), judged("Bad", {}, strong),
+  const fail = { fail: "companyenrich:500" };
+  const [clear, crowded, avoid, five, none, bad] = await Promise.all([
+    judged("One"), judged("Two", {}, taken), judged("Bad", {}, strong), judged("Five", fail, taken), judged("None", fail), judged("Bad", fail, strong),
   ]);
   assert.equal(rank([crowded, clear]).why, "Take One. Nobody was found using exactly this name, and zuvaqen.com is free.");
   assert.equal(rank([avoid, crowded]).why, "Look closer: none of these is clear. Two is the least taken. zuvaqen.com cannot be registered, but nobody was found using exactly this name.");
-  assert.match(rank([five, avoid]).why, /^Look closer: none of these is clear\. Five is the least taken\. .* But companies could not be checked in full for it, so this may change\.$/);
-  assert.match(rank([none, avoid]).why, /^Look closer: none of these is clear\. .*The company register could not be checked in full, so this may change/);
+  assert.match(rank([five, bad]).why, /^Look closer: none of these is clear\. Five is the least taken\. .* But companies could not be checked in full for it, so this may change\.$/);
+  assert.match(rank([none, bad]).why, /^Look closer: none of these is clear\. .*Companies could not be checked in full, so this may change/);
   assert.match(rank([avoid, { ...avoid, name: "Bad2" }]).why, /^Avoid all of these\. /);
+});
+
+const WINNER = /least taken|\bbest\b|Take |\bfirst\b.*than|closest|level with/;
+test("L8 names that were not checked equally get no winner: the missing check is named for its name, and they stay as typed", async () => {
+  const [whole, broken, held] = await Promise.all([judged("Whole"), judged("Broken", { fail: "gleif:500" }), judged("Held", {}, taken)]);
+  const one = rank([broken, whole]);
+  assert.equal(one.equal, false);
+  assert.equal(one.why, "No name is put first, because they were not checked equally. Not checked in full for Broken: the company register.");
+  assert.deepEqual(one.names.map((n) => n.name), ["Broken", "Whole"], "the order typed");
+  assert.doesNotMatch(one.why, WINNER);
+
+  const two = rank([held, broken, { ...(await judged("Dark", { fail: "gleif:500,companyenrich:500" })) }]);
+  assert.match(two.why, /Not checked in full for Broken: the company register\. Not checked in full for Dark: the company register and companies\.$/);
+
+  // The same gap for all of them is no difference between them.
+  const same = rank([broken, { ...broken, name: "Broken2" }]);
+  assert.equal(same.equal, true);
+  assert.match(same.why, /least taken.*level with Broken2/);
+  assert.equal(rank([held, whole]).equal, true);
+});
+
+test("L8 a website that was searched for one name and not for the other is such a difference", async () => {
+  const at = (state: "answered" | "failed", place = "lamps.example") => ({ place, service: "s", ms: 1, cached: false, how: "", ...(state === "failed" ? { state, why: "x" } : { state, page: null, exact: false, own: false, readBack: null }) }) as any;
+  const [a, b] = await Promise.all([judged("One"), judged("Two")]);
+  const failed = rank([{ ...a, places: [at("answered")] }, { ...b, places: [at("failed")] }]);
+  assert.deepEqual([failed.equal, failed.why], [false, "No name is put first, because they were not checked equally. Not checked in full for Two: lamps.example."]);
+  assert.equal(rank([{ ...a, places: [at("answered")] }, { ...b, places: [] }]).equal, false);
+  const page = { title: "Two", url: "https://lamps.example/two" };
+  const unread = rank([{ ...a, places: [at("answered")] }, { ...b, places: [{ ...at("answered"), page, exact: true, readBack: { state: "failed", why: "x" } }] }]);
+  assert.match(unread.why, /for Two: the page found on lamps\.example\.$/);
+  assert.equal(rank([{ ...a, places: [at("answered")] }, { ...b, places: [at("answered")] }]).equal, true);
 });
 
 test("L4 a failed check is in its cell with the reason, and never reads as free or no holder", async () => {
