@@ -11,6 +11,7 @@ import { byWeight, ENTRY_TAGS, isEncyclopediaPage, isGame, kindOfPage, type Mean
 import { timeOf, withTime } from "./former.ts";
 import { domainLabel, mentions, type Name, sameLegalName, sameName, spellingsOf, titleKey, webLink, withAnd, withoutHidden, wordsOf } from "./names.ts";
 import { CODE_PLACE, type Said, type Way } from "./needs.ts";
+import { MOST_ASKED } from "./page-lines.ts";
 import { isNameWithKind, partsOf, saysItIs, whatPageSays } from "./kind.ts";
 import { isAccount, isExactPage, isSearchPage, judgeReadBack, mayHold, projectAt, readableAddress, titleIs } from "./place-rule.ts";
 import { isOnPlace } from "./places.ts";
@@ -350,21 +351,25 @@ function repoFacts(repo: z.infer<typeof repoBody>, now: number): RepoFacts {
 }
 
 /**
- * The code host reads "my_name" as "my name", looks in descriptions too, and takes "a:b" for a command, so
- * known projects push the exact one out of the first results. In quotes and only in names it stays one name.
+ * For every name, plain words too: the code host looks in descriptions as well, so known projects that only speak of
+ * the name push those with exactly this name out of the first results. "obsidian" gave none of them in the first ten,
+ * and "obsidian in:name" gave eight. It also reads "my_name" as "my name" and takes "a:b" for a command, so a
+ * name with such a sign stands in quotes.
  */
-const asOneName = (display: string) => (/[^\p{L}\p{N}\s]/u.test(display) ? `"${display.replaceAll('"', "")}" in:name` : display);
+const asOneName = (display: string) => `${/[^\p{L}\p{N}\s]/u.test(display) ? `"${display.replaceAll('"', "")}"` : display} in:name`;
 
 export const codeProjects: Reader<{ name: Name; now: number }, FactsOf["code"]> = {
   // A project search wants the name alone; a web search needs to be told what kind of thing it is.
-  say: ({ name }, way) => ({ text: way.own ? asOneName(name.display) : `${name.display} code repository`, sites: [CODE_PLACE], count: 10 }),
+  say: ({ name }, way) => ({ text: way.own ? asOneName(name.display) : `${name.display} code repository`, sites: [CODE_PLACE], count: MOST_ASKED }),
   read: (body, { name, now }) => {
+    const seen = new Set<string>();
     const repos = new Map<string, FactsOf["code"]["repos"][number]>();
     let account: Link | null = null;
     let nearNames = 0;
     for (const { url, from } of onlyOn(CODE_PLACE, listOf(body))) {
       const at = accountAndRepo(url);
       if (!at) continue;
+      if (at.repo) seen.add(`${at.owner}/${at.repo}`.toLowerCase());
       const sameOwner = sameName(at.owner, name.display);
       const sameRepoName = at.repo !== undefined && sameName(at.repo, name.display);
       if (!sameOwner && !sameRepoName) {
@@ -380,7 +385,9 @@ export const codeProjects: Reader<{ name: Name; now: number }, FactsOf["code"]> 
     }
     // A repository with the name itself comes before other work of the same account, then the best known.
     const stars = (r: { details?: RepoFacts }) => r.details?.stars ?? 0;
-    return { repos: [...repos.values()].sort((a, b) => Number(b.sameRepoName) - Number(a.sameRepoName) || stars(b) - stars(a)), account, nearNames };
+    // A full list without the name does not say that there is no such project.
+    const cut = seen.size >= MOST_ASKED && ![...repos.values()].some((r) => r.sameRepoName);
+    return { repos: [...repos.values()].sort((a, b) => Number(b.sameRepoName) - Number(a.sameRepoName) || stars(b) - stars(a)), account, nearNames, ...(cut && { noneOf: seen.size }) };
   },
 };
 
@@ -397,7 +404,7 @@ function readable(part: string): string {
 const ENOUGH_RESULTS = 5;
 
 export const webMentions: Reader<Name, FactsOf["web"]> = {
-  say: (name) => ({ text: `"${name.display.replaceAll('"', "")}" company, product or app`, count: 10 }),
+  say: (name) => ({ text: `"${name.display.replaceAll('"', "")}" company, product or app`, count: MOST_ASKED }),
   read: (body, name) => {
     const items = listOf(body);
     if (items.length >= ENOUGH_RESULTS && new Set(items.map((i) => new URL(i.url).hostname)).size === 1) throw somethingElse();
@@ -464,7 +471,7 @@ export interface PlaceInput { name: Name; place: string; kind?: string | undefin
  * sites push the others out (see NOTES.md).
  */
 export const placePages: Reader<PlaceInput, PlaceFact> = {
-  say: ({ name, place }) => ({ text: name.display, title: name.display.replaceAll(" ", "_"), sites: [place], count: 10 }),
+  say: ({ name, place }, way) => ({ text: way.own && place === CODE_PLACE ? asOneName(name.display) : name.display, title: name.display.replaceAll(" ", "_"), sites: [place], count: 10 }),
   read: (body, { name, place, kind }, way) => {
     const own = way.own === true;
     const items = onlyOn(place, listOf(body));

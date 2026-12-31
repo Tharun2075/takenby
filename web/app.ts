@@ -4,7 +4,7 @@ import type {
 import { finishOnce, joined, joinedList, type MayFinish } from "../src/finish.ts";
 import { articleSaid, comparedSaid, isTitledWithKind, KindError, oneKind, parseKind, sitesSaid } from "../src/kind.ts";
 import { NameError, parseNames, projectName } from "../src/names.ts";
-import { addressParts, basicLine, chosenLine, comparedLine, failedSaid, INDEX_ONLY, leftSaid, notCheckedLine, routerSaid, sideLine, siteSaid, triedSaid } from "../src/page-lines.ts";
+import { addressParts, basicLine, chosenLine, comparedLine, failedSaid, INDEX_ONLY, leftSaid, noCompany, noPage, noProject, notCheckedLine, routerSaid, sayKind, sideLine, siteSaid, triedSaid } from "../src/page-lines.ts";
 import { parsePlaces, PlacesError } from "../src/places.ts";
 import type { Attempt } from "../src/reliability.ts";
 import type { FullAnswer, FullShortlist, SavedRecords, SavedRun, ShortlistLine, ShownComparison, StreamLine } from "../src/server.ts";
@@ -143,16 +143,16 @@ const BODIES: { [Id in CheckId]: (facts: FactsOf[Id]) => Node[] } = {
     : entry
     ? [el("p", { class: "article" }, link(entry.title, entry.url), entry.kind === "common" ? entry.description && `: ${entry.description}` : articleSaid(entry.description, kindNow)), ...(entry.kind === "common" ? [quiet("A common word with several meanings.")] : [])]
     : [el("p", {}, "No entry with this title.")],
-  companies: ({ companies, nearNames: near }) => [
-    ...(companies.length ? list(companies, (c) => item(`${c.name}, `, link(c.domain, c.url))) : [el("p", {}, "No company with this name.")]), ...nearNames(near),
+  companies: (facts) => [
+    ...(facts.companies.length ? list(facts.companies, (c) => item(`${c.name}, `, link(c.domain, c.url))) : [el("p", {}, noCompany(facts))]), ...nearNames(facts.nearNames),
   ],
-  code: ({ repos, account, nearNames: near }) => [
-    ...(repos.length ? list(repos, (r) => item(link(projectName(r.path), r.url), r.details?.about ? `: ${r.details.about}` : "")) : account ? [el("p", {}, "Account ", link(account.title, account.url))] : [el("p", {}, "The code search listed no project with this name.")]),
-    ...nearNames(near),
+  code: (facts) => [
+    ...(facts.repos.length ? list(facts.repos, (r) => item(link(projectName(r.path), r.url), r.details?.about ? `: ${r.details.about}` : "")) : facts.account ? [el("p", {}, "Account ", link(facts.account.title, facts.account.url))] : [el("p", {}, noProject(facts))]),
+    ...nearNames(facts.nearNames),
   ],
-  web: ({ site, mentions, nearNames: near }) => [
-    ...(site ? [el("p", {}, "Website: ", link(site.title, site.url))] : []),
-    ...(mentions.length ? list(mentions, linkRow) : [el("p", {}, "No page that names it.")]), ...nearNames(near),
+  web: (facts) => [
+    ...(facts.site ? [el("p", {}, "Website: ", link(facts.site.title, facts.site.url))] : []),
+    ...(facts.mentions.length ? list(facts.mentions, linkRow) : [el("p", {}, noPage(facts))]), ...nearNames(facts.nearNames),
   ],
 };
 
@@ -502,6 +502,13 @@ function showCaution(id: string, { caution, trademarks }: Pick<FullAnswer["verdi
   get(id).replaceChildren(`${caution} Search trademarks yourself: `, ...links, ".", ...trademarks.flatMap((t) => (t.note ? [` ${t.note}`] : [])));
 }
 
+/** Drawn together with the result, so nothing moves later. */
+function showSayKind(id: string, given: Parameters<typeof sayKind>[0]): void {
+  const text = sayKind(given);
+  get(id).textContent = text;
+  get(id).hidden = text === "";
+}
+
 /** Once all is judged, each tile says the strongest thing found in it. */
 function showStates({ verdict, checks }: FullAnswer): void {
   for (const id of Object.keys(TITLES) as CheckId[]) {
@@ -552,6 +559,7 @@ function showAnswer(answer: FullAnswer): void {
     ] : []),
     ...(resting.length ? [el("p", {}, word("Resting", "unknown"), `: ${resting.join(", ")}.${restingWhys.length > 0 ? ` The reason: ${restingWhys.join("; ")}.` : ""} The free checks still ran, and the advice may change.`)] : []),
   );
+  showSayKind("say-kind", { kind: kindNow, places: answer.places?.length ?? 0, saved: form.hidden !== false, resting: resting.length > 0 });
   if (resting.length > 0) {
     const [rests] = asked.filter((r) => r.state === "failed" && r.resting);
     void restNodes((rests?.state === "failed" && rests.startsAgain) || null).then((nodes) => missing.append(...nodes));
@@ -656,7 +664,7 @@ function clear(): void {
   sitesNow = null;
   placesNow = [];
   get("limits").textContent = LIMITS;
-  for (const id of ["router-line", "rest", "saved", "hero", "saved-about", "cost", "compared", "shortlist", "side-fold", "outcome", "sites", "sites-before", "chosen-fold", "basic-fold", "free", "missing", "not-fold", "ran"]) get(id).hidden = true;
+  for (const id of ["router-line", "rest", "saved", "hero", "saved-about", "cost", "compared", "shortlist", "side-fold", "outcome", "say-kind", "list-say-kind", "sites", "sites-before", "chosen-fold", "basic-fold", "free", "missing", "not-fold", "ran"]) get(id).hidden = true;
   for (const node of [tiles, placeTiles, ...["order", "side-head", "side-rows", "reasons", "caution", "list-caution", "ran-rows", "free-list"].map((id) => get(id))]) node.replaceChildren();
 }
 
@@ -730,6 +738,7 @@ function showShortlist(shortlist: Omit<FullShortlist, "cost" | "about">, wish: W
   const idle = Map.groupBy(names.filter((n) => n.notRun), (n) => n.notRun!);
   get("list-not-run").hidden = idle.size === 0;
   get("list-not-run").replaceChildren(...[...idle].map(([text, of]) => el("p", {}, of.length === names.length ? `For all names: ${text}` : `For ${of.map((n) => n.name).join(", ")}: ${text}`)));
+  showSayKind("list-say-kind", { kind: wish.kind, places: wish.places.length, saved, resting: names.some((n) => n.missing.some((m) => m.resting)) });
   showCaution("list-caution", shortlist);
   // Numbers would put one name before another.
   get("order").classList.toggle("unranked", !shortlist.ranked);

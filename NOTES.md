@@ -161,6 +161,10 @@ Limit: 10 paid calls. All on 2026-12-30. Wikipedia's failure was caused with the
   the same facts 60 times. The search was not measured this way: it costs.
 - GitHub's search reads `_` as a space and also searches descriptions. With `"better_errors" in:name` it returned
   56 projects in place of 685, the exact name first.
+- Plain words too, since 31 December 2026: one free call through the router, `Obsidian in:name` with `per_page` 10, came back
+  with 200 in 1.8 s, 73,754 projects in all. Of the first ten, eight are named exactly "obsidian", the best known with 1759
+  stars. The bare word had given none of them. The answer, without the names of persons, is in `tests/fixtures/code.json`.
+- The company service takes no number. The recorded lists for common words end at exactly ten, so a full list of ten may go on.
 
 ### Sixth session, second part
 

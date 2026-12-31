@@ -68,7 +68,7 @@ function recordedFor(sent: Sent): unknown {
   }
   if (sent.route_id.startsWith("wikipedia")) return from.encyclopedia;
   if (sent.route_id.startsWith("companyenrich")) return from.companies;
-  if (sent.route_id === "github:get:/search/repositories") return code[String(sent.query.q).toLowerCase()] ?? code.zuvaqen;
+  if (sent.route_id === "github:get:/search/repositories") return code[String(sent.query.q).toLowerCase().replace(/ in:name$/, "")] ?? code.zuvaqen;
   if (sent.route_id.startsWith("replicate")) return code.refused;
   if (sent.route_id.startsWith("github")) return from.repo;
   return from.web;

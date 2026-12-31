@@ -11,8 +11,8 @@ const tools = new McpTools("https://agentic.tryproduck.com/mcp", key);
 const ask = (call: object) => tools.run("execute", `async () => produck.call(${JSON.stringify(call)})`, AbortSignal.timeout(30_000)) as Promise<any>;
 
 const recorded: Record<string, any> = {};
-for (const name of ["Linear", "Zuvaqen", "Raycast"]) {
-  const answer = await ask({ route_id: "github:get:/search/repositories", query: { q: name, per_page: 10 } });
+for (const name of ["Linear", "Zuvaqen", "Raycast", "Obsidian"]) {
+  const answer = await ask({ route_id: "github:get:/search/repositories", query: { q: `${name} in:name`, per_page: 10 } });
   if (answer.result?.body?.items) {
     let persons = 0;
     answer.result.body = {

@@ -47,7 +47,7 @@ export interface FactsOf {
   };
   companies: { companies: { name: string; domain: string; url: string }[]; nearNames: number };
   /** `details` are there when the search itself told them. */
-  code: { repos: { path: string; url: string; sameRepoName: boolean; details?: RepoFacts }[]; account: Link | null; nearNames: number };
+  code: { repos: { path: string; url: string; sameRepoName: boolean; details?: RepoFacts }[]; account: Link | null; nearNames: number; /** So many projects came back, as many as asked for, and none has exactly this name. */ noneOf?: number };
   web: { site: Link | null; entry: Link | null; mentions: Link[]; nearNames: number };
 }
 

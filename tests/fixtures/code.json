@@ -232,6 +232,114 @@
   "logs": [],
   "latency_ms": 463
  },
+ "obsidian": {
+  "result": {
+   "route_id": "github:get:/search/repositories",
+   "status": 200,
+   "headers": {},
+   "body": {
+    "total_count": 73754,
+    "items": [
+     {
+      "name": "Obsidian",
+      "full_name": "someone-1/Obsidian",
+      "html_url": "https://github.com/someone-1/Obsidian",
+      "url": "https://api.github.com/repos/someone-1/Obsidian",
+      "stargazers_count": 168,
+      "pushed_at": "2026-12-18T15:00:13Z",
+      "archived": false
+     },
+     {
+      "name": "obsidian",
+      "full_name": "primary-theme/obsidian",
+      "html_url": "https://github.com/primary-theme/obsidian",
+      "url": "https://api.github.com/repos/primary-theme/obsidian",
+      "stargazers_count": 1759,
+      "pushed_at": "2024-10-21T08:06:18Z",
+      "archived": false
+     },
+     {
+      "name": "obsidian",
+      "full_name": "open-source-labs/obsidian",
+      "html_url": "https://github.com/open-source-labs/obsidian",
+      "url": "https://api.github.com/repos/open-source-labs/obsidian",
+      "stargazers_count": 766,
+      "pushed_at": "2024-05-17T20:42:12Z",
+      "archived": false
+     },
+     {
+      "name": "Obsidian",
+      "full_name": "someone-2/Obsidian",
+      "html_url": "https://github.com/someone-2/Obsidian",
+      "url": "https://api.github.com/repos/someone-2/Obsidian",
+      "stargazers_count": 669,
+      "pushed_at": "2026-02-24T15:02:29Z",
+      "archived": false
+     },
+     {
+      "name": "Obsidian",
+      "full_name": "ObsidianMC/Obsidian",
+      "html_url": "https://github.com/ObsidianMC/Obsidian",
+      "url": "https://api.github.com/repos/ObsidianMC/Obsidian",
+      "stargazers_count": 487,
+      "pushed_at": "2026-12-31T00:07:27Z",
+      "archived": false
+     },
+     {
+      "name": "obsidian",
+      "full_name": "someone-3/obsidian",
+      "html_url": "https://github.com/someone-3/obsidian",
+      "url": "https://api.github.com/repos/someone-3/obsidian",
+      "stargazers_count": 137,
+      "pushed_at": "2024-03-02T00:12:19Z",
+      "archived": false
+     },
+     {
+      "name": "obsidian",
+      "full_name": "catppuccin/obsidian",
+      "html_url": "https://github.com/catppuccin/obsidian",
+      "url": "https://api.github.com/repos/catppuccin/obsidian",
+      "stargazers_count": 663,
+      "pushed_at": "2026-12-30T18:26:51Z",
+      "archived": false
+     },
+     {
+      "name": "obsidian-releases",
+      "full_name": "obsidianmd/obsidian-releases",
+      "html_url": "https://github.com/obsidianmd/obsidian-releases",
+      "url": "https://api.github.com/repos/obsidianmd/obsidian-releases",
+      "stargazers_count": 24462,
+      "pushed_at": "2026-12-31T00:13:00Z",
+      "archived": false
+     },
+     {
+      "name": "obsidian-skills",
+      "full_name": "obsidianmd/obsidian-skills",
+      "html_url": "https://github.com/obsidianmd/obsidian-skills",
+      "url": "https://api.github.com/repos/obsidianmd/obsidian-skills",
+      "stargazers_count": 60303,
+      "pushed_at": "2026-12-14T17:54:00Z",
+      "archived": false
+     },
+     {
+      "name": "obsidian",
+      "full_name": "someone-4/obsidian",
+      "html_url": "https://github.com/someone-4/obsidian",
+      "url": "https://api.github.com/repos/someone-4/obsidian",
+      "stargazers_count": 79,
+      "pushed_at": "2026-08-13T04:52:32Z",
+      "archived": false
+     }
+    ]
+   },
+   "body_truncated": false,
+   "validation_warnings": [],
+   "latency_ms": 554
+  },
+  "error": null,
+  "logs": [],
+  "latency_ms": 602
+ },
  "refused": {
   "result": {
    "route_id": "replicate:get:/search",

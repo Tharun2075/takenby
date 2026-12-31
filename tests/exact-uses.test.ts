@@ -1,9 +1,13 @@
 /** "No exact match found" may be said only when no answer holds an exact use of the name. */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import type { Answer, CallRow } from "../src/facts.ts";
 import { parseName } from "../src/names.ts";
+import { needOf } from "../src/needs.ts";
+import { noCompany, noPage, noProject, sayKind } from "../src/page-lines.ts";
 import { projectAt } from "../src/place-rule.ts";
+import { codeProjects } from "../src/readers.ts";
 import { rank } from "../src/shortlist.ts";
 import { FEW_USES, judge, NO_MATCH } from "../src/verdict.ts";
 import { reply, repoBody, type Sent, setup } from "./helpers.ts";
@@ -69,14 +73,66 @@ test("Z2 such a project counts although the code search did not list it, once, a
   assert.deepEqual(elsewhere.reasons.filter((r) => r.level === "clash").map((r) => r.text), ["someone/zuva_qen on codeberg.org is a code project with this name, found by the web check"]);
 });
 
-test("Z3 a name with signs is asked for as one name in the code search", async () => {
+test("Z3 the code search is asked for names only, and a name with signs stands in quotes", async () => {
   const asked = async (name: string) => {
     const { checker, sent } = setup();
     await checker.check(parseName(name));
     return sent.find((s) => s.route_id === "github:get:/search/repositories")!.query.q;
   };
   assert.deepEqual(await Promise.all(["zuva_qen", "zuva-qen", "zuva.qen", "user:zuva"].map(asked)), ['"zuva_qen" in:name', '"zuva-qen" in:name', '"zuva.qen" in:name', '"user:zuva" in:name']);
-  assert.deepEqual(await Promise.all(["Zuvaqen", "Zuva Qen"].map(asked)), ["Zuvaqen", "Zuva Qen"], "a plain name is asked for as before");
+  assert.deepEqual(await Promise.all(["Zuvaqen", "Zuva Qen", "obsidian", "my_name", "Zuva's", 'Zuva"qen'].map(asked)),
+    ["Zuvaqen in:name", "Zuva Qen in:name", "obsidian in:name", '"my_name" in:name', '"Zuva\'s" in:name', '"Zuvaqen" in:name']);
+});
+
+test("Z5 a chosen github.com is asked with the same question, and another site with the name alone", async () => {
+  const { checker, sent } = setup();
+  await checker.check(parseName("Zuvaqen"), () => {}, ["github.com", "gitlab.com"]);
+  const asked = sent.filter((s) => s.route_id === "github:get:/search/repositories").map((s) => s.query.q);
+  assert.ok(asked.length > 0 && asked.every((q) => q === "Zuvaqen in:name"), asked.join());
+  assert.ok(sent.some((s) => /gitlab\.com/.test(JSON.stringify(s)) && Object.values({ ...s.body, ...s.query }).includes("Zuvaqen")));
+});
+
+test("Z6 a plain common word: the recorded answer holds eight projects of exactly this name, and the best known stands first", async () => {
+  const { checker } = setup();
+  const answer = await checker.check(parseName("Obsidian"));
+  const { code } = answer.checks;
+  assert.ok(code.state === "answered");
+  const exact = code.facts.repos.filter((r) => r.sameRepoName);
+  assert.deepEqual([exact.length, exact[0]!.path, exact[0]!.details!.stars, code.facts.nearNames, code.facts.noneOf], [8, "primary-theme/obsidian", 1759, 2, undefined]);
+  assert.notEqual(judge(answer).cells.code.word, "No holder found");
+});
+
+test("Z7 a full list without the name says how far it was read, and a shorter one says what it said before", async () => {
+  const read = (n: number, last = `someone/other-${n}`) => {
+    const items = [...Array.from({ length: n - 1 }, (_, i) => `someone/other-${i + 1}`), last].map((path) => ({ name: path.split("/")[1], full_name: path, html_url: `https://github.com/${path}`, url: `https://api.github.com/repos/${path}`, stargazers_count: 1, pushed_at: "2026-12-01T00:00:00Z", archived: false }));
+    return codeProjects.read({ total_count: 300, items }, { name: parseName("Zuvaqen"), now: Date.now() }, { ...needOf("code").known[0]!.way, own: true });
+  };
+  assert.equal(noProject(read(10)), "None of the first 10 projects found has exactly this name.");
+  assert.equal(noProject(read(9)), "The code search listed no project with this name.");
+  assert.equal(noProject(read(10, "someone/other-1")), "The code search listed no project with this name.", "ten pages of nine projects are no ten projects");
+  assert.equal(read(10, "someone/zuvaqen").noneOf, undefined, "one has the name");
+  assert.equal(noPage({ site: null, entry: null, mentions: [], nearNames: 10 }), "None of the first 10 pages found has this name in its title.");
+  assert.equal(noPage({ site: null, entry: null, mentions: [], nearNames: 9 }), "No page that names it.");
+  assert.equal(noCompany({ companies: [], nearNames: 10 }), "None of the first 10 companies found has this name.");
+  assert.equal(noCompany({ companies: [], nearNames: 0 }), "No company with this name.");
+  // The advice counts such a check as answered, as before.
+  const items = Array.from({ length: 10 }, (_, i) => ({ name: `other-${i}`, full_name: `someone/other-${i}`, html_url: `https://github.com/someone/other-${i}`, url: "https://api.github.com/x", stargazers_count: 1, pushed_at: "2026-12-01T00:00:00Z", archived: false }));
+  const { checker } = setup({ override: (s) => (s.route_id === "github:get:/search/repositories" ? reply(200, { total_count: 300, items }) : undefined) });
+  const answer = await checker.check(parseName("Zuvaqen"));
+  assert.match(judge(answer).rest, /^All 6 checks answered\./);
+  assert.equal(answer.checks.code.state === "answered" && noProject(answer.checks.code.facts), "None of the first 10 projects found has exactly this name.");
+});
+
+test("Z8 the line about what is being named stands there only when it is true and new", () => {
+  const nothing = { kind: "", places: 0, saved: false, resting: false };
+  assert.equal(sayKind(nothing), "Say what you are naming, and we also look for the websites of that kind to check.");
+  for (const not of [{ kind: "lamp" }, { places: 1 }, { saved: true }, { resting: true }]) assert.equal(sayKind({ ...nothing, ...not }), "", JSON.stringify(not));
+  const page = readFileSync(new URL("../web/index.html", import.meta.url), "utf8");
+  const script = readFileSync(new URL("../web/app.ts", import.meta.url), "utf8");
+  assert.match(page, /<p id="verdict-rest" class="after"><\/p>\n\s*<p id="say-kind" class="quiet after" hidden><\/p>/, "right under the advice");
+  assert.match(page, /<p id="why"[^>]*><\/p>\n\s*<p id="list-say-kind" class="quiet after" hidden><\/p>/);
+  assert.match(script, /showSayKind\("say-kind", \{ kind: kindNow, places: answer\.places\?\.length \?\? 0, saved: form\.hidden !== false,/, "the saved pages have no form");
+  assert.match(script, /"say-kind", "list-say-kind"[^\n]*get\(id\)\.hidden = true/, "and it goes when another check starts");
 });
 
 test("Z4 in a comparison a few uses stand between none and crowded, and the first use is named", async () => {

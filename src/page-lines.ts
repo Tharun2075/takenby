@@ -3,7 +3,7 @@
  * first screen. All of it is read from the record of a run. The page and the server both run this file, so it uses nothing
  * that only one of them has.
  */
-import type { Answer, CallRow, CheckId, Part, PlaceResult, RanRow, SearchRow } from "./facts.ts";
+import type { Answer, CallRow, CheckId, FactsOf, Part, PlaceResult, RanRow, SearchRow } from "./facts.ts";
 import { isTitledWithKind, isUnsure } from "./kind.ts";
 import type { Shortlist } from "./shortlist.ts";
 
@@ -201,6 +201,18 @@ export function comparedLine(list: Compared, saved: boolean, sites?: SitesOf): s
 /** The closed line of its table. `places` is the number of websites in it. */
 export const sideLine = (list: Compared, places: number, sites?: SitesOf): string =>
   `Side by side: 6 checks${places > 0 ? ` and ${count(places, "site")}` : ""} for ${list.names.length} names, ${whatFailed(gapsOf(list, unsoughtIn(sites)), list.failures, "none failed", sites)}`;
+
+/** How many results a search is asked for. The company service takes no number and gives at most as many. */
+export const MOST_ASKED = 10;
+/** What a tile says when nothing has the name. A full list goes on behind what we read, so then it says how far that was. */
+export const noProject = ({ noneOf }: FactsOf["code"]): string =>
+  (noneOf ? `None of the first ${noneOf} projects found has exactly this name.` : "The code search listed no project with this name.");
+export const noPage = ({ nearNames: n }: FactsOf["web"]): string => (n >= MOST_ASKED ? `None of the first ${n} pages found has this name in its title.` : "No page that names it.");
+export const noCompany = ({ nearNames: n }: FactsOf["companies"]): string => (n >= MOST_ASKED ? `None of the first ${n} companies found has this name.` : "No company with this name.");
+
+/** Under the advice, when nobody said what is being named. Not while such a search would be refused: then it would be false. */
+export const sayKind = ({ kind, places, saved, resting }: { kind: string; places: number; saved: boolean; resting: boolean }): string =>
+  (kind || places > 0 || saved || resting ? "" : "Say what you are naming, and we also look for the websites of that kind to check.");
 
 /** What is never checked: the short name for the closed line, and the sentence inside. */
 export const LEFT_OUT: [short: string, text: string][] = [

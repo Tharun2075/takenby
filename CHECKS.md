@@ -174,8 +174,13 @@ Each has an id used in the test names. A step is done when its checks pass.
 ## Exact uses (`tests/exact-uses.test.ts`)
 - Z1 "No exact match found" only without any exact use. A few are said with their number and links.
 - Z2 A project address on a code host is a code project, also when only the web check found it.
-- Z3 A name with `_`, `-`, `.` or `:` is asked for as one name in the code search.
+- Z3 The code search is asked for names only, never descriptions. A name with a sign stands in quotes.
 - Z4 In a comparison "a few exact uses" stands between "no exact match" and Crowded.
+- Z5 A chosen github.com is asked with the same question. Other sites are asked with the name alone.
+- Z6 For a plain common word the projects with exactly that name are found, the best known first.
+- Z7 A full list without the name says how many were read ("None of the first 10 …"). A shorter one says what it said before.
+- Z8 When nobody said what is being named, one line under the advice says what that would add. Not on saved runs, not with a
+  kind or chosen sites, and not while paid lookups rest.
 
 ## Words a stranger reads (`tests/labels.test.ts`)
 - J20 Each search and each call is told when it starts and when it is over, so the page always shows what it waits for.
