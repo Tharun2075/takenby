@@ -17,6 +17,29 @@ const SELLERS = ["sedo.com", "sedoparking.com", "dan.com", "afternic.com", "huge
 export const isSeller = (host: string): boolean => SELLERS.some((seller) => host === seller || host.endsWith(`.${seller}`));
 /** A host that says itself that it is about domains. Alone it proves nothing: so may a firm's. */
 export const speaksOfDomains = (host: string): boolean => /(?:^domains?|domains|domain-?names?)$/.test(domainLabel(host));
+/** Of these the business is to sell names, so nobody else is meant when one is named. The others also keep names and websites for those who use them. */
+const MARKETS = ["sedo", "dan", "afternic", "hugedomains", "undeveloped", "brandbucket", "squadhelp", "atom", "buydomains", "domainmarket", "efty", "uniregistry", "domainnamesales", "namebrokers", "domainnames", "domainagents", "snapnames", "namejet",
+  "dropcatch", "saw", "mediaoptions", "gritbrokerage", "brandpa", "brandroot", "novanym", "flippa"];
+/** Words that may mean something else than the seller of that name. They count with their ending only: "Dan.com", not "Dan". */
+const WORDS = ["dan", "atom", "saw", "undeveloped", "above", "name", "sav", "epik", "spaceship"];
+/** A part of a title that names a seller by its own name: "Sedo", "at Dan.com", "Sedo GmbH". */
+function sellerIn(part: string): "market" | "other" | null {
+  const called = part.replace(/^(?:at|on|by|via|with|from|powered by) /, "").replace(/ (?:gmbh|inc|llc|ltd)$/, "").replace(/^www\./, "");
+  const seller = SELLERS.find((one) => called === one || (called === domainLabel(one) && !WORDS.includes(called)) || (/^(?:huge domains|brand bucket|go daddy)$/.test(called) && fold(called) === domainLabel(one)));
+  return seller ? (MARKETS.includes(domainLabel(seller)) ? "market" : "other") : null;
+}
+/** Words of the trade in domains, as a whole part of a title beside the name. Alone they do not say whether somebody uses the name for it. */
+const KIND_OF = "(?:(?:the|a|an|our|your|expert|professional|leading|best|top|trusted|independent|exclusive|website|web|internet|global|premium|ultra-?premium|brandable|expired|aged|short|rare|\\.?[a-z]+\\.[a-z]+|\\.[a-z]+) )*";
+const DOMAINS = "(?:domains?|domain ?names?)";
+const ABOUT_IT = "(?:[,:]? (?:services?|for|in|at|by|from|to|and|&|with|on|of|since|online|company|agency|marketplace|team) ?.*)?";
+const TRADE = new RegExp(`^(?:${[
+  `${KIND_OF}(?:${DOMAINS}|name)[ -]?(?:brokers?|brokerage|broking|marketplaces?|aftermarket)${ABOUT_IT}`, `${KIND_OF}${DOMAINS} (?:markets?|exchange|auctions?|investors?|investing|investments?|portfolio|traders?|trading|resellers?|sellers?|sales?|flipping)${ABOUT_IT}`,
+  `${KIND_OF}(?:(?:ultra-?)?premium|brandable|expired|aged|exclusive|rare) (?:website |web |\\.[a-z]+ )?${DOMAINS}${ABOUT_IT}`, `${KIND_OF}(?:domains|domain ?names) (?:for sale|available|to buy)${ABOUT_IT}`,
+  `(?:buy|sell|buying|selling|trade|trading)(?:(?:,| and| or| &|,? and) (?:buy|sell|buying|selling|trade|trading))* ${KIND_OF}${DOMAINS}${ABOUT_IT}`, `${DOMAINS}|\\S*(?<!sub)(?:domains|domain-?names?|name-?brokers?)(?:\\.[a-z]{2,})?`,
+  `${DOMAINS} parking(?: .*)?`, "parking page(?: .*)?", "parked(?: (?:domains?|page|site|website|web page|names?|free|on|at|by|with) ?(?:\\S+\\.\\S+)?)?",
+  "domain-?(?:handel|händler|börse|makler|broker|vermittlung|verkauf|parking)(?: .*)?", "premium-?domains?(?: .*)?", "geparkt", "courtiers? (?:en|de) (?:noms? de )?domaines?(?: .*)?", "(?:(?:vente|achat) (?:et (?:vente|achat) )?de )?noms? de domaines?(?: (?:premium|à vendre|en vente).*)?", "(?:page|site|domaine) (?:parquée?|garée?)",
+  "(?:corredor(?:es)?|agentes?|brokers?) de (?:nombres de )?dominios?(?: .*)?", "dominios? premium(?: .*)?", "(?:(?:compra(?:venta)?|venta)(?: y venta)? de )?dominios(?: en venta)?", "(?:dominio|página|sitio) (?:aparcad[oa]|estacionad[oa])",
+].join("|")})$`);
 /** A part of a title that is the name of a market. It counts only beside words of an offer. */
 const isMarketName = (part: string): boolean => isSeller(part.replace(/^www\./, "")) || SELLERS.some((seller) => fold(part) === fold(domainLabel(seller))) || /^(?:\S+ )?\S*(?:domains?|domain ?names?|aftermarket|name ?brokers?)(?:\.[a-z]{2,})?$/.test(part);
 
@@ -27,13 +50,13 @@ const ACT = "(?:inquire|enquire|buy|order|bid) (?:now|today|here)|make (?:an|you
 const TAIL = String.raw`(?: for \$?\d[\d.,]*)?(?:[.!] (?:${ACT}))?`;
 const DOMAIN = "(?:(?:ultra-?)?premium )?(?:website |web )?domain(?: name)?";
 /** A question mark and the dots of a cut title stay: what they leave open is not certain. */
-const tidy = (part: string) => part.toLowerCase().replace(/\s+/g, " ").replace(/(?<![.!])(?:!+|\.)$/, "");
+const tidy = (part: string) => part.toLowerCase().replace(/\s+/g, " ").replace(/(?<![.!])(?:!+|\.)$/, "").replace(/^[¿¡]/, "");
 /** However the hyphens are set. */
 const spelled = (labels: string[]) => labels.map((label) => [...label].join("-?")).join("|");
 const hostWithout = (url: URL) => url.hostname.toLowerCase().replace(/^ww(?:w|\d+)\./, "");
 
 const FIRST_PAGE = /^\/(?:(?:lander|parking|(?:domain-?)?for-?sale|(?:index|default|home)(?:\.\w+)?)\/?)?$/i;
-/** "unclear": it may be an offer, and it may be something else. */
+/** "unclear": it may be an offer, or it only speaks of the trade in domains. Who uses the name is not known then. */
 type AtHome = Offer | "unclear" | null;
 /** The wide reading, for the first page of the name's own address. */
 function atHome(title: string, host: string, name: string, labels: string[]): AtHome {
@@ -58,9 +81,23 @@ function atHome(title: string, host: string, name: string, labels: string[]): At
   const parts = all.filter((part) => !isName(part));
   const isMarket = (part: string) => !isName(part) && isMarketName(part);
   const bare = words(address);
+  /** "Zuvaqen Domain Brokers" and "zuvaqen.com at Sedo": what stands beside the name in the same part. */
+  const beside = (part: string): string => {
+    const tokens = part.split(" ");
+    for (let n = tokens.length - 1; n > 0; n--) {
+      const [head, tail] = [tokens.slice(0, n).join(" "), tokens.slice(-n).join(" ")];
+      if (isName(head) || bare(head)) return tokens.slice(n).join(" ");
+      if (isName(tail) || bare(tail)) return tokens.slice(0, -n).join(" ").replace(/ (?:by|from|at)$/, "");
+    }
+    return part;
+  };
 
+  const it = `(?:${named}|${thisPlace})`;
+  /** A title that asks is there to sell it. */
+  const asked = [`(?:is|are) ${it} (?:(?:still|now|currently|really|also) )?(?:${SALE}|available|to buy)`, `(?:(?:do you |would you )?(?:want|like|wish) to|(?:are you )?(?:interested|looking)(?: in| to)?|how to) (?:(?:buy|own|purchase|acquire|get)(?:ing)? )?${it}`,
+    `(?:ist|steht) ${it} (?:noch )?(?:zu verkaufen|zum verkauf|zu haben)`, `(?:est-ce que )?${it} (?:est|est-il|est-elle) (?:à vendre|en vente|disponible)`, `(?:está|esta) ${it} (?:en venta|a la venta|disponible)`];
   /** Enough alone, whatever else stands in the title. */
-  const offers = words(`${named} ${sale}${tail}`, `(?:${thisPlace}) ${sale}${tail}`, `${named} ${free}`, `(?:${thisDomain}) ${free}`,
+  const offers = words(`${named} ${sale}${tail}(?: ?\\?)?`, `(?:${thisPlace}) ${sale}${tail}(?: ?\\?)?`, ...asked.map((one) => `${one}(?: ?\\?)?(?: (?:${ACT}))?`), `${named} ${free}`, `(?:${thisDomain}) ${free}`,
     `(?:buy|purchase|acquire|make an offer (?:on|for)|(?:inquire|enquire) about) ${named}`, `(?:buy|purchase|acquire|get|own|make an offer (?:on|for)|(?:inquire|enquire) about) this (?:${DOMAIN}|${site}|name)`,
     `(?:diese domain|(?:die )?domain ${address}) kaufen`, `acheter (?:ce (?:nom de )?domaine|(?:le (?:nom de )?domaine )?${address})`, `comprar (?:este dominio|(?:el dominio )?${address})`);
   const parked = words(`(?:${named}|${thisPlace}|${site}|${DOMAIN}) (?:is )?parked(?: free)?(?: (?:at|by|with|on) \\S+)?`, `(?:${named}|${thisDomain}) (?:ist geparkt|est (?:parqué|garé)|está (?:aparcado|estacionado))`,
@@ -93,10 +130,21 @@ function atHome(title: string, host: string, name: string, labels: string[]): At
   if (isAll && parts.some((part) => mayParked(part))) return { own: host, parked: true };
   // "Name - Parked" may be anything.
   if (parts.includes("parked") && all.every((part) => part === "parked" || bare(part) || isMarket(part))) return { own: host, parked: true };
+  // Who sells names under a name of its own is known by it.
+  if (isSeller(host)) return null;
+  const about = words(named);
+  const traded = parts.map((part) => ({ part, rest: about(part) ? "" : beside(part) })).map(({ part, rest }) => ({ part, seller: rest ? sellerIn(rest) : null, isTrade: (rest !== "" && TRADE.test(rest)) || (rest === "" && !bare(part)) }));
+  /** Nothing else stands there but the name, its domain, sellers and their trade. */
+  const isOnlyTrade = traded.every(({ part, seller, isTrade }) => bare(part) || seller || isTrade);
+  if (isOnlyTrade && traded.some(({ seller }) => seller === "market")) return said(parts.flatMap((part) => about(part)?.at ?? [])[0]);
   // The same words with a question, a denial or something else behind them.
-  const open = new RegExp(`^(?:${named}|${thisPlace}) ${sale}(?:\\s*[.!?…].*| for (?:[$€£] ?)?\\d.*)$`);
-  if (hasMarket && parts.some((part) => open.test(part))) return { own: host };
-  return parts.some((part) => open.test(part) || speaks(part) || mayParked(part) || ofName(part) === "sale") ? "unclear" : null;
+  const open = [`(?:${named}|${thisPlace}) ${sale}(?:\\s*[.!?…].*| for (?:[$€£] ?)?\\d.*)`, ...asked.map((one) => `${one} ?\\?.*`)].map((one) => new RegExp(`^(?:${one})$`));
+  const isOpen = parts.some((part) => open.some((one) => one.test(part)));
+  if (hasMarket && isOpen) return { own: host };
+  // "Parked" is a word for cars too, a host sells domains as well, and a seller can be named for another reason. Beside anything else these say nothing.
+  const isWeak = (part: string) => /^(?:parked|geparkt|domains?|domain ?names?)$/.test(beside(part));
+  const isSign = traded.some(({ part, seller, isTrade }) => (seller || isWeak(part) ? isOnlyTrade : isTrade));
+  return isOpen || isSign || parts.some((part) => speaks(part) || mayParked(part) || ofName(part) === "sale") ? "unclear" : null;
 }
 
 /** The domain of the name that an address speaks of: "/zuvaqen.com", "?d=zuvaqen&e=com", "/zuvaqen/com" or "/zuvaqen-com". */
@@ -170,9 +218,9 @@ export function offerOf(page: { title: string; url: URL }, name: string, labels:
   const read = readAt(page, name, labels);
   return read === "unclear" ? null : read;
 }
-/** At the name's own address: the title may offer the domain and may mean something else. */
+/** At the name's own address: the title may offer the domain, or speaks only of the trade in domains. */
 export const mayOffer = (page: { title: string; url: URL }, name: string, labels: string[]): boolean => readAt(page, name, labels) === "unclear";
-export const MAY_OFFER = "its title may be an offer to sell the domain";
+export const MAY_OFFER = "it was not confirmed that somebody uses the name";
 
 /** In a sentence without its end, for the advice and the list of remarks. */
 export function offerSaid({ own, named, parked }: Offer, host: string): string {

@@ -67,7 +67,7 @@ const saysNothing = (title: string, name: string): boolean => title === "" || AD
 const UNSEEN = "so we did not see who is there.";
 const LOOKS: Record<Exclude<PageSays, "title" | "no title">, string> = {
   "for sale": "That looks like an offer to sell the domain, so it shows nobody who uses the name.",
-  unclear: `That may be an offer to sell the domain, ${UNSEEN}`,
+  unclear: "It was not confirmed that somebody uses the name.",
   parked: "That looks like a parked page, so it shows nobody who uses the name.",
   "not ready": "That looks like a page without content yet, so it shows nobody who uses the name.",
   "no page": "That says that there is no page, so it shows nobody who uses the name.",

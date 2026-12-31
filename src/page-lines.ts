@@ -177,9 +177,12 @@ function lateHosts({ com, kindAsked }: Late): { com: string[]; look: string[]; c
   return { com: own, look: of((p) => p.state === "look" && p.exact === true), counts: of((p) => p.state === "counts") };
 }
 /** "the one at the .com and one worth a look", for behind "no page with exactly this name was found, apart from". Empty when there is none. */
-export function besideChecks(late: Late): { apart: string; hasLook: boolean } {
+export function besideChecks(late: Late): { apart: string; hasLook: boolean; inDoubt?: string } {
   const { com, look } = lateHosts(late);
-  return { apart: [...(com.length > 0 ? ["the one at the .com"] : []), ...(look.length > 0 ? [`${look.length === 1 ? "one" : look.length} worth a look`] : [])].join(" and "), hasLook: look.length > 0 };
+  const page = late.com;
+  // A page of which the title says only that domains are traded names nobody, and it is a page all the same.
+  const inDoubt = page?.state === "answered" && page.from === "page" && page.says === "unclear" ? page.domain : "";
+  return { ...(inDoubt && { inDoubt }), apart: [...(com.length > 0 ? ["the one at the .com"] : []), ...(look.length > 0 ? [`${look.length === 1 ? "one" : look.length} worth a look`] : [])].join(" and "), hasLook: look.length > 0 };
 }
 /** The websites on which our own search found no page, and where one of these pages stands all the same. */
 export function foundLater(places: PlaceResult[], late: Late): string[] {

@@ -1,8 +1,8 @@
 /** Plain written rules. The same rules are in PLAN.md, in words. */
-import { wasShown, whoWith } from "./com-page.ts";
+import { quotable, wasShown, whoWith } from "./com-page.ts";
 import { type Answer, CHECK_IDS, type CheckId, type CheckResult, type DomainFact, type FactsOf, type Failed, type Found, type Link, type PlaceResult, type SitesResult } from "./facts.ts";
 import { madeFor } from "./code-project.ts";
-import { offerSaid } from "./domain-offer.ts";
+import { MAY_OFFER, offerSaid } from "./domain-offer.ts";
 import { agreed, NOT_SAID_WHICH, offeredIn, offersIn, ownHostSeen } from "./seen-there.ts";
 import { articleSaid, hasNoPage, isUnopened, isUnsure, oneKind, saysItIs, titledWithKind, unopenedSaid, unsureSaid } from "./kind.ts";
 import { isSameKind, isWhere, kindRead, type Known, type Leading, startOf } from "./known.ts";
@@ -582,7 +582,7 @@ function weigh(given: Answer, { compared = false }: JudgeOptions = {}): { verdic
   for (const [text, url] of offersSaid) add("note", "web", text, url, { holder: false });
   /** Pages at the name's own address that the search was not shown either. Where another page was seen, also the one that we opened at the .com, the site is known. */
   const notShown = new Map(refused.map((m) => ({ ...m, host: new URL(m.url).hostname.replace(/^www\./, "") })).filter(({ host }) => !hasSite(host) && !hasSite(wholeSite(host)) && !taken.includes(host) && !(wasShown(followUps.com) && host === followUps.com.domain)).reverse().map((m) => [m.host, m]));
-  for (const { host, url, refused: why } of [...notShown.values()].reverse()) add("note", "web", `A page was found on ${host}, but it was not confirmed, because ${why}`, url, { holder: false });
+  for (const { host, url, title, refused: why } of [...notShown.values()].reverse()) add("note", "web", why === MAY_OFFER ? `${host} opens a page titled “${quotable(title)}”, and ${why}` : `A page was found on ${host}, but it was not confirmed, because ${why}`, url, { holder: false });
 
   // A page at an address of the name of which nothing else is told, such as a part of it or an ending that the registrar is not asked for.
   const seenAt = ownHostSeen(answer);
@@ -655,7 +655,10 @@ function weigh(given: Answer, { compared = false }: JudgeOptions = {}): { verdic
   const word = used.find((r) => r.check === "encyclopedia")?.text;
   const example = used[0]?.text.replace(/^The /, "the ") ?? "";
   /** Pages of exactly this name that came after the checks. No sentence denies them, and they change nothing else. */
-  const { apart, hasLook } = besideChecks(followUps);
+  const { apart, hasLook, inDoubt } = besideChecks(followUps);
+  /** Pages that name nobody and are not denied. The one that we opened at the .com changes nothing else, so it is no reason. */
+  const doubted = [...new Set([...(inDoubt ? [inDoubt] : []), ...[...notShown.keys()].reverse()])];
+  const isDoubt = doubted.every((host) => host === inDoubt || notShown.get(host)?.refused === MAY_OFFER);
   const useFound = word ?? (uses.length === 1 ? `${apart ? "" : "only "}one small use was found: ${example}` : `${uses.length} small uses were found, for example ${example}`);
   const freeComs = comsOf(domains ?? []).filter((d) => d.state === "free").map((d) => d.domain);
   /** An address is taken, so neither "no page was found" nor "can be registered" is said beside it. */
@@ -670,11 +673,11 @@ function weigh(given: Answer, { compared = false }: JudgeOptions = {}): { verdic
   const unconfirmedOn = places.filter((p) => p.state === "answered" && p.page && (p.exact || p.titled?.exact) && !isUnsure(p) && (!p.readBack || p.readBack.state === "failed")).map((p) => p.place);
   const unsure = unsureSaid(places, answer.name, kindOfSites);
   const but = [...(unseen ? [unseen] : []), ...(lostSearches ? [lostSearches] : []), ...unsure.map((text) => `${text[0]!.toLowerCase()}${text.slice(1).replace(/\.$/, "")}`)].join(", and ");
-  const denied = withKind.length === 0 && unconfirmedOn.length === 0 && notShown.size === 0;
+  const denied = withKind.length === 0 && unconfirmedOn.length === 0 && doubted.length === 0;
   const nobody = withKind.length > 0 ? withKind[0]!
     : unconfirmedOn.length > 0 ? `a page with this name was found on ${spoken(unconfirmedOn)}, but it was not confirmed`
     : offerText ? offerText.replace(/^A /, "a ")
-    : notShown.size > 0 ? `a page was found on ${spoken([...notShown.keys()].reverse())}, but it was not confirmed`
+    : doubted.length > 0 ? `a page was found on ${spoken(doubted)}, but it was not confirmed${isDoubt ? " that somebody uses the name" : ""}`
     : but || apart ? `no page with exactly this name was found${apart && `, apart from ${apart}`}${but && `, but ${but}`}`
     : "no page with exactly this name was found in the checks that answered";
   const noPage = denied && !offerText && uses.length === 0 && !onlyDomains && (label === null || label === NO_MATCH);
@@ -850,7 +853,7 @@ function cellOf(id: CheckId, { checks, followUps }: Answer, reasons: Reason[], m
     if (isOffered) return { state: "note", word: WORDS.note, text: offered[isOffered.domain] === NOT_SAID_WHICH ? NOT_SAID_WHICH : `${isOffered.domain} is ${offered[isOffered.domain]}`, source: reasons.find((r) => r.check === "web")?.source ?? null };
     return { state: "free", word: "Can be registered", text: `${spoken(coms.map((d) => d.domain))} can be registered`, source: coms[0]!.url };
   }
-  if (!top) return { state: "none", word: id === "web" && besideChecks(followUps).apart ? "No holder found here" : "No holder found", text: "", source: null };
+  if (!top) return { state: "none", word: id === "web" && besideChecks(followUps).apart || besideChecks(followUps).inDoubt ? "No holder found here" : "No holder found", text: "", source: null };
   const more = own.filter((r) => r.level !== "note").length - 1;
   const text = `${top.text}${more > 0 ? `, and this check found ${more} more ${more === 1 ? "use" : "uses"}` : ""}${failed ? `; ${failed}` : ""}`;
   return { state: top.level, word: top.word, text, source: top.source };

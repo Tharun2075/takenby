@@ -136,7 +136,7 @@ test("CP6 a page for sale, parked, empty, with an error, a login or a check for 
     "robot check": ["Just a moment...", "Attention Required! | Cloudflare", "Verifying you are human", "Are you a robot?", "Vercel Security Checkpoint", "Robot or human?", "Please wait..."],
     "empty title": ["kestrel.com", "www.kestrel.com", "https://kestrel.com/", "Home", "Untitled Document", "Index", "..."],
     "no title": [""],
-    title: ["Kestrel", "Kestrel: garden tools", "404 Media", "500px", "Kestrel Homes: houses for sale", "Error Bars by Kestrel", "Parkside Hotel", "Kestrel Boat Maintenance", "Domain names from Kestrel", "Kestrel, coming to a town near you", "The Forbidden City"],
+    title: ["Kestrel", "Kestrel: garden tools", "404 Media", "500px", "Kestrel Homes: houses for sale", "Error Bars by Kestrel", "Parkside Hotel", "Kestrel Boat Maintenance", "Kestrel, coming to a town near you", "The Forbidden City"],
   })) for (const title of titles) assert.equal(read(title), says, title);
   // The status and the place it led to say it too, whatever the title is.
   assert.equal(read("Kestrel", { status: 500 }), "not working");
@@ -179,13 +179,13 @@ test("CP22 a page that refused us or did not work shows nobody and denies nobody
 test("CP23 a page at a market is an offer by where the address leads, and by its title, read widely at the name's own address; a real firm's title stays", () => {
   const read = (name: string, title: string, url = `https://${name.toLowerCase()}.com/`) => readCom(`${name.toLowerCase()}.com`, name, { status: 200, url, title }, { service: "firecrawl", cached: false });
   const holds = (com: ReturnType<typeof read>) => com.state === "answered" && com.from === "page" && [com.says, com.holder ?? false];
-  for (const title of ["Tidepool - Premium domain broker service", "Tidepool | Domain Broker", "Tidepool.com | Name broker", "Tidepool - Make an offer", "Tidepool.com - Premium Domain", "Make an offer", "Tidepool - Make an offer on this domain", "Inquire about this domain", "Enquire about tidepool.com", "This domain may be for sale"]) assert.deepEqual(holds(read("Tidepool", title)), ["for sale", false], title);
+  for (const title of ["Tidepool | NameBrokers", "Tidepool - Premium domain broker service", "Tidepool | Domain Broker", "Tidepool.com | Name broker", "Tidepool - Make an offer", "Tidepool.com - Premium Domain", "Make an offer", "Tidepool - Make an offer on this domain", "Inquire about this domain", "Enquire about tidepool.com", "This domain may be for sale"]) assert.deepEqual(holds(read("Tidepool", title)), ["for sale", false], title);
   for (const host of ["namebrokers.com", "www.domainnames.com", "sedo.com", "shop.saw.com"]) assert.deepEqual(holds(read("Zephyr", "Zephyr | NameBrokers", `https://${host}/zephyr`)), ["for sale", false], host);
   assert.deepEqual(holds(read("Zephyr", "Zephyr", "https://seesaw.com/")), ["title", true], "a longer address is another one");
   assert.deepEqual(holds(read("Willow", "willow.com - Ultra-Premium Domain for Sale")), ["for sale", false]);
   for (const [name, title] of [["Azul", "Azul | The Java Platform for the Modern Cloud Enterprise"], ["Catan", "Welcome to the World of CATAN | Home | CATAN"], ["Marrow", "Marrow - The Gold standard for NEET-PG and NExT"], ["Kestrel", "Worldwide Shipping and Liner Agencies | Kestrel Group"],
-    ["BitGo", "Digital Asset Bank & Infrastructure for Institutions | BitGo"], ["Ember", "Ember Mug 3 & Tumbler 2 | Temperature-Control Drinkware – Ember®"], ["Tidepool", "Tidepool Insurance Brokers"], ["Tidepool", "Tidepool - Domain broker in London"], ["Tidepool", "Tidepool | Make an offer | Vintage guitars"],
-    ["Tidepool", "Tidepool: Domain expertise for biology"], ["Tidepool", "Tidepool | NameBrokers"]] as const) {
+    ["BitGo", "Digital Asset Bank & Infrastructure for Institutions | BitGo"], ["Ember", "Ember Mug 3 & Tumbler 2 | Temperature-Control Drinkware – Ember®"], ["Tidepool", "Tidepool Insurance Brokers"], ["Tidepool", "Tidepool | Make an offer | Vintage guitars"],
+    ["Tidepool", "Tidepool: Domain expertise for biology"]] as const) {
     assert.deepEqual(holds(read(name, title)), ["title", true], title);
     assert.equal(read(name, title).said, `${name.toLowerCase()}.com opens a page titled “${title}”.`);
   }

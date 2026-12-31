@@ -6,18 +6,27 @@ import { createApp } from "../src/server.ts";
 import { browser, found, pause } from "./browser.ts";
 import { creditsFor, type Sent, setup } from "./helpers.ts";
 
-/** What stands there once it is painted. */
-const LOOK = `new Promise((painted) => requestAnimationFrame(() => requestAnimationFrame(painted))).then(() => { const top = (n) => Math.round(n.getBoundingClientRect().top), kinds = document.getElementById("kinds"), one = kinds.querySelector("button");
-  return { button: top(one), gone: kinds.hidden, off: one.getAttribute("aria-disabled") === "true", focus: document.activeElement.id, heading: top(document.getElementById("verdict")), checking: /^Checking/.test(document.getElementById("verdict").innerText), wide: document.documentElement.scrollWidth > innerWidth, kind: new URLSearchParams(location.search).get("kind") }; })`;
+/**
+ * What is painted. The page puts the buttons back in their place when its result has grown, in a ResizeObserver, before the frame is painted.
+ * An observer made later is called after that one, so it reads what the visitor sees, and never the state before the correction.
+ */
+const PAINTED = `(look) => requestAnimationFrame(() => { const after = new ResizeObserver(() => { after.disconnect(); look(); }); after.observe(document.getElementById("outcome")); })`;
+const LOOK = `new Promise((done) => (${PAINTED})(() => { const top = (n) => Math.round(n.getBoundingClientRect().top), kinds = document.getElementById("kinds"), one = kinds.querySelector("button");
+  done({ button: top(one), gone: kinds.hidden, off: one.getAttribute("aria-disabled") === "true", focus: document.activeElement.id, heading: top(document.getElementById("verdict")), checking: /^Checking/.test(document.getElementById("verdict").innerText), wide: document.documentElement.scrollWidth > innerWidth, kind: new URLSearchParams(location.search).get("kind") }); }))`;
+/** Notes every place that the button has in a painted frame, for as long as it is there. */
+const WATCH = `(() => { window.places = []; const kinds = document.getElementById("kinds"), one = kinds.querySelector("button");
+  const next = () => (${PAINTED})(() => { if (kinds.hidden) return; const at = Math.round(one.getBoundingClientRect().top); if (places.at(-1) !== at) places.push(at); next(); }); next(); })()`;
 
 async function pressAt(width: number): Promise<void> {
   const page = await browser();
   try {
     // The second press falls into the wait, and then after the result.
-    for (const { double, wait } of [{ double: false, wait: 500 }, { double: true, wait: 500 }, { double: true, wait: 0 }]) {
+    for (const { double, held } of [{ double: false, held: true }, { double: true, held: true }, { double: true, held: false }]) {
       let slow = false;
+      // The services answer when the test has looked, however slow the machine is.
+      const { promise: looked, resolve: letGo } = Promise.withResolvers<void>();
       const quick = setup();
-      const { checker, sent } = setup({ override: (s: Sent) => (slow && wait ? pause(wait).then(() => quick.answerTo(s)) : undefined) });
+      const { checker, sent } = setup({ override: (s: Sent) => (slow && held ? looked.then(() => quick.answerTo(s)) : undefined) });
       const server = createApp({ checker, credits: creditsFor(500), visitorCredits: 500 });
       await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
       const until = async (what: string) => { for (let i = 0; i < 200; i++) { if (await page.js(what)) return; await pause(25); } assert.fail(`never: ${what}`); };
@@ -35,9 +44,10 @@ async function pressAt(width: number): Promise<void> {
         const x = await page.js(`(() => { const r = document.querySelector("#kinds button").getBoundingClientRect(); return r.x + r.width / 2; })()`);
         const asked = sent.length;
         slow = true;
+        await page.js(WATCH);
         await page.press(x, before.button + 22, 1);
-        const label = `${width} px, double: ${double}, wait: ${wait}`;
-        if (wait) {
+        const label = `${width} px, double: ${double}, held: ${held}`;
+        if (held) {
           const during = await page.js(LOOK);
           assert.deepEqual([during.checking, during.gone, during.off], [true, false, true], label);
           assert.ok(Math.abs(during.button - before.button) <= 2, `${label}: the button went from ${before.button} to ${during.button}`);
@@ -45,15 +55,20 @@ async function pressAt(width: number): Promise<void> {
         if (double) await page.press(x, before.button + 22, 2);
         await pause(150);
         const then = await page.js(LOOK);
-        if (wait) assert.ok(then.gone || Math.abs(then.button - before.button) <= 2, `${label}: ${then.button}`);
+        if (held) assert.deepEqual([then.checking, then.gone], [true, false], label);
+        if (held) assert.ok(Math.abs(then.button - before.button) <= 2, `${label}: ${then.button}`);
+        letGo();
         await until(`document.getElementById("kinds").hidden && !/^Checking/.test(document.getElementById("verdict").innerText)`);
         await pause(50);
+        const places = await page.js("places") as number[];
+        assert.ok(places.every((at) => Math.abs(at - before.button) <= 2) && (!held || places.length > 0), `${label}: the button stood at ${before.button} and was seen at ${places}`);
         const after = await page.js(LOOK);
         assert.deepEqual([after.focus, after.gone, after.wide], ["outcome", true, false], label);
         assert.ok(after.kind, label);
         assert.ok(Math.abs(after.heading - then.heading) <= 2, `${label}: the heading went from ${then.heading} to ${after.heading}`);
         assert.ok(sent.length > asked);
       } finally {
+        letGo();
         server.closeAllConnections();
         server.close();
       }

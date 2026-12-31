@@ -421,6 +421,9 @@ Each has an id used in the test names. A step is done when its checks pass.
 - KB2 One press asks for the websites of that kind. Of the six checks nothing is asked or paid again.
 - KB3 They stand there only with that line: not on saved runs, not with a kind or sites, not while paid lookups rest.
 - KB5 After a press the buttons stay in their place, switched off, until the result stands. What is being read does not move, a second quick press does nothing, and the focus ends on the result. Pressed once and twice in a real browser at 320 and 1280 px (`tests/press.test.ts`, skipped where no Chromium is installed).
+  Why it failed now and then: when a result comes, the page grows and puts the buttons back 46 px before that frame is painted. The test read the place before that correction and called it the painted one. Read frame by frame, commits 201c4bb and
+  3d44265 do the same: before the correction the place is wrong for a moment in each run, and painted it never changed, in 4 runs of 4 of each commit. The failure itself was seen in one full run while 201c4bb was made, in 2 full runs of 5 of 3d44265, and under
+  the same made-up load on 23 cores in 1 run of 2 of 3d44265 with 92 busy processes and in none of 3 with 46 (201c4bb: in none of these 5). So it was the test and not the page. It now reads after the correction, holds the answers back until it has looked in place of waiting 500 ms, and checks the place in every painted frame until the result stands, which it did not before.
 - KB4 They are 44 px high, named for a screen reader, and the page says that it finds no websites for some kinds.
 
 ## The first answers decide what is searched next
@@ -671,6 +674,8 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
 - OA4 to OA10 Streamed, not streamed and saved, the parts of an answer agree: offers and pages in doubt at the .com name nobody; an offer on a market's page, also with name and ending apart in its address or found only by
   a replacing question or the one about the kind, takes "free" and the price from the domain; one that names no ending is not certain; a website seen there goes before an offer and before a silent registrar; a sign-in page at a part of the site is
   not denied by the headline; an address with a hyphen is the name's own.
+- OA13 OA14 A sign of the trade in domains beside the name ("Domain Brokers", "Premium domains", "Parked") is neither a holder nor a denial; a question whether the domain is for sale and a known market beside the name are an offer. Found by a search at
+  .com and .io with every answer of the registrar, and opened by us: the address is never told as one that can be registered, and has no price. Real users of the name with a similar word stay holders.
 - OA11 The same in a real browser (skipped where no Chromium is installed). OA12 The number of paid calls is as it was.
 - ST1 to ST10 (`tests/seen-there.test.ts`) A domain at whose own address a page was seen is never told as one that can be registered: eight kinds of page, .com
   and .io, with the registrar saying free, held and nothing, in the verdict, the whole JSON answer, the lines sent while it runs, the longer names, a comparison, a

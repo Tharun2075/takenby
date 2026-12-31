@@ -245,7 +245,7 @@ function showBeside(late: Late, verdict: Verdict): void {
   if (web.state === "answered") {
     tile("web").querySelector(".state")!.replaceChildren(word(...cellWord(verdict.cells.web)));
     const none = tile("web").querySelector(".no-page");
-    if (none) none.textContent = noPage(web.facts, besideChecks(followUps).apart !== "");
+    if (none) none.textContent = noPage(web.facts, besideChecks(followUps).apart !== "" || besideChecks(followUps).inDoubt !== undefined);
   }
   const later = foundLater(placesNow, followUps);
   if (later.length === 0) return;
