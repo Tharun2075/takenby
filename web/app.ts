@@ -6,7 +6,7 @@ import { articleSaid, comparedSaid, isTitledWithKind, KindError, oneKind, parseK
 import { NameError, parseNames, projectName } from "../src/names.ts";
 import { KINDS_TO_PRESS, LAST_RESORT, TITLES, addressParts, anewSaid, basicLine, byWeight, chosenLine, comparedLine, failedSaid, INDEX_ONLY, leftSaid, noCompany, noPage, noProject, notCheckedLine, offeredSaid, passedBefore, passedSaid, routerSaid, sayKind, searchedSaid, servicesSaid, sideLine, siteSaid, triedSaid, webRead, type Weights } from "../src/page-lines.ts";
 import { parsePlaces, PlacesError } from "../src/places.ts";
-import { chosenSaid } from "../src/place-said.ts";
+import { chosenSaid, noRouteSaid } from "../src/place-said.ts";
 import type { Attempt } from "../src/reliability.ts";
 import type { CostLine, FullAnswer, FullShortlist, SavedRecords, SavedRun, ShortlistLine, ShownComparison, StreamLine } from "../src/server.ts";
 import type { Cost } from "../src/shortlist.ts";
@@ -399,7 +399,7 @@ function searchLines(row: SearchRow): Node[] {
   const anew = anewSaid(row, clock, moment);
   const lines: Node[] = [...(anew ? [anew] : []), ...searchedSaid(row, clock, moment)].map((text) => item(text));
   if (row.attempts.some((a) => a.outcome !== "ok")) lines.push(...tryLines(row.attempts));
-  if (row.pinnedBecause) lines.push(item(`No route came from the search (${row.pinnedBecause})`));
+  if (row.pinnedBecause) lines.push(item(`No route came from the search: it ${noRouteSaid(row.pinnedBecause)}`));
   else lines.push(item(`It returned, best first: ${row.servicesFound.join(", ")}`));
   const [chosen] = row.picked;
   if (chosen) lines.push(item(`Chose ${chosen.service}: ${chosen.why}`, route(chosen.routeId)));
@@ -522,6 +522,7 @@ function showSayKind(id: string, given: Parameters<typeof sayKind>[0]): void {
   get(id).hidden = text === "";
 }
 
+const DOUBLE_PRESS_MS = 600;
 /** The same name again, now as one of these kinds. What was answered is saved, so only the search for websites is new. */
 get("kinds").prepend(...KINDS_TO_PRESS.map((kind) => {
   const press = el("button", { type: "button", class: "small" }, kind);
@@ -530,11 +531,59 @@ get("kinds").prepend(...KINDS_TO_PRESS.map((kind) => {
     input.value = nameNow;
     kindInput.value = kind.toLowerCase();
     placesInput.value = "";
+    hold();
     form.requestSubmit();
-    get("outcome").focus({ preventScroll: true }); // the button is gone, and the result stands here
   });
   return press;
 }));
+
+/**
+ * After a press the buttons keep their place on the screen, switched off, until the result stands. `below` is how far
+ * under the top of the result they are, `top` where they are on the page.
+ */
+let held: { below: number; top: number } | null = null;
+let pressedAt = -Infinity;
+const topOf = (id: string) => get(id).getBoundingClientRect().top;
+const main = document.querySelector<HTMLElement>("main")!;
+function hold(): void {
+  main.style.minHeight = `${main.getBoundingClientRect().height}px`; // else a shorter page moves by itself
+  document.documentElement.style.overflowAnchor = "none";
+  pressedAt = performance.now();
+  held = { below: topOf("kinds") - topOf("outcome"), top: topOf("kinds") + scrollY };
+}
+function holdKinds(): void {
+  if (!held) return;
+  for (const id of ["say-kind", "kinds"]) get(id).hidden = false;
+  for (const press of get("kinds").querySelectorAll("button")) press.setAttribute("aria-disabled", "true");
+  const above = get("verdict-rest");
+  above.style.minHeight = "";
+  above.style.minHeight = `${above.getBoundingClientRect().height + Math.max(0, held.below - (topOf("kinds") - topOf("outcome")))}px`;
+  // Lines that need more than the room there was are followed. Where the visitor scrolls to is left alone.
+  const top = topOf("kinds") + scrollY;
+  if (Math.abs(top - held.top) >= 1) scrollBy({ top: top - held.top, behavior: "instant" });
+  held.top = top;
+}
+new ResizeObserver(holdKinds).observe(get("outcome"));
+/** The result stands: the buttons go, and what is being read stays where it is. */
+function letGo(draw: () => void): void {
+  if (!held) return draw();
+  held = null;
+  stayingPut(() => {
+    for (const node of [main, get("verdict-rest")]) node.style.minHeight = "";
+    for (const press of get("kinds").querySelectorAll("button")) press.removeAttribute("aria-disabled");
+    for (const id of ["say-kind", "kinds"]) get(id).hidden = true;
+    draw();
+  }, "outcome");
+  document.documentElement.style.overflowAnchor = "";
+  get("outcome").focus({ preventScroll: true });
+}
+/** The second press of a double press, when the result came between the two, is not meant for what stands there now. */
+for (const kind of ["mousedown", "click"]) addEventListener(kind, (event) => {
+  if (event.isTrusted && performance.now() - pressedAt < DOUBLE_PRESS_MS) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+}, true);
 
 /** Once all is judged, each tile says the strongest thing found in it. */
 function showStates({ verdict, checks }: FullAnswer): void {
@@ -866,11 +915,11 @@ function finish<Line extends { type: string }>(first: MayFinish, mine: number, i
 /** Every part of the result that is still the same one after it is drawn anew, from top to bottom. */
 const partsShown = () => [...document.querySelectorAll<HTMLElement>("main [id], .tile")].filter((part) => part.getClientRects().length > 0)
   .map((part) => ({ name: part.id || (part.dataset.check ?? part.dataset.place)!, top: part.getBoundingClientRect().top }));
-/** Draws a result anew while somebody reads it: what they opened stays open, and what they read stays where it is on the screen. */
-function stayingPut(draw: () => void): void {
+/** Draws a result anew while somebody reads it: what they opened stays open, and what they read stays where it is on the screen. The part `asOne` stays with its top. */
+function stayingPut(draw: () => void, asOne?: string): void {
   const at = scrollY;
   // What begins last above the upper fifth of the screen is being read. If it is gone afterwards, the part before it counts.
-  const read = partsShown().filter(({ top }) => top <= innerHeight / 5).sort((a, b) => b.top - a.top);
+  const read = partsShown().filter(({ name, top }) => top <= innerHeight / 5 && !(asOne && name !== asOne && get(asOne).querySelector(`[id="${name}"]`))).sort((a, b) => b.top - a.top);
   const folds = [...document.querySelectorAll<HTMLDetailsElement>("details[id]")].map((fold) => ({ fold, open: fold.open }));
   const more = document.querySelector<HTMLDetailsElement>("details.more")?.open;
   const focused = document.activeElement;
@@ -1041,21 +1090,36 @@ async function check(name: string, wish: Wish): Promise<void> {
   button.disabled = true;
   nameNow = name;
   reset(wish);
-  bringUp("outcome");
+  if (held) holdKinds();
+  else bringUp("outcome");
   const mine = turn;
   const lines: StreamLine[] = [];
   const address = `/api/check?${query(name, wish)}`;
   startClock("verdict-rest");
   try {
-    await readStream<StreamLine>(address, (line) => { lines.push(line); showLine(line, name); });
+    await readStream<StreamLine>(address, (line) => {
+      lines.push(line);
+      if (line.type === "done") return letGo(() => showLine(line, name));
+      showLine(line, name);
+      if (held) holdKinds();
+    });
   } catch (error) {
     if (lines.length === 0) {
       button.disabled = false;
-      return await refuse(error);
+      const pressed = held !== null;
+      letGo(() => {});
+      const told = refuse(error);
+      if (pressed) {
+        get("notice").focus({ preventScroll: true });
+        bringUp("notice");
+      }
+      return await told;
     }
-    setHeading("verdict", ...withAddresses(problemText(error)));
-    for (const node of document.querySelectorAll('.tile[data-state="waiting"]')) node.remove();
-    if (placeTiles.childElementCount === 0) get("chosen-fold").hidden = true;
+    letGo(() => {
+      setHeading("verdict", ...withAddresses(problemText(error)));
+      for (const node of document.querySelectorAll('.tile[data-state="waiting"]')) node.remove();
+      if (placeTiles.childElementCount === 0) get("chosen-fold").hidden = true;
+    });
   } finally {
     stopClock();
     button.disabled = false;

@@ -41,6 +41,12 @@ function searchedWhen({ beside, ...own }: SearchRow): string {
   return ` Searched ${times.length === 2 ? `${times[0]}, and for all websites ${times[1]}` : times[0]}.`;
 }
 
+/** Why a written-down route was taken, from the planner's own words. A search that failed did not find nothing. */
+export function noRouteSaid(pinnedBecause: string): string {
+  if (/^search failed: no answer within/.test(pinnedBecause)) return "did not answer in time";
+  const [, why] = /^search failed: (.+)$/.exec(pinnedBecause) ?? [];
+  return why ? `failed: ${why}` : /could not be read/.test(pinnedBecause) ? "gave an answer that could not be read" : "gave no service that fits";
+}
 /** `rows` is what ran for one check or one website, without its follow-ups. Empty until a service was chosen. */
 export function chosenSaid(rows: RanRow[], site = false): string {
   const again = rows.findIndex((r) => r.step === "search" && r.again);
@@ -65,7 +71,7 @@ export function chosenSaid(rows: RanRow[], site = false): string {
   else {
     const what = limited(took) && `: ${limited(took)}`;
     const why = isOwn(took) ? (site ? "the site's own" : "the code host's own") : took === open[0] ? "the first one that fits" : "the next one that fits";
-    said.push(search.pinnedBecause ? `Produck's search gave no service that fits, so we took ${took}, which is written in our code${what}.`
+    said.push(search.pinnedBecause ? `Produck's search ${noRouteSaid(search.pinnedBecause)}, so we took ${took}, which is written in our code${what}.`
       : first.leftAlone ? `${offered}. ${first.leftAlone.service} had asked us to wait, so we ${took === spare?.service ? `asked our spare, ${took}, ${ofSpare}` : `took ${took}${what}`}.`
       : spare && !spare.pinned ? `${offered}, we took ${took}.${calls.some((c) => c.service === spare.service) ? "" : ` ${spare.service}, offered too, is only our spare for when that fails.`}`
       : first.pinned ? `${offered}, but we took ${took}, which is written in our code${what}.`

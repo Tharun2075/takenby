@@ -49,7 +49,7 @@ test("RS2 RS4 the reasons, in the singular and in the plural", () => {
   const twice = (outcome: "timeout" | "ok") => ({ outcome, ms: 1, waitedMs: 0 });
   assert.ok(servicesSaid([call({ attempts: [twice("timeout"), twice("ok")] })]).includes("a answered for web mentions (one call only at the second try)."));
   assert.ok(servicesSaid([call({ outcome: "busy", status: null, note: "too many checks were running at once" })]).includes("a was not asked for web mentions, because too many checks were running at once."), "a call that was never sent has not failed");
-  assert.ok(servicesSaid([search({ pinnedBecause: "search found no route that fits" })]).some((text) => /^For web mentions it gave no route that we could use \(search found no route that fits\), so we took one that is written in our code\.$/.test(text)));
+  assert.ok(servicesSaid([search({ pinnedBecause: "search found no route that fits" })]).some((text) => /^For web mentions it gave no service that fits, so we took one that is written in our code\.$/.test(text)));
 });
 
 test("RS3 the full list with ranks and every reason stands in the fold", () => {

@@ -3,6 +3,7 @@
  * first screen. All of it is read from the record of a run. The page and the server both run this file, so it uses nothing
  * that only one of them has.
  */
+import { noRouteSaid } from "./place-said.ts";
 import type { Answer, CallRow, CheckId, FactsOf, Part, PlaceResult, RanRow, SearchRow } from "./facts.ts";
 import { isTitledWithKind, isUnsure } from "./kind.ts";
 import type { Shortlist } from "./shortlist.ts";
@@ -355,7 +356,7 @@ export function servicesSaid(ran: RanRow[]): string[] {
   const more = (n: number) => `${n} more ${n === 1 ? "was" : "were"} not tried`;
   return [
     ...(offered.length > 0 ? [`Produck's search offered ${count(offered.length, "service")} for ${count(searches.length, "question")}.`] : []),
-    ...once(searches.flatMap((s) => (s.pinnedBecause ? [`For ${askedFor(s)} it gave no route that we could use (${s.pinnedBecause}), so we took one that is written in our code.`] : []))),
+    ...once(searches.flatMap((s) => (s.pinnedBecause ? [`For ${askedFor(s)} it ${noRouteSaid(s.pinnedBecause)}, so we took one that is written in our code.`] : []))),
     ...asked,
     ...once(nobody.map((r) => `No service was asked for ${askedFor(r)}${r.note ? `, because ${r.note}` : ""}.`)),
     ...(next.length > 0 ? [`${more(next.length)}: ${next.length === 1 ? "it stood" : "they stood"} further down the list, and ${next.length === 1 ? "its" : "their"} turn did not come.`] : []),

@@ -4,7 +4,11 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import type { Answer, CallRow, RanRow, SearchRow } from "../src/facts.ts";
 import { parseName } from "../src/names.ts";
-import { chosenSaid, howFound, withAges } from "../src/place-said.ts";
+import { servicesSaid } from "../src/page-lines.ts";
+import { chosenSaid, howFound, noRouteSaid, withAges } from "../src/place-said.ts";
+import { Planner } from "../src/planner.ts";
+import { CallError } from "../src/reliability.ts";
+import type { RouterClient } from "../src/router.ts";
 import { setup } from "./helpers.ts";
 
 const read = (file: string) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
@@ -74,4 +78,22 @@ test("CH5 the line is seen without a click, and each step is in the fold under i
   assert.match(script, /class: "quiet chosen", hidden: "" \}\), el\("details", \{\}, el\("summary", \{\}, "How it was found"\), el\("ol", \{ class: "trail" \}\)/);
   assert.match(script, /chosenSaid\(ranNow\.filter/);
   assert.match(script, /Next in line if it fails: /, "the others that are open to us are still named");
+});
+
+test("CH6 a search that failed, one that was late and one that found nothing that fits are told apart", async () => {
+  const cases: [() => unknown, RegExp][] = [
+    [() => { throw new CallError("server_error", "the router had an error (500)"); }, /^Produck's search failed: the router had an error \(500\), so we took /],
+    [() => { throw new CallError("timeout", "no answer within 10 s"); }, /^Produck's search did not answer in time, so we took /],
+    [() => ({ odd: true }), /^Produck's search gave an answer that could not be read, so we took /],
+    [() => ({ services: ["x"], routes: [] }), /^Produck's search gave no service that fits, so we took /],
+  ];
+  for (const [answer, said] of cases) {
+    const router = { search: async () => ({ value: answer(), attempts: [] }), execute: async () => { throw new Error("no call here"); } } as unknown as RouterClient;
+    const { plan } = await new Planner(router).plan("web");
+    const row = search({ servicesFound: [], picked: [picked(plan.routes[0]!.service, { pinned: true })], pinnedBecause: plan.pinnedBecause! });
+    const line = chosenSaid([row, call(plan.routes[0]!.service)]);
+    assert.match(line, said);
+    assert.match(servicesSaid([row]).join(" "), new RegExp(`it ${noRouteSaid(plan.pinnedBecause!).replace(/[()]/g, "\\$&")}, so we took one that is written in our code`));
+    if (!/no service that fits/.test(said.source)) assert.doesNotMatch(line, /no service that fits/);
+  }
 });

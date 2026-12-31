@@ -403,6 +403,7 @@ Each has an id used in the test names. A step is done when its checks pass.
 - KB1 Under the line about what is being named stand buttons with plain kinds, only such for which a real check found websites.
 - KB2 One press asks for the websites of that kind. Of the six checks nothing is asked or paid again.
 - KB3 They stand there only with that line: not on saved runs, not with a kind or sites, not while paid lookups rest.
+- KB5 After a press the buttons stay in their place, switched off, until the result stands. What is being read does not move, a second quick press does nothing, and the focus ends on the result. Pressed once and twice in a real browser at 320 and 1280 px (`tests/press.test.ts`, skipped where no Chromium is installed).
 - KB4 They are 44 px high, named for a screen reader, and the page says that it finds no websites for some kinds.
 
 ## A similar spelling is not the name (`tests/near-spelling.test.ts`)
@@ -425,6 +426,7 @@ Each has an id used in the test names. A step is done when its checks pass.
 - CH2 Where only one fits, it says so. A written-down route, a service left alone, a call that was not made and a failure are said too.
 - CH3 Two searches made at two times keep a time each. A saved or a shared answer claims no search.
 - CH4 In saved runs the age counts up to the day of the run, and old records are said in today's words.
+- CH6 When our own route was taken, the line says why: the search failed, it did not answer in time, or it answered and nothing fitted.
 - CH5 The page shows the line without a click, and each step stays in a fold below it.
 
 ## What ran, in sentences (`tests/ran-said.test.ts`)

@@ -41,7 +41,7 @@ test("KB2 a press asks only for the websites of that kind, and nothing of the si
 test("KB3 the buttons come and go with the line, and take the name that was checked", () => {
   assert.match(script, /get\("kinds"\)\.hidden = get\("say-kind"\)\.hidden;/);
   assert.match(script, /"say-kind", "kinds", "list-say-kind"[^\n]*get\(id\)\.hidden = true/);
-  assert.match(script, /input\.value = nameNow;\s+kindInput\.value = kind\.toLowerCase\(\);\s+placesInput\.value = "";\s+form\.requestSubmit\(\);/);
+  assert.match(script, /input\.value = nameNow;\s+kindInput\.value = kind\.toLowerCase\(\);\s+placesInput\.value = "";\s+hold\(\);\s+form\.requestSubmit\(\);/);
   assert.match(page, /<input id="kind" name="kind"/, "the field for one's own words stays");
 });
 
