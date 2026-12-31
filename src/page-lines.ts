@@ -339,6 +339,7 @@ const ABOUT_ROUTES: [RegExp, one: string, several: string][] = [
 ];
 const CLOSED = "none of its routes answers without an account";
 const NO_ROUTE = "the search inside this service returned no route for our question";
+const UNREAD = "its description could not be read";
 const serviceOf = (routeId: string) => routeId.split(":")[0]!;
 /** One sentence for each reason, with all services it holds for, in the order in which they came. */
 export function passedSaid(passed: SearchRow["passedOver"]): string[] {
@@ -376,10 +377,19 @@ const NOT_TRIED: [test: (whys: string[]) => boolean, one: string, several: strin
   [(whys) => whys.length === 0, "the record gives no reason", "the record gives no reason"],
   [(whys) => whys.every((w) => w === NO_ROUTE), "the search inside it returned no route for our questions", "the search inside them returned no route for our questions"],
   // Offered for several questions: no route for one, and routes that we could not use for another.
+  [(whys) => whys.includes(NO_ROUTE) && whys.every((w) => w === NO_ROUTE || w === UNREAD), "for some questions the search inside it returned no route, and what it returned for others has no description that we could read",
+    "for some questions the search inside them returned no route, and what it returned for others has no description that we could read"],
+  [(whys) => whys.includes(NO_ROUTE) && whys.includes(UNREAD), "for some questions the search inside it returned no route, and what it returned for others needs a login, does not fit or has no description that we could read",
+    "for some questions the search inside them returned no route, and what it returned for others needs a login, does not fit or has no description that we could read"],
   [(whys) => whys.includes(NO_ROUTE), "for some questions the search inside it returned no route, and what it returned for others needs a login or does not fit",
     "for some questions the search inside them returned no route, and what it returned for others needs a login or does not fit"],
   [(whys) => whys.every((w) => w === CLOSED), "it needs a login", "they need a login"],
   [(whys) => whys.every(needsLogin), "what we found of it needs a login", "what we found of them needs a login"],
+  [(whys) => whys.every((w) => w === UNREAD), "what we found of it has no description that we could read", "what we found of them has no description that we could read"],
+  [(whys) => whys.includes(UNREAD) && whys.every((w) => w === UNREAD || needsLogin(w)), "what we found of it needs a login or has no description that we could read", "what we found of them needs a login or has no description that we could read"],
+  [(whys) => whys.includes(UNREAD) && whys.some(needsLogin), "what we found of it needs a login, does not fit our questions or has no description that we could read",
+    "what we found of them needs a login, does not fit our questions or has no description that we could read"],
+  [(whys) => whys.includes(UNREAD), "what we found of it does not fit our questions or has no description that we could read", "what we found of them does not fit our questions or has no description that we could read"],
   [(whys) => whys.some(needsLogin), "what we found of it needs a login or does not fit our questions", "what we found of them needs a login or does not fit our questions"],
   [() => true, "it does not fit our questions", "they do not fit our questions"],
 ];

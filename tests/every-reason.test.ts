@@ -11,6 +11,7 @@ import { plans } from "./helpers.ts";
 
 const NONE = "the search inside this service returned no route for our question";
 const CLOSED = "none of its routes answers without an account";
+const UNREAD = "its description could not be read";
 const LOGIN = "this route of theirs needs an account; others of the same service may not";
 const serviceOf = (routeId: string) => routeId.split(":")[0]!;
 /** As the page reads it: a route belongs to the service that its id begins with. */
@@ -128,6 +129,29 @@ test("ER3 the page says it in a clause of its own, for one service and for sever
   assert.deepEqual(passedSaid([none("a")]), ["The search inside it returned no route for our question: a"]);
   assert.deepEqual(passedSaid([none("a"), { routeId: "c", why: CLOSED }, none("b")]), ["The search inside each of them returned no route for our question: a and b", "Needs an account of its own, so we did not call it: c"]);
   assert.deepEqual(passedBefore({ servicesFound: ["a", "exa", "b"], picked, passedOver: [none("a"), none("b")] }), ["The search inside it returned no route for our question: a"], "only the one before the chosen one");
+});
+
+test("ER5 a description that could not be read has a clause of its own, for one and for several services and beside every other reason", () => {
+  const MISFIT = "does not take domains";
+  const said = (whys: string[], services: string[]) => servicesSaid([search({ servicesFound: services, passedOver: services.flatMap((s) => whys.map((why, i) => ({ routeId: why === NONE || why === CLOSED ? s : `${s}:get:/${i}`, why }))) })]).slice(1);
+  const cases: [string[], string][] = [
+    [[UNREAD], "what we found of IT has no description that we could read"],
+    [[UNREAD, UNREAD], "what we found of IT has no description that we could read"],
+    [[UNREAD, LOGIN], "what we found of IT needs a login or has no description that we could read"],
+    [[UNREAD, MISFIT], "what we found of IT does not fit our questions or has no description that we could read"],
+    [[MISFIT, UNREAD, LOGIN], "what we found of IT needs a login, does not fit our questions or has no description that we could read"],
+    [[NONE, UNREAD], "for some questions the search inside IT returned no route, and what it returned for others has no description that we could read"],
+    [[NONE, UNREAD, MISFIT], "for some questions the search inside IT returned no route, and what it returned for others needs a login, does not fit or has no description that we could read"],
+    [[LOGIN, MISFIT], "what we found of IT needs a login or does not fit our questions"],
+  ];
+  for (const [whys, clause] of cases) {
+    assert.deepEqual(said(whys, ["a"]), [`1 more was not tried: ${clause.replace("IT", "it")}.`]);
+    assert.deepEqual(said(whys, ["a", "b"]), [`2 more were not tried: ${clause.replace("IT", "them")}.`]);
+    if (!whys.includes(MISFIT)) assert.doesNotMatch(said(whys, ["a"])[0]!, /fit/);
+  }
+  // The reason is the one the planner writes.
+  const facts: SearchFacts = { services: ["a"], closed: [], routes: [{ routeId: "a:get:/x", service: "a", auth: "public" }] };
+  assert.deepEqual(choose(needOf("web"), facts).skipped, [{ routeId: "a:get:/x", why: UNREAD }]);
 });
 
 test("ER4 a record saved before this keeps its sentence", () => {

@@ -473,6 +473,7 @@ Each has an id used in the test names. A step is done when its checks pass.
 - ER1 (`tests/every-reason.test.ts`) In every recorded search each offered service is picked or has a reason in the record. A service in which the search found no route has that as its reason.
 - ER2 The same for 3,000 made-up search answers, also for two searches put together, when one of them fails, and when only written-down routes are left.
 - ER3 The page says that reason in a clause of its own, for one service and for several, and never as "it does not fit our questions".
+- ER5 A service of which we could only not read the description is said to be that, alone and beside other reasons, and never "it does not fit our questions".
 - ER4 A record saved before this keeps its sentence, "the record gives no reason".
 
 ## The spare for companies (`tests/company-spare.test.ts`)
