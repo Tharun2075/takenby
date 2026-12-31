@@ -21,8 +21,8 @@ export interface RouteCall {
   /** When the check it belongs to must be done, as a time of performance.now(). */
   until?: number | undefined;
 }
-/** A paid call is not started when it would probably be cut off. */
-const LEAST_PAID_MS = 3500;
+/** A paid call is not started when it would probably be cut off. Measured: one takes 2.0 to 5.2 s, and with 3.5 s left some were cut off after they were begun. */
+const LEAST_PAID_MS = 5500;
 
 export interface RouteAnswer {
   body: unknown;

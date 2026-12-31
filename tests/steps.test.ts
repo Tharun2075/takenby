@@ -9,7 +9,7 @@ import { Planner } from "../src/planner.ts";
 import { type CallError, reliably } from "../src/reliability.ts";
 import { RouterClient } from "../src/router.ts";
 import { judge } from "../src/verdict.ts";
-import { recordedSearch, type Sent, setup } from "./helpers.ts";
+import { recordedSearch, reply, type Sent, setup } from "./helpers.ts";
 
 const NAME = parseName("Zuvaqen");
 const { answerTo: recordedFor } = setup();
@@ -57,6 +57,20 @@ test("J22 a paid call is not started when it would probably be cut off", async (
   assert.equal(sent.filter((s) => /^(exa|tavily|companyenrich):/.test(s.route_id)).length, 0);
   assert.ok(answer.checks.web.state === "failed" && /no time left/.test(answer.checks.web.why));
   assert.ok(answer.ran.every((r) => (r as CallRow).paid !== 1));
+});
+
+test("J22 a paid call with 5.4 s left is not begun and says that there was no time left; one with 5.6 s is", async () => {
+  let sent = 0;
+  let counted = 0;
+  const credits = { begin: async () => { counted++; return { end: async () => {} }; } };
+  const router = new RouterClient({ credits, tools: { run: async () => { sent++; return reply(200, { results: [] }); } } });
+  const call = (left: number, paid = true) => router.call({ service: "tavily", routeId: "tavily:post:/search", timeoutMs: 12_000, paid, until: performance.now() + left });
+  await assert.rejects(call(5400), (e: CallError) => e.kind === "busy" && e.message === "there was no time left for it in this check" && e.paid === 0);
+  assert.deepEqual([sent, counted], [0, 0], "not sent, and not counted");
+  await call(5600);
+  assert.deepEqual([sent, counted], [1, 1]);
+  await call(5400, false); // a free call needs less
+  assert.equal(sent, 2);
 });
 
 test("J23 no second try is made when the check has no time for it", async () => {

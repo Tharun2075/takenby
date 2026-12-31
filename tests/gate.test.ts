@@ -71,7 +71,7 @@ test("C1 a call that gets no turn in time is not checked, says why, and is not c
   const credits = await gated(undefined, { atOnce: 1, balance: 200 });
   const { router, seen } = timed(credits, 300);
   const before = (await credits.left()).left;
-  const until = () => performance.now() + 3600; // a paid call needs 3.5 s, so it may wait for 0.1 s
+  const until = () => performance.now() + 5600; // a paid call needs 5.5 s, so it may wait for 0.1 s
   const [first, second] = await Promise.allSettled([router.call({ ...CALL, until: until() + 5000 }), new Promise((r) => setTimeout(r, 20)).then(() => router.call({ ...CALL, until: until() }))]);
   assert.equal(first.status, "fulfilled");
   assert.ok(second.status === "rejected" && second.reason.kind === "busy" && second.reason.message === NO_TURN && second.reason.paid === 0);
@@ -179,7 +179,7 @@ test("C5 after a refusal for lack of credits all paid calls rest, and then a sin
   await assert.rejects(router.call(CALL), (e: CallError) => e.kind === "budget" && e.startsAgain === null && /credits at the router are used up/.test(e.message));
   assert.equal(seen.paid, 1);
 
-  const three = () => Promise.allSettled([1, 2, 3].map(() => router.call({ ...CALL, until: performance.now() + 5000 })));
+  const three = () => Promise.allSettled([1, 2, 3].map(() => router.call({ ...CALL, until: performance.now() + 7000 })));
   now += EMPTY_MS + 1;
   await three();
   assert.equal(seen.paid, 2, "still none: one asked, and the others rest again");

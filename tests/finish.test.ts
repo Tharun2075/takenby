@@ -44,7 +44,7 @@ test("R11 a second try that never began does not hide what the first one met: a 
     // Between the two tries another visitor takes the only turn.
     const sleep = async () => { if (reason === "busy") await credits.begin(); };
     const router = new RouterClient({ credits, policy: { sleep }, tools: { run: async () => { sent++; return answer(); } } });
-    const call = router.call({ service: "tavily", routeId: "tavily:post:/search", timeoutMs: 30, paid: true, until: performance.now() + 4000 });
+    const call = router.call({ service: "tavily", routeId: "tavily:post:/search", timeoutMs: 30, paid: true, until: performance.now() + 6000 });
     await assert.rejects(call, (e: CallError) => {
       assert.equal(e.kind, kind, `${what}, ${reason}`);
       assert.match(e.message, why);
@@ -366,8 +366,8 @@ test("W15 two visitors with two names each at 5 at once: all four names complete
     seen.now--;
     return answering(call);
   } } });
-  // A paid call is not begun with less than 3.5 s left, so each check may wait for 1 s.
-  const checker = new Checker({ router, planner: new Planner(router), cache: new AnswerCache(), spacingMs: 0, checkMs: 4500 });
+  // A paid call is not begun with less than 5.5 s left, so each check may wait for 1 s.
+  const checker = new Checker({ router, planner: new Planner(router), cache: new AnswerCache(), spacingMs: 0, checkMs: 6500 });
   const get = await serve(checker, { credits });
   const visit = async (names: string, from: string) => {
     const path = `/api/shortlist?names=${names}&kind=zindle`;
