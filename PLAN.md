@@ -196,6 +196,43 @@ The visitor's own words decide which websites are searched. Rules in `src/kind.t
   proven: the encyclopedia has another page of its own for the name and the kind. The words of a description prove nothing:
   "typeface from a font foundry" is a font.
 
+## The first answers decide what is searched next
+
+One name, typed on the page with no kind and no websites. When its six checks are done, a **step** may follow by itself.
+
+- **Rule for the kind** (`src/known.ts`). Read is only the description or trade that a live answer of this check gives of a holder
+  with exactly this name: the encyclopedia's article, an item of its list, or a code project that says "a …". The kind is the noun
+  that ends the phrase, with the words before it. The phrase ends before "for", "by", "that" and the like. After a comma or "and" its last
+  part counts. Words that only say when, where or how big are left out. Unclear is: a noun with "of" behind it, a general noun alone
+  ("company"), the past tense, pronouns and other small words, another language, signs that a kind may not hold, over 12 words.
+- **Rule for the strongest holder** (`src/verdict.ts`). The grade first, as now. Within a grade: 1. the encyclopedia's own article
+  under the bare name, 2. the company on the name's .com, 3. a company whose page on its own domain offers software, 4. a code project
+  with 1,000 stars or more, changed within a year, 5. an item of the encyclopedia's list, 6. what only the web search found, 7. an article
+  whose text says that it ended or only was. Limits: a list does not say how widely known an item is, and stars only count developers.
+- The step reads the leading holder only. If two stand on the same rung with different kinds, both are told and nothing starts. A
+  second kind on a lower rung is told too. If the leader's words are unclear, or it is a company, the page stays as today.
+- **Flow.** The page asks with `step=1`; other callers never get a step. The stream sends the usual lines and `done`, then those of the
+  step: the search for websites, the name on at most 3 of them, and a last line with the advice after it. A check that the page may
+  finish has no step in its first answer, only in the second. When the page goes away or another kind is pressed, the
+  stream is closed and the server sends no more paid calls for it.
+- **Highest cost**, worked out before the start: 3 searches + 3 websites x (1 search + 1 page read again) + 4 more tries = 13 paid
+  calls, less what is saved. The step's purse counts and stops there. The step does not start with less than that left before the part
+  kept for plain names. It never uses the last 4 failures of the 25-credit hold, and leaves 2 of the 5 places to others.
+
+**INTENDED CHANGES** against `finish-9`:
+
+| Case | `finish-9` | Now |
+| --- | --- | --- |
+| One name on the page, leading holder with clear words | six checks | the same, then the step: 6 to 9 more paid calls as a rule, 13 at most |
+| The same, and too few lookups are left for it | six checks | also says that the websites were not looked at, and why |
+| Two leading holders of different kinds | one is named | also names both kinds |
+| The step finds a page with exactly this name (Everdell) | Look closer | Avoid, and the page says what changed it |
+| Fathom: an item of the list, and a living project with 8,037 stars | the item leads | the project leads, the item stands under it |
+| Everdell: an article "2018 board game", a company on .co.uk | the company leads | the article leads, the company stands under it |
+| An article about something that ended, and a living strong holder | the article leads | the living one leads |
+
+Unchanged: comparisons, a kind or websites given by the visitor, saved runs, examples, the JSON answers but for the order of holders.
+
 ## Names with "&", and reasons
 
 - A company's name may hold "&", so the company is asked for by its name as typed. A company written with "and" is the
