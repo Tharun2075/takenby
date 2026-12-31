@@ -4,7 +4,7 @@ import type {
 import { finishOnce, joined, joinedList, type MayFinish } from "../src/finish.ts";
 import { articleSaid, comparedSaid, isTitledWithKind, KindError, oneKind, parseKind, sitesSaid } from "../src/kind.ts";
 import { NameError, parseNames, projectName } from "../src/names.ts";
-import { LAST_RESORT, addressParts, anewSaid, basicLine, chosenLine, comparedLine, failedSaid, INDEX_ONLY, leftSaid, noCompany, noPage, noProject, notCheckedLine, passedBefore, passedSaid, routerSaid, sayKind, searchedSaid, sideLine, siteSaid, triedSaid, webRead } from "../src/page-lines.ts";
+import { LAST_RESORT, addressParts, anewSaid, basicLine, byWeight, chosenLine, comparedLine, failedSaid, INDEX_ONLY, leftSaid, noCompany, noPage, noProject, notCheckedLine, passedBefore, passedSaid, routerSaid, sayKind, searchedSaid, sideLine, siteSaid, triedSaid, webRead, type Weights } from "../src/page-lines.ts";
 import { parsePlaces, PlacesError } from "../src/places.ts";
 import type { Attempt } from "../src/reliability.ts";
 import type { CostLine, FullAnswer, FullShortlist, SavedRecords, SavedRun, ShortlistLine, ShownComparison, StreamLine } from "../src/server.ts";
@@ -121,8 +121,8 @@ const domainRow = (d: DomainFact, taken: string[] = []) => item(link(d.domain, d
   : d.state === "held" ? [word(taken.includes(d.domain) ? "taken" : "cannot be registered", "weak")]
   : [word("could not check", "unknown")]));
 /** `taken`: a website is known there. That is known only when the other checks have answered. */
-const domainNodes = (domains: DomainFact[], taken: string[] = []): Node[] => [
-  el("ul", {}, ...domains.filter((d) => !d.domain.endsWith(".in")).map((d) => domainRow(d, taken)), item(".in: ", word("not checked", "unknown"))),
+const domainNodes = (domains: DomainFact[], taken: string[] = [], heldFirst = false): Node[] => [
+  el("ul", {}, ...domains.filter((d) => !d.domain.endsWith(".in")).sort((a, b) => (heldFirst ? Number(b.state === "held") - Number(a.state === "held") : 0)).map((d) => domainRow(d, taken)), item(".in: ", word("not checked", "unknown"))),
   ...(domains.some((d) => d.state === "held" && !taken.includes(d.domain)) ? [quiet("\"Cannot be registered\" is the registrar's answer. It can also mean that the registrar could not confirm the domain just then.")] : []),
 ];
 const countries = new Intl.DisplayNames("en", { type: "region", fallback: "code" });
@@ -132,29 +132,32 @@ const linkRow = (l: Link) => item(link(l.title, l.url));
 
 /** What is being named in the check on the page. */
 let kindNow = "";
-/** What each tile shows when its check was answered. */
-const BODIES: { [Id in CheckId]: (facts: FactsOf[Id]) => Node[] } = {
+const UNWEIGHED: Weights = { first: [], last: [] };
+/** What each tile shows when its check was answered. The weights are there when all is judged. */
+const BODIES: { [Id in CheckId]: (facts: FactsOf[Id], weights: Weights) => Node[] } = {
   domains: ({ domains, spelled }) => [...(spelled ? [quiet(spelled)] : []), el("div", { class: "domain-list" }, ...domainNodes(domains))],
-  legal: ({ entities, total, read }) => [
-    ...(entities.length ? list(entities, (e) => item(link(e.name, e.url), e.country && `, ${country(e.country)}`, e.active ? "" : ", no longer active")) : [el("p", {}, "No registered company with exactly this name.")]),
+  legal: ({ entities, total, read }, weights) => [
+    ...(entities.length ? list(byWeight(entities, (e) => e.url, weights), (e) => item(link(e.name, e.url), e.country && `, ${country(e.country)}`, e.active ? "" : ", no longer active")) : [el("p", {}, "No registered company with exactly this name.")]),
     ...(total > entities.length ? [quiet(`${total} registered names contain it${read < total ? `; the first ${read} were read` : ""}.`)] : []),
   ],
   encyclopedia: ({ entry, meanings }) => meanings && !entry ? [el("p", {}, "A search of the encyclopedia found no entry under the bare name, and these with an addition.")]
     : entry
-    ? [el("p", { class: "article" }, link(entry.title, entry.url), entry.kind === "common" ? entry.description && `: ${entry.description}` : articleSaid(entry.description, kindNow)), ...(entry.kind === "common" ? [quiet("A common word with several meanings.")] : [])]
+    ? [el("p", { class: "article", "data-url": entry.url }, link(entry.title, entry.url), entry.kind === "common" ? entry.description && `: ${entry.description}` : articleSaid(entry.description, kindNow)), ...(entry.kind === "common" ? [quiet("A common word with several meanings.")] : [])]
     : [el("p", {}, "No entry with this title.")],
-  companies: (facts) => [
-    ...(facts.companies.length ? list(facts.companies, (c) => item(`${c.name}, `, link(c.domain, c.url))) : [el("p", {}, noCompany(facts))]), ...nearNames(facts.nearNames),
+  companies: (facts, weights) => [
+    ...(facts.companies.length ? list(byWeight(facts.companies, (c) => c.url, weights), (c) => item(`${c.name}, `, link(c.domain, c.url))) : [el("p", {}, noCompany(facts))]), ...nearNames(facts.nearNames),
   ],
-  code: (facts) => [
-    ...(facts.repos.length ? list(facts.repos, (r) => item(link(projectName(r.path), r.url), r.details?.about ? `: ${r.details.about}` : "")) : facts.account ? [el("p", {}, "Account ", link(facts.account.title, facts.account.url))] : [el("p", {}, noProject(facts))]),
+  code: (facts, weights) => [
+    ...(facts.repos.length ? list(byWeight(facts.repos, (r) => r.url, weights), (r) => item(link(projectName(r.path), r.url), r.details?.about ? `: ${r.details.about}` : "")) : facts.account ? [el("p", {}, "Account ", link(facts.account.title, facts.account.url))] : [el("p", {}, noProject(facts))]),
     ...nearNames(facts.nearNames),
   ],
-  web: (facts) => [
+  web: (facts, weights) => [
     ...(facts.site ? [el("p", {}, "Website: ", link(facts.site.title, facts.site.url))] : []),
-    ...(facts.mentions.length ? list(facts.mentions, linkRow) : [el("p", {}, noPage(facts))]), ...(webRead(facts) ? [quiet(webRead(facts))] : []), ...nearNames(facts.nearNames),
+    ...(facts.mentions.length ? list(byWeight(facts.mentions, (m) => m.url, weights), linkRow) : [el("p", {}, noPage(facts))]), ...(webRead(facts) ? [quiet(webRead(facts))] : []), ...nearNames(facts.nearNames),
   ],
 };
+
+const linesOf = (id: CheckId, facts: unknown, weights = UNWEIGHED) => (BODIES[id] as (facts: unknown, weights: Weights) => Node[])(facts, weights);
 
 function tile(id: CheckId): HTMLElement {
   return tiles.querySelector<HTMLElement>(`[data-check="${id}"]`)!;
@@ -294,7 +297,7 @@ function showCheck(result: CheckResult): void {
   node.dataset.state = result.state;
   node.querySelector(".time")!.textContent = timeOf(result);
   node.querySelector(".body")!.replaceChildren(...(answered
-    ? (BODIES[result.id] as (facts: unknown) => Node[])(result.facts)
+    ? [el("div", { class: "lines" }, ...linesOf(result.id, result.facts))]
     : [el("p", {}, `Reason: ${result.why}.`)]));
   node.querySelector(".state")!.replaceChildren(word(...(answered ? ["Answered", "plain"] as [string, State] : result.resting ? RESTING : UNKNOWN)));
   const waiting = tiles.querySelectorAll('[data-state="waiting"]').length;
@@ -309,18 +312,18 @@ let everyday = false;
 function showMeanings(result: MeaningsFollowUp): void {
   const body = tile("encyclopedia").querySelector(".body")!;
   if (result.state === "failed") return void body.append(el("p", {}, word("Could not check", "unknown"), `: the list of meanings could not be read. Reason: ${result.why}.`));
-  if (result.cut) body.append(el("p", {}, word("Incomplete", "unknown"), ": the list ", link(result.page!.title, result.page!.url), ` arrived only in part. ${result.shown.length > 0 ? "It may name more than this:" : "The part that arrived names no company or product, which does not prove that there is none."}`));
+  if (result.cut) body.append(el("p", { class: "listed-cut" }, word("Incomplete", "unknown"), ": the list ", link(result.page!.title, result.page!.url), ` arrived only in part. ${result.shown.length > 0 ? "It may name more than this:" : "The part that arrived names no company or product, which does not prove that there is none."}`));
   if (result.shown.length === 0 && (result.cut || !result.page)) return;
   if (result.shown.length === 0) return everyday ? body.append(quiet("No company or product is listed there.")) : undefined;
   body.append(
     el("h4", {}, "Who is listed with this name"),
-    el("ul", {}, ...result.shown.map((m) => item(
+    el("ul", { class: "listed" }, ...result.shown.map((m) => el("li", { "data-url": m.url ?? "" },
       m.url ? link(m.title, m.url) : m.title,
       m.description && `${m.description.startsWith("(") ? " " : ", "}${m.description}`,
       m.past ? el("span", { class: "quiet" }, " (former or dated)") : m.unclear ? el("span", { class: "quiet" }, STILL_THERE) : "",
     ))),
   );
-  if (result.more > 0) body.append(el("p", { class: "quiet" }, `and ${result.more} more${result.page ? " on " : ""}`, ...(result.page ? [link(result.page.title, result.page.url)] : [])));
+  if (result.more > 0) body.append(el("p", { class: "quiet listed-more" }, `and ${result.more} more${result.page ? " on " : ""}`, ...(result.page ? [link(result.page.title, result.page.url)] : [])));
 }
 
 /** The page titled "Name (kind)", with the visitor's own words for what is being named. */
@@ -332,7 +335,7 @@ function showSameKind(result: SameKindFollowUp): void {
     article.replaceChildren(...[...article.childNodes].map((n) => (n instanceof Text ? n.data.replace(", an article about this: ", `, an article about something else than ${oneKind(kindNow)}: `) : n)));
   }
   tile("encyclopedia").querySelector(".body")!.append(result.state === "failed" ? el("p", {}, word("Could not check", "unknown"), `: the page titled “${title}” could not be read. Reason: ${result.why}.`)
-    : result.page ? el("p", {}, "Looked for the kind you named: ", link(result.page.title, result.page.url), result.page.description && `: ${result.page.description}`,
+    : result.page ? el("p", { class: "own-kind", "data-url": result.page.url }, "Looked for the kind you named: ", link(result.page.title, result.page.url), result.page.description && `: ${result.page.description}`,
       result.page.past ? " (former or dated)" : result.page.says ? (result.page.unclear ? STILL_THERE : "") : ". Its own words do not say plainly that it is that kind, so it does not count as one.")
     : result.ledTo ? el("p", {}, `The title “${title}” leads to `, link(result.ledTo.title, result.ledTo.url), result.ledTo.isList ? ", a list of meanings. It may name several of that kind, so look there." : ", which is not about one of that kind with exactly this name.")
     : quiet(`The encyclopedia has no page titled “${title}”. That does not mean that nobody uses the name.`));
@@ -513,6 +516,44 @@ function showStates({ verdict, checks }: FullAnswer): void {
   }
 }
 
+/**
+ * The lines of a tile, the strongest first. While the answers came in, they stood in the order in which they came.
+ * The encyclopedia's tile holds the main entry, a list and the page for the visitor's kind, so its lines are moved.
+ */
+function arrange({ verdict: { tiles: weights, cells }, checks }: FullAnswer): void {
+  for (const id of ["legal", "companies", "code", "web"] as const) {
+    const result = checks[id];
+    if (result.state === "answered") tile(id).querySelector(".lines")!.replaceChildren(...linesOf(id, result.facts, weights[id]));
+  }
+  const { text, source } = cells.code;
+  if (source && /, found by the web check/.test(text)) tile("code").querySelector(".body")!.prepend(el("p", {}, "Found by the web check, not by the code search: ", link(source.replace("https://", ""), source)));
+
+  const body = tile("encyclopedia").querySelector(".body")!;
+  const rows = [...body.querySelectorAll<HTMLElement>(".listed > li")];
+  const article = body.querySelector<HTMLElement>(".article");
+  const own = body.querySelector<HTMLElement>(".own-kind");
+  if (rows.length === 0 && !own) return;
+  const lines = byWeight([...(article ? [article] : []), ...rows, ...(own ? [own] : [])], (line) => line.dataset.url, weights.encyclopedia);
+  const above = [body.querySelector(".listed-cut"), body.querySelector(".listed")?.previousElementSibling].filter((n) => n != null);
+  const more = body.querySelector(".listed-more");
+  const block = body.querySelector(".lines")!;
+  const kept = [...block.children].filter((n) => n !== article);
+  body.querySelector(".listed")?.remove();
+  const nodes: Element[] = [];
+  let group: HTMLElement | null = null;
+  for (const line of lines) {
+    if (!rows.includes(line)) {
+      group = null;
+      nodes.push(line, ...(line === article ? kept : []));
+      continue;
+    }
+    if (!group) nodes.push(...(line === lines.find((l) => rows.includes(l)) ? above : []), (group = el("ul", { class: "listed" })));
+    group.append(line);
+    if (line === lines.findLast((l) => rows.includes(l)) && more) nodes.push(more);
+  }
+  block.replaceChildren(...(article ? [] : kept), ...nodes);
+}
+
 /** The strongest five in sight. The rest, and what the sources leave open, are in the fold. */
 function showReasons(reasons: Reason[]): void {
   const row = (r: Reason) => item(word(r.word, COLOURS[r.level]), `: ${r.text}. `, link("Source", r.source));
@@ -530,9 +571,8 @@ function showAnswer(answer: FullAnswer): void {
   showVerdict(verdict.shown, verdict.line, verdict.label ? VERDICTS[verdict.label]! : "unknown", verdict.rest, ...(verdict.uses.length > 0 && VERDICTS[verdict.label ?? ""] !== "strong" && verdict.label !== "Crowded"
     ? [" See for yourself: ", ...verdict.uses.flatMap((u, i) => [i > 0 ? " · " : "", link(u.title, u.url)])] : []),
   ...(verdict.look.length > 0 ? [verdict.look.length === 1 ? " The page: " : " The pages: ", ...verdict.look.flatMap((u, i) => [i > 0 ? " · " : "", link(u.title, u.url)])] : []));
-  if (answer.checks.domains.state === "answered") tile("domains").querySelector(".domain-list")!.replaceChildren(...domainNodes(answer.checks.domains.facts.domains, verdict.taken));
-  const { text, source } = verdict.cells.code;
-  if (source && /, found by the web check/.test(text)) tile("code").querySelector(".body")!.append(el("p", {}, "Found by the web check, not by the code search: ", link(source.replace("https://", ""), source)));
+  if (answer.checks.domains.state === "answered") tile("domains").querySelector(".domain-list")!.replaceChildren(...domainNodes(answer.checks.domains.facts.domains, verdict.taken, verdict.cells.domains.state === "clash"));
+  arrange(answer);
   get("not-run").hidden = !verdict.notRun;
   get("not-run").textContent = verdict.notRun;
   showCaution("caution", verdict);

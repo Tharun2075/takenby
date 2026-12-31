@@ -111,6 +111,7 @@ form .limits { flex-basis: 100%; margin-top: 4px; }
 .tile .state { margin-top: 4px; font-size: 0.875rem; }
 .tile .body { margin-bottom: 16px; }
 .tile .body > * { margin-top: 8px; }
+.tile .lines > * + * { margin-top: 8px; }
 .tile li + li { margin-top: 4px; }
 .found { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); }
 .trail { margin-top: 4px; font-size: 0.875rem; color: var(--muted); }

@@ -122,6 +122,19 @@ function whatFailed(gaps: Gap[], failures: Failure[], none: string, sites?: Site
   return [...(lost > 0 ? [`${lost} of the ${sites!.words!.length} searches for websites got no answer`] : []), ...gapsCounted(once), ...mendedSaid(failures)].join(", ") || none;
 }
 
+// ---- The order in a tile ---------------------------------------------------
+
+/** The addresses of what a check found: `first` with the one that weighs most in front, `last` what holds nothing, such as a plain word. */
+export interface Weights { first: string[]; last: string[] }
+/** The lines of a tile, the strongest first. What was not weighed stays in its order, before what holds nothing. */
+export function byWeight<T>(lines: T[], urlOf: (line: T) => string | null | undefined, { first, last }: Weights): T[] {
+  const place = (line: T) => {
+    const url = urlOf(line) ?? "";
+    return first.includes(url) ? first.indexOf(url) : last.includes(url) ? Infinity : first.length;
+  };
+  return lines.map((line) => ({ line, at: place(line) })).sort((a, b) => (a.at === b.at ? 0 : a.at - b.at)).map(({ line }) => line);
+}
+
 // ---- The closed lines -----------------------------------------------------
 
 /** "Six basic checks: none failed" */

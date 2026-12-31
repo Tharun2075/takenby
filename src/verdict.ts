@@ -5,7 +5,7 @@ import { articleSaid, hasNoPage, isUnopened, isUnsure, oneKind, saysItIs, titled
 import { isGame, TECH_WORDS } from "./meanings.ts";
 import { domainLabel, projectName, sameName, spellingsOf } from "./names.ts";
 import { CODE_PLACE } from "./needs.ts";
-import { codeCut, companiesCut, type Gap, LEFT_OUT, NOT_CONFIRMED, SPOKEN } from "./page-lines.ts";
+import { codeCut, companiesCut, type Gap, LEFT_OUT, NOT_CONFIRMED, SPOKEN, type Weights } from "./page-lines.ts";
 import { countsForVerdict, projectAt, titleIs } from "./place-rule.ts";
 import { isOnPlace } from "./places.ts";
 import { wholeSite } from "./sites.ts";
@@ -79,6 +79,8 @@ export interface Verdict {
   /** "Avoid", and no check that is still missing could take that back. */
   settled: boolean;
   cells: Record<CheckId, Cell>;
+  /** In what order the lines of each tile stand. */
+  tiles: Record<CheckId, Weights>;
   notChecked: string[];
 }
 
@@ -553,9 +555,19 @@ export function judge(answer: Answer): Verdict {
   ].join(" ");
   const look = places.flatMap((p) => (p.state === "answered" && p.page && (isUnopened(p) || isUnsure(p)) ? [p.page] : []));
   const cells = Object.fromEntries(CHECK_IDS.map((id) => [id, { ...cellOf(id, answer, sorted.map(plain), missing, taken), ...answeredBy(id, answer) }])) as Verdict["cells"];
+  // Remarks that name nobody have the last place, and so have projects that are only made for the name.
+  const tiles = Object.fromEntries(CHECK_IDS.map((id): [CheckId, Weights] => {
+    const own = sorted.filter((r) => r.check === id);
+    const of = (all: typeof own) => [...new Set(all.map((r) => r.source))];
+    const helping = id === "code" ? helpers.map((r) => r.url) : [];
+    const holding = own.filter((r) => r.place <= HOLDERS.length && !helping.includes(r.source));
+    // A remark that helps nobody to decide is only one example of several, so it is not put before the others.
+    const first = of(holding.filter((r) => r.level !== "note" || !r.tileOnly));
+    return [id, { first, last: [...new Set([...helping, ...of(own.filter((r) => r.place > HOLDERS.length))])].filter((url) => !holding.some((r) => r.source === url)) }];
+  })) as Verdict["tiles"];
   const doubtful = domains?.some((d) => d.state === "held" && !taken.includes(d.domain));
   return {
-    label, advice, shown, notRun, reason: `${reason}.`, line: noPage && but ? `${NO_PAGE}, but ${but}.` : `${shown}. ${reason}.`, rest, taken, uses, look, caution: CAUTION, trademarks: TRADEMARK_SEARCHES, restsOn, of: CHECK_IDS.length, reasons, missing, settled, cells,
+    label, advice, shown, notRun, reason: `${reason}.`, line: noPage && but ? `${NO_PAGE}, but ${but}.` : `${shown}. ${reason}.`, rest, taken, uses, look, caution: CAUTION, trademarks: TRADEMARK_SEARCHES, restsOn, of: CHECK_IDS.length, reasons, missing, settled, cells, tiles,
     notChecked: doubtful ? [...NOT_CHECKED, NOT_CONFIRMED] : NOT_CHECKED,
   };
 }

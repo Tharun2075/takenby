@@ -399,6 +399,11 @@ Each has an id used in the test names. A step is done when its checks pass.
 - W17 When the second result is drawn, what is being read stays at its place on the screen, and the first line is not written
   a second time when it says the same.
 
+## The order of the lines in a tile (`tests/tile-order.test.ts`)
+- TO1 The entry that decides the advice stands first, and a plain word or subject that is no holder stands last.
+- TO2 In every tile the first line is the one that its label speaks of. TO3 What was not weighed keeps its order, and no line is lost.
+- TO4 A project that is only made for the name comes after the one that has it. TO5 The page draws the tiles in this order.
+
 ## One search during every check (`tests/anew.test.ts`)
 - AN1 A check makes one new search, for the free check whose plan is the oldest, never for the encyclopedia. Its answer chooses the call.
 - AN2 When it is late, fails or is empty, the plan that was there is used, and the page says so. A late one serves the next visitor.
