@@ -596,8 +596,13 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
   README and the page name none of them. The start command is `node` itself.
 - CP1 to CP4 (`tests/com-page.test.ts`) A single name whose .com is held: the page there is read after the advice, with one paid call; never for a free .com or a comparison; nobody is asked when the
   companies check or the web check has something at exactly that address; the advice waits for none of it.
-- CP5 to CP9 What is said: the title is quoted and no owner is claimed; another host is named; a page for sale, parked, empty, with an error, a login or a check for robots names nobody; the advice, the
-  headline and the reasons stay; the record and the JSON answer have the call; hostile titles come as one line of text and cannot end the quotation.
+- CP5 to CP9 What is said: the title is quoted and no owner is claimed; another host is named; a page for sale, parked, empty, with an error, a login or a check for robots names nobody; the advice
+  and the reasons stay; the record and the JSON answer have the call; hostile titles come as one line of text and cannot end the quotation.
+- ND1 ND2 ND3 No sentence denies a page at the .com whose title has exactly this name: the headline, "Who holds it" and the web card change when its line comes, in the stream, in the JSON answer and in a saved
+  one, also beside a failed check, a small use, a kind and the step; level, label, reasons and order stay. With any other title, or a page that was not read, parked or for sale, every sentence stays.
+- ND4 ND5 ND6 ND8 The same for a page worth a look whose title is exactly this name, with and without the .com beside it. A title that says more than the name changes nothing.
+- ND7 A website where our search found nothing, and another question found a page after all, does not say that there is none.
+- ND9 In a real browser no sentence of the whole visible page denies such a page, live and from the saved answer (skipped where no Chromium is installed).
 - CP21 An offer and a refusal are read by one rule, whether the web search, a found website or the page at the .com shows them.
 - CP10 to CP14 and CP20 The money: 3 calls, 12 with the usual step, 2 at most for the page; it comes after the step and takes nothing from it; each limit, the count, the failures and the places, with nothing sent; the numbers in the details.
 - CP15 to CP18 Services that never answer, an outage, a second visitor at the same time and later, one who leaves, and a name with two spellings.

@@ -331,7 +331,7 @@ test("KQ16 a page that counts changes the advice by the rule for a found website
     const { result, verdict, changed } = kindLine(lines);
     assert.ok(result.state === "answered" && result.pages[0]!.state === "look", what);
     assert.match(saidOf(result), /^Worth a look: ludobase\.example, a page titled “Zuvaqen” that says it is a board game\. It does not count here, because .+\.$/, what);
-    assert.deepEqual([changed, verdict.shown, verdict.line, verdict.reasons], [undefined, answer.verdict.shown, answer.verdict.line, answer.verdict.reasons], what);
+    assert.deepEqual([changed, verdict.shown, verdict.advice, verdict.reasons], [undefined, answer.verdict.shown, answer.verdict.advice, answer.verdict.reasons], what);
     assert.ok(bad.asked().length + bad.read().length <= MOST_ON_KIND, what);
   }
   // The advice is “Avoid” already: a page would change nothing, so no call is made for it.

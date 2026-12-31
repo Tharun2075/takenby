@@ -167,7 +167,7 @@ test("CP21 an offer and a refusal are read by one rule, whoever has found the pa
   assert.equal(says("Welcome", "Kestrel", { url: "https://accounts.example.com/signin" }), "login");
 });
 
-test("CP7 only a title with exactly this name stands under who holds it, and the advice, the headline and the reasons stay", async () => {
+test("CP7 only a title with exactly this name stands under who holds it, and the advice, the label and the reasons stay", async () => {
   for (const [title, name, holds] of [["Zuvaqen: garden tools", "Zuvaqen", true], ["Zuvaqens of the world", "Zuvaqen", false], ["Garden tools", "Zuvaqen", false], ["Zuvaqen | Coming soon", "Zuvaqen", false], ["Velmora, a hotel", "Velmora", true]] as const) {
     const url = `https://${name.toLowerCase()}.com/`;
     const w = await world({ override: (s) => (isCom(s) ? page(title, { url }) : undefined), limits: ROOMY });
@@ -176,7 +176,8 @@ test("CP7 only a title with exactly this name stands under who holds it, and the
     const quote = `${name.toLowerCase()}.com: the page there has this name in its title.`;
     assert.equal(textOf(now.verdict.lines.who).includes(quote), holds, title);
     assert.doesNotMatch(textOf(now.verdict.lines.who), holds && name === "Zuvaqen" ? /Nobody/ : /never/);
-    const bare = ({ verdict: { lines, ...verdict } }: FullAnswer) => ({ ...verdict, lines: { ...lines, who: [] } });
+    // Only words that would deny the page are others: tests/not-denied.test.ts.
+    const bare = ({ verdict: { lines, line, reason, cells: { web, ...cells }, ...verdict } }: FullAnswer) => ({ ...verdict, cells, lines: { ...lines, who: [] }, ...(!holds && { line, reason, web }) });
     assert.deepEqual(bare(now), bare(before), `${title}: nothing else of the result knows of it`);
     // The rules give the same from the whole answer, so a saved one reads the same later.
     assert.deepEqual(judge(now).lines.who, now.verdict.lines.who);
@@ -210,7 +211,7 @@ test("CP9 text of the page is one line of text, cut, and cannot end its own quot
   for (const title of HOSTILE) {
     const w = await world({ override: (s) => (isCom(s) ? page(title) : undefined) });
     const { answer, lines } = await w.check("name=Zuvaqen");
-    const { result, who } = comIn(lines)!;
+    const { result, verdict: { lines: { who } } } = comIn(lines)!;
     assert.ok(result.state === "answered" && result.from === "page");
     assert.ok([...result.title].length <= 120 && result.said.length < 420, title.slice(0, 40));
     assert.doesNotMatch(result.title, /[“”\p{Cc}\p{Cf}]|\s\s/u);
@@ -397,7 +398,7 @@ test("CP20 how often, when the page is opened each time: the numbers in the deta
 
 // ---- The page ---------------------------------------------------------------
 
-for (const width of [1280, 320]) test(`CP19 at ${width} px the place is there with the advice, the quotation comes as text, and only who holds the name is drawn anew`, { skip: found ? false : "no Chromium is installed here" }, async () => {
+for (const width of [1280, 320]) test(`CP19 at ${width} px the place is there with the advice, the quotation comes as text, and only the headline and who holds the name are drawn anew`, { skip: found ? false : "no Chromium is installed here" }, async () => {
   const w = await world({ limits: ROOMY, override: async (s) => { if (isCom(s)) { await pause(700); return page(HOSTILE[0]!); } return undefined; } });
   const p = await browser();
   try {
@@ -414,7 +415,7 @@ for (const width of [1280, 320]) test(`CP19 at ${width} px the place is there wi
     const quoted = `Zuvaqen<script>window.hit=1</script>`;
     assert.equal(await text("com"), `At the .com: zuvaqen.com opens a page titled “<img src=x onerror="window.hit=1">${quoted}”. Source`);
     assert.match(await text("who"), /^Who holds it: zuvaqen\.com: the page there has this name in its title\.$/);
-    assert.deepEqual(await Promise.all(["verdict", "verdict-rest", "lacks", "next", "reasons"].map(text)), before);
+    assert.deepEqual(await Promise.all(["verdict", "verdict-rest", "lacks", "next", "reasons"].map(text)), [before[0]!.replace("found in the checks that answered", "found, apart from the one at the .com"), ...before.slice(1)]);
     assert.deepEqual(await p.js(`[window.hit ?? null, document.querySelectorAll("main script, #com img").length, document.documentElement.scrollWidth <= innerWidth]`), [null, 0, true]);
     assert.match(await p.js(`document.querySelector('[data-check="domains"] .trail').textContent`), /what does the page there call itself\?.*Called firecrawl to open zuvaqen\.com: answered after/);
     assert.match(await p.js(`document.getElementById("ran-said").textContent`), /the page at zuvaqen\.com/);

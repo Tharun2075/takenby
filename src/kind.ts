@@ -279,8 +279,8 @@ export function comparedSaid(names: { name: string; places?: PlaceResult[] }[]):
   ].join(" ");
 }
 
-/** Two or three short sentences for the page. `places` are what was found on the sites, as far as it is known. */
-export function sitesSaid(result: SitesResult, name: string, places: PlaceResult[]): string[] {
+/** Two or three short sentences for the page. `places` are what was found on the sites, as far as it is known. `later` are those where another question found a page after all. */
+export function sitesSaid(result: SitesResult, name: string, places: PlaceResult[], later: string[] = []): string[] {
   if (result.state === "failed") return [`Sites for “${result.kind}” could not be looked for. The reason: ${result.why}. No site was added.`];
   const { kind, words, of, sites, more } = result;
   const asked = spoken(words.map((word) => `“${kind} called ${word}”`));
@@ -291,7 +291,7 @@ export function sitesSaid(result: SitesResult, name: string, places: PlaceResult
   if (sites.length === 0) return [first, `No website came up for two of the three words, so none was searched for ${name || "the names"}. That does not mean that nobody uses ${name || "them"}.`];
   const second = `Sites that came up again and again: ${spoken(sites.map((s) => `${s.site} (${s.times} of ${of})`))}.${more > 0 ? ` ${more} more came up too, but ${more === 1 ? "is" : "are"} not searched.` : ""}`;
   if (places.length < sites.length) return [first, second, `Now ${name} is being searched on each of them.`];
-  const none = sitesOf(places, hasNoPage);
+  const none = sitesOf(places, (p) => hasNoPage(p) && !later.includes(p.place));
   const failed = sitesOf(places, (p) => p.state === "failed");
   const listed = sitesOf(places, (p) => p.state === "answered" && p.titled?.exact === true && p.readBack?.state === "answered" && p.readBack.works);
   const spared = sitesOf(places, (p) => p.state === "answered" && p.readBack?.state === "spared");
@@ -306,6 +306,7 @@ export function sitesSaid(result: SitesResult, name: string, places: PlaceResult
     ...titledWithKind(places, name, kind).map((text) => `${text}.`),
     ...unsureSaid(places, name, kind),
     ...(none.length > 0 ? [`No page with exactly this name was found on ${spoken(none)}.`] : []),
+    ...(later.length > 0 ? [`On ${spoken(later)} this search found no such page.`] : []),
     ...(failed.length > 0 ? [`${spoken(failed)} could not be checked.`] : []),
   ].join(" ")];
 }

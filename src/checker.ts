@@ -513,11 +513,15 @@ export class Checker {
     const pages: KindPage[] = [];
     for (const { title, url, site, exact, past } of found) {
       const link = { title: quotable(title), url, site };
+      const look = (why: string): KindPage => ({ ...link, state: "look", why, ...(exact && { exact: true as const }) });
       const told = toldBefore(before, { url }, kind);
       if (told) pages.push({ ...link, state: "known", ...told });
-      else if (past) pages.push({ ...link, state: "look", why: "its text speaks of the past" });
-      else if (open?.url === url) pages.push({ ...link, ...(await this.#openAgain(name, kind, { url, site, exact }, report)) });
-      else pages.push({ ...link, state: "look", why: isAvoid ? "we did not open it, as the advice is “Avoid” already" : !this.#placesCount ? "no page is opened again here" : isGone() ? stopped().why : "we did not open it, as only one page is opened" });
+      else if (past) pages.push(look("its text speaks of the past"));
+      else if (open?.url === url) {
+        const again = await this.#openAgain(name, kind, { url, site, exact }, report);
+        pages.push(again.state === "look" ? look(again.why) : { ...link, ...again });
+      }
+      else pages.push(look(isAvoid ? "we did not open it, as the advice is “Avoid” already" : !this.#placesCount ? "no page is opened again here" : isGone() ? stopped().why : "we did not open it, as only one page is opened"));
     }
     return done({ kind, question, state: "answered", service, ms: Math.round(performance.now() - asked), cached, ...(savedAt && { savedAt }), results, pages, said: pagesSaid(kind, pages, results) });
   }

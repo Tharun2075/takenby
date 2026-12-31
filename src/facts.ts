@@ -134,7 +134,7 @@ export type ComPage = { domain: string; said: string } & (
  * A page that the question about the kind has found: its title is this name, and its own title or text says that it is one of the kind.
  * "counts": it was read again and works. "look": it does not count, for `why`. "known": another check has told of it, or of its holder.
  */
-export type KindPage = Link & { site: string } & ({ state: "counts" } | { state: "look"; why: string } | { state: "known"; by: { check: CheckId } | { place: string } | { com: true }; /** Another page of a holder that is named there already. */ holder?: true });
+export type KindPage = Link & { site: string } & ({ state: "counts" } | { state: "look"; why: string; /** Its title is this name and says no more. */ exact?: true } | { state: "known"; by: { check: CheckId } | { place: string } | { com: true }; /** Another page of a holder that is named there already. */ holder?: true });
 /** What came of the one question about the kind of thing. `said` is all that is claimed, one sentence or more in each. It only ever adds. */
 export type KindAsked = { kind: string; question: string; said: Piece[][] } & (
   | { state: "answered"; service: string; ms: number; cached: boolean; savedAt?: string; results: number; pages: KindPage[] }

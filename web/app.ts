@@ -4,7 +4,7 @@ import type {
 import { finishOnce, joined, joinedList, type MayFinish } from "../src/finish.ts";
 import { articleSaid, comparedSaid, isTitledWithKind, KindError, oneKind, parseKind, sitesSaid } from "../src/kind.ts";
 import { NameError, parseNames, projectName } from "../src/names.ts";
-import { AGAIN_NOW, againFrom, hostOf, starsSaid, MEANING, type Piece, onePerSite, searchedOn, SILENT_MS, silentSaid, SITES_FOR_IT, containSaid, ASKING_AGAIN, outageOfNames, outageParts, outageSaid, tooEarly, KINDS_TO_PRESS, knownSaid, LAST_RESORT, STEP_STOPPED, stepSaid, comNext, comStopped, changedSaid, foundTooSaid, kindHow, kindNext, kindStopped, TITLES, addressParts, anewSaid, basicLine, byWeight, chosenLine, comparedLine, newQuestion, savedFrom, savedSaid, whySwitched, INDEX_ONLY, noCompany, noPage, noProject, notCheckedLine, offeredSaid, passedBefore, passedSaid, sayKind, searchedSaid, servicesSaid, sideLine, webRead, type Weights } from "../src/page-lines.ts";
+import { AGAIN_NOW, againFrom, besideChecks, foundLater, type Late, hostOf, starsSaid, MEANING, type Piece, onePerSite, searchedOn, SILENT_MS, silentSaid, SITES_FOR_IT, containSaid, ASKING_AGAIN, outageOfNames, outageParts, outageSaid, tooEarly, KINDS_TO_PRESS, knownSaid, LAST_RESORT, STEP_STOPPED, stepSaid, comNext, comStopped, changedSaid, foundTooSaid, kindHow, kindNext, kindStopped, TITLES, addressParts, anewSaid, basicLine, byWeight, chosenLine, comparedLine, newQuestion, savedFrom, savedSaid, whySwitched, INDEX_ONLY, noCompany, noPage, noProject, notCheckedLine, offeredSaid, passedBefore, passedSaid, sayKind, searchedSaid, servicesSaid, sideLine, webRead, type Weights } from "../src/page-lines.ts";
 import { parsePlaces, PlacesError } from "../src/places.ts";
 import { chosenSaid, noRouteSaid } from "../src/place-said.ts";
 import type { Attempt } from "../src/reliability.ts";
@@ -161,7 +161,7 @@ const BODIES: { [Id in CheckId]: (facts: FactsOf[Id], weights: Weights) => Node[
   ],
   web: (facts, weights) => [
     ...(facts.site ? [el("p", {}, "Website: ", ...titled(facts.site))] : []),
-    ...(facts.mentions.length ? list(onePerSite([...(facts.site ? [facts.site] : []), ...byWeight(facts.mentions, (m) => m.url, weights)]).filter(({ page }) => page !== facts.site), ({ page, more }) => item(...titled(page), more > 0 ? `, and ${more} more ${more === 1 ? "page" : "pages"} there` : "")) : [el("p", {}, noPage(facts))]), ...(webRead(facts) ? [quiet(webRead(facts))] : []), ...nearNames(facts.nearNames),
+    ...(facts.mentions.length ? list(onePerSite([...(facts.site ? [facts.site] : []), ...byWeight(facts.mentions, (m) => m.url, weights)]).filter(({ page }) => page !== facts.site), ({ page, more }) => item(...titled(page), more > 0 ? `, and ${more} more ${more === 1 ? "page" : "pages"} there` : "")) : [el("p", { class: "no-page" }, noPage(facts))]), ...(webRead(facts) ? [quiet(webRead(facts))] : []), ...nearNames(facts.nearNames),
   ],
 };
 
@@ -217,6 +217,24 @@ function showPlace(result: PlaceResult, name: string): void {
       quiet(result.how),
     );
   }
+}
+
+/** The answer that stands on the page, with what came after it. */
+let answerNow: FullAnswer | null = null;
+/** After the page at the .com or the question about the kind: what the other parts say of "none found" must be true beside it. */
+function showBeside(late: Late, verdict: Verdict): void {
+  if (!answerNow) return;
+  answerNow = { ...answerNow, followUps: { ...answerNow.followUps, ...late }, verdict };
+  const { checks: { web }, followUps, places = [], name } = answerNow;
+  if (web.state === "answered") {
+    tile("web").querySelector(".state")!.replaceChildren(word(...cellWord(verdict.cells.web)));
+    const none = tile("web").querySelector(".no-page");
+    if (none) none.textContent = noPage(web.facts, besideChecks(followUps).apart !== "");
+  }
+  const later = foundLater(placesNow, followUps);
+  if (later.length === 0) return;
+  if (places.length > 0) get("chosen-line").textContent = chosenLine(answerNow);
+  if (sitesNow) get("sites-said").replaceChildren(...sitesSaid(sitesNow, name, placesNow, later).map((text) => el("p", {}, text)));
 }
 
 /** What is known so far of the sites that were found, and of the name on them. */
@@ -751,6 +769,8 @@ function showAnswer(answer: FullAnswer): void {
   }
   get("basic-line").textContent = basicLine(answer);
   if (answer.places?.length) get("chosen-line").textContent = chosenLine(answer);
+  answerNow = answer;
+  showBeside(answer.followUps, verdict);
   showNotChecked(verdict.notChecked);
   showLonger(verdict.reasons.some((r) => r.level === "strong"));
   const all = Object.values(answer.checks);
@@ -842,11 +862,8 @@ function showLine(line: StreamLine, name: string, others?: KindSeen[]): void {
     case "early": return showEarly(line.reason);
     case "done": return showAnswer(line.answer);
     case "step": return; // `followStep` shows it
-    case "com": {
-      get("who").replaceChildren(el("strong", {}, "Who holds it:"), " ", ...piecesOf(line.who));
-      return showCom(...comSaid(line.result));
-    }
-    case "kind": return showKindAsked(line.result); // `followStep` shows what it changed
+    case "com": return showCom(...comSaid(line.result)); // `followStep` shows the sentences that change with it
+    case "kind": return showKindAsked(line.result);
     case "error": throw new Error(line.error);
   }
 }
@@ -897,6 +914,7 @@ function clear(): void {
   get("notice").textContent = "";
   get("checked").textContent = "";
   sitesNow = null;
+  answerNow = null;
   placesNow = [];
   ranNow = [];
   get("limits").textContent = LIMITS;
@@ -1295,6 +1313,7 @@ function followStep(answer: FullAnswer, step: Step, mine: number, own: AbortCont
   let read = !reading;
   let asked = !asking;
   let shown = answer.verdict;
+  let stepped: StepResult | undefined;
   const isWhole = () => over && read && asked;
   const isDone = () => { if (isWhole()) [stepping, endStep] = [null, null]; };
   const end = (text: string) => {
@@ -1302,6 +1321,10 @@ function followStep(answer: FullAnswer, step: Step, mine: number, own: AbortCont
     stopClock();
     get("step-said").textContent = text;
     isDone();
+  };
+  /** Only when a page came late on a website where the step found none. */
+  const sayStepAgain = () => {
+    if (stepped && foundLater(stepped.places, answerNow?.followUps ?? {}).length > 0) get("step-said").textContent = stepSaid(name, stepped, ranNow, answerNow?.followUps);
   };
   const cut = endStep = () => {
     if (!over) end(STEP_STOPPED);
@@ -1317,6 +1340,8 @@ function followStep(answer: FullAnswer, step: Step, mine: number, own: AbortCont
     if (line.type === "com") {
       read = true;
       stayingPut(() => showLine(line, name));
+      shown = showInWords(shown, line.verdict, { com: line.result });
+      sayStepAgain();
       return isDone();
     }
     if (line.type === "kind") {
@@ -1325,14 +1350,17 @@ function followStep(answer: FullAnswer, step: Step, mine: number, own: AbortCont
       if (line.changed) {
         showNewAdvice(shown, line.verdict);
         shown = line.verdict;
+        showBeside({ kindAsked: line.result }, line.verdict);
         get("one-more-said").append(el("p", {}, changedSaid(line.changed)));
-      }
+      } else shown = showInWords(shown, line.verdict, { kindAsked: line.result });
+      sayStepAgain();
       return isDone();
     }
     if (line.type === "step") {
       showStepResult(shown, line.result);
       if (line.result.changed) shown = line.result.verdict;
       if (line.result.outage) showOutage(line.result.outage, "step", outageSaid(1, true), outageParts(line.result));
+      stepped = line.result;
       return end(stepSaid(name, line.result, ranNow));
     }
     if (line.type === "error") return cut();
@@ -1347,6 +1375,16 @@ function followStep(answer: FullAnswer, step: Step, mine: number, own: AbortCont
 function showStepResult(shown: Verdict, { verdict, places, changed }: StepResult): void {
   if (places.length > 0) get("chosen-line").textContent = searchedOn(places.map((p) => p.place));
   if (changed) showNewAdvice(shown, verdict);
+}
+/** The same advice in words that do not deny what has come late. Gives the verdict that stands then. */
+function showInWords(shown: Verdict, verdict: Verdict, late: Late): Verdict {
+  stayingPut(() => {
+    if (verdict.line !== shown.line) get("verdict").style.minHeight = `${get("verdict").offsetHeight}px`; // what is under it stays where it is
+    if (verdict.line !== shown.line || verdict.lines.found !== shown.lines.found) showVerdict(verdict.shown, verdict.line, VERDICTS[verdict.label ?? ""] ?? "unknown", ...foundSaid(verdict));
+    get("who").replaceChildren(el("strong", {}, "Who holds it:"), " ", ...piecesOf(verdict.lines.who));
+    showBeside(late, verdict);
+  });
+  return verdict;
 }
 function showNewAdvice(shown: Verdict, verdict: Verdict): void {
   get("verdict").setAttribute("aria-live", "off");

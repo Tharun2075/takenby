@@ -8,7 +8,7 @@ import { isSameKind, isWhere, kindRead, type Known, type Leading, startOf } from
 import { ENDS_PHRASE, isGame, kindOf } from "./meanings.ts";
 import { domainLabel, projectName, sameName, spellingsOf } from "./names.ts";
 import { CODE_PLACE } from "./needs.ts";
-import { codeCut, companiesCut, hostOf, newQuestion, type Gap, LEFT_OUT, NOT_CONFIRMED, type Piece, SPOKEN, starsSaid, type Weights } from "./page-lines.ts";
+import { besideChecks, codeCut, companiesCut, foundLater, hostOf, newQuestion, type Gap, LEFT_OUT, NOT_CONFIRMED, type Piece, SPOKEN, starsSaid, type Weights } from "./page-lines.ts";
 import { countsForVerdict, projectAt, titleIs } from "./place-rule.ts";
 import { isOnPlace } from "./places.ts";
 import { untitled, wholeSite } from "./sites.ts";
@@ -622,7 +622,8 @@ function weigh(answer: Answer, { compared = false }: JudgeOptions = {}): { verdi
   const places = answer.places ?? [];
   const unread = places.filter((p) => p.state === "failed").map((p) => p.place);
   const unproven = places.filter((p) => p.state === "answered" && p.readBack?.state === "failed").map((p) => p.place);
-  const without = places.filter((p) => p.kind !== undefined && hasNoPage(p)).map((p) => p.place);
+  const later = foundLater(places, followUps);
+  const without = places.filter((p) => p.kind !== undefined && hasNoPage(p) && !later.includes(p.place)).map((p) => p.place);
   const unsought = answer.sites?.state === "failed" ? answer.sites.kind : "";
   // One of the searches that find the websites was lost: another website may have come up.
   const lostSearches = answer.sites?.state === "answered" && answer.sites.of < answer.sites.words.length ? `${answer.sites.words.length - answer.sites.of} of the ${answer.sites.words.length} searches for websites got no answer` : "";
@@ -642,7 +643,9 @@ function weigh(answer: Answer, { compared = false }: JudgeOptions = {}): { verdi
   // That the name is a word already says more than any single page.
   const word = used.find((r) => r.check === "encyclopedia")?.text;
   const example = used[0]?.text.replace(/^The /, "the ") ?? "";
-  const useFound = word ?? (uses.length === 1 ? `only one small use was found: ${example}` : `${uses.length} small uses were found, for example ${example}`);
+  /** Pages of exactly this name that came after the checks. No sentence denies them, and they change nothing else. */
+  const { apart, hasLook } = besideChecks(followUps);
+  const useFound = word ?? (uses.length === 1 ? `${apart ? "" : "only "}one small use was found: ${example}` : `${uses.length} small uses were found, for example ${example}`);
   const freeComs = comsOf(domains ?? []).filter((d) => d.state === "free").map((d) => d.domain);
   /** The address is taken, so neither "no page was found" nor "can be registered" is said beside it. */
   const [offerText] = offersSaid.keys();
@@ -660,17 +663,18 @@ function weigh(answer: Answer, { compared = false }: JudgeOptions = {}): { verdi
   const nobody = withKind.length > 0 ? withKind[0]!
     : unconfirmedOn.length > 0 ? `a page with this name was found on ${spoken(unconfirmedOn)}, but it was not confirmed`
     : offerText ? offerText.replace(/^A /, "a ")
-    : but ? `no page with exactly this name was found, but ${but}`
+    : but || apart ? `no page with exactly this name was found${apart && `, apart from ${apart}`}${but && `, but ${but}`}`
     : "no page with exactly this name was found in the checks that answered";
   const noPage = denied && !offerText && uses.length === 0 && !onlyDomains && (label === null || label === NO_MATCH);
   const shown: Verdict["shown"] = label === "Avoid" ? "Avoid" : noPage ? NO_PAGE : "Look closer";
+  const canGet = noPage && !but && freeComs.length > 0 ? `, and ${spoken(freeComs)} can be registered` : "";
   const reason = capital(
     label === "Avoid" ? reasons[0]!.text
     : label === null && open && uses.length > 0 ? `${open}. ${capital(useFound)}`
     : onlyDomains ? `${clashes[0]!.text}, ${uses.length > 0 ? `and ${useFound}` : `${denied && !but && !offerText ? "but" : "and"} ${nobody}`}`
     : label === FEW_USES ? useFound
     : label === "Crowded" ? clashes[0]!.text
-    : `${nobody}${noPage && !but && freeComs.length > 0 ? `, and ${spoken(freeComs)} can be registered` : ""}`);
+    : `${nobody}${canGet}`);
   /** Said in the reason already, so not again under it. */
   const inReason = (text: string) => reason.toLowerCase().includes(text.replace(/\.$/, "").toLowerCase());
   const rest = [
@@ -701,7 +705,7 @@ function weigh(answer: Answer, { compared = false }: JudgeOptions = {}): { verdi
   /** The headline names a thing of the list already, so it is not followed by "We name no holder". */
   const isInHeadline = found.some((r) => r.check === "encyclopedia" && r.place < HOLDERS.length && listAt(r.source) && inReason(r.text));
   const lines: Lines = {
-    who: whoWith(onlyList ? [`${isInHeadline ? "" : "We name no holder. "}The encyclopedia `, { text: "lists this name with several meanings", url: onlyList.url }, "."] : whoSaid(named, small.map((u) => (found.some((r) => r.source === u.url && r.check === "web") && u.title !== untitled(new URL(u.url)) ? { ...u, title: `${hostOf(u.url)}, titled “${u.title}”` } : u)), isUnclear ? "Not clear yet. Open the page that was found and see for yourself." : offerText ? "We name no holder." : gaps.length + missing.length > 0 ? "Nobody with exactly this name was found in the checks that answered." : "Nobody with exactly this name was found."), followUps.com),
+    who: whoWith(onlyList ? [`${isInHeadline ? "" : "We name no holder. "}The encyclopedia `, { text: "lists this name with several meanings", url: onlyList.url }, "."] : whoSaid(named, small.map((u) => (found.some((r) => r.source === u.url && r.check === "web") && u.title !== untitled(new URL(u.url)) ? { ...u, title: `${hostOf(u.url)}, titled “${u.title}”` } : u)), isUnclear || (hasLook && !offerText) ? "Not clear yet. Open the page that was found and see for yourself." : offerText ? "We name no holder." : gaps.length + missing.length > 0 ? "Nobody with exactly this name was found in the checks that answered." : "Nobody with exactly this name was found."), followUps.com),
     ...(cited && !onlyList && { listed: [{ text: cited.title, url: cited.url }, ", a list in the encyclopedia."] }),
     lacks: [
       ...(open ? [`${capital(open)}, ${settled ? "which can only add to this" : "so this may change"}.`] : []),
@@ -729,7 +733,7 @@ function weigh(answer: Answer, { compared = false }: JudgeOptions = {}): { verdi
   })) as Verdict["tiles"];
   const doubtful = domains?.some((d) => d.state === "held" && !taken.includes(d.domain) && !offered[d.domain]);
   const verdict: Verdict = {
-    label, advice, shown, notRun, reason: `${reason}.`, line: noPage && but ? `${NO_PAGE}, but ${but}.` : `${shown}. ${reason}.`, rest, lines, taken, ...(offerText && { offered }), uses, look, caution: CAUTION, trademarks: TRADEMARK_SEARCHES, restsOn, of: CHECK_IDS.length, reasons, missing, settled, cells, tiles,
+    label, advice, shown, notRun, reason: `${reason}.`, line: noPage && (but || apart) ? `${NO_PAGE}${apart && `, apart from ${apart}`}${but && `, but ${but}`}${canGet}.` : `${shown}. ${reason}.`, rest, lines, taken, ...(offerText && { offered }), uses, look, caution: CAUTION, trademarks: TRADEMARK_SEARCHES, restsOn, of: CHECK_IDS.length, reasons, missing, settled, cells, tiles,
     notChecked: doubtful ? [...NOT_CHECKED, NOT_CONFIRMED] : NOT_CHECKED,
   };
   const whys = unansweredWhys(answer);
@@ -816,7 +820,7 @@ function answeredBy(id: CheckId, { checks, ran }: Answer): Pick<Cell, "service" 
 }
 
 /** The strongest thing found in one check. A failure is always in the text. */
-function cellOf(id: CheckId, { checks }: Answer, reasons: Reason[], missing: Verdict["missing"], taken: string[], offered: Record<string, string>): Cell {
+function cellOf(id: CheckId, { checks, followUps }: Answer, reasons: Reason[], missing: Verdict["missing"], taken: string[], offered: Record<string, string>): Cell {
   const own = reasons.filter((r) => r.check === id).sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level));
   const [top] = own;
   const failed = missing.find((m) => m.check === id)?.why;
@@ -832,7 +836,7 @@ function cellOf(id: CheckId, { checks }: Answer, reasons: Reason[], missing: Ver
     if (isOffered) return { state: "note", word: WORDS.note, text: `${isOffered.domain} is ${offered[isOffered.domain]}`, source: reasons.find((r) => r.check === "web")?.source ?? null };
     return { state: "free", word: "Can be registered", text: `${spoken(coms.map((d) => d.domain))} can be registered`, source: coms[0]!.url };
   }
-  if (!top) return { state: "none", word: "No holder found", text: "", source: null };
+  if (!top) return { state: "none", word: id === "web" && besideChecks(followUps).apart ? "No holder found here" : "No holder found", text: "", source: null };
   const more = own.filter((r) => r.level !== "note").length - 1;
   const text = `${top.text}${more > 0 ? `, and this check found ${more} more ${more === 1 ? "use" : "uses"}` : ""}${failed ? `; ${failed}` : ""}`;
   return { state: top.level, word: top.word, text, source: top.source };

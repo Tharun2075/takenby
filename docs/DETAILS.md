@@ -5,7 +5,7 @@ For developers. The [README](../README.md) says what TakenBy does and shows one 
 Three numbers. The first is from the saved test output, [test-output.txt](test-output.txt), the others from
 [the saved run](../runs/saved-run.json):
 
-- **953** automatic tests, and none fails
+- **962** automatic tests, and none fails
 - **1 of 1** failed searches in the saved run was answered by another service (a refusal that we did
   not cause)
 - **4** paid calls for that whole check, three chosen websites included
@@ -66,7 +66,7 @@ used. The new question, asked when a check has no answer, has no such route.
 For a website, a service that belongs to it by its address comes first. Otherwise the router's ranking decides
 ([src/planner.ts:221](../src/planner.ts#L221)). The routes kept in the code come last ([src/planner.ts:433](../src/planner.ts#L433)).
 The searches run when the server starts
-([src/checker.ts:724](../src/checker.ts#L724)) and are kept for 10 minutes. After a quiet
+([src/checker.ts:728](../src/checker.ts#L728)) and are kept for 10 minutes. After a quiet
 time an older plan, of up to 6 hours, is used at once, and a new search runs for the next visitor. The page then names the
 day and time of the old one. A plan for a website comes from two searches, and each is shown with its own time. Once a
 route of a plan has failed or refused us, no later check uses that plan when it is older than 10 minutes.
@@ -127,10 +127,10 @@ domains, company register, encyclopedia, companies, code projects, web mentions.
 | the .com of a single name cannot be registered, and neither the companies check nor the web check has anything at that address | the page there is read, after the advice and after the step that may follow ([src/checker.ts:437](../src/checker.ts#L437)) |
 | the kind of thing is known, for a single name | the name and the kind, as one question to the web, after the advice and after the websites ([src/checker.ts:478](../src/checker.ts#L478)) |
 | the encyclopedia has an entry | the page that lists all meanings of the word ([src/checker.ts:364](../src/checker.ts#L364)) |
-| the encyclopedia's entry of that name is about something else, and there is no such list | entries titled with the name and a kind: the kind you typed, "Name (kind)", and "Name (software)", "(company)", "(app)", until one is found ([src/checker.ts:830](../src/checker.ts#L830)) |
-| the encyclopedia answered, and you said what you are naming | the page titled with the name and your own words, "Name (your words)"; it counts only if its own text says that it is one ([src/checker.ts:845](../src/checker.ts#L845)) |
+| the encyclopedia's entry of that name is about something else, and there is no such list | entries titled with the name and a kind: the kind you typed, "Name (kind)", and "Name (software)", "(company)", "(app)", until one is found ([src/checker.ts:834](../src/checker.ts#L834)) |
+| the encyclopedia answered, and you said what you are naming | the page titled with the name and your own words, "Name (your words)"; it counts only if its own text says that it is one ([src/checker.ts:849](../src/checker.ts#L849)) |
 | a code project has exactly the name | its stars, last change and archived state ([src/checker.ts:378](../src/checker.ts#L378)) |
-| a page for exactly the name on a chosen website | that page is read again, to see that the link works ([src/checker.ts:768](../src/checker.ts#L768)) |
+| a page for exactly the name on a chosen website | that page is read again, to see that the link works ([src/checker.ts:772](../src/checker.ts#L772)) |
 
 Only a page on a chosen or found website that passes the last step may move the verdict ([src/place-rule.ts:17](../src/place-rule.ts#L17)), and a page that the question about the kind found, by the same rule.
 
@@ -150,7 +150,7 @@ by hand without a kind, and not in a comparison.
   2 of the 5 places to others.
 - **It only adds.** A page counts when its title is exactly the name, its own title or text says that it is one of the kind, and it was read again and works.
   Then it is a use like a page on a website that was found, and may change the advice. Otherwise it is "worth a look", with the reason, and the
-  advice stays. A list, a search or a page of meanings names no holder, and a page about the past never counts. What another check has told of, or another page of the same holder, is marked there and not told
+  advice stays. When its title is exactly the name, the headline says "apart from one worth a look". A list, a search or a page of meanings names no holder, and a page about the past never counts. What another check has told of, or another page of the same holder, is marked there and not told
   twice. "Nothing found" makes no name better.
 - **It ends within the time of the check,** or of the step. When the search or the service did not answer in time, one line says that, and that it says nothing about the name.
 - **A saved answer** to the same question, at most a day old, is used as it is. Then nothing is searched for it, and nothing is paid.
@@ -163,7 +163,8 @@ For a single name whose .com cannot be registered, the page says who is there, a
   for a page at exactly this address ("www." makes no difference). Then nobody is asked.
 - **Otherwise the page is opened,** with the same need as the second reading of a page, and quoted: 'kestrel.com opens a page
   titled "…"', or 'kestrel.com leads to example.com, a page titled "…"'. When a search service gave a copy, the line says so.
-- **It claims no more.** A title proves no owner and no company. The advice, its reason and the order of names never change by it. The
+- **It claims no more.** A title proves no owner and no company. The advice and the order of names never change by it. When the
+  title has exactly this name, no sentence of the result denies the page: the headline then says "no page with exactly this name was found, apart from the one at the .com". The
   .com stands under "Who holds it" only when the title has exactly this name.
 - **What names nobody** is said as what it looks like: for sale, parked, without content yet, an error, a login, a check for robots, a title
   that only says "Home" or the address ([src/com-page.ts:39](../src/com-page.ts#L39)). Offers and refusals are read by the same rules as for every
@@ -189,11 +190,11 @@ them. A failure that **we caused ourselves** is in a second run, labelled so; se
   ([src/reliability.ts:86](../src/reliability.ts#L86), [src/reliability.ts:143](../src/reliability.ts#L143)). Retry-After is
   respected; if it asks for more than 3 seconds we stop ([src/reliability.ts:215](../src/reliability.ts#L215)).
 - **Next service.** After a timeout of a paid call there is no second try when it would leave no time for the next service. When a service still fails, the next one the search returned is used
-  ([src/checker.ts:1006](../src/checker.ts#L1006)). Web, code and website searches have two or three, the
+  ([src/checker.ts:1010](../src/checker.ts#L1010)). Web, code and website searches have two or three, the
   encyclopedia has three, its list of meanings and the second reading of a page have two, companies have one and a spare, and the other needs have one.
 - **A new question.** When a check still has no answer, the app asks the router's search for the missing fact in new
   words, and puts a new question to a service that has not just failed
-  ([src/checker.ts:874](../src/checker.ts#L874)). Today that is a web search. What it finds narrows the gap and never
+  ([src/checker.ts:878](../src/checker.ts#L878)). Today that is a web search. What it finds narrows the gap and never
   closes it: the check still counts as missing, and the advice names it.
 - **A time limit for the whole check:** 18.5 seconds. What has no answer by then is named as not checked. The time counts
   from the moment the routes are known. When the router gives no answer at all, waiting for the routes is part of it. A check of three names can take up to about 37 seconds
@@ -204,7 +205,7 @@ them. A failure that **we caused ourselves** is in a second run, labelled so; se
   `unchecked` holds both sentences while `label`, `advice` and `restsOn` are null ([src/unchecked.ts:16](../src/unchecked.ts#L16)). As soon
   as one check of a name has answered, the result reads as usual.
 - **A pause when we are asked for one.** After a 429 a service is left alone for as long as it says, or for one
-  minute, and the names that follow go to the next service at once ([src/checker.ts:1120](../src/checker.ts#L1120)). The page
+  minute, and the names that follow go to the next service at once ([src/checker.ts:1124](../src/checker.ts#L1124)). The page
   says so. Calls to the encyclopedia start a quarter of a second apart, and no question is sent twice in one check,
   unless its answer arrived cut short.
 - **An answer cut short.** The encyclopedia is asked once more. If the page of meanings is cut again, only the part that

@@ -3,14 +3,14 @@ import { createServer, type Server, type ServerResponse } from "node:http";
 import { stripTypeScriptTypes } from "node:module";
 import type { Checker, KindSearch, Naming } from "./checker.ts";
 import { type Answer, type Asking, CHECK_IDS, type CheckEvent, type ComPage, type KindAsked, type Outage, type PlaceResult, type RanRow, type SitesResult } from "./facts.ts";
-import { heldCom, knownCom, MOST_ON_COM, notReadCom, whoWith } from "./com-page.ts";
+import { heldCom, knownCom, MOST_ON_COM, notReadCom } from "./com-page.ts";
 import { MOST_ON_KIND, unasked } from "./kind-question.ts";
 import { kindQuestion } from "./readers.ts";
 import { type Screen, firstScreen } from "./first-screen.ts";
 import { type MayFinish, onlyWaited } from "./finish.ts";
 import { KindError, parseKind } from "./kind.ts";
 import { type Name, NameError, parseName, parseNames } from "./names.ts";
-import { count, type Failure, firstFailure, type Piece, type RouterExample, routerExample, type SiteFound, sitesFrom, type Who, whoAnswered } from "./page-lines.ts";
+import { count, type Failure, firstFailure, type Late, type RouterExample, routerExample, type SiteFound, sitesFrom, type Who, whoAnswered } from "./page-lines.ts";
 import { howFound, withAges } from "./place-said.ts";
 import { isOnPlace, parsePlaces, PlacesError } from "./places.ts";
 import { MOST_COMPARED, MOST_FOUND } from "./sites.ts";
@@ -50,7 +50,7 @@ export interface StepResult {
   changed?: { from: string; to: string; by: Reason };
 }
 /** "early" is sent once, when the first strong holder is known and other answers are still to come. */
-export type StreamLine = CheckEvent | { type: "early"; reason: string; line: string } | { type: "done"; answer: FullAnswer } | { type: "step"; result: StepResult } | { type: "com"; result: ComPage; /** Who holds the name, with this page. */ who: Piece[] } | { type: "kind"; result: KindAsked; /** Of all that is known now. */ verdict: Verdict; /** Only there when the advice is another one than before. */ changed?: StepResult["changed"] } | { type: "error"; error: string };
+export type StreamLine = CheckEvent | { type: "early"; reason: string; line: string } | { type: "done"; answer: FullAnswer } | { type: "step"; result: StepResult } | { type: "com"; result: ComPage; /** The advice that stands, in words that do not deny this page. */ verdict: Verdict } | { type: "kind"; result: KindAsked; /** Of all that is known now. */ verdict: Verdict; /** Only there when the advice is another one than before. */ changed?: StepResult["changed"] } | { type: "error"; error: string };
 /**
  * A real run written by scripts/save-run.ts: runs/saved-run.json, where nothing was made to fail,
  * and runs/caused-failure.json, where we made one service fail.
@@ -137,20 +137,19 @@ export async function runCheck(checker: Checker, name: Name, places: string[], l
   return { ...answer, verdict: judge(answer), about: ABOUT };
 }
 
-/** The answer with what is known of the page at the name's own .com. The advice, its reason and the order stay as they are. */
+/** The answer with what is known of the page at the name's own .com. The advice and the order stay as they are, and no sentence denies the page. */
 export function withCom<A extends FullAnswer>(answer: A, com: ComPage, ran: RanRow[] = []): A {
   const { reading: _, ...rest } = answer;
-  const { verdict } = answer;
-  return { ...(rest as A), followUps: { ...answer.followUps, com }, ran: [...answer.ran, ...ran], verdict: { ...verdict, lines: { ...verdict.lines, who: whoWith(verdict.lines.who, com) } } };
+  const whole = { ...(rest as A), followUps: { ...answer.followUps, com }, ran: [...answer.ran, ...ran] };
+  return { ...whole, verdict: judge(whole) };
 }
 
-/** The answer with what the question about the kind has brought, judged anew. A question that brought nothing changes nothing. */
+/** The answer with what the question about the kind has brought, judged anew. A question that brought nothing changes nothing, and a page to look at only keeps others from denying it. */
 export function withKind<A extends FullAnswer>(answer: A, result: KindAsked, ran: RanRow[] = []): A {
   const { asking: _, ...rest } = answer;
   const whole = { ...(rest as A), followUps: { ...answer.followUps, kindAsked: result }, ran: [...answer.ran, ...ran] };
-  return addsUse(result) ? { ...whole, verdict: judge(whole) } : whole;
+  return { ...whole, verdict: judge(whole) };
 }
-const addsUse = (result: KindAsked): boolean => result.state === "answered" && result.pages.some((p) => p.state === "counts");
 
 /** The websites for the kind that a source gives the leading holder, and what they change. */
 export async function runStep(checker: Checker, name: Name, answer: Answer, before: Verdict, { known }: Next, purse: Purse, plans: Plans, line: (value: StreamLine) => void): Promise<StepResult> {
@@ -442,13 +441,18 @@ export function createApp(options: AppOptions): Server {
   const searchedKey = (visitor: string, name: Name, kind: string) => JSON.stringify([visitor, name.key, kind.toLowerCase()]);
 
   interface After { checker: Checker; name: Name; visitor: string; plans: Plans; until: number; response: ServerResponse; line?: ((value: StreamLine) => void) | undefined;
-    /** What is known, and the advice that stands on the page. */ answer: FullAnswer; shown: Verdict; reading?: string | undefined; kind?: string | undefined; search?: KindSearch | null; /** The step has its price already, so nothing is asked of the limits again. */ priced?: boolean }
+    /** What is known, and the advice that stands on the page. */ answer: FullAnswer; shown: Verdict; /** The answer that this advice was read from. */ from: FullAnswer; reading?: string | undefined; kind?: string | undefined; search?: KindSearch | null; /** The step has its price already, so nothing is asked of the limits again. */ priced?: boolean }
   /**
    * What follows when everything else has ended: the question about the kind, and the page at the .com. Side by side when the most that both
    * may cost is left, as each has a purse of its own. Otherwise the page waits, because the question comes first. Gives what is known then.
    */
-  const thenRest = async ({ checker, name, visitor, plans, until, response, line = () => {}, answer, shown, reading, kind, search = null, priced = false }: After): Promise<FullAnswer> => {
-    let [now, stands] = [answer, shown];
+  const thenRest = async ({ checker, name, visitor, plans, until, response, line = () => {}, answer, shown, from, reading, kind, search = null, priced = false }: After): Promise<FullAnswer> => {
+    let [now, stands, basis] = [answer, shown, from];
+    /** What came late, beside the advice that stands on the page. */
+    const beside = (late: Late): Verdict => {
+      basis = { ...basis, followUps: { ...basis.followUps, ...late } };
+      return (stands = { ...judge(basis), advice: stands.advice });
+    };
     const ask = async (kind: string) => {
       let told: { result: KindAsked; ran: RanRow[] };
       const purse = stepPurse(purseOf(visitor, limit, options.credits, false).sites, MOST_ON_KIND);
@@ -459,17 +463,16 @@ export function createApp(options: AppOptions): Server {
       } catch {
         told = { result: unasked(kind, kindQuestion({ name, kind }), "question", { state: "failed", why: "something went wrong on our side" }), ran: [] };
       }
-      const { com } = now.followUps;
       now = withKind(now, told.result, told.ran);
       const by = now.verdict.reasons.find((r) => told.result.state === "answered" && told.result.pages.some((p) => p.state === "counts" && p.url === r.source));
       const changed = by && now.verdict.shown !== stands.shown ? { from: stands.shown, to: now.verdict.shown, by } : undefined;
-      if (changed) stands = now.verdict;
-      line({ type: "kind", result: told.result, verdict: { ...stands, lines: { ...stands.lines, who: whoWith(stands.lines.who, com) } }, ...(changed && { changed }) });
+      if (changed) [stands, basis] = [now.verdict, now];
+      line({ type: "kind", result: told.result, verdict: changed ? stands : beside({ kindAsked: told.result }), ...(changed && { changed }) });
     };
     const read = async (domain: string) => {
       const { com, ran } = await readCom(checker, name, domain, visitor, plans, until, response, line);
       now = withCom(now, com, ran);
-      line({ type: "com", result: com, who: whoWith(stands.lines.who, com) });
+      line({ type: "com", result: com, verdict: beside({ com }) });
     };
     const both = kind !== undefined && reading !== undefined && (await soon(whyNot(checker, MOST_ON_KIND + MOST_ON_COM, visitor), NO_ANSWER)) === null;
     const asked = kind === undefined ? undefined : ask(kind);
@@ -591,7 +594,7 @@ export function createApp(options: AppOptions): Server {
         if (!streamed) {
           const answer = await run();
           const { reading, asking } = answer;
-          return sendJson(response, 200, await thenRest({ checker, name, visitor, plans, until: began + checker.checkMs, response, answer, shown: answer.verdict, reading, kind: asking, search: kindSearch }));
+          return sendJson(response, 200, await thenRest({ checker, name, visitor, plans, until: began + checker.checkMs, response, answer, shown: answer.verdict, from: answer, reading, kind: asking, search: kindSearch }));
         }
         const mayStep = asked.get("step") === "1" && kind === "" && places.length === 0;
         return await stream<StreamLine>(response, async (line) => {
@@ -599,12 +602,12 @@ export function createApp(options: AppOptions): Server {
           // What had to wait is asked for first, by the page. That second answer has the step then.
           const step = mayStep && !answer.mayFinish ? await nextOf(checker, name, answer, visitor) : null;
           /** The last of all: the question about the kind and the page at the .com. They end within the time of the check, or within that of the step, which they come after. */
-          const rest = (from: number, known: FullAnswer, shown: Verdict, kind?: string, search: KindSearch | null = kindSearch) =>
-            thenRest({ checker, name, visitor, plans, until: from + checker.checkMs, response, line, answer: known, shown, reading: answer.reading, kind, search, priced: step !== null });
+          const rest = (from: number, known: FullAnswer, shown: Verdict, of: FullAnswer, kind?: string, search: KindSearch | null = kindSearch) =>
+            thenRest({ checker, name, visitor, plans, until: from + checker.checkMs, response, line, answer: known, shown, from: of, reading: answer.reading, kind, search, priced: step !== null });
           if (!step || !step.next.starts) {
             const { next } = step ?? {};
             line({ type: "done", answer: next ? { ...answer, next, ...(next.why === ROUTER_DOWN && (await outageOf(checker, true))) } : answer });
-            await rest(began, answer, answer.verdict, answer.asking);
+            await rest(began, answer, answer.verdict, answer, answer.asking);
             return null;
           }
           const { next, onSites } = step;
@@ -619,7 +622,8 @@ export function createApp(options: AppOptions): Server {
           const result = await runStep(checker, name, answer, answer.verdict, next, purse, plans, line);
           line({ type: "step", result: { ...result, ...(await outageOf(checker, isDown(result))) } });
           const { sites, places, verdict } = result;
-          await rest(stepBegan, { ...answer, known: next.known, sites, ...(places.length > 0 && { places }), verdict }, result.changed ? verdict : { ...answer.verdict, advice: verdict.advice }, told, search);
+          const after = { ...answer, known: next.known, sites, ...(places.length > 0 && { places }), verdict };
+          await rest(stepBegan, after, result.changed ? verdict : { ...answer.verdict, advice: verdict.advice }, result.changed ? after : answer, told, search);
           return null;
         });
       }

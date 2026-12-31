@@ -4,9 +4,10 @@
  * that only one of them has.
  */
 import { cameBack, noRouteSaid, notAsked } from "./place-said.ts";
-import type { AskedAgain, Answer, CallRow, CheckId, FactsOf, Part, PlaceResult, RanRow, SearchRow, SitesResult } from "./facts.ts";
-import { isTitledWithKind, isUnsure, oneKind } from "./kind.ts";
+import type { AskedAgain, Answer, CallRow, CheckId, FactsOf, KindPage, Part, PlaceResult, RanRow, SearchRow, SitesResult } from "./facts.ts";
+import { hasNoPage, isTitledWithKind, isUnsure, oneKind } from "./kind.ts";
 import type { Known, Next } from "./known.ts";
+import { isOnPlace } from "./places.ts";
 import type { StepResult } from "./server.ts";
 import type { Shortlist } from "./shortlist.ts";
 import { wholeSite } from "./sites.ts";
@@ -166,6 +167,26 @@ const BASIC: Part[] = ["domains", "variants", "legal", "encyclopedia", "meanings
 /** With the searches that found the websites. */
 const ON_SITES: Part[] = ["places", "readback", "sites"];
 
+/** What comes after the checks: the page at the .com, and the question about the kind of thing. */
+export type Late = Pick<Answer["followUps"], "com" | "kindAsked">;
+/** The pages of exactly this name among it, by their hosts. The one at the .com has the name in its title, those to `look` at do not count, for a reason. */
+function lateHosts({ com, kindAsked }: Late): { com: string[]; look: string[]; counts: string[] } {
+  const own = com?.state === "answered" && com.from !== "companies" && com.holder ? [com.domain, hostOf(com.url)] : [];
+  const pages = kindAsked?.state === "answered" ? kindAsked.pages : [];
+  const of = (is: (page: KindPage) => boolean) => pages.filter(is).map((p) => hostOf(p.url)).filter((host) => !own.includes(host));
+  return { com: own, look: of((p) => p.state === "look" && p.exact === true), counts: of((p) => p.state === "counts") };
+}
+/** "the one at the .com and one worth a look", for behind "no page with exactly this name was found, apart from". Empty when there is none. */
+export function besideChecks(late: Late): { apart: string; hasLook: boolean } {
+  const { com, look } = lateHosts(late);
+  return { apart: [...(com.length > 0 ? ["the one at the .com"] : []), ...(look.length > 0 ? [`${look.length === 1 ? "one" : look.length} worth a look`] : [])].join(" and "), hasLook: look.length > 0 };
+}
+/** The websites on which our own search found no page, and where one of these pages stands all the same. */
+export function foundLater(places: PlaceResult[], late: Late): string[] {
+  const { com, look, counts } = lateHosts(late);
+  return places.filter((p) => hasNoPage(p) && [...com, ...look, ...counts].some((host) => isOnPlace(host, p.place))).map((p) => p.place);
+}
+
 type SiteState = "exact" | "kind" | "mentions" | "unconfirmed" | "none" | "unchecked";
 export interface SiteFound { site: string; state: SiteState; url: string | null }
 function stateOf(p: PlaceResult, name: string, kind: string): SiteState {
@@ -187,13 +208,13 @@ export const sitesFrom = ({ places = [], name, kind = "" }: Pick<Answer, "places
   .sort((a, b) => ORDER.indexOf(a.state) - ORDER.indexOf(b.state));
 
 /** "The name on 3 sites: 2 pages with exactly this name; 1 service refused, tavily answered" */
-export function chosenLine({ places = [], sites, name, kind = "", ran }: Pick<Answer, "places" | "sites" | "name" | "kind" | "ran">): string {
+export function chosenLine({ places = [], sites, name, kind = "", ran, followUps = {} }: Pick<Answer, "places" | "sites" | "name" | "kind" | "ran"> & { followUps?: Late }): string {
   const states = places.map((p) => stateOf(p, name, kind));
   const of = (state: SiteState) => states.filter((s) => s === state).length;
   const pages = ([["exact", "page with exactly this name", "pages with exactly this name"], ["unconfirmed", "page with this name, not confirmed", "pages with this name, not confirmed"],
     ["kind", "page titled with the name and the kind", "pages titled with the name and the kind"], ["mentions", "page that mentions it", "pages that mention it"]] as const)
     .flatMap(([state, one, many]) => (of(state) > 0 ? [count(of(state), one, many)] : []));
-  const found = pages.length > 0 ? pages.join(", ") : of("none") > 0 ? "no page with exactly this name found" : "";
+  const found = pages.length > 0 ? pages.join(", ") : of("none") > 0 ? `no page with exactly this name found${foundLater(places, followUps).length > 0 ? " by this search" : ""}` : "";
   const gaps = places.flatMap((p): Gap[] => (p.state === "failed" ? [{ what: p.place, how: p.notRun ? "unasked" : "failed" }]
     : p.readBack?.state === "failed" ? [{ what: `the page on ${p.place}`, how: "partly" }] : []));
   return `The name on ${count(places.length, "site")}: ${[found, whatFailed([...gaps, ...unansweredIn([ran], ON_SITES)], failuresIn([ran], ON_SITES), "no call failed", sites)].filter(Boolean).join("; ")}`;
@@ -231,7 +252,8 @@ export const MOST_ASKED = 10;
 /** What a tile says when nothing has the name. A full list goes on behind what we read, so then it says how far that was. */
 export const noProject = ({ noneOf }: FactsOf["code"]): string =>
   (noneOf ? `None of the first ${noneOf} projects found has exactly this name.` : "The code search listed no project with exactly this name.");
-export const noPage = ({ nearNames: n }: FactsOf["web"]): string => (n >= MOST_ASKED ? `None of the first ${n} pages found has exactly this name in its title.` : "No page found has exactly this name in its title.");
+/** `late`: a page of this name has come after the checks, so it is said that this search did not find it. */
+export const noPage = ({ nearNames: n }: FactsOf["web"], late = false): string => `${n >= MOST_ASKED ? `None of the first ${n} pages` : "No page"} found${late ? " by this search" : ""} has exactly this name in its title.`;
 /** What became of the usual company service, when its spare was asked. One that was left alone has not failed. */
 export const usualSaid = (waits: boolean): string => (waits ? "the usual service had asked us to wait, so it was not asked" : "the usual service failed");
 export const noCompany = ({ nearNames: n, spare, usualWaits }: FactsOf["companies"]): string => (spare ? `No company with exactly this name found here. T${usualSaid(usualWaits === true).slice(1)}, and this one searches by meaning and may miss companies.` : n >= MOST_ASKED ? `None of the first ${n} companies found has exactly this name.` : "No company with exactly this name.");
@@ -269,14 +291,14 @@ export function knownSaid(name: string, { known, also, level, starts, why }: Nex
 const noSites = ({ kind, words, of }: Extract<SitesResult, { state: "answered" }>): string =>
   `We searched the web for ${spoken(words.map((word) => `“${kind} called ${word}”`))} and found no website that lists such things.${of < words.length ? ` Only ${of} of the ${words.length} searches got an answer.` : ""}`;
 /** What came of it. It is said once, and read aloud. `ran` is the record of the check. */
-export function stepSaid(name: string, { sites, places, changed }: Pick<StepResult, "sites" | "places" | "changed">, ran: RanRow[]): string {
+export function stepSaid(name: string, { sites, places, changed }: Pick<StepResult, "sites" | "places" | "changed">, ran: RanRow[], followUps: Late = {}): string {
   if (changed) return `${changed.by.text}. ${changedSaid(changed)}`;
   const stays = "The advice stays as it is.";
   if (sites.state === "failed") return `We could not look for the websites: ${sites.why}. ${stays}`;
   if (sites.sites.length === 0) return `${noSites(sites)} That does not mean that nobody uses ${name}. ${stays}`;
   // Nothing found and nothing missing: in one line what was searched, and what that does not say.
   if (places.every((p) => stateOf(p, name, sites.kind) === "none") && sites.of === sites.words.length) return `We searched ${spoken(places.map((p) => p.place))} for ${name} and found no page with exactly this name. That does not mean that nobody uses it there. ${stays}`;
-  return `${chosenLine({ places, sites, name, kind: sites.kind, ran })}. ${stays}`;
+  return `${chosenLine({ places, sites, name, kind: sites.kind, ran, followUps })}. ${stays}`;
 }
 export const STEP_STOPPED = "The search for the websites stopped before it was done. The advice stays as it is.";
 
