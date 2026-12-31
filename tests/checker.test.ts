@@ -105,7 +105,7 @@ test("D1 the record says which services a live search found, what was picked and
     assert.ok(found.length > 0, part);
     for (const pick of found) {
       assert.ok(search!.servicesFound.includes(pick.service));
-      assert.match(pick.why, /^(it belongs to github\.com itself, and )?the router ranked it \d of \d for this goal(, and it is the (first|next) one that we may call and that takes our question)?$/);
+      assert.match(pick.why, /^(it belongs to github\.com itself, and )?the router ranked it \d of \d for this goal(, and it is the (first|next) one that we may call and that takes our question|; we keep it as a spare, for when the one before it fails)?$/);
       assert.match(pick.detail, /^route \d+ of \d+ from \w+; [\w' ]+; access is (public|instant); takes ./);
     }
   }

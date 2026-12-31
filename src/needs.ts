@@ -26,6 +26,8 @@ const SPELLINGS = {
   tags: ["body:includeTags"],
   /** With each result, the start of its page. */
   contents: ["body:contents"],
+  /** What the results are to be, such as a company. */
+  category: ["body:category"],
 } satisfies Record<string, string[]>;
 export type Role = keyof typeof SPELLINGS;
 /** What we say, by role. */
@@ -50,6 +52,8 @@ export interface Way {
   byTitle?: true;
   /** When this way takes longer than the need allows for. */
   timeoutMs?: number;
+  /** Only for when the others fail, whatever place the router gives it. Taken for a written-down route alone, as only of that do we know the categories. */
+  spare?: true;
   /** The planner sets it for a route that is written down here: we know what it answers about. */
   trusted?: true;
 }
@@ -92,6 +96,11 @@ const LEGAL: Way = { name: "register by name", needs: ["legalName"], uses: ["leg
 const PAGE: Way = { name: "page by title", needs: ["title"], gives: JSON_TYPE, fields: [["extract"]], byTitle: true };
 const PAGE_HTML: Way = { name: "whole page by title", needs: ["title"], gives: "text/html", fields: [], byTitle: true };
 const COMPANIES: Way = { name: "companies by name", needs: ["text"], gives: JSON_TYPE, fields: [["name"], ["domain"]] };
+/**
+ * The spare: a web search for companies. It searches by meaning and missed a company that the first service has
+ * (Everdell, recorded on 31 December 2026), so it never comes first. It took 2.3 to 4.3 s.
+ */
+const COMPANY_SEARCH: Way = { name: "web search for companies by meaning", needs: ["text", "category"], uses: ["count"], ...LIST, timeoutMs: 8000, spare: true };
 const REPO: Way = { name: "one repository", needs: ["owner", "repo"], gives: JSON_TYPE, fields: [["stargazers_count"], ["pushed_at"]], byTitle: true };
 const LOAD: Way = { name: "load a page", needs: ["url"], uses: ["formats", "tags"], gives: JSON_TYPE, fields: [["statusCode"]] };
 
@@ -157,12 +166,14 @@ const NEEDS: Record<Exclude<NeedId, "places">, Need> = {
   },
   companies: {
     id: "companies",
-    words: ["autocomplete companies by name", "suggest companies while typing a name"],
-    routeWords: ["autocomplete companies by name"],
+    // Of seven plain wordings tried on 31 December 2026 only the first offered the spare too (docs/DETAILS.md).
+    words: ["find a company by its name", "autocomplete companies by name"],
+    routeWords: ["autocomplete companies by name", "web search"],
     timeoutMs: 6000, // about 1.4 s there, plus up to 2 s in the router
     about: { what: "companies", words: /compan(?:y|ies)|organi[sz]ation|business|firm/i },
-    ways: [COMPANIES],
-    known: [{ service: "companyenrich", routeId: "companyenrich:get:/v2/companies/autocomplete", paid: true, way: COMPANIES, inputs: { text: "query:query" } }],
+    ways: [COMPANIES, COMPANY_SEARCH],
+    known: [{ service: "companyenrich", routeId: "companyenrich:get:/v2/companies/autocomplete", paid: true, way: COMPANIES, inputs: { text: "query:query" } },
+      { service: "exa", routeId: "exa:post:/search", paid: true, way: COMPANY_SEARCH, inputs: { text: "body:query", category: "body:category", count: "body:numResults" } }],
   },
   code: { id: "code", words: ["find a public code repository by name", LIMITED_WORDS], routeWords: ["search repositories by keyword", LIMITED_ROUTE], ...ON_ONE_SITE },
   web: {

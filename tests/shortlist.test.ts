@@ -131,7 +131,8 @@ test("L8 a website that was searched for one name and not for the other is such 
 
 test("L4 a failed check is in its cell with the reason, and never reads as free or no holder", async () => {
   for (const [service, id] of [["vercel", "domains"], ["gleif", "legal"], ["wikipedia", "encyclopedia"], ["companyenrich", "companies"]] as const) {
-    const { verdict } = await judged("x", { fail: `${service}:500` });
+    // Companies have a spare, which fails too.
+    const { verdict } = await judged("x", { fail: `${service}:500${id === "companies" ? ",exa:500" : ""}` });
     assert.deepEqual(verdict.cells[id], { state: "unknown", word: "Could not check", text: "the service had an error (500)", source: null }, id);
   }
   const both = await judged("x", { fail: "exa:500,tavily:500" });

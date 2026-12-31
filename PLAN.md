@@ -62,7 +62,7 @@ code check is looked up in the same way.
 The router's search returns all of these for the same goal, behind Wikipedia's own service. One paid search
 gives the entry, the other entries with this name and their list, so it answers both questions at once.
 
-Domains, legal, companies and repo have one usable service each on our key. There the search confirms the route and cannot choose. Routes that do not fit are listed with why.
+Domains, legal and repo have one usable service each on our key. There the search confirms the route and cannot choose. Companies have one too, and a spare for when it fails: exa `POST /search` with the category "company" (8 s). Routes that do not fit are listed with why.
 
 Each tile shows how its answer was found: the services the search returned, the
 route picked and why, and every try with its wait. It is drawn only from the

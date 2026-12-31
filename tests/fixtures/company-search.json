@@ -1,0 +1,687 @@
+{
+ "about": "Real answers of exa's POST /search with the category \"company\", recorded on 31 December 2026, cut to title, url, entity type and name. By the name that was asked for.",
+ "Spotify": {
+  "results": [
+   {
+    "title": "Spotify for Creators",
+    "url": "https://spotify.com/",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "Spotify for Creators"
+      }
+     }
+    ]
+   },
+   {
+    "title": "Spotify",
+    "url": "https://lifeatspotify.com/",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "Spotify"
+      }
+     }
+    ]
+   },
+   {
+    "title": "Spotify for Artists",
+    "url": "https://artists.spotify.com/",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "Spotify for Artists"
+      }
+     }
+    ]
+   },
+   {
+    "title": "Spotify",
+    "url": "https://exa.ai/library/organization/1r12j8db1dt",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "Spotify"
+      }
+     }
+    ]
+   },
+   {
+    "title": "Spotify",
+    "url": "https://exa.ai/library/organization/yhjbdybh96c",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "Spotify"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "Quorvanteliq": {
+  "results": [
+   {
+    "title": "OPDIVO Qvantig™ (nivolumab + hyaluronidase-nvhy) US HCP",
+    "url": "https://opdivohcp.com/qvantig",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "OPDIVO Qvantig™ (nivolumab + hyaluronidase-nvhy) US HCP"
+      }
+     }
+    ]
+   },
+   {
+    "title": "OHTUVAYRE® (ensifentrine) HCP",
+    "url": "https://merckconnect.com/ohtuvayre",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "OHTUVAYRE® (ensifentrine) HCP"
+      }
+     }
+    ]
+   },
+   {
+    "title": "KEYTRUDA QLEX™ HCP",
+    "url": "https://keytrudahcp.com/qlex",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "KEYTRUDA QLEX™ HCP"
+      }
+     }
+    ]
+   },
+   {
+    "title": "COLUMVI® (glofitamab-gxbm)",
+    "url": "https://columvi-hcp.com/",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "COLUMVI® (glofitamab-gxbm)"
+      }
+     }
+    ]
+   },
+   {
+    "title": "WELIREG® (belzutifan) HCP",
+    "url": "https://welireghcp.com/",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "WELIREG® (belzutifan) HCP"
+      }
+     }
+    ]
+   },
+   {
+    "title": "TIBSOVO® (ivosidenib tablets)",
+    "url": "https://tibsovopro.com/",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "TIBSOVO® (ivosidenib tablets)"
+      }
+     }
+    ]
+   },
+   {
+    "title": "VOXZOGO® (vosoritide) HCP",
+    "url": "https://hcp.biomarin.com/en-us/voxzogo",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "VOXZOGO® (vosoritide) HCP"
+      }
+     }
+    ]
+   },
+   {
+    "title": "CARVYKTI® (ciltacabtagene autoleucel) for HCPs",
+    "url": "https://carvyktihcp.com/",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "CARVYKTI® (ciltacabtagene autoleucel) for HCPs"
+      }
+     }
+    ]
+   },
+   {
+    "title": "Foundayo™ (orforglipron) HCP",
+    "url": "https://foundayo.lilly.com/",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "Foundayo™ (orforglipron) HCP"
+      }
+     }
+    ]
+   },
+   {
+    "title": "Quoin Pharmaceuticals",
+    "url": "https://quoinpharma.com/",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "Quoin Pharmaceuticals"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "Alphabet": {
+  "results": [
+   {
+    "title": "Alphabet Inc.",
+    "url": "https://abc.xyz/",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "Alphabet Inc."
+      }
+     }
+    ]
+   },
+   {
+    "title": "Alphabet",
+    "url": "https://abc.xyz/investor",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "Alphabet"
+      }
+     }
+    ]
+   },
+   {
+    "title": "Google for Work",
+    "url": "https://about.google/",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "Google for Work"
+      }
+     }
+    ]
+   },
+   {
+    "title": "Google DeepMind",
+    "url": "https://deepmind.com/",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "Google DeepMind"
+      }
+     }
+    ]
+   },
+   {
+    "title": "Waymo",
+    "url": "https://waymo.com/",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "Waymo"
+      }
+     }
+    ]
+   },
+   {
+    "title": "Waze",
+    "url": "https://waze.com/",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "Waze"
+      }
+     }
+    ]
+   },
+   {
+    "title": "9to5Google",
+    "url": "https://9to5google.com/",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "9to5Google"
+      }
+     }
+    ]
+   },
+   {
+    "title": "Apple",
+    "url": "https://apple.com/",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "Apple"
+      }
+     }
+    ]
+   },
+   {
+    "title": "Meta",
+    "url": "https://meta.com/",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "Meta"
+      }
+     }
+    ]
+   },
+   {
+    "title": "OpenAI",
+    "url": "https://openai.com/",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "OpenAI"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "Marrow": {
+  "results": [
+   {
+    "title": "neet pg marrow",
+    "url": "https://marrow.com/",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "neet pg marrow"
+      }
+     }
+    ]
+   },
+   {
+    "title": "Neuroglia Health Private Limited",
+    "url": "https://neurogliahealth.com/",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "Neuroglia Health Private Limited"
+      }
+     }
+    ]
+   },
+   {
+    "title": "Marrow",
+    "url": "https://marrow.bio/",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "Marrow"
+      }
+     }
+    ]
+   },
+   {
+    "title": "Marrow",
+    "url": "https://onmarrow.com/",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "Marrow"
+      }
+     }
+    ]
+   },
+   {
+    "title": "Marrow Therapeutics",
+    "url": "https://marrowtx.com/",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "Marrow Therapeutics"
+      }
+     }
+    ]
+   },
+   {
+    "title": "DailyRounds / Marrow",
+    "url": "https://dailyrounds.org/",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "DailyRounds / Marrow"
+      }
+     }
+    ]
+   },
+   {
+    "title": "Marrow Fine Jewelry",
+    "url": "https://marrowfine.com/",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "Marrow Fine Jewelry"
+      }
+     }
+    ]
+   },
+   {
+    "title": "Marrow AI",
+    "url": "https://getmarrow.ai/",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "Marrow AI"
+      }
+     }
+    ]
+   },
+   {
+    "title": "Marrow",
+    "url": "https://marrowmn.com/",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "Marrow"
+      }
+     }
+    ]
+   },
+   {
+    "title": "Gift of Life Marrow Registry",
+    "url": "https://giftoflife.org/",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "Gift of Life Marrow Registry"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "Everdell": {
+  "results": [
+   {
+    "title": "Tycoon Games",
+    "url": "https://tycoongames.com/",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "Tycoon Games"
+      }
+     }
+    ]
+   },
+   {
+    "title": "Dire Wolf Digital",
+    "url": "https://direwolfdigital.com/",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "Dire Wolf Digital"
+      }
+     }
+    ]
+   },
+   {
+    "title": "Tabletop Library",
+    "url": "https://tabletoplibrary.com/",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "Tabletop Library"
+      }
+     }
+    ]
+   },
+   {
+    "title": "GAMELYN GAMES LLC",
+    "url": "https://linkedin.com/company/gamelyn-games-llc",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "GAMELYN GAMES LLC"
+      }
+     }
+    ]
+   },
+   {
+    "title": "asmodee",
+    "url": "https://asmodee.com/",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "asmodee"
+      }
+     }
+    ]
+   },
+   {
+    "title": "CMON Limited",
+    "url": "https://cmon.com/",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "CMON Limited"
+      }
+     }
+    ]
+   },
+   {
+    "title": "BoardGameGeek",
+    "url": "https://boardgamegeek.com/",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "BoardGameGeek"
+      }
+     }
+    ]
+   },
+   {
+    "title": "CATAN GmbH",
+    "url": "https://catan.com/",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "CATAN GmbH"
+      }
+     }
+    ]
+   },
+   {
+    "title": "EverBoard Inc",
+    "url": "https://myeverboard.com/",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "EverBoard Inc"
+      }
+     }
+    ]
+   },
+   {
+    "title": "Board Game Lab Corporation",
+    "url": "https://boardgamelab.com/",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "Board Game Lab Corporation"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "Tidepool": {
+  "results": [
+   {
+    "title": "Tidepool",
+    "url": "https://tidepool.org/",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "Tidepool"
+      }
+     }
+    ]
+   },
+   {
+    "title": "TidePool",
+    "url": "https://linkedin.com/company/tidepool",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "TidePool"
+      }
+     }
+    ]
+   },
+   {
+    "title": "TIDEPOOL",
+    "url": "https://tidepool.kr/",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "TIDEPOOL"
+      }
+     }
+    ]
+   },
+   {
+    "title": "Tidepool Labs Europe",
+    "url": "https://tidepoollabs.com/",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "Tidepool Labs Europe"
+      }
+     }
+    ]
+   },
+   {
+    "title": "Tidepool Labs",
+    "url": "https://linkedin.com/company/tidepoollabs",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "Tidepool Labs"
+      }
+     }
+    ]
+   },
+   {
+    "title": "Tidepool Reps",
+    "url": "https://beamartists.com/",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "Tidepool Reps"
+      }
+     }
+    ]
+   },
+   {
+    "title": "TidePool Bookshop",
+    "url": "https://tidepoolbookshop.com/",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "TidePool Bookshop"
+      }
+     }
+    ]
+   },
+   {
+    "title": "GIBSONS MARINE EDUCATION CENTRE (SOCIETY)",
+    "url": "https://tidepoolsaquarium.org/",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "GIBSONS MARINE EDUCATION CENTRE (SOCIETY)"
+      }
+     }
+    ]
+   },
+   {
+    "title": "Insulet Corporation",
+    "url": "https://insulet.com/",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "Insulet Corporation"
+      }
+     }
+    ]
+   },
+   {
+    "title": "Tandem Diabetes Care",
+    "url": "https://tandemdiabetes.com/",
+    "entities": [
+     {
+      "type": "company",
+      "properties": {
+       "name": "Tandem Diabetes Care"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

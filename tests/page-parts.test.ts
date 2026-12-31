@@ -98,8 +98,8 @@ test("PG8 PG9 PG10 the folded parts stand in their order, each with a line of it
 
 test("PG11 the last part says which services answer, with the names from the record", () => {
   const ways = inside("ways").replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
-  assert.match(ways, /Which services answer: three basic checks always use the same one/);
-  assert.match(ways, /Domains, the company register and companies always use the same service\. If it fails, that check is missing and the result says so\./);
+  assert.match(ways, /Which services answer: two basic checks always use the same one/);
+  assert.match(ways, /Domains and the company register always use the same service\. If it fails, that check is missing and the result says so\. Companies have a spare that is asked only when the usual service fails\. It may miss companies, and then the result says so\./);
   assert.match(ways, /For code projects and web mentions, Produck’s search offers the services, and the next one takes over when the first fails\. The encyclopedia starts with wikipedia; others read it when wikipedia fails\./);
   assert.match(script, /answered for most websites\./);
   for (const service of ["vercel", "gleif", "companyenrich", "tavily"]) assert.ok(!(page + script).includes(service), service);

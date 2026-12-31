@@ -345,9 +345,10 @@ export function judge(answer: Answer): Verdict {
     const others = companies.length - shown.length;
     shown.forEach((c, i) => {
       const more = i === shown.length - 1 && others > 0 ? `, and ${others} more company ${others === 1 ? "record has" : "records have"} the name` : "";
-      const page = softwarePage(c.domain);
+      const page = c.domain ? softwarePage(c.domain) : undefined;
       const trade = c === onCom && onComTrade ? `: ${onComTrade}` : "";
       const who = sameName(c.name, answer.name) ? `The company ${c.name}` : c.name;
+      if (!c.domain) return add("clash", "companies", `There is a company called ${c.name}. The source names no website of its own`, "", { lead: 2, aside: "The source does not say a company's trade." });
       add(page && c === inSoftware ? "strong" : "clash", "companies", `${who} is on ${c.domain}${trade}${more}${page ? `; its own page "${page.title}" points to software` : ""}`, c.url,
         { lead: c === onCom ? 1 : 2, aside: page || trade ? undefined : "The source does not say a company's trade." });
     });

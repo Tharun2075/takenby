@@ -747,7 +747,7 @@ export class Checker {
     const reused = planned.reused && !(job.need === "places" && this.#early.delete(place!));
     if (!job.sameSearch) report({ type: "ran", row: withAges({
       step: "search", part, place, ...(job.missing && { again: true as const }), source: reused ? "kept" : "live", ...(planned.old && { old: true as const }), searchedAt: plan.searchedAt, ...besideOf(planned), servicesFound: plan.services,
-      picked: plan.routes.map(({ service, routeId, why, detail, way, origin }) => ({ service, routeId, why, detail, ...(way.own && { own: true as const }), ...(origin === "pinned" && { pinned: true as const }) })), passedOver: plan.skipped,
+      picked: plan.routes.map(({ service, routeId, why, detail, way, origin }) => ({ service, routeId, why, detail, ...(way.own && { own: true as const }), ...(origin === "pinned" && { pinned: true as const }), ...(way.spare && { spare: true as const }) })), passedOver: plan.skipped,
       pinnedBecause: plan.pinnedBecause ?? null, ms: reused ? 0 : plan.ms, attempts: reused ? [] : plan.attempts, ...(planned.came && { anew: planned.came }),
     }, this.#now()) });
 
@@ -777,6 +777,8 @@ export class Checker {
         left.splice(left.indexOf(route), 1);
         // Our own limit, or no credits at the router, stops every paid service alike.
         if (route.paid && noMorePaid) continue;
+        // The usual service was never asked, so it has not failed: it only has to wait.
+        if (route.way.spare && last?.unsent) continue;
       }
       let started = performance.now();
       const { service, routeId } = route;
@@ -836,7 +838,7 @@ export class Checker {
         done({ outcome: "ok", status: 200, attempts: answer.attempts, paid: answer.paid,
           note: truncated ? `the answer was cut short${parts.length > 1 ? " again" : ""}; only the part that arrived was used` : answer.warnings ? `${answer.warnings} warnings from the router` : "" });
         // A part is not kept: the next check may get the whole.
-        if (job.cacheHours > 0 && !truncated) this.#cache.set(key, { facts, service, routeId }, job.cacheHours);
+        if (job.cacheHours > 0 && !truncated && !reader.isPart?.(facts)) this.#cache.set(key, { facts, service, routeId }, job.cacheHours);
         return { facts, service, routeId, cached: false };
       } catch (error) {
         if (!(error instanceof CallError)) throw error;

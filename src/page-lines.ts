@@ -221,11 +221,11 @@ export const MOST_ASKED = 10;
 export const noProject = ({ noneOf }: FactsOf["code"]): string =>
   (noneOf ? `None of the first ${noneOf} projects found has exactly this name.` : "The code search listed no project with this name.");
 export const noPage = ({ nearNames: n }: FactsOf["web"]): string => (n >= MOST_ASKED ? `None of the first ${n} pages found has this name in its title.` : "No page that names it.");
-export const noCompany = ({ nearNames: n }: FactsOf["companies"]): string => (n >= MOST_ASKED ? `None of the first ${n} companies found has this name.` : "No company with this name.");
+export const noCompany = ({ nearNames: n, spare }: FactsOf["companies"]): string => (spare ? "No company with exactly this name found here. The usual service failed, and this one searches by meaning and may miss companies." : n >= MOST_ASKED ? `None of the first ${n} companies found has this name.` : "No company with this name.");
 
 /** A list that came back full, without the name in the part we read, is read only in part. It may stand further down. */
 export const codeCut = ({ noneOf, account }: FactsOf["code"]): string | null => (noneOf && !account ? `of the code projects, only the first ${noneOf} were read` : null);
-export const companiesCut = ({ companies, nearNames: n }: FactsOf["companies"]): string | null => (companies.length === 0 && n >= MOST_ASKED ? `of the companies, only the first ${n} were read` : null);
+export const companiesCut = ({ companies, nearNames: n, spare }: FactsOf["companies"]): string | null => (companies.length > 0 ? null : spare ? "the usual service failed, and the one asked in its place may miss some" : n >= MOST_ASKED ? `of the companies, only the first ${n} were read` : null);
 /** A search of the web has no end, so it is never called whole or cut. Its tile says how far it was read. */
 export const webRead = ({ mentions, nearNames: near }: FactsOf["web"]): string => {
   const n = mentions.length + near;

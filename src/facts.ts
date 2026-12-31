@@ -47,7 +47,15 @@ export interface FactsOf {
     /** A search of the encyclopedia tells the other entries with this name at once. It may miss some. */
     meanings?: MeaningsFacts;
   };
-  companies: { companies: { name: string; domain: string; url: string }[]; nearNames: number };
+  companies: {
+    /** `domain` and `url` are empty when no website of the company itself is known. */
+    companies: { name: string; domain: string; url: string }[];
+    nearNames: number;
+    /** From the service that is only asked when the usual one fails. It searches by meaning and may miss companies. */
+    spare?: true;
+    /** Names in the answer that are only spelled nearly like this one. */
+    similar?: string[];
+  };
   /** `details` are there when the search itself told them. */
   code: { repos: { path: string; url: string; sameRepoName: boolean; details?: RepoFacts }[]; account: Link | null; nearNames: number; /** So many projects came back, as many as asked for, and none has exactly this name. */ noneOf?: number };
   web: { site: Link | null; entry: Link | null; mentions: Link[]; nearNames: number };
@@ -156,7 +164,7 @@ export interface SearchRow {
   /** In the router's order, the best match first. */
   servicesFound: string[];
   /** In the order they are tried. */
-  picked: { service: string; routeId: string; why: string; detail: string; /** It belongs to the place itself. */ own?: true; /** Written in our code, not found. */ pinned?: true }[];
+  picked: { service: string; routeId: string; why: string; detail: string; /** It belongs to the place itself. */ own?: true; /** Written in our code, not found. */ pinned?: true; /** Only for when the others fail. */ spare?: true }[];
   passedOver: { routeId: string; why: string }[];
   /** Why written-down routes were used in place of found ones. */
   pinnedBecause: string | null;

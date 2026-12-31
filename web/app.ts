@@ -147,7 +147,8 @@ const BODIES: { [Id in CheckId]: (facts: FactsOf[Id], weights: Weights) => Node[
     ? [el("p", { class: "article", "data-url": entry.url }, entry.near ? "Similar spelling, not this name: " : "", link(entry.title, entry.url), entry.kind === "common" ? entry.description && `: ${entry.description}` : articleSaid(entry.description, kindNow)), ...(entry.kind === "common" ? [quiet("A common word with several meanings.")] : [])]
     : [el("p", {}, "No entry with this title.")],
   companies: (facts, weights) => [
-    ...(facts.companies.length ? list(byWeight(facts.companies, (c) => c.url, weights), (c) => item(`${c.name}, `, link(c.domain, c.url))) : [el("p", {}, noCompany(facts))]), ...nearNames(facts.nearNames),
+    ...(facts.companies.length ? list(byWeight(facts.companies, (c) => c.url, weights), (c) => (c.url ? item(`${c.name}, `, link(c.domain, c.url)) : item(`${c.name}, no website of its own given`))) : [el("p", {}, noCompany(facts))]), ...nearNames(facts.nearNames),
+    ...(facts.similar?.length ? [quiet(`Similar spelling, not this name: ${facts.similar.join(", ")}`)] : []),
   ],
   code: (facts, weights) => [
     ...(facts.repos.length ? list(byWeight(facts.repos, (r) => r.url, weights), (r) => item(link(projectName(r.path), r.url), r.details?.about ? `: ${r.details.about}` : "")) : facts.account ? [el("p", {}, "Account ", link(facts.account.title, facts.account.url))] : [el("p", {}, noProject(facts))]),
@@ -405,7 +406,7 @@ function searchLines(row: SearchRow): Node[] {
   else lines.push(item(`It returned, best first: ${row.servicesFound.join(", ")}`));
   const [chosen] = row.picked;
   if (chosen) lines.push(item(`Chose ${chosen.service}: ${chosen.why}`, route(chosen.routeId)));
-  const next = row.picked.slice(1).map((p) => p.service);
+  const next = row.picked.slice(1).map((p) => `${p.service}${p.spare ? ` (our spare, ${p.pinned ? "written down in our code" : "which the search offered too"})` : ""}`);
   if (next.length > 0) lines.push(item(`Next in line if it fails: ${next.join(", ")}`));
   const before = passedBefore(row);
   if (before.length > 0) lines.push(item("Passed over before it, for this question:", el("ul", {}, ...before.map((text) => item(text)))));
@@ -587,7 +588,7 @@ function arrange({ verdict: { tiles: weights, cells }, checks }: FullAnswer): vo
 
 /** The strongest five in sight. The rest, and what the sources leave open, are in the fold. */
 function showReasons(reasons: Reason[]): void {
-  const row = (r: Reason) => item(word(r.word, COLOURS[r.level]), `: ${r.text}. `, link("Source", r.source));
+  const row = (r: Reason) => item(word(r.word, COLOURS[r.level]), `: ${r.text}. `, r.source && link("Source", r.source));
   const more = reasons.slice(MOST_SHOWN);
   const asides = [...new Set(reasons.flatMap((r) => (r.aside ? [r.aside] : [])))];
   get("reasons").replaceChildren(...reasons.slice(0, MOST_SHOWN).map(row), ...(more.length + asides.length > 0 ? [item(el("details", { class: "more" },

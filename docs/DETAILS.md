@@ -5,7 +5,7 @@ For developers. The [README](../README.md) says what TakenBy does and shows one 
 Three numbers. The first is from the saved test output, [test-output.txt](test-output.txt), the others from
 [the saved run](../runs/saved-run.json):
 
-- **616** automatic tests, and none fails
+- **627** automatic tests, and none fails
 - **1 of 1** failed searches in the saved run was answered by another service (a refusal that we did
   not cause)
 - **4** paid calls for that whole check, three chosen websites included
@@ -27,9 +27,9 @@ both tools, `search` and `execute`. Everything below is in the code at the line 
 ### Search: which service, which route
 
 There are eleven needs, each written as a goal in words and never with the name of a service
-([src/needs.ts:132](../src/needs.ts#L132)). A website gets a goal made of its own address, "… : search by name", which
-brings up a service of the site itself if there is one ([src/needs.ts:126](../src/needs.ts#L126)). A second goal, a web
-search limited to chosen websites, is shared by all websites ([src/needs.ts:123](../src/needs.ts#L123)). The saved run is
+([src/needs.ts:141](../src/needs.ts#L141)). A website gets a goal made of its own address, "… : search by name", which
+brings up a service of the site itself if there is one ([src/needs.ts:135](../src/needs.ts#L135)). A second goal, a web
+search limited to chosen websites, is shared by all websites ([src/needs.ts:132](../src/needs.ts#L132)). The saved run is
 older than this rule. Its goals for the three websites were worded differently, for replicate.com "find a machine
 learning model by name on a model hub". For each goal
 one `search` call does three things:
@@ -39,18 +39,18 @@ one `search` call does three things:
 3. It reads the full description of each route we may call with `produck.getRoute` ([src/planner.ts:88](../src/planner.ts#L88)).
 
 A route is chosen by what it takes and what it returns, not by the name of its service ([src/planner.ts:155](../src/planner.ts#L155)): we may
-call it, it only reads, it takes what we can say ([src/needs.ts:37](../src/needs.ts#L37)), and its answer has the fields
+call it, it only reads, it takes what we can say ([src/needs.ts:39](../src/needs.ts#L39)), and its answer has the fields
 we look for. Lists are read by their shape, a name and a link ([src/items.ts:43](../src/items.ts#L43)), so a service that
 is nowhere in our code can be used. `tests/discovery.test.ts` shows it: another search answer gives another
 call, with no change in the code.
 
 A few known routes are kept in the code as a last resort. All six checks have one, and so do their follow-ups, the chosen
-websites, the search for websites and the second reading of a page ([src/needs.ts:78](../src/needs.ts#L78)). It is called
+websites, the search for websites and the second reading of a page ([src/needs.ts:82](../src/needs.ts#L82)). It is called
 only when the search gives no route that fits, or when every found one fails or rests, and the page labels it when it is
 used. The new question, asked when a check has no answer, has no such route.
 
 For a website, a service that belongs to it by its address comes first. Otherwise the router's ranking decides
-([src/planner.ts:199](../src/planner.ts#L199)). The routes kept in the code come last ([src/planner.ts:405](../src/planner.ts#L405)).
+([src/planner.ts:199](../src/planner.ts#L199)). The routes kept in the code come last ([src/planner.ts:406](../src/planner.ts#L406)).
 The searches run when the server starts
 ([src/checker.ts:497](../src/checker.ts#L497)) and are kept for 10 minutes. After a quiet
 time an older plan, of up to 6 hours, is used at once, and a new search runs for the next visitor. The page then names the
@@ -76,8 +76,23 @@ pause, a web search limited to wikipedia.org gives the entry with the start of i
 third loads the entry's ordinary page, because a search cannot prove that there is no entry. A page of the encyclopedia
 that arrives cut short is asked for once more. A page found on a
 website is read again by Firecrawl; if that fails, Exa is asked for a fresh copy of exactly that address. When Exa has
-none, the page says that we do not know whether the link works. Domains, the company register, companies and repository
-details have one usable service each: there the search confirms the route and finds no other.
+none, the page says that we do not know whether the link works. Domains, the company register and repository
+details have one usable service each: there the search confirms the route and finds no other. Companies have one too, and a spare.
+
+**The spare for companies.** CompanyEnrich is always asked first. Exa's `POST /search` with the category "company" is
+asked only when CompanyEnrich fails or has asked us to wait, whatever place the router gives it, and never when CompanyEnrich answered, also not
+when that answer was "none" ([src/needs.ts:103](../src/needs.ts#L103)). It is no second service of the same worth. It searches by meaning, and on
+31 December 2026 it missed a company that CompanyEnrich has (Everdell). Exa itself marks this category as "legacy", so it
+may be taken away; then the spare fails and the check is missing. Only a record whose company name is exactly the name counts.
+Without one the check counts as read only in part. A profile page, a deeper page or a page of Exa's own is not shown as the company's website.
+On that day seven plain wordings were tried, and one of them, "find a company by its name", offers both services:
+CompanyEnrich first and Exa fifth. We search with that one and one more. The order between the two is ours, not a choice of the search.
+
+**No second service for domains and for the company register: we found none.** We looked on 31 December 2026 from 01:34 to 01:37 UTC. 55 services were listed, 27 of them
+with a route that is open to a Produck key alone. We put 11 wordings to each of the 27, and 30 wordings to all. A search
+shows at most 5 results, and 14 open routes were never seen (GitHub 2, OpenRouter 3, Vercel 9). A service that loads pages
+could open one fixed public address for either check, but that would be our choice and not the search's. A missing name server does not prove
+that a domain is unregistered, and the register would be the same one. So we did not add it.
 
 ### The websites you choose
 
@@ -119,14 +134,14 @@ them. A failure that **we caused ourselves** is in a second run, labelled so; se
   respected; if it asks for more than 3 seconds we stop ([src/reliability.ts:202](../src/reliability.ts#L202)).
 - **Next service.** When a service still fails, the next one the search returned is used
   ([src/checker.ts:768](../src/checker.ts#L768)). Web, code and website searches have two or three, the
-  encyclopedia has three, its list of meanings and the second reading of a page have two, and the other needs have one.
+  encyclopedia has three, its list of meanings and the second reading of a page have two, companies have one and a spare, and the other needs have one.
 - **A new question.** When a check still has no answer, the app asks the router's search for the missing fact in new
   words, and puts a new question to a service that has not just failed
   ([src/checker.ts:644](../src/checker.ts#L644)). Today that is a web search. What it finds narrows the gap and never
   closes it: the check still counts as missing, and the advice names it.
 - **A time limit for the whole check:** 18.5 seconds. What has no answer by then is named as not checked.
 - **A pause when we are asked for one.** After a 429 a service is left alone for as long as it says, or for one
-  minute, and the names that follow go to the next service at once ([src/checker.ts:860](../src/checker.ts#L860)). The page
+  minute, and the names that follow go to the next service at once ([src/checker.ts:862](../src/checker.ts#L862)). The page
   says so. Calls to the encyclopedia start a quarter of a second apart, and no question is sent twice in one check,
   unless its answer arrived cut short.
 - **An answer cut short.** The encyclopedia is asked once more. If the page of meanings is cut again, only the part that

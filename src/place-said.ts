@@ -51,19 +51,23 @@ export function chosenSaid(rows: RanRow[], site = false): string {
   if (!first) return "";
   if (first.source === "saved") return `A saved answer from ${first.service}, at most a day old. Nothing was searched or called now.`;
   if (!search || first.source === "shared") return `The same question was already on its way to ${first.service || "a service"}, so its answer is used here.`;
-  const open = [...new Set(search.picked.filter((p) => !p.pinned).map((p) => p.service))];
+  const open = [...new Set(search.picked.filter((p) => !p.pinned && !p.spare).map((p) => p.service))];
   const isOwn = (service: string) => search.picked.some((p) => p.own && p.service === service);
   const limited = (service: string) => (site && !isOwn(service) ? "a web search limited to this site" : "");
   const n = search.servicesFound.length;
   const offered = `Produck's search offered ${n} service${n === 1 ? "" : "s"}`;
   const took = first.service || search.picked[0]?.service;
+  // It is only for when the others fail, so it never was a choice between two.
+  const spare = search.picked.find((p) => p.spare);
+  const ofSpare = spare && (spare.pinned ? "which is written in our code" : "which the search offered too");
   const said: string[] = [];
   if (!took) said.push(`${offered}, and none that we can use.`);
   else {
     const what = limited(took) && `: ${limited(took)}`;
     const why = isOwn(took) ? (site ? "the site's own" : "the code host's own") : took === open[0] ? "the first one that fits" : "the next one that fits";
     said.push(search.pinnedBecause ? `Produck's search gave no service that fits, so we took ${took}, which is written in our code${what}.`
-      : first.leftAlone ? `${offered}. ${first.leftAlone.service} had asked us to wait, so we took ${took}${what}.`
+      : first.leftAlone ? `${offered}. ${first.leftAlone.service} had asked us to wait, so we ${took === spare?.service ? `asked our spare, ${took}, ${ofSpare}` : `took ${took}${what}`}.`
+      : spare && !spare.pinned ? `${offered}, we took ${took}.${calls.some((c) => c.service === spare.service) ? "" : ` ${spare.service}, offered too, is only our spare for when that fails.`}`
       : first.pinned ? `${offered}, but we took ${took}, which is written in our code${what}.`
       : open.length === 1 ? `${offered}, only ${took} fits${what}.`
       : `${offered}, we took ${took}, ${why}${what}.`);
@@ -74,7 +78,7 @@ export function chosenSaid(rows: RanRow[], site = false): string {
   if (one && NOT_SENT.has(one.outcome)) said.push(`It was not called, because ${one.note}.`);
   else if (one) {
     const next = good.find((g) => g !== one);
-    said.push(`It failed (${one.note}${one.caused ? "; we caused it" : ""})${andSo(more)}${next ? `, so ${next.service} answered${limited(next.service) && `, with ${limited(next.service)}`}` : ""}.`);
+    said.push(`It failed (${one.note}${one.caused ? "; we caused it" : ""})${andSo(more)}${next ? next.service === spare?.service ? `, so we asked our spare, ${next.service}, ${ofSpare}` : `, so ${next.service} answered${limited(next.service) && `, with ${limited(next.service)}`}` : ""}.`);
   }
   const later = again < 0 ? undefined : rows.slice(again).find((r): r is CallRow => r.step === "call" && answered(r));
   if (later) said.push(`Asked anew, the search gave ${later.service}, which answered.`);

@@ -425,6 +425,16 @@ Each has an id used in the test names. A step is done when its checks pass.
 - RS3 No service and no fact is lost: the full list, now with the rank of each, is in the fold "All services offered".
 - RS4 One service reads in the singular. A failure that we caused, a second try and a written-down route are said.
 
+## The spare for companies (`tests/company-spare.test.ts`)
+Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
+- CS1 It is never asked when the usual service answered, also with none, and it stands last whatever place the router gives it.
+- CS2 The usual service fails and the spare answers: Alphabet, Tidepool, Spotify and Marrow, each with the companies of exactly this name.
+- CS3 Without the exact name (Everdell, an invented name) nobody holds it, the tile says that this service may miss companies, and the check counts as read in part. Such an answer is not kept.
+- CS4 A page of the search itself, a profile, a deeper page or a part of a site is never a company's website. A near spelling is no holder.
+- CS5 A refusal or an answer of another shape is a failure, never "none".
+- CS6 The second call is counted before it is made. It is not made when the usual service only had to wait, or without enough time.
+- CS7 The line in the tile claims no choice between the two.
+
 ## The order of the lines in a tile (`tests/tile-order.test.ts`)
 - TO1 The entry that decides the advice stands first, and a plain word or subject that is no holder stands last.
 - TO2 In every tile the first line is the one that its label speaks of. TO3 What was not weighed keeps its order, and no line is lost.

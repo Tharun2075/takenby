@@ -157,7 +157,6 @@ function fit(need: Need, route: Route, place: string | undefined): { way: Way; i
   if (!CALLABLE.includes(auth)) return "this route of theirs needs an account; others of the same service may not";
   if (!schema || !method || !path) return "its description could not be read";
   if (!isReading(method, path)) return "it may change something, and we only read";
-  if (need.about && !need.about.words.test(path)) return `its address is not about ${need.about.what}`;
   const address = URL.parse(`https://${host}`);
   if (address?.username || address?.password) return "its address holds a login";
   let misfit = "";
@@ -165,6 +164,7 @@ function fit(need: Need, route: Route, place: string | undefined): { way: Way; i
   for (const way of need.ways) {
     // Of several reasons the one about a service of the place itself says most.
     const no = (why: string) => { misfit = way.own && belongs ? why : misfit || why; };
+    if (way.spare ? !need.known.some((k) => k.routeId === route.routeId) : need.about && !need.about.words.test(path)) { no(`its address is not about ${need.about?.what}`); continue; }
     if (way.own && !belongs) { no(`does not belong to ${place ?? "the website"}`); continue; }
     const match = matchInputs(way, schema);
     if ("misfit" in match) { no(match.misfit); continue; }
@@ -197,11 +197,12 @@ export function choose(need: Need, facts: SearchFacts, place?: string): Pick<Pla
   }
   // A service of the place itself comes first. Otherwise the router's ranking decides, not ours.
   const ranked = facts.services.flatMap((s) => chosen.get(s) ?? []);
-  const routes = [...ranked.filter((r) => r.way.own), ...ranked.filter((r) => !r.way.own)];
+  const routes = [...ranked.filter((r) => r.way.own), ...ranked.filter((r) => !r.way.own && !r.way.spare), ...ranked.filter((r) => r.way.spare)];
   routes.forEach((route, i) => {
     const rank = `the router ranked it ${facts.services.indexOf(route.service) + 1} of ${facts.services.length} for this goal`;
     route.why = route.way.own
       ? `it belongs to ${place} itself, and ${rank}`
+      : route.way.spare ? `${rank}; we keep it as a spare, for when the one before it fails`
       : `${rank}, and it is the ${i === 0 ? "first" : "next"} one that we may call and that takes our question`;
   });
   return { routes, skipped };
@@ -402,10 +403,11 @@ export class Planner {
   #planFrom(need: Need, { facts, problem, ...rest }: Searched, place: string | undefined): Plan {
     const { routes, skipped } = facts ? choose(need, facts, place) : { routes: [], skipped: [] };
     const known = need.known.filter((k) => !routes.some((r) => r.routeId === k.routeId)).map((k): PlannedRoute =>
-      ({ ...k, way: { ...k.way, trusted: true }, origin: "pinned", why: "it is written down in our code as the last resort", detail: k.way.name }));
-    const pinnedBecause = problem || (routes.length === 0 ? "search found no route that fits" : "");
+      ({ ...k, way: { ...k.way, trusted: true }, origin: "pinned", why: `it is written down in our code as ${k.way.spare ? "a spare, for when the one before it fails" : "the last resort"}`, detail: k.way.name }));
+    const isSpare = (r: PlannedRoute) => r.way.spare === true;
+    const pinnedBecause = problem || (routes.every(isSpare) ? "search found no route that fits" : "");
     return {
-      need: need.id, words: [...need.words, ...(need.shared?.words ?? [])], services: facts?.services ?? [], routes: [...routes, ...known], skipped, ...rest, ...(pinnedBecause && { pinnedBecause }),
+      need: need.id, words: [...need.words, ...(need.shared?.words ?? [])], services: facts?.services ?? [], routes: [...routes, ...known].sort((a, b) => Number(isSpare(a)) - Number(isSpare(b))), skipped, ...rest, ...(pinnedBecause && { pinnedBecause }),
     };
   }
 

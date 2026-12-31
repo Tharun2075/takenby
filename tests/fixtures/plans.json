@@ -489,13 +489,13 @@
    "services": [
     "companyenrich",
     "gleif",
+    "openalex",
     "apollo",
     "finnhub",
-    "cal-com",
+    "exa",
     "hubspot"
    ],
    "closed": [
-    "cal-com",
     "hubspot"
    ],
    "routes": [
@@ -539,6 +539,26 @@
     },
     {
      "routeId": "companyenrich:get:/v2/technologies/autocomplete",
+     "service": "companyenrich",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "companyenrich:post:/v2/companies/search/export",
+     "service": "companyenrich",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "companyenrich:post:/v2/people/search/export",
+     "service": "companyenrich",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "companyenrich:get:/v2/companies/search/export/{id}/results",
+     "service": "companyenrich",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "companyenrich:get:/v2/people/search/export/{id}/results",
      "service": "companyenrich",
      "auth": "connect_required"
     },
@@ -609,6 +629,85 @@
      "auth": "connect_required"
     },
     {
+     "routeId": "openalex:get:/autocomplete/{entity_type}",
+     "service": "openalex",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "openalex:get:/institution-types",
+     "service": "openalex",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "openalex:patch:/collections/{id}",
+     "service": "openalex",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "openalex:patch:/saved-searches/{id}",
+     "service": "openalex",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "openalex:delete:/collections/{id}/members",
+     "service": "openalex",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "openalex:post:/saved-searches",
+     "service": "openalex",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "openalex:get:/works",
+     "service": "openalex",
+     "auth": "public",
+     "method": "GET",
+     "path": "/works",
+     "host": "api.openalex.org",
+     "schema": {
+      "accepts": [
+       "query:filter",
+       "query:sort",
+       "query:group_by",
+       "query:search",
+       "query:per_page",
+       "query:page",
+       "query:cursor",
+       "query:sample",
+       "query:select",
+       "query:api_key"
+      ],
+      "requires": [
+       "query:api_key"
+      ],
+      "gives": [
+       "application/json"
+      ],
+      "fields": [
+       "domain",
+       "title",
+       "display_name",
+       "page"
+      ]
+     }
+    },
+    {
+     "routeId": "openalex:get:/saved-searches/{id}",
+     "service": "openalex",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "openalex:get:/saved-searches",
+     "service": "openalex",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "openalex:delete:/saved-searches/{id}",
+     "service": "openalex",
+     "auth": "connect_required"
+    },
+    {
      "routeId": "apollo:post:/labels/add_entity_ids_to_label_names",
      "service": "apollo",
      "auth": "connect_required"
@@ -630,6 +729,31 @@
     },
     {
      "routeId": "apollo:post:/mixed_companies/search",
+     "service": "apollo",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "apollo:post:/accounts/search",
+     "service": "apollo",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "apollo:post:/contacts/search",
+     "service": "apollo",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "apollo:post:/emailer_campaigns/search",
+     "service": "apollo",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "apollo:post:/conversations/search",
+     "service": "apollo",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "apollo:post:/news_articles/search",
      "service": "apollo",
      "auth": "connect_required"
     },
@@ -674,12 +798,89 @@
      "routeId": "finnhub:get:/stock/esg",
      "service": "finnhub",
      "auth": "connect_required"
+    },
+    {
+     "routeId": "finnhub:get:/search",
+     "service": "finnhub",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:get:/monitors",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:post:/search",
+     "service": "exa",
+     "auth": "instant",
+     "method": "POST",
+     "path": "/search",
+     "host": "api.exa.ai",
+     "schema": {
+      "accepts": [
+       "body:type",
+       "body:query",
+       "body:stream",
+       "body:context",
+       "body:category",
+       "body:contents",
+       "body:decisions",
+       "body:objective",
+       "body:compliance",
+       "body:moderation",
+       "body:numResults",
+       "body:excludeText",
+       "body:includeText",
+       "body:endCrawlDate",
+       "body:outputSchema",
+       "body:systemPrompt",
+       "body:userLocation",
+       "body:excludeDomains",
+       "body:includeDomains",
+       "body:startCrawlDate",
+       "body:userIdentifier",
+       "body:endPublishedDate",
+       "body:additionalQueries",
+       "body:startPublishedDate"
+      ],
+      "requires": [
+       "body:query"
+      ],
+      "gives": [
+       "application/json",
+       "text/event-stream"
+      ],
+      "fields": [
+       "title",
+       "url"
+      ]
+     }
+    },
+    {
+     "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:post:/v0/websets/{webset}/searches",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
+     "service": "exa",
+     "auth": "connect_required"
+    },
+    {
+     "routeId": "exa:post:/v0/websets/preview",
+     "service": "exa",
+     "auth": "connect_required"
     }
    ]
   },
   "error": null,
   "logs": [],
-  "latency_ms": 3762
+  "latency_ms": 3988
  },
  "domains": {
   "result": {

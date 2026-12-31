@@ -15,6 +15,7 @@ import { MOST_ASKED } from "./page-lines.ts";
 import { isNameWithKind, partsOf, saysItIs, whatPageSays } from "./kind.ts";
 import { isAccount, isExactPage, isSearchPage, judgeReadBack, mayHold, projectAt, readableAddress, titleIs } from "./place-rule.ts";
 import { isOnPlace } from "./places.ts";
+import { wholeSite } from "./sites.ts";
 import { CallError } from "./reliability.ts";
 
 export interface Reader<Input, Facts> {
@@ -22,6 +23,8 @@ export interface Reader<Input, Facts> {
   read(body: unknown, input: Input, way: Way): Facts;
   /** What an answer that was cut short does show, from every part that arrived. Without it such an answer is a failure. */
   readCut?(parts: unknown[], input: Input, way: Way): Facts;
+  /** True when these facts may miss something, so they are not kept: the next check may get the whole. */
+  isPart?(facts: Facts): boolean;
 }
 
 const unreadable = (why: string) => new CallError("unreadable", why, { layer: "inner" });
@@ -297,10 +300,40 @@ const companyBody = z.union([
   z.object({ items: z.array(company) }).transform((b) => b.items),
 ]);
 
+const foundCompany = z.object({ url: z.string(), entities: z.array(z.object({ type: z.string(), properties: z.object({ name: z.string().nullish() }) })).nullish() });
+/** The search's own pages about companies. They are never a company's website. */
+const SEARCH_PAGES = "exa.ai";
+/** The website of the company itself: the start page of a whole site. A profile, a deeper page or a part of a site is none. */
+function ownSite(url: string): { domain: string; url: string } | null {
+  const at = webLink(url);
+  const domain = at?.hostname.replace(/^www\./, "") ?? "";
+  return at && at.pathname === "/" && !at.search && wholeSite(domain) === domain && !isOnPlace(domain, SEARCH_PAGES) ? { domain, url: `https://${domain}` } : null;
+}
+/** The spare's answer. Only a record that says itself that it is a company of this name is one. */
+function searchedCompanies(body: unknown, name: Name): FactsOf["companies"] {
+  const all = parse(z.object({ results: z.array(foundCompany) }), body).results.flatMap(({ url, entities }) => {
+    const called = entities?.find((e) => e.type === "company")?.properties.name;
+    return called ? [{ called, site: ownSite(url) }] : [];
+  });
+  // It always finds something near. Without any company the answer is not what was asked for, and says nothing.
+  if (all.length === 0) throw unreadable("the answer names no company, which does not prove that there is none");
+  const isNamed = (called: string) => sameLegalName(called, name.display) || sameLegalName(called, withAnd(name.display));
+  const same = all.filter((c) => isNamed(c.called));
+  const sites = new Map(same.flatMap(({ called, site }) => (site ? [[site.domain, { name: called, ...site }] as const] : [])));
+  return {
+    // One without a website may be any of the others with this name, so it is an entry only when there is no other.
+    companies: sites.size > 0 ? [...sites.values()] : same.slice(0, 1).map((c) => ({ name: c.called, domain: "", url: "" })),
+    nearNames: all.length - same.length, spare: true,
+    similar: [...new Set(all.map((c) => c.called).filter((called) => !isNamed(called) && isNearSpelling(called, name.display)))],
+  };
+}
+
 export const companiesByName: Reader<Name, FactsOf["companies"]> = {
   // A company's name may hold a sign that its domain cannot, so then it is asked for by its name as typed.
-  say: (name) => ({ text: name.slug || name.display }),
-  read: (body, name) => {
+  say: (name, way) => (way.spare ? { text: name.display, category: "company", count: MOST_ASKED } : { text: name.slug || name.display }),
+  isPart: ({ spare, companies }) => spare === true && companies.length === 0,
+  read: (body, name, way) => {
+    if (way.spare) return searchedCompanies(body, name);
     const all = parse(companyBody, body);
     const [labels, joined] = [spellingsOf(name.display), withAnd(name.display)];
     // The service matches the start of the domain, so most results are other names.
