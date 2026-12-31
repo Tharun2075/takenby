@@ -195,6 +195,12 @@ export function isNameWithKind(title: string, name: string, kind: string, place 
   });
 }
 
+/** Whether the page itself says that the thing is one of the kind, in its title or its text. Its address does not count, nor does the name of a category. */
+export function saysOneOf(title: string, { name, kind, place, text = "" }: TitleContext): boolean {
+  if (textSays(title, name, kind) || textSays(text, name, kind)) return true;
+  return !namesCategory(title, name, kind, place, text) && (behindName(title, name) ?? []).some((part) => !isBrand(part, kind, place) && saysItIs(part, kind) !== null);
+}
+
 /** `usual` are parts that other titles on that site have too. `text` is what the search result holds of the page. */
 export interface TitleContext { name: string; kind: string; place: string; usual?: string[]; text?: string }
 export interface TitleSays {

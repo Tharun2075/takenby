@@ -1,10 +1,10 @@
 import type {
-  AskedAgain, Asking, CallRow, CheckId, CheckResult, ComPage, DomainFact, FactsOf, Link, MeaningsFollowUp, Outage, Part, PlaceResult, RanRow, RepoFollowUp, SameKindFollowUp, SearchRow, SitesResult, VariantsFollowUp,
+  AskedAgain, Asking, CallRow, CheckId, CheckResult, ComPage, DomainFact, FactsOf, Link, KindAsked, MeaningsFollowUp, Outage, Part, PlaceResult, RanRow, RepoFollowUp, SameKindFollowUp, SearchRow, SitesResult, VariantsFollowUp,
 } from "../src/facts.ts";
 import { finishOnce, joined, joinedList, type MayFinish } from "../src/finish.ts";
 import { articleSaid, comparedSaid, isTitledWithKind, KindError, oneKind, parseKind, sitesSaid } from "../src/kind.ts";
 import { NameError, parseNames, projectName } from "../src/names.ts";
-import { AGAIN_NOW, againFrom, hostOf, starsSaid, MEANING, type Piece, onePerSite, searchedOn, SILENT_MS, silentSaid, SITES_FOR_IT, containSaid, ASKING_AGAIN, outageOfNames, outageParts, outageSaid, tooEarly, KINDS_TO_PRESS, knownSaid, LAST_RESORT, STEP_STOPPED, stepSaid, comNext, comStopped, TITLES, addressParts, anewSaid, basicLine, byWeight, chosenLine, comparedLine, newQuestion, savedFrom, savedSaid, whySwitched, INDEX_ONLY, noCompany, noPage, noProject, notCheckedLine, offeredSaid, passedBefore, passedSaid, sayKind, searchedSaid, servicesSaid, sideLine, webRead, type Weights } from "../src/page-lines.ts";
+import { AGAIN_NOW, againFrom, hostOf, starsSaid, MEANING, type Piece, onePerSite, searchedOn, SILENT_MS, silentSaid, SITES_FOR_IT, containSaid, ASKING_AGAIN, outageOfNames, outageParts, outageSaid, tooEarly, KINDS_TO_PRESS, knownSaid, LAST_RESORT, STEP_STOPPED, stepSaid, comNext, comStopped, changedSaid, foundTooSaid, kindHow, kindNext, kindStopped, TITLES, addressParts, anewSaid, basicLine, byWeight, chosenLine, comparedLine, newQuestion, savedFrom, savedSaid, whySwitched, INDEX_ONLY, noCompany, noPage, noProject, notCheckedLine, offeredSaid, passedBefore, passedSaid, sayKind, searchedSaid, servicesSaid, sideLine, webRead, type Weights } from "../src/page-lines.ts";
 import { parsePlaces, PlacesError } from "../src/places.ts";
 import { chosenSaid, noRouteSaid } from "../src/place-said.ts";
 import type { Attempt } from "../src/reliability.ts";
@@ -379,8 +379,24 @@ function showCom(...said: (Node | string)[]): void {
   get("com").replaceChildren(el("strong", {}, "At the .com:"), " ", ...said);
 }
 const comSaid = (com: ComPage): (Node | string)[] => [com.said, ...(com.state === "answered" ? [" ", link("Source", com.url)] : [])];
+/** The question about the kind of thing, apart from the search for websites. What a page says of itself goes in as text only. */
+function showOneMore(said: Piece[][], how = ""): void {
+  get("one-more").hidden = said.length === 0;
+  get("one-more-said").replaceChildren(...said.map((pieces) => el("p", {}, ...piecesOf(pieces))));
+  get("one-more-how").textContent = how;
+}
+function showKindAsked(asked: KindAsked): void {
+  showOneMore(asked.said, kindHow(ranNow, asked.question, clock));
+  for (const node of document.querySelectorAll(".found-too")) node.remove();
+  for (const page of asked.state === "answered" ? asked.pages : []) {
+    if (page.state !== "known") continue;
+    const said = el("p", { class: "found-too" }, ...piecesOf(foundTooSaid(page)));
+    if ("com" in page.by) get("com").append(said);
+    else ("place" in page.by ? placeTile(page.by.place) : tile(page.by.check)).querySelector(".body")!.append(said);
+  }
+}
 /** The tile that tells the story of a part. Places have tiles of their own. */
-const TILE_OF: Record<Exclude<Part, "places" | "readback" | "sites">, CheckId> = {
+const TILE_OF: Record<Exclude<Part, "places" | "readback" | "sites" | "kind">, CheckId> = {
   domains: "domains", variants: "domains", com: "domains", legal: "legal", encyclopedia: "encyclopedia", meanings: "encyclopedia", companies: "companies", code: "code", repo: "code", web: "web",
 };
 const FOLLOW_UPS: Partial<Record<Part, string>> = {
@@ -446,9 +462,9 @@ function callLines(row: CallRow): Node[] {
   ];
 }
 
-/** In the tile of its check or website. How the sites were found is told above their tiles. */
+/** In the tile of its check or website. How the sites were found is told above their tiles, and the question about the kind at its own place. */
 function showTrail(row: RanRow): void {
-  if (row.part === "sites") return;
+  if (row.part === "sites" || row.part === "kind") return;
   const trail = (row.part === "places" || row.part === "readback" ? placeTile(row.place!) : tile(TILE_OF[row.part])).querySelector(".trail")!;
   const followUp = FOLLOW_UPS[row.part];
   if (followUp && !trail.querySelector(`[data-part="${row.part}"]`)) trail.append(el("li", { "data-part": row.part, class: "follow-up" }, followUp));
@@ -469,6 +485,7 @@ function showChosen(part: RanRow["part"]): void {
 }
 function whatFor(row: RanRow): string {
   if (row.part === "sites") return `looking for sites${row.step === "call" && row.about ? `: “${row.about}”` : ""}`;
+  if (row.part === "kind") return row.place ? `reading the page on ${row.place} again` : `the question about the kind of thing${row.step === "call" && row.about ? `: ${row.about}` : ""}`;
   return row.part === "readback" ? `reading the page on ${row.place} again` : row.part === "com" ? `reading the page at ${row.place}` : row.place ?? row.part;
 }
 
@@ -719,6 +736,9 @@ function showAnswer(answer: FullAnswer): void {
   if (get("known").textContent !== pieces.map((piece) => (typeof piece === "string" ? piece : piece.text)).join("")) get("known").replaceChildren(...pieces.map((piece) => (typeof piece === "string" ? piece : link(piece.text, piece.url))));
   const { com } = answer.followUps;
   showCom(...(com ? comSaid(com) : answer.reading ? [comNext(answer.reading)] : []));
+  const { kindAsked } = answer.followUps;
+  if (kindAsked) showKindAsked(kindAsked);
+  else showOneMore(answer.asking ? [[kindNext(answer.name, answer.asking)]] : []);
   get("step").hidden = !next?.starts; // so its place is there before it begins
   showSayKind("say-kind", { kind: kindNow, places: answer.places?.length ?? 0, saved: form.hidden !== false, resting: resting.length > 0, known: next !== undefined && !next.level });
   get("kinds").hidden = get("say-kind").hidden;
@@ -756,11 +776,11 @@ function tellOnce(whys: string[]): void {
 /** What is being waited for at this moment, by its number, and since when. */
 const waits = new Map<number, { text: string; since: number }>();
 let ticking: ReturnType<typeof setInterval> | undefined;
-const STEPS: Partial<Record<Part, string>> = { variants: "similar .com names", meanings: "other meanings of the name", repo: "details of the code project", sites: "finding websites", com: "what the page at the .com calls itself" };
+const STEPS: Partial<Record<Part, string>> = { variants: "similar .com names", meanings: "other meanings of the name", repo: "details of the code project", sites: "finding websites", com: "what the page at the .com calls itself", kind: "the question about the kind of thing" };
 function stepText({ part, place, about, service, name }: Asking & { name?: string }): string {
   if (part === "plans") return "Asking Produck's search which services can do this";
   const of = name ? ` for ${name}` : "";
-  const what = part === "places" ? `searching ${place}${of}` : part === "readback" ? `opening the page found on ${place}${of}` : `${STEPS[part] ?? TITLES[TILE_OF[part as keyof typeof TILE_OF]].toLowerCase()}${of}`;
+  const what = part === "places" ? `searching ${place}${of}` : part === "readback" || (part === "kind" && place) ? `opening the page found on ${place}${of}` : `${STEPS[part] ?? TITLES[TILE_OF[part as keyof typeof TILE_OF]].toLowerCase()}${of}`;
   return service === null ? `Asking Produck's search for a service: ${what}` : `Asking ${service}: ${about ? `“${about}”` : what}`;
 }
 /** Starts the clock under the first line of the result. */
@@ -823,6 +843,7 @@ function showLine(line: StreamLine, name: string, others?: KindSeen[]): void {
       get("who").replaceChildren(el("strong", {}, "Who holds it:"), " ", ...piecesOf(line.who));
       return showCom(...comSaid(line.result));
     }
+    case "kind": return showKindAsked(line.result); // `followStep` shows what it changed
     case "error": throw new Error(line.error);
   }
 }
@@ -876,7 +897,7 @@ function clear(): void {
   placesNow = [];
   ranNow = [];
   get("limits").textContent = LIMITS;
-  for (const id of ["samples", "rest", "outage", "saved", "hero", "saved-about", "cost", "compared", "shortlist", "side-fold", "outcome", "lines", "meaning", "known", "step", "say-kind", "kinds", "list-say-kind", "sites", "sites-before", "chosen-fold", "basic-fold", "missing", "not-fold", "ran"]) get(id).hidden = true;
+  for (const id of ["samples", "rest", "outage", "saved", "hero", "saved-about", "cost", "compared", "shortlist", "side-fold", "outcome", "lines", "meaning", "known", "step", "one-more", "say-kind", "kinds", "list-say-kind", "sites", "sites-before", "chosen-fold", "basic-fold", "missing", "not-fold", "ran"]) get(id).hidden = true;
   for (const node of [tiles, placeTiles, ...["known", "order", "side-head", "side-rows", "reasons", "list-caution", "ran-said", "ran-rows"].map((id) => get(id))]) node.replaceChildren();
 }
 
@@ -1261,15 +1282,18 @@ async function readAdvice(address: string, show: (line: StreamLine) => void, own
 }
 /**
  * Shows the step at its own place under the advice, and its websites under the six checks, so that nothing moves that is
- * being read. Behind it comes the page at the name's own .com, which has its place already.
+ * being read. Behind it come one more question about the kind and the page at the name's own .com, which have their places already.
  */
 function followStep(answer: FullAnswer, step: Step, mine: number, own: AbortController): void {
-  const { next, name, reading } = answer;
-  if (!next?.starts && !reading) return;
+  const { next, name, reading, asking } = answer;
+  if (!next?.starts && !reading && !asking) return;
   stepping = own;
   let over = !next?.starts;
   let read = !reading;
-  const isDone = () => { if (over && read) [stepping, endStep] = [null, null]; };
+  let asked = !asking;
+  let shown = answer.verdict;
+  const isWhole = () => over && read && asked;
+  const isDone = () => { if (isWhole()) [stepping, endStep] = [null, null]; };
   const end = (text: string) => {
     over = true;
     stopClock();
@@ -1279,20 +1303,32 @@ function followStep(answer: FullAnswer, step: Step, mine: number, own: AbortCont
   const cut = endStep = () => {
     if (!over) end(STEP_STOPPED);
     if (!read) showCom(comStopped(reading!));
-    read = true;
+    if (!asked) showOneMore([[kindStopped]]);
+    [read, asked] = [true, true];
     isDone();
   };
   if (!over) startClock("step-said");
   step((line) => {
     // Another check is on the page now, and this line is nothing of it.
-    if (turn !== mine || (over && read)) return;
+    if (turn !== mine || isWhole()) return;
     if (line.type === "com") {
       read = true;
       stayingPut(() => showLine(line, name));
       return isDone();
     }
+    if (line.type === "kind") {
+      asked = true;
+      stayingPut(() => showLine(line, name));
+      if (line.changed) {
+        showNewAdvice(shown, line.verdict);
+        shown = line.verdict;
+        get("one-more-said").append(el("p", {}, changedSaid(line.changed)));
+      }
+      return isDone();
+    }
     if (line.type === "step") {
-      showStepResult(answer, line.result);
+      showStepResult(shown, line.result);
+      if (line.result.changed) shown = line.result.verdict;
       if (line.result.outage) showOutage(line.result.outage, "step", outageSaid(1, true), outageParts(line.result));
       return end(stepSaid(name, line.result, ranNow));
     }
@@ -1302,19 +1338,21 @@ function followStep(answer: FullAnswer, step: Step, mine: number, own: AbortCont
       get("basic-fold").after(get("sites"), get("chosen-fold"));
     }
     showLine(line, name, []);
-  }, () => { if (turn === mine && !(over && read)) cut(); });
+  }, () => { if (turn === mine && !isWhole()) cut(); });
 }
 /** Only when the advice is another one now, the top is drawn anew. The step says so itself, and once, so the heading is not read aloud a second time. */
-function showStepResult(answer: FullAnswer, { verdict, places, sites, changed }: StepResult): void {
+function showStepResult(shown: Verdict, { verdict, places, changed }: StepResult): void {
   if (places.length > 0) get("chosen-line").textContent = searchedOn(places.map((p) => p.place));
-  if (!changed) return;
+  if (changed) showNewAdvice(shown, verdict);
+}
+function showNewAdvice(shown: Verdict, verdict: Verdict): void {
   get("verdict").setAttribute("aria-live", "off");
   // The text under the advice is being read, so it moves by one line at most. The room of a longer advice is kept, what the
   // websites said stands in their own line, and a new finding comes under those that are there.
   const [advice, below] = [get("verdict"), get("known")];
   const was = below.getBoundingClientRect().top;
   advice.style.minHeight = `${advice.offsetHeight}px`;
-  const before = answer.verdict.reasons.filter((old) => verdict.reasons.some((r) => r.text === old.text));
+  const before = shown.reasons.filter((old) => verdict.reasons.some((r) => r.text === old.text));
   const fresh = verdict.reasons.filter((r) => !before.some((old) => old.text === r.text));
   const kept = Math.max(0, MOST_SHOWN - fresh.length);
   stayingPut(() => {

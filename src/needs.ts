@@ -5,6 +5,7 @@
  */
 import type { CheckId } from "./facts.ts";
 import { LIST_FIELDS } from "./items.ts";
+import { oneKind } from "./kind.ts";
 import { domainLabel } from "./names.ts";
 
 export const NEED_IDS = ["domains", "legal", "encyclopedia", "companies", "code", "web", "meanings", "repo", "places", "readback", "sites"] as const;
@@ -80,6 +81,8 @@ export interface Need {
   ways: Way[];
   /** Tried last, when the search or the routes it found fail. */
   known: KnownRoute[];
+  /** Routes that this check has asked already, for its code projects. Taken only when no other fits. */
+  askedBefore?: string[];
 }
 
 const JSON_TYPE = "application/json";
@@ -237,6 +240,15 @@ const MISSING: Record<CheckId, Need> = {
   web: webFor("web", ["find recent pages and news that mention a name"]),
 };
 export const missingFact = (id: CheckId): Need => MISSING[id];
+
+/**
+ * One more question about the kind of thing that the visitor typed, or that a source told. The goal is made of its words, so this need stands in no
+ * list, and nothing is written down for it: what the search does not find is not asked. The words are data in the search script, never code.
+ */
+export function kindNeed(kind: string): Need {
+  const one = oneKind(kind);
+  return { ...webFor("web", [`find ${one} by ${one === kind ? "name" : "its name"}`, `${kind} database`]), routeWords: ["search by name", "web search"] };
+}
 
 export const searchKey =(id: NeedId, place = "example.com"): string => (id === "places" ? `places ${place}` : id);
 

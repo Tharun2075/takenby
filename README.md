@@ -30,7 +30,9 @@ TakenBy speaks to the router with the official MCP SDK. It uses both tools:
 
 **From your words to a page.** For "board game", search offered five services for a web search, and Tavily was chosen: ranked 2 of 5, and the first one open to us. It was asked for board games called feather, willow and harbour. Websites that came up for at least two of the three words were kept, three at most. Each was then searched for "Everdell", and a page found there was read again before it counted. For "python package" the choice fell on Exa instead, for a goal of its own.
 
-**From the first answers to the next search.** Type one name and nothing else, and the six checks run. If they plainly say what kind of thing already has the name, the page quotes the source, tells which words of it we search with, and TakenBy looks for websites about such things. Then it looks for the name on three of them at most. The advice stands before that. If a page found there changes it, the page says so once, and why. The words describe who has the name. They say nothing about what you are naming, so one press chooses another kind. If the words are not clear, or too few lookups are left, no search starts. A name alone makes 2 paid calls, or 5 to 11 with this search when nothing fails, and the search itself never makes more than 13.
+**From the first answers to the next search.** Type one name and nothing else, and the six checks run. If they plainly say what kind of thing already has the name, the page quotes the source, tells which words of it we search with, and TakenBy looks for websites about such things. Then it looks for the name on three of them at most. The advice stands before that. If a page found there changes it, the page says so once, and why. The words describe who has the name. They say nothing about what you are naming, so one press chooses another kind. If the words are not clear, or too few lookups are left, no search starts. A name alone makes 2 paid calls, or 6 to 13 with this search and the question below when nothing fails. The search itself never makes more than 13, and the question 2.
+
+**One more question about the kind.** When the kind of thing is known, from your words or from the first answers, one new search of Produck's is made for this check, for example "find a board game by its name". It is free. Then one paid call asks the service that it ranks first, of those we may call: "Kestrel" board game. A page whose title is exactly the name, and that says itself that it is a board game, is a use that was found. The advice changes by it only when we opened the page and it works. The same general services come back for every kind. Finding nothing changes nothing. The page shows what was searched, when, how many services came back, who was asked and why, and how long it took. A comparison does not have this.
 
 **Who is at the .com?** When the name's own .com cannot be registered, TakenBy says what it finds there. If the companies check or the web check has it already, that is quoted. If not, one more call opens the page after the advice, and its title is quoted: 'example.com opens a page titled "…"'. A title proves no owner, so the advice never changes by it. Only a single name gets this, not a comparison.
 
@@ -109,7 +111,7 @@ An agent can ask too, and gets JSON:
 curl "http://localhost:3000/api/check?name=Marrow&places=github.com"
 ```
 
-To test everything, run `npm run check`. It needs no key and costs nothing. The [saved output](docs/test-output.txt) shows **911** automatic tests, and none fails.
+To test everything, run `npm run check`. It needs no key and costs nothing. The [saved output](docs/test-output.txt) shows **938** automatic tests, and none fails.
 
 ## Read more
 

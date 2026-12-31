@@ -12,7 +12,7 @@ export const WIKI = "https://en.wikipedia.org/wiki/";
 /** Enough for the first paragraph after the table of facts, and for most lists of meanings. */
 export const PAGE_START = 5000;
 const NOT_ENTRIES = /^(?:File|Category|Talk|User|Wikipedia|Template|Help|Portal|Special|Draft|Module|MediaWiki)(?: talk)?:/i;
-const LISTS_MEANINGS = /\b(?:may|can|could|commonly|usually|often)\b[^.]{0,40}\brefers? to\b/i;
+export const LISTS_MEANINGS = /\b(?:may|can|could|commonly|usually|often)\b[^.]{0,40}\brefers? to\b/i;
 
 export interface SearchedEntry { title: string; url: string; extract: string; isList: boolean }
 export interface Searched { main: SearchedEntry | null; list: { title: string; url: string; cut: boolean } | null; meanings: Meaning[] }

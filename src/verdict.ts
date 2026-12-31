@@ -549,13 +549,20 @@ function weigh(answer: Answer, { compared = false }: JudgeOptions = {}): { verdi
     } else if (!found.some((r) => samePage(r.source, url))) addUse(id, `The page "${title}" has this name`, url, title, { aside: unsigned });
   }
 
+  // A page that the question about the kind has found, read again like a page on a website. It only ever adds: a holder that is strong
+  // without it stays first, and what the checks have said stays among the reasons.
+  const strongBefore = found.some((r) => r.level === "strong");
+  for (const page of followUps.kindAsked?.state === "answered" ? followUps.kindAsked.pages : []) {
+    if (page.state === "counts") add("strong", "places", `${hostOf(page.url)} has a page titled ${answer.name} that says it is ${oneKind(followUps.kindAsked!.kind)}`, page.url, { lead: strongBefore ? 3 : -1 });
+  }
+
   // The company on the name's own .com is never put below another holder. The verdict is "Avoid" already. For a name typed
   // alone the same goes for the encyclopedia's own article about something that is still there.
   if (found.some((r) => r.level === "strong")) {
     for (const r of found) {
       if (r.lead === 1 || (alone && r.holds?.rung === "article")) Object.assign(r, { level: "strong", word: WORDS.strong, raised: r.level !== "strong" });
       // Beside a strong holder neither a remark nor somebody's small project helps to decide.
-      else if (r.level === "note" || (r.level === "clash" && r.check === "code")) r.tileOnly = true;
+      else if (strongBefore && (r.level === "note" || (r.level === "clash" && r.check === "code"))) r.tileOnly = true;
     }
   }
   // The strongest first; among equals who holds the name, then domains, then remarks. The visitor's own places lead their level.

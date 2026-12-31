@@ -128,12 +128,12 @@ export function answerOf(sent: Sent): unknown {
   return undefined;
 }
 
-export interface WorldOptions { override?: (sent: Sent) => unknown; store?: CountStore; limits?: Partial<typeof DEFAULTS>; gate?: GateLimits; cache?: AnswerCache; secret?: string; checkMs?: number }
+export interface WorldOptions { override?: (sent: Sent) => unknown; search?: (script: string) => unknown; store?: CountStore; limits?: Partial<typeof DEFAULTS>; gate?: GateLimits; cache?: AnswerCache; secret?: string; checkMs?: number }
 /** The app with its usual limits over the invented world. `override` comes first. */
-export async function invented({ override, store = opened(new MemoryCounts()), limits, gate = GATE, cache, secret = "one", checkMs }: WorldOptions = {}) {
+export async function invented({ override, search, store = opened(new MemoryCounts()), limits, gate = GATE, cache, secret = "one", checkMs }: WorldOptions = {}) {
   const { daily, event, plain, visitor, visitorPlain } = { ...DEFAULTS, ...limits };
   const credits = new Credits(store, { daily, event, plain }, undefined, gate);
-  const { checker, sent, answerTo } = setup({ credits, ...(cache && { cache }), ...(checkMs && { checkMs }), override: async (s): Promise<unknown> => (await override?.(s)) ?? answerOf(s) ?? answerTo(s) });
+  const { checker, sent, answerTo } = setup({ credits, ...(search && { search }), ...(cache && { cache }), ...(checkMs && { checkMs }), override: async (s): Promise<unknown> => (await override?.(s)) ?? answerOf(s) ?? answerTo(s) });
   await checker.warm();
   const server: Server = createApp({ checker, credits, counts: store, visitorSecret: secret, visitorCredits: visitor, visitorPlainCredits: visitorPlain, visitorChecks: 100, addressHeader: "x-visitor" });
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));

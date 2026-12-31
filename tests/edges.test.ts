@@ -18,7 +18,7 @@ const world = async (options: WorldOptions = {}) => {
   return w;
 };
 /** The most that a step may cost, and what the six checks and a whole check with its step usually make. */
-const [HIGHEST, SIX, USUALLY] = [13, 2, 10];
+const [HIGHEST, SIX, USUALLY] = [15, 2, 11];
 const NAMES = Object.keys(USUAL);
 const [DAY, IN_EVENT] = ["the limited lookups today are used up; they start again at midnight UTC", "the limited lookups in this event are used up"];
 
@@ -86,7 +86,7 @@ test("LE3 the 30 that are kept: searches of websites and comparisons stop there,
   }));
 });
 
-test("LE4 the step at each edge: it starts when 13 are left beside the 30, not with 12, and never takes one of the 30", async () => {
+test("LE4 the step at each edge: it starts when 15 are left beside the 30, not with 14, and never takes one of the 30", async () => {
   await Promise.all(EDGES.map(async ([what, most, leaving]) => {
     const room = LIMITS.plain + SIX + HIGHEST;
     const enough = await leaving(room);
@@ -96,7 +96,7 @@ test("LE4 the step at each edge: it starts when 13 are left beside the 30, not w
     const count = await (what === "the day" ? enough.day() : enough.event());
     assert.equal(count, most - room + USUALLY, what);
     for (const [left, why] of [
-      [room - 1, /^that can take up to 13 limited lookups, and only 12 are left for searches of websites$/],
+      [room - 1, /^that and one more question about the kind of thing can take up to 15 limited lookups, and only 14 are left for searches of websites$/],
       [LIMITS.plain + SIX + 1, /, and only 1 is left for searches of websites$/],
       [LIMITS.plain + SIX, /^the limited lookups that comparisons and website searches may use .* are used up/],
       [LIMITS.plain, /^the limited lookups that comparisons and website searches may use .* are used up/],
@@ -113,31 +113,31 @@ test("LE4 the step at each edge: it starts when 13 are left beside the 30, not w
   }));
 });
 
-test("LE5 one visitor with 45: names typed alone at the usual cost of 10 get the step three times, the fourth gets none, and the page says why", async () => {
+test("LE5 one visitor with 45: names typed alone at the usual cost of 11 get the step twice, the third gets none, and the page says why", async () => {
   const w = await world();
-  for (const [i, name] of NAMES.slice(0, 3).entries()) {
+  for (const [i, name] of NAMES.slice(0, 2).entries()) {
     const { next, step } = await w.check(`name=${name}&step=1`);
     assert.equal(next?.starts, true, `name ${i + 1}: ${next?.why}`);
     assert.ok(step?.sites.state === "answered" && step.places.length === 3);
     assert.equal(w.paid().length, USUALLY * (i + 1), "each costs what is usual");
   }
-  const { next, step, answer } = await w.check(`name=${NAMES[3]}&step=1`);
+  const { next, step, answer } = await w.check(`name=${NAMES[2]}&step=1`);
   assert.deepEqual([next?.starts, step], [false, undefined]);
-  const why = "that can take up to 13 limited lookups, and of your share of today only 3 are left for searches of websites";
+  const why = "that and one more question about the kind of thing can take up to 15 limited lookups, and of your share of today only 11 are left for searches of websites";
   assert.equal(next!.why, why);
   assert.ok(knownSaid(answer.name, next!).map((p) => (typeof p === "string" ? p : p.text)).join("").endsWith(`We did not look at the websites where such things are listed, because ${why}.`));
   assert.ok(Object.values(answer.checks).every((c) => c.state === "answered"), "its six checks are whole");
   assert.equal((await w.check(`name=${NAMES[4]}&step=1`, { from: "203.0.113.2" })).next?.starts, true, "another visitor has a share of their own");
 
-  // The third has 13 left, which is just enough. When the first two made one call more, it gets none.
+  // With 4 more in the share the third has 15 left behind its six checks, which is just enough. When the first two made one call more, it gets none.
   let more = 1;
   const dearer = usual();
-  const extra = await world({ override: (s: Sent) => (/ called /.test(s.body?.query ?? "") && more-- > 0 ? reply(500, null) : dearer(s)) });
+  const extra = await world({ limits: { visitor: LIMITS.visitor + 4 }, override: (s: Sent) => (/ called /.test(s.body?.query ?? "") && more-- > 0 ? reply(500, null) : dearer(s)) });
   for (const name of NAMES.slice(0, 2)) assert.equal((await extra.check(`name=${name}&step=1`)).next?.starts, true);
   assert.equal(extra.paid().length, 2 * USUALLY + 1);
   const third = await extra.check(`name=${NAMES[2]}&step=1`);
   assert.equal(third.next?.starts, false);
-  assert.match(third.next!.why!, /of your share of today only 12 are left/);
+  assert.match(third.next!.why!, /of your share of today only 14 are left/);
 });
 
 test("LE6 two people behind one address are one visitor: they share the 45, and so do the addresses of one home network", async () => {
@@ -145,7 +145,7 @@ test("LE6 two people behind one address are one visitor: they share the 45, and 
   const [one, other] = ["2001:db8:1:2::a", "2001:db8:1:2::b"];
   const starts: (boolean | undefined)[] = [];
   for (const [i, name] of NAMES.slice(0, 4).entries()) starts.push((await w.check(`name=${name}&step=1`, { from: i % 2 ? other : one })).next?.starts);
-  assert.deepEqual(starts, [true, true, true, false]);
+  assert.deepEqual(starts, [true, true, false, false]);
 
   // Both at the same moment, with plain names, until nothing is left.
   const full = await world();
@@ -154,15 +154,15 @@ test("LE6 two people behind one address are one visitor: they share the 45, and 
   assert.ok(asked.some(({ answer }) => /^you have used your share of today's limited lookups/.test((answer.checks.web as { why?: string }).why ?? "")));
 });
 
-test("LE7 all visitors together get the step 7 times a day, and the details say how often it is", async () => {
+test("LE7 all visitors together get the step 6 times a day, and the details say how often it is", async () => {
   const w = await world();
   const starts: (boolean | undefined)[] = [];
   for (const [i, name] of NAMES.entries()) starts.push((await w.check(`name=${name}&step=1`, { from: `203.0.113.${i + 1}` })).next?.starts);
-  assert.deepEqual(starts, [true, true, true, true, true, true, true, false]);
+  assert.deepEqual(starts, [true, true, true, true, true, true, false, false]);
   /** How many checks of the usual cost begin while the highest cost is still left. */
   const times = (room: number) => Math.floor((room - SIX - HIGHEST) / USUALLY) + 1;
   const [visitor, day, event] = [times(LIMITS.visitor - LIMITS.visitorPlain), times(LIMITS.daily - LIMITS.plain), times(LIMITS.event - LIMITS.plain)];
-  assert.deepEqual([visitor, day, event], [3, 7, 40]);
+  assert.deepEqual([visitor, day, event], [2, 6, 36]);
   const details = readFileSync(new URL("../docs/DETAILS.md", import.meta.url), "utf8").replace(/\s+/g, " ");
   assert.ok(details.includes(`usually makes ${USUALLY} paid calls. With the limits below, one visitor then gets the step for ${visitor} new names a day, and all visitors together for ${day} a day and ${event} in the whole event.`));
 });

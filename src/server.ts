@@ -1,9 +1,11 @@
 import { readFileSync } from "node:fs";
 import { createServer, type Server, type ServerResponse } from "node:http";
 import { stripTypeScriptTypes } from "node:module";
-import type { Checker, Naming } from "./checker.ts";
-import { type Answer, type Asking, CHECK_IDS, type CheckEvent, type ComPage, type Outage, type PlaceResult, type RanRow, type SitesResult } from "./facts.ts";
+import type { Checker, KindSearch, Naming } from "./checker.ts";
+import { type Answer, type Asking, CHECK_IDS, type CheckEvent, type ComPage, type KindAsked, type Outage, type PlaceResult, type RanRow, type SitesResult } from "./facts.ts";
 import { heldCom, knownCom, MOST_ON_COM, notReadCom, whoWith } from "./com-page.ts";
+import { MOST_ON_KIND, unasked } from "./kind-question.ts";
+import { kindQuestion } from "./readers.ts";
 import { type Screen, firstScreen } from "./first-screen.ts";
 import { type MayFinish, onlyWaited } from "./finish.ts";
 import { KindError, parseKind } from "./kind.ts";
@@ -33,6 +35,8 @@ export interface FullAnswer extends Answer, MayFinish {
   next?: Next;
   /** The name's own .com, when the page there is still to be read. Then a line "com" follows. */
   reading?: string;
+  /** The kind, when one more question about it is still to be put. Then a line "kind" follows. */
+  asking?: string;
 }
 /** What came of looking for websites by the kind that the first answers told. */
 export interface StepResult {
@@ -46,7 +50,7 @@ export interface StepResult {
   changed?: { from: string; to: string; by: Reason };
 }
 /** "early" is sent once, when the first strong holder is known and other answers are still to come. */
-export type StreamLine = CheckEvent | { type: "early"; reason: string; line: string } | { type: "done"; answer: FullAnswer } | { type: "step"; result: StepResult } | { type: "com"; result: ComPage; /** Who holds the name, with this page. */ who: Piece[] } | { type: "error"; error: string };
+export type StreamLine = CheckEvent | { type: "early"; reason: string; line: string } | { type: "done"; answer: FullAnswer } | { type: "step"; result: StepResult } | { type: "com"; result: ComPage; /** Who holds the name, with this page. */ who: Piece[] } | { type: "kind"; result: KindAsked; /** Of all that is known now. */ verdict: Verdict; /** Only there when the advice is another one than before. */ changed?: StepResult["changed"] } | { type: "error"; error: string };
 /**
  * A real run written by scripts/save-run.ts: runs/saved-run.json, where nothing was made to fail,
  * and runs/caused-failure.json, where we made one service fail.
@@ -139,6 +143,14 @@ export function withCom<A extends FullAnswer>(answer: A, com: ComPage, ran: RanR
   const { verdict } = answer;
   return { ...(rest as A), followUps: { ...answer.followUps, com }, ran: [...answer.ran, ...ran], verdict: { ...verdict, lines: { ...verdict.lines, who: whoWith(verdict.lines.who, com) } } };
 }
+
+/** The answer with what the question about the kind has brought, judged anew. A question that brought nothing changes nothing. */
+export function withKind<A extends FullAnswer>(answer: A, result: KindAsked, ran: RanRow[] = []): A {
+  const { asking: _, ...rest } = answer;
+  const whole = { ...(rest as A), followUps: { ...answer.followUps, kindAsked: result }, ran: [...answer.ran, ...ran] };
+  return addsUse(result) ? { ...whole, verdict: judge(whole) } : whole;
+}
+const addsUse = (result: KindAsked): boolean => result.state === "answered" && result.pages.some((p) => p.state === "counts");
 
 /** The websites for the kind that a source gives the leading holder, and what they change. */
 export async function runStep(checker: Checker, name: Name, answer: Answer, before: Verdict, { known }: Next, purse: Purse, plans: Plans, line: (value: StreamLine) => void): Promise<StepResult> {
@@ -261,8 +273,8 @@ function loadPage(): Map<string, { type: string; body: string | Buffer }> {
 const inWords = (seconds: number) =>
   seconds >= 5400 ? `${Math.round(seconds / 3600)} hours` : seconds > 90 ? `${Math.round(seconds / 60)} minutes` : count(seconds, "second");
 /** Why a search for websites that nobody asked for does not start: what it can take, and what is left. */
-export const roomSaid = (most: number, left: number, isShare: boolean): string =>
-  `that can take up to ${lookups(most)}, and ${isShare ? "of your share of today " : ""}${left === 0 ? "none is" : `only ${left} ${left === 1 ? "is" : "are"}`} left for searches of websites`;
+export const roomSaid = (most: number, left: number, isShare: boolean, what = "that"): string =>
+  `${what} can take up to ${lookups(most)}, and ${isShare ? "of your share of today " : ""}${left === 0 ? "none is" : `only ${left} ${left === 1 ? "is" : "are"}`} left for searches of websites`;
 /** Why a new name is not checked for this visitor today. */
 export const newNamesSaid = (most: number, wait: number): string => (most === 0 ? "This server checks no new names. Names checked earlier may still open, as their answers are saved."
   : `Each visitor may check ${count(most, "new name")} a day, and this would be more. Try again in about ${inWords(wait)}. Names checked today still open, as their answers are saved.`);
@@ -275,7 +287,9 @@ const isDown = (of: { places?: PlaceResult[]; sites?: SitesResult; checks?: Answ
     .some((r) => r != null && "down" in r && r.down === true);
 };
 const STILL = "Still checking the rest.";
-const COM_WAITS = "some checks had to wait for their turn, and they come first";
+/** Longer than the page takes to ask once more. */
+const SEARCHED_MS = 60_000;
+const WAITS = "some checks had to wait for their turn, and they come first";
 const earlyLine = (text: string): StreamLine => ({ type: "early", reason: `${text}.`, line: `Avoid. ${text}. ${STILL}` });
 
 /** For us, in the log and at /healthz. A visitor reads only that nothing can be checked, and why. */
@@ -300,6 +314,8 @@ export interface AppOptions {
 
 export function createApp(options: AppOptions): Server {
   const page = loadPage();
+  /** The search for a question that had to wait, for the page asking a second time by itself. By visitor, name and kind, and only for a minute. */
+  const searched = new Map<string, KindSearch>();
   const limit = new VisitorLimit(options.visitorCredits, options.counts, options.visitorSecret, undefined, { plain: options.visitorPlainCredits, checks: options.visitorChecks });
 
   const sendJson = (response: ServerResponse, status: number, body: object, headers: Record<string, string> = {}) => {
@@ -308,14 +324,15 @@ export function createApp(options: AppOptions): Server {
   };
 
   /** Sends each result as a line of JSON as soon as it is there. */
-  async function stream<Line extends { type: string }>(response: ServerResponse, work: (line: (value: Line) => void) => Promise<Line>): Promise<void> {
+  async function stream<Line extends { type: string }>(response: ServerResponse, work: (line: (value: Line) => void) => Promise<Line | null>): Promise<void> {
     response.writeHead(200, { ...HEADERS, "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store", "x-accel-buffering": "no" });
     const line = (value: Line | { type: "error"; error: string }) => {
       // A visitor who left does not stop the check: its answers are paid for, and kept.
       if (response.writable) response.write(`${JSON.stringify(value)}\n`);
     };
     try {
-      line(await work(line));
+      const last = await work(line);
+      if (last) line(last);
     } catch {
       line({ type: "error", error: "The check stopped because of a fault on our side." });
     }
@@ -351,7 +368,7 @@ export function createApp(options: AppOptions): Server {
     return { outage: { seconds: down ? Math.ceil(down.leftMs / 1000) : 0 } };
   };
   /** Why the websites for a kind are not looked for by the app itself. Null when even the most that it may cost is there, beside what is kept for plain names. */
-  const whyNot = async (checker: Checker, most: number, visitor: string): Promise<string | null> => {
+  const whyNot = async (checker: Checker, most: number, visitor: string, what?: string): Promise<string | null> => {
     if (most === 0) return null;
     const [all, own, kept] = await Promise.all([options.credits?.left(true) ?? { left: Infinity, why: null }, limit.left(visitor, true), options.credits?.kept?.(NOT_FOR_STEP)]);
     if (all.left === 0) return all.why;
@@ -359,16 +376,19 @@ export function createApp(options: AppOptions): Server {
     if (kept) return kept;
     if (await checker.isPaused()) return ROUTER_DOWN;
     const left = Math.min(all.left, own);
-    return left >= most ? null : roomSaid(most, left, own < all.left);
+    return left >= most ? null : roomSaid(most, left, own < all.left, what);
   };
   /** What follows on the checks of one name when its answers say what kind of thing has it. */
-  const nextOf = async (checker: Checker, name: Name, answer: Answer, visitor: string): Promise<{ next: Next; most: number } | null> => {
+  const nextOf = async (checker: Checker, name: Name, answer: FullAnswer, visitor: string): Promise<{ next: Next; /** The most that the search for websites may cost. */ onSites: number } | null> => {
     const leading = leadingOf(answer);
     if (!leading) return null;
-    if (leading.level) return { next: { ...leading, starts: false }, most: 0 };
-    const most = checker.mostOnSites(name, leading.known.kind);
-    const why = await soon(whyNot(checker, most, visitor), NO_ANSWER);
-    return { next: { ...leading, starts: why === null, ...(why !== null && { why }) }, most };
+    if (leading.level) return { next: { ...leading, starts: false }, onSites: 0 };
+    const { kind } = leading.known;
+    // The question about the kind belongs to the step, so its price does too.
+    const onSites = checker.mostOnSites(name, kind);
+    const onKind = checker.mostOnKind(name, kind, answer, answer.verdict.advice === "Avoid");
+    const why = await soon(whyNot(checker, onSites + onKind, visitor, onKind > 0 ? "that and one more question about the kind of thing" : undefined), NO_ANSWER);
+    return { next: { ...leading, starts: why === null, ...(why !== null && { why }) }, onSites };
   };
 
   /**
@@ -381,10 +401,10 @@ export function createApp(options: AppOptions): Server {
     const known = knownCom(answer, domain);
     if (known) return withCom(answer, known);
     if (checker.hasCom(domain)) {
-      const { com, ran } = await checker.comPage(name, domain, closedPurse(COM_WAITS, null), plans, performance.now() + checker.checkMs, line);
+      const { com, ran } = await checker.comPage(name, domain, closedPurse(WAITS, null), plans, performance.now() + checker.checkMs, line);
       return withCom(answer, com, ran);
     }
-    return answer.mayFinish ? withCom(answer, notReadCom(domain, COM_WAITS)) : { ...answer, reading: domain };
+    return answer.mayFinish ? withCom(answer, notReadCom(domain, WAITS)) : { ...answer, reading: domain };
   };
   /** Reads that page, when the most that it may cost is left beside the part kept for plain names. Nothing else of this check is to be paid any more. */
   const readCom = async (checker: Checker, name: Name, domain: string, visitor: string, plans: Plans, until: number, response: ServerResponse, line?: (value: StreamLine) => void): Promise<{ com: ComPage; ran: RanRow[] }> => {
@@ -398,6 +418,64 @@ export function createApp(options: AppOptions): Server {
     } catch {
       return { com: notReadCom(domain, "something went wrong on our side"), ran: [] };
     }
+  };
+
+  /**
+   * The question about the kind that the visitor typed, as far as nobody has to be asked for it. `asking` when it is to be put after the
+   * advice. What had to wait is asked for first, and the search that was made for the question is kept for that.
+   */
+  const settleKind = async (checker: Checker, name: Name, kind: string, answer: FullAnswer, visitor: string, plans: Plans, search: KindSearch | null, line?: (value: StreamLine) => void): Promise<FullAnswer> => {
+    if (kind === "" || answer.verdict.unchecked) return answer;
+    const isAvoid = answer.verdict.advice === "Avoid";
+    if (!search && checker.mostOnKind(name, kind, answer, isAvoid) === 0) {
+      const { result, ran } = await checker.askKind(name, kind, answer, isAvoid, { purse: closedPurse(WAITS, null), plans, until: performance.now() + checker.checkMs, search }, line);
+      return withKind(answer, result, ran);
+    }
+    if (!answer.mayFinish) return { ...answer, asking: kind };
+    if (search) {
+      const key = searchedKey(visitor, name, kind);
+      searched.set(key, search);
+      setTimeout(() => { if (searched.get(key) === search) searched.delete(key); }, SEARCHED_MS).unref();
+    }
+    return withKind(answer, unasked(kind, kindQuestion({ name, kind }), "question", { state: "failed", why: WAITS, notRun: true }));
+  };
+  const searchedKey = (visitor: string, name: Name, kind: string) => JSON.stringify([visitor, name.key, kind.toLowerCase()]);
+
+  interface After { checker: Checker; name: Name; visitor: string; plans: Plans; until: number; response: ServerResponse; line?: ((value: StreamLine) => void) | undefined;
+    /** What is known, and the advice that stands on the page. */ answer: FullAnswer; shown: Verdict; reading?: string | undefined; kind?: string | undefined; search?: KindSearch | null; /** The step has its price already, so nothing is asked of the limits again. */ priced?: boolean }
+  /**
+   * What follows when everything else has ended: the question about the kind, and the page at the .com. Side by side when the most that both
+   * may cost is left, as each has a purse of its own. Otherwise the page waits, because the question comes first. Gives what is known then.
+   */
+  const thenRest = async ({ checker, name, visitor, plans, until, response, line = () => {}, answer, shown, reading, kind, search = null, priced = false }: After): Promise<FullAnswer> => {
+    let [now, stands] = [answer, shown];
+    const ask = async (kind: string) => {
+      let told: { result: KindAsked; ran: RanRow[] };
+      const purse = stepPurse(purseOf(visitor, limit, options.credits, false).sites, MOST_ON_KIND);
+      response.once("close", purse.stop);
+      if (response.destroyed) purse.stop();
+      try {
+        told = await checker.askKind(name, kind, now, stands.advice === "Avoid", { purse, plans, until, search, isGone: () => response.destroyed, ...(!priced && { why: () => soon(whyNot(checker, MOST_ON_KIND, visitor), NO_ANSWER) }) }, line);
+      } catch {
+        told = { result: unasked(kind, kindQuestion({ name, kind }), "question", { state: "failed", why: "something went wrong on our side" }), ran: [] };
+      }
+      const { com } = now.followUps;
+      now = withKind(now, told.result, told.ran);
+      const by = now.verdict.reasons.find((r) => told.result.state === "answered" && told.result.pages.some((p) => p.state === "counts" && p.url === r.source));
+      const changed = by && now.verdict.shown !== stands.shown ? { from: stands.shown, to: now.verdict.shown, by } : undefined;
+      if (changed) stands = now.verdict;
+      line({ type: "kind", result: told.result, verdict: { ...stands, lines: { ...stands.lines, who: whoWith(stands.lines.who, com) } }, ...(changed && { changed }) });
+    };
+    const read = async (domain: string) => {
+      const { com, ran } = await readCom(checker, name, domain, visitor, plans, until, response, line);
+      now = withCom(now, com, ran);
+      line({ type: "com", result: com, who: whoWith(stands.lines.who, com) });
+    };
+    const both = kind !== undefined && reading !== undefined && (await soon(whyNot(checker, MOST_ON_KIND + MOST_ON_COM, visitor), NO_ANSWER)) === null;
+    const asked = kind === undefined ? undefined : ask(kind);
+    if (!both) await asked;
+    await Promise.all([asked, reading === undefined ? undefined : read(reading)]);
+    return now;
   };
 
   /** The price of a comparison, against what is left for one: of the day and of this visitor's share. */
@@ -496,45 +574,53 @@ export function createApp(options: AppOptions): Server {
         const name = typed[0]!;
         if (await refused([name])) return;
         const began = performance.now();
+        let kindSearch: KindSearch | null = null;
         const run = async (line?: (value: StreamLine) => void): Promise<FullAnswer> => {
           // It is chosen by the plans that are there, so before anything else asks for one.
           const anew = askedAnew(checker, [name], wish);
+          // It is free and takes seconds, so it runs beside the first answers. A second time by itself uses the one of the first.
+          const key = searchedKey(visitor, name, kind);
+          kindSearch = kind === "" ? null : (wish.finishing && searched.get(key)) || checker.beginKind(name, kind);
+          searched.delete(key);
           // The free calls need not wait for the slowest plan. The paid ones begin when all is priced.
           const priced = costs(checker, [name], wish, plans);
           const answer = await runCheck(checker, name, places, line, wish.naming, purseOf(visitor, limit, options.credits, false), wish.finishing, plans, priced, anew);
           const whole: FullAnswer = { ...answer, ...(await mayFinish(checker, [name], wish, visitor, plans, [answer])), ...(await outageOf(checker, isDown(answer) || (answer.verdict.unchecked != null && isSilent(answer.verdict.unchecked)))) };
-          return settleCom(checker, name, whole, plans, line);
+          return settleKind(checker, name, kind, await settleCom(checker, name, whole, plans, line), visitor, plans, kindSearch, line);
         };
         if (!streamed) {
           const answer = await run();
-          if (!answer.reading) return sendJson(response, 200, answer);
-          const { com, ran } = await readCom(checker, name, answer.reading, visitor, plans, began + checker.checkMs, response);
-          return sendJson(response, 200, withCom(answer, com, ran));
+          const { reading, asking } = answer;
+          return sendJson(response, 200, await thenRest({ checker, name, visitor, plans, until: began + checker.checkMs, response, answer, shown: answer.verdict, reading, kind: asking, search: kindSearch }));
         }
         const mayStep = asked.get("step") === "1" && kind === "" && places.length === 0;
         return await stream<StreamLine>(response, async (line) => {
           const answer = await run(line);
           // What had to wait is asked for first, by the page. That second answer has the step then.
           const step = mayStep && !answer.mayFinish ? await nextOf(checker, name, answer, visitor) : null;
-          /** The last of all: the page at the .com. It ends within the time of the check, or within that of the step, which it comes after. */
-          const thenCom = async (last: StreamLine, until: number, who: Piece[]): Promise<StreamLine> => {
-            if (!answer.reading) return last;
-            line(last);
-            const { com } = await readCom(checker, name, answer.reading, visitor, plans, until, response, line);
-            return { type: "com", result: com, who: whoWith(who, com) };
-          };
-          if (!step) return thenCom({ type: "done", answer }, began + checker.checkMs, answer.verdict.lines.who);
-          const { next, most } = step;
-          const done: StreamLine = { type: "done", answer: { ...answer, next, ...(next.why === ROUTER_DOWN && (await outageOf(checker, true))) } };
-          if (!next.starts) return thenCom(done, began + checker.checkMs, answer.verdict.lines.who);
-          const purse = stepPurse(purseOf(visitor, limit, options.credits, false).sites, most);
+          /** The last of all: the question about the kind and the page at the .com. They end within the time of the check, or within that of the step, which they come after. */
+          const rest = (from: number, known: FullAnswer, shown: Verdict, kind?: string, search: KindSearch | null = kindSearch) =>
+            thenRest({ checker, name, visitor, plans, until: from + checker.checkMs, response, line, answer: known, shown, reading: answer.reading, kind, search, priced: step !== null });
+          if (!step || !step.next.starts) {
+            const { next } = step ?? {};
+            line({ type: "done", answer: next ? { ...answer, next, ...(next.why === ROUTER_DOWN && (await outageOf(checker, true))) } : answer });
+            await rest(began, answer, answer.verdict, answer.asking);
+            return null;
+          }
+          const { next, onSites } = step;
+          const { kind: told } = next.known;
+          const purse = stepPurse(purseOf(visitor, limit, options.credits, false).sites, onSites);
           // Who leaves, or asks for something else, has no use for it. A call that is on its way ends, and its answer is kept.
           response.once("close", purse.stop);
           if (response.destroyed) purse.stop();
-          line(done);
+          line({ type: "done", answer: { ...answer, next, asking: told } });
           const stepBegan = performance.now();
+          const search = response.destroyed ? null : checker.beginKind(name, told);
           const result = await runStep(checker, name, answer, answer.verdict, next, purse, plans, line);
-          return thenCom({ type: "step", result: { ...result, ...(await outageOf(checker, isDown(result))) } }, stepBegan + checker.checkMs, (result.changed ? result.verdict : answer.verdict).lines.who);
+          line({ type: "step", result: { ...result, ...(await outageOf(checker, isDown(result))) } });
+          const { sites, places, verdict } = result;
+          await rest(stepBegan, { ...answer, known: next.known, sites, ...(places.length > 0 && { places }), verdict }, result.changed ? verdict : { ...answer.verdict, advice: verdict.advice }, told, search);
+          return null;
         });
       }
 

@@ -102,6 +102,13 @@ section > h2 + * { margin-top: 8px; }
 .step .now { margin-top: 0; min-height: 0; }
 .step .now li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 480px) { .step { min-height: 9em; } }
+/* The room of its usual answer is kept from the start, so that nothing moves when it comes. */
+.one-more { margin-top: 12px; font-size: 0.875rem; min-height: 8em; overflow-wrap: anywhere; }
+@media (max-width: 800px) { .one-more { min-height: 11em; } }
+@media (max-width: 480px) { .one-more { min-height: 19em; } }
+@media (max-width: 340px) { .one-more { min-height: 26em; } }
+.one-more h3 { font-size: 0.875rem; }
+.one-more p { margin-top: 4px; }
 .now p { font-weight: 600; font-variant-numeric: tabular-nums; }
 .now ul { margin-top: 4px; padding-left: 20px; }
 

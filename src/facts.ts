@@ -4,6 +4,7 @@ import type { Known } from "./known.ts";
 import type { Meaning, PageKind } from "./meanings.ts";
 import type { Attempt, FailKind } from "./reliability.ts";
 import type { NeedId } from "./needs.ts";
+import type { Piece } from "./page-lines.ts";
 
 export const CHECK_IDS = ["domains", "legal", "encyclopedia", "companies", "code", "web"] as const;
 export type CheckId = (typeof CHECK_IDS)[number];
@@ -123,6 +124,16 @@ export type ComPage = { domain: string; said: string } & (
   | { state: "answered"; from: "page"; service: string; cached: boolean; savedAt?: string; title: string; url: string; says: PageSays; status: number; /** The page is at another host. */ leadsTo?: string; holder?: true }
   | Failed);
 
+/**
+ * A page that the question about the kind has found: its title is this name, and its own title or text says that it is one of the kind.
+ * "counts": it was read again and works. "look": it does not count, for `why`. "known": another check has told of it, or of its holder.
+ */
+export type KindPage = Link & { site: string } & ({ state: "counts" } | { state: "look"; why: string } | { state: "known"; by: { check: CheckId } | { place: string } | { com: true }; /** Another page of a holder that is named there already. */ holder?: true });
+/** What came of the one question about the kind of thing. `said` is all that is claimed, one sentence or more in each. It only ever adds. */
+export type KindAsked = { kind: string; question: string; said: Piece[][] } & (
+  | { state: "answered"; service: string; ms: number; cached: boolean; savedAt?: string; results: number; pages: KindPage[] }
+  | (Failed & { /** What went wrong: the router's search, or the question itself. */ at: "search" | "question" }));
+
 /** A new question for a fact that a check could not get. It never completes the check. */
 export type AskedAgain = { question: string; /** Asked beside the spare, because there was no sure time left for one after the other. */ beside?: true; /** No service was asked, so there was no answer to wait for. */ notAsked?: true } & ({ state: "answered"; service: string; page: Link | null } | { state: "failed"; why: string });
 
@@ -153,14 +164,14 @@ export interface FoundSite { site: string; times: number }
 export type SitesResult = { kind: string; words: string[]; service: string; ms: number; cached: boolean; savedAt?: string; /** From another check, after searches of this one had got no turn. */ afterWaiting?: true } &
   ({ state: "answered"; of: number; sites: FoundSite[]; /** They came up as well, but are not searched. */ more: number; /** One of the searches got no answer, because the router itself did not answer. */ down?: true } | Failed);
 
-/** What a step was for. "variants" uses the domains need a second time, and "com", the page at the name's own .com, that of reading a page. */
-export type Part = NeedId | "variants" | "com";
+/** What a step was for. "variants" uses the domains need a second time, and "com", the page at the name's own .com, that of reading a page. "kind" is the question about the kind of thing, with a need made of its words. */
+export type Part = NeedId | "variants" | "com" | "kind";
 
 /** How the routes for a need were found. */
 export interface SearchRow {
   step: "search";
   part: Part;
-  /** The website, for the "places", "readback" and "com" parts. */
+  /** The website, for the "places", "readback" and "com" parts, and for the page that the "kind" part reads again. */
   place?: string;
   /** "live": searched in this run. "kept": the plan of a search made at `searchedAt`. */
   source: "live" | "kept";
@@ -237,7 +248,7 @@ export interface Answer {
   /** Only there when the visitor said what is being named, and chose no places, or when a source told a kind. */
   sites?: SitesResult;
   checks: { [Id in CheckId]: CheckResult<Id> };
-  followUps: { meanings: MeaningsFollowUp | null; repo: RepoFollowUp | null; variants: VariantsFollowUp | null; /** Only there when a kind was typed and the page was asked for. */ sameKind?: SameKindFollowUp; /** Only for a single name whose .com cannot be registered. */ com?: ComPage; again?: Partial<Record<CheckId, AskedAgain>> };
+  followUps: { meanings: MeaningsFollowUp | null; repo: RepoFollowUp | null; variants: VariantsFollowUp | null; /** Only there when a kind was typed and the page was asked for. */ sameKind?: SameKindFollowUp; /** Only for a single name whose .com cannot be registered. */ com?: ComPage; /** Only for a single name of which the kind is known. */ kindAsked?: KindAsked; again?: Partial<Record<CheckId, AskedAgain>> };
   ran: RanRow[];
 }
 

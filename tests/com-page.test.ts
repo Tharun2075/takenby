@@ -205,12 +205,12 @@ test("CP9 text of the page is one line of text, cut, and cannot end its own quot
 
 // ---- Money and limits --------------------------------------------------------
 
-test("CP10 paid calls: 3 for a name alone, 2 when a check knows it, 11 with the usual step, and never more than 2 for this page", async () => {
+test("CP10 paid calls: 3 for a name alone, 2 when a check knows it, 12 with the usual step, and never more than 2 for this page", async () => {
   const [name] = Object.keys(USUAL);
   const answers = usual();
   const step = await world({ limits: ROOMY, override: (s) => answers(s) });
   const { lines } = await step.check(`name=${name}&step=1`);
-  assert.deepEqual([types(lines).includes("step"), lines.at(-1)!.type, step.paid().length, step.onCom().length], [true, "com", 11, 1]);
+  assert.deepEqual([types(lines).includes("step"), lines.at(-1)!.type, step.paid().length, step.onCom().length], [true, "com", 12, 1]);
   assert.ok(types(lines).indexOf("step") < types(lines).indexOf("com"));
   const roomy = { limits: ROOMY, gate: { atOnce: 5, balance: 100_000 } };
   for (const [what, answer] of [["500", () => reply(500, null)], ["429", () => reply(429, null)], ["401", () => reply(401, null)], ["nothing that can be read", () => reply(200, {})], ["an empty answer", () => reply(200, null)]] as const) {
@@ -227,7 +227,7 @@ test("CP10 paid calls: 3 for a name alone, 2 when a check knows it, 11 with the 
   assert.equal(second.onCom().length, 2);
 });
 
-test("CP11 the highest of all: every call of the step and of the page fails, and the page adds 2 to the 13 of the step", async () => {
+test("CP11 the highest of all: every call of the step and of the page fails, and the page adds 2 to the 15 of the step", async () => {
   const isStep = (s: Sent) => / called /.test(s.body?.query ?? "") || /\.example/.test(JSON.stringify(s.body ?? {}));
   const seen = new Set<string>();
   const w = await world({ limits: ROOMY, gate: { atOnce: 5, balance: 100_000 }, override: (s) => {
@@ -239,7 +239,7 @@ test("CP11 the highest of all: every call of the step and of the page fails, and
   await w.check("name=Velmora&step=1");
   assert.equal(w.onCom().length, 2);
   assert.ok(w.paid().filter(isStep).length <= 13);
-  assert.ok(w.paid().length <= 2 + 13 + 2);
+  assert.ok(w.paid().length <= 2 + 15 + 2);
 });
 
 test("CP12 it never takes a try that the six checks or the step could need: the step comes first and goes on as without it", async () => {
@@ -251,10 +251,10 @@ test("CP12 it never takes a try that the six checks or the step could need: the 
   assert.equal(order.indexOf("com"), order.length - 1, "after everything else");
   assert.deepEqual([one.next, one.step!.places.map((p) => p.place), one.step!.sites.state], [two.next, two.step!.places.map((p) => p.place), "answered"]);
   // With just enough for the step it runs, and the page is not read, or only from what the step has left.
-  const tight = await world({ limits: { visitor: 2 + 13 + DEFAULTS.visitorPlain } });
+  const tight = await world({ limits: { visitor: 2 + 15 + DEFAULTS.visitorPlain } });
   const { next, step } = await tight.check("name=Velmora&step=1");
   assert.ok(next!.starts && step);
-  assert.ok(tight.paid().length <= 2 + 13);
+  assert.ok(tight.paid().length <= 2 + 15);
 });
 
 test("CP13 a limit that is reached before it: nothing is sent, the reason stands in one line, and the part for plain names is not touched", async () => {
@@ -361,7 +361,7 @@ test("CP18 the .com is that of the domains check, also for a name with two spell
 });
 
 test("CP20 how often, when the page is opened each time: the numbers in the details are those of the limits", async () => {
-  const [each, six, highest] = [11, 2, 13];
+  const [each, six, highest] = [12, 2, 15];
   const names = (room: number) => Math.floor((room - six - highest) / each) + 1;
   const [visitor, day, event] = [names(DEFAULTS.visitor - DEFAULTS.visitorPlain), names(DEFAULTS.daily - DEFAULTS.plain), names(DEFAULTS.event - DEFAULTS.plain)];
   const details = readFileSync(new URL("../docs/DETAILS.md", import.meta.url), "utf8").replace(/\s+/g, " ");

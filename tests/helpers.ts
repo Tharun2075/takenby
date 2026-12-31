@@ -25,9 +25,12 @@ const searches = new Map([
   ...CHECK_IDS.map((id) => [searchScript(missingFact(id)), plans[`missing ${id}`]] as const),
   ...PLACE_EXAMPLES.map((place) => [searchScript(needOf("places", place)), plans[searchKey("places", place)]] as const),
 ]);
+/** The search for the question about a kind. Which kind it is makes no difference: the same general services come back, in the order recorded for code projects. */
+export const KIND_SEARCH = /"find [^"\n]* by (?:its )?name","[^"\n]* database"/;
+export const kindFound = plans.code;
 export function recordedSearch(script: string): unknown {
   // A website with no recording of its own is one for which the router has no service.
-  const found = searches.get(script) ?? (/"[\w-]+: search by name"/.test(script) ? plans[searchKey("places", "example.com")] : undefined);
+  const found = searches.get(script) ?? (/"[\w-]+: search by name"/.test(script) ? plans[searchKey("places", "example.com")] : KIND_SEARCH.test(script) ? kindFound : undefined);
   if (!found) throw new Error("no recording for this search; run scripts/record-plans.ts");
   return found;
 }
@@ -84,7 +87,7 @@ export function opened<Store extends CountStore>(store: Store): Store {
 export const creditsFor = (daily: number, store: CountStore = new MemoryCounts()) => new Credits(opened(store), { daily, event: 1000 });
 
 /** The whole pipeline over recorded answers. `override` may replace any single answer. */
-export function setup(options: { override?: (sent: Sent) => unknown; fail?: string; cache?: AnswerCache; credits?: Credits; placesCount?: boolean; now?: () => number; spacingMs?: number; checkMs?: number } = {}) {
+export function setup(options: { override?: (sent: Sent) => unknown; /** Another answer of the router's search than the recorded one. */ search?: (script: string) => unknown; fail?: string; cache?: AnswerCache; credits?: Credits; placesCount?: boolean; now?: () => number; spacingMs?: number; checkMs?: number } = {}) {
   const sent: Sent[] = [];
   const faults: Faults = parseFaults(options.fail, "test");
   const router = new RouterClient({
@@ -93,7 +96,7 @@ export function setup(options: { override?: (sent: Sent) => unknown; fail?: stri
     policy: { sleep: async () => {} },
     tools: {
       run: async (tool, code) => {
-        if (tool === "search") return recordedSearch(code);
+        if (tool === "search") return (await options.search?.(code)) ?? recordedSearch(code);
         const call = JSON.parse(code.slice(code.indexOf("(", 12) + 1, -1)) as Sent;
         sent.push(call);
         return options.override?.(call) ?? recordedFor(call);

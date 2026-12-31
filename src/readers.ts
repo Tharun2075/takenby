@@ -6,13 +6,13 @@
 import { z } from "zod";
 import type { CheckId, DomainFact, FactsOf, Link, MeaningsFacts, PageAt, PlaceFact, ReadBackFacts, RepoFacts, SameKindFacts } from "./facts.ts";
 import { type Item, itemsOf } from "./items.ts";
-import { PAGE_START, readEntries, type Searched, WIKI } from "./entry-search.ts";
+import { LISTS_MEANINGS, PAGE_START, readEntries, type Searched, WIKI } from "./entry-search.ts";
 import { byWeight, ENTRY_TAGS, isEncyclopediaPage, isGame, kindOfPage, type Meaning, movedTo, namesHolder, type OrdinaryPage, phraseOf, readItem, readMeanings, readOrdinaryPage, readStart } from "./meanings.ts";
 import { timeOf, withTime } from "./former.ts";
 import { isNearSpelling, isSameCompany, isSameWriting, domainLabel, mentions, type Name, sameName, spellingsOf, titleKey, webLink, withoutHidden, wordsOf } from "./names.ts";
 import { CODE_PLACE, type Said, type Way } from "./needs.ts";
 import { MOST_ASKED } from "./page-lines.ts";
-import { isNameWithKind, partsOf, saysItIs, whatPageSays } from "./kind.ts";
+import { isNameWithKind, partsOf, saysItIs, saysOneOf, whatPageSays } from "./kind.ts";
 import { isAccount, isExactPage, isSearchPage, judgeReadBack, mayHold, projectAt, readableAddress, titleIs } from "./place-rule.ts";
 import { isOnPlace } from "./places.ts";
 import { untitled, wholeSite } from "./sites.ts";
@@ -548,6 +548,33 @@ export const placePages: Reader<PlaceInput, PlaceFact> = {
   },
 };
 
+// ---- One more question about the kind of thing -------------------------------
+
+export interface KindQuestion { name: Name; kind: string }
+/** `exact`: the title is this name with nothing behind it but the site, the kind or a year. `past`: its text tells of the past only. */
+export interface KindFound extends Link { site: string; exact: boolean; past?: true }
+export const kindQuestion = ({ name, kind }: KindQuestion): string => `"${name.display.replaceAll('"', "")}" ${kind}`;
+
+/** Only a page whose title is exactly this name, and that says itself that it is one of the kind. A list, a search or an article is no holder. */
+export const kindPages: Reader<KindQuestion, { found: KindFound[]; results: number }> = {
+  say: (input) => ({ text: kindQuestion(input), count: MOST_ASKED }),
+  read: (body, { name, kind }) => {
+    const items = listOf(body).map((item) => ({ ...item, url: new URL(item.url), site: wholeSite(new URL(item.url).hostname) }));
+    const found = items.flatMap(({ title, url, site, from }): KindFound[] => {
+      const text = textOf(from);
+      if (!mayHold(url, kind) || LISTS_MEANINGS.test(text) || /\(disambiguation\)/i.test(title)) return [];
+      const usual = items.filter((i) => i.site === site && i.url !== url).map((i) => partsOf(i.title)).filter(([first = ""]) => !sameName(first, name.display)).flatMap((parts) => parts.slice(1));
+      const context = { name: name.display, kind, place: site, usual, text };
+      const { exact } = whatPageSays([title], url, context);
+      if ((!exact && !titleIs(title, name.display)) || !saysOneOf(title, context)) return [];
+      return [{ title, url: url.href, site, exact, ...(timeOf(text, name.display) !== null && timeOf(text, name.display) !== "living" && { past: true as const }) }];
+    });
+    // One website is told once, by the page that says it most plainly.
+    const best = [...found].sort((a, b) => Number(a.past ?? false) - Number(b.past ?? false) || Number(b.exact) - Number(a.exact));
+    return { found: best.filter((page, i) => best.findIndex((other) => other.site === page.site) === i), results: items.length };
+  },
+};
+
 // ---- Reading a found page again --------------------------------------------
 
 /** `named`: the site's own service gave the thing exactly this name. */
@@ -567,7 +594,7 @@ function withoutScheme(address: string): string {
   return `${hostname.replace(/^www\./, "")}${pathname.replace(/\/$/, "")}`;
 }
 /** Of the query part only an "id" names the page. */
-const sameAddress = (a: string, b: string): boolean =>
+export const sameAddress = (a: string, b: string): boolean =>
   withoutScheme(a).toLowerCase() === withoutScheme(b).toLowerCase() && new URL(a).searchParams.get("id") === new URL(b).searchParams.get("id");
 
 /** The service opens the page, not we. Only its headings, title, status and final address are asked for or used. */

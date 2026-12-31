@@ -148,7 +148,7 @@ const facts = (a: Answer) => ({
 test("W10 a check that is partly answered, asked again: only the missing paid calls are made, and what was there stays the same", async () => {
   const whole = await world();
   const all = await whole.get(KIND);
-  assert.equal(whole.paid().length, 11, "2 checks, 3 searches for websites, 3 websites and 3 pages");
+  assert.equal(whole.paid().length, 12, "2 checks, 3 searches for websites, 3 websites, 3 pages and one question about the kind");
   assert.equal(all.mayFinish, undefined);
 
   let offered = 0;
@@ -179,7 +179,7 @@ test("W10 a check that is partly answered, asked again: only the missing paid ca
     // A check without an answer was followed by a new question. That is one more, the first time only.
     const newQuestions = first.ran.filter((r) => r.step === "call" && r.paid > 0 && Object.values(first.followUps.again ?? {}).some((a) => a.question === r.about)).length;
     const lostSearch = first.sites!.state === "answered" && first.sites!.of === 2 ? 1 : 0;
-    assert.equal(now.length, 11 - lostSearch - (before.length - newQuestions), `${waits}: exactly those that were missing`);
+    assert.equal(now.length, 12 - lostSearch - (before.length - newQuestions), `${waits}: exactly those that were missing`);
     // Everything that was there the first time is there again, word for word.
     const [then, later] = [facts(first), facts(second)];
     then.checks.forEach((c, i) => { if (c) assert.deepEqual(later.checks[i], c); });

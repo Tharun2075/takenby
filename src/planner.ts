@@ -185,6 +185,9 @@ export function rankSaid({ rank, of, first, own, spare }: { rank: number; of: nu
     : `${said}, and it is the ${first ? "first" : "next"} one that we may call and that takes our question`;
 }
 
+/** Why nothing found was chosen. */
+export const NONE_FITS = "search found no route that fits";
+export const ASKED_BY_CODE = "the check of code projects asks this route already";
 /** Keeps the best fitting route of each service, in the router's order, and says why others were dropped. */
 export function choose(need: Need, facts: SearchFacts, place?: string): Pick<Plan, "routes" | "skipped"> {
   const chosen = new Map<string, PlannedRoute>();
@@ -197,11 +200,16 @@ export function choose(need: Need, facts: SearchFacts, place?: string): Pick<Pla
   ];
   // A route that describes its answer says more about what it is for than one that does not.
   const described = (r: Route) => (r.schema?.fields ? 0 : 1);
-  for (const route of [...facts.routes].sort((a, b) => described(a) - described(b))) {
+  const inOrder = [...facts.routes].sort((a, b) => described(a) - described(b));
+  // Passed over, unless nothing else fits. One that does not fit has that reason, as before.
+  const isAsked = ({ routeId }: Route) => need.askedBefore?.includes(routeId) === true;
+  const passes = inOrder.some((r) => !isAsked(r) && typeof fit(need, r, place) !== "string");
+  for (const route of inOrder) {
     const { routeId, service, auth } = route;
     if (chosen.has(service) && CALLABLE.includes(auth)) { skipped.push({ routeId, why: "a better match from this service was chosen" }); continue; }
     const fits = fit(need, route, place);
     if (typeof fits === "string") { skipped.push({ routeId, why: fits }); continue; }
+    if (passes && isAsked(route)) { skipped.push({ routeId, why: ASKED_BY_CODE }); continue; }
     const own = facts.routes.filter((r) => r.service === service);
     const inputs = Object.values(fits.inputs).map((p) => p.slice(p.indexOf(":") + 1)).join(", ");
     chosen.set(service, {
@@ -311,6 +319,15 @@ export class Planner {
     return { plan: this.#planFrom(need, searched, undefined), reused, old, keys: [key] };
   }
 
+  /**
+   * A search for this check alone: always a new one, and never kept for another. What the check has asked by itself is known only later, so
+   * the plan is made from the answer then. Never fails.
+   */
+  async once(need: Need): Promise<(askedBefore: string[]) => Plan> {
+    const searched = await this.#search(need);
+    return (askedBefore) => this.#planFrom({ ...need, askedBefore }, searched, undefined);
+  }
+
   /** A route of these searches failed or was refused, so they are made again after 10 minutes, before anybody uses them. */
   failed(keys: string[]): void {
     for (const key of keys) {
@@ -415,7 +432,7 @@ export class Planner {
     const known = need.known.filter((k) => !routes.some((r) => r.routeId === k.routeId)).map((k): PlannedRoute =>
       ({ ...k, way: { ...k.way, trusted: true }, origin: "pinned", why: `it is written down in our code as ${k.way.spare ? "a spare, for when the one before it fails" : "the last resort"}`, detail: k.way.name }));
     const isSpare = (r: PlannedRoute) => r.way.spare === true;
-    const pinnedBecause = problem || (routes.length === 0 ? "search found no route that fits" : routes.every(isSpare) ? `search found only our spare, ${routes[0]!.service}` : "");
+    const pinnedBecause = problem || (routes.length === 0 ? NONE_FITS : routes.every(isSpare) ? `search found only our spare, ${routes[0]!.service}` : "");
     return {
       need: need.id, words: [...need.words, ...(need.shared?.words ?? [])], services: facts?.services ?? [], routes: [...routes, ...known].sort((a, b) => Number(isSpare(a)) - Number(isSpare(b))), skipped, ...rest, ...(pinnedBecause && { pinnedBecause }),
     };

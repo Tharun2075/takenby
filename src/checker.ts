@@ -1,18 +1,19 @@
 import type { AnswerCache } from "./cache.ts";
 import {
   type Answer, type AskedAgain, type CallRow, CHECK_IDS, type ComPage, type PageAt, type CheckEvent, type CheckId, type CheckResult, type DomainFact, type FactsOf,
-  type Failed, type FoundSite, type Link, type MeaningsFacts, type MeaningsFollowUp, type Part, type PlaceFact, type PlaceResult, type RanRow, type ReadBack, type ReadBackFacts, type RepoFacts, type RepoFollowUp, type SameKindFacts, type SameKindFollowUp, type SearchRow, type SitesResult, type VariantsFollowUp,
+  type Failed, type FoundSite, type KindAsked, type KindPage, type Link, type MeaningsFacts, type MeaningsFollowUp, type Part, type PlaceFact, type PlaceResult, type RanRow, type ReadBack, type ReadBackFacts, type RepoFacts, type RepoFollowUp, type SameKindFacts, type SameKindFollowUp, type SearchRow, type SitesResult, type VariantsFollowUp,
 } from "./facts.ts";
-import { readCom, unreadCom } from "./com-page.ts";
+import { quotable, readCom, unreadCom } from "./com-page.ts";
 import { WIKI } from "./entry-search.ts";
+import { askedByCode, KIND_SEARCH_MS, MOST_ON_KIND, pagesSaid, toldBefore, unasked } from "./kind-question.ts";
 import { saysItIs, titleKinds, whatPageSays } from "./kind.ts";
 import { inTitleCase, lostInDomain, mentions, type Name, sameName, spellingsOf, titleKey } from "./names.ts";
 import { anyWords, commonSites, EXAMPLE_WORDS, MOST_FOUND, wholeSite, WORDS_ASKED } from "./sites.ts";
-import { argsFor, CODE_PLACE, missingFact, NEED_IDS, needOf, type NeedId } from "./needs.ts";
-import type { Anew, Planned, PlannedRoute, Planner, Plans } from "./planner.ts";
+import { argsFor, CODE_PLACE, kindNeed, missingFact, type Need, NEED_IDS, needOf, type NeedId } from "./needs.ts";
+import { type Anew, NONE_FITS, type Plan, type Planned, type PlannedRoute, type Planner, type Plans } from "./planner.ts";
 import type { Purse } from "./purse.ts";
 import {
-  codeProjects, companiesByName, domainPrices, encyclopediaPage, ENDINGS, ENTRY_KINDS, exampleHosts, type KindInput, kindPage, legalRegister, loadedPage, pageAt, type MeaningsInput, meaningsPage, type MissingInput, missingPage, missingQuestion,
+  codeProjects, companiesByName, domainPrices, encyclopediaPage, ENDINGS, ENTRY_KINDS, exampleHosts, type KindFound, type KindInput, kindPage, kindPages, type KindQuestion, kindQuestion, legalRegister, loadedPage, pageAt, type MeaningsInput, meaningsPage, type MissingInput, missingPage, missingQuestion,
   type PlaceInput, placePages, type ReadBackInput, type Reader, repoDetails, type SameKindInput, sameKindPage, webMentions, NAMES_NONE,
 } from "./readers.ts";
 import { CallError, noTime, outlasting, ROUTER_DOWN } from "./reliability.ts";
@@ -46,6 +47,8 @@ interface Job<Input, Facts> {
   freeByTitle?: true;
   /** A new question for the fact that this check could not get, not to be put to the services that failed. */
   missing?: { id: CheckId; not: string[]; ended: CallRow[]; lately: string[]; plan?: Promise<Planned> | undefined };
+  /** A need of its own, with the plan of a search that was made for this check alone. */
+  own?: { need: Need; plan: Plan } | undefined;
   /** Told just before the spare is asked, with the longest that one try of it takes. */
   onSpare?: (service: string, waitMs: number) => void;
   /** A cut answer is not asked for again at once: a CutShort is thrown, and given back here when the time has come. */
@@ -68,7 +71,12 @@ type Report = Listen & { asked: Asked; plans: Plans; /** The search made anew fo
 /** The time a whole check may take. What has no answer by then is named as not checked. */
 export const CHECK_MS = 18_500;
 /** What has to do with websites is larger work. All else belongs to the six checks. */
-const ON_WEBSITES: Part[] = ["sites", "places", "readback", "com"];
+const ON_WEBSITES: Part[] = ["sites", "places", "readback", "com", "kind"];
+
+/** The new search for the question about the kind, begun beside the first answers, as it costs nothing. */
+export interface KindSearch { need: Need; began: number; searchedAt: string; found: Promise<(askedBefore: string[]) => Plan> }
+/** What the question about the kind may do and must keep to. `why` tells why no paid call may be made, `isGone` that nobody waits any more. */
+export interface KindTerms { purse: Purse; plans: Plans; until: number; search: KindSearch | null; why?: () => Promise<string | null>; isGone?: () => boolean }
 
 /** More at once make the router's search so slow that it gives up. */
 const SEARCHES_AT_ONCE = 5;
@@ -442,6 +450,110 @@ export class Checker {
       return { com: unreadCom(domain, { ...failed(error), ...(calls.every(notAsked) && { notRun: true as const }) }), ran };
     }
   }
+  /** Begins the search for the question about the kind. Null when its answer is saved: then nobody is asked. */
+  beginKind(name: Name, kind: string): KindSearch | null {
+    if (this.#keptKind(name, kind)) return null;
+    const need = kindNeed(kind);
+    const found = this.#planner.once(need);
+    return { need, began: performance.now(), searchedAt: new Date(this.#now()).toISOString(), found };
+  }
+  #keptKind(name: Name, kind: string): { found: KindFound[] } | undefined {
+    const kept = this.#cache.get<{ facts: { found: KindFound[] }; service: string }>(`web:${kindKey(name, kind)}`);
+    return kept && !this.#router.isFaulted(kept.service) ? kept.facts : undefined;
+  }
+  /** The page that is worth opening again: one that nobody has told of, and only while it could change the advice. */
+  #toOpen(found: KindFound[], kind: string, before: Answer, isAvoid: boolean): KindFound | undefined {
+    return this.#placesCount && !isAvoid ? found.find((page) => !page.past && !toldBefore(before, page, kind)) : undefined;
+  }
+  /** The most paid calls that `askKind` may make now. None when all that it needs is saved. `before` is what the check has found. */
+  mostOnKind(name: Name, kind: string, before: Answer, isAvoid: boolean): number {
+    const kept = this.#keptKind(name, kind);
+    const page = kept && this.#toOpen(kept.found, kind, before, isAvoid);
+    return kept && (!page || this.#isSaved("readback", readBackKey(name, page.url, kind))) ? 0 : MOST_ON_KIND;
+  }
+  /**
+   * After a check: the name and the kind as one question to the service that a new search ranks first, and at most one page of the answer
+   * read again. Only what the purse still has is spent. Never rejects.
+   */
+  async askKind(name: Name, kind: string, before: Answer, isAvoid: boolean, { purse, plans, until, search: begun, why, isGone = () => false }: KindTerms, listen: Listen = () => {}): Promise<{ result: KindAsked; ran: RanRow[] }> {
+    const ran: RanRow[] = [];
+    const now = performance.now();
+    const report: Report = Object.assign((event: CheckEvent) => {
+      if (event.type === "ran") ran.push(event.row);
+      listen(event);
+    }, { asked: new Map() as Asked, plans, purse, limit: new Limit(Math.max(0, until - now), now, () => this.#router.silentSince(now)) });
+    const question = kindQuestion({ name, kind });
+    const stopped = (): Failed => ({ state: "failed", why: "the visitor went on to something else", notRun: true });
+    const done = (result: KindAsked) => ({ result, ran });
+    let own: Job<unknown, unknown>["own"];
+    const search = begun ?? this.beginKind(name, kind); // a saved answer may have run out meanwhile
+    if (search) {
+      const plan = await this.#kindPlan(search, askedByCode(before.ran), until, report);
+      const failed = (text: string): Failed => ({ state: "failed", why: text, notRun: true });
+      if (isGone()) return done(unasked(kind, question, "search", stopped()));
+      if (plan.services.length === 0 && plan.pinnedBecause !== NONE_FITS) return done(unasked(kind, question, "search", failed(plan.pinnedBecause!.replace(/^search failed: /, "")), { late: /no answer within/.test(plan.pinnedBecause!) }));
+      if (plan.routes.length === 0) return done(unasked(kind, question, "search", failed("no service that takes this question was offered"), { none: true }));
+      const no = this.#next(plan.routes).paid ? await why?.() : null;
+      if (no != null) return done(unasked(kind, question, "question", failed(no)));
+      if (isGone()) return done(unasked(kind, question, "question", stopped()));
+      own = { need: search.need, plan };
+    }
+    const job: Job<KindQuestion, { found: KindFound[]; results: number }> = { need: "web", part: "kind", about: question, cacheKey: kindKey(name, kind), cacheHours: 24, input: { name, kind }, reader: kindPages, sameSearch: true, own };
+    let outcome: Outcome<{ found: KindFound[]; results: number }>;
+    const asked = performance.now();
+    try {
+      outcome = await this.#run(job, report);
+    } catch (error) {
+      const calls = ran.filter((r): r is CallRow => r.step === "call");
+      const late = error instanceof CallError && !error.down && (error.kind === "timeout" || (error.kind === "busy" && !calls.every(notAsked)));
+      return done(unasked(kind, question, "question", { ...failed(error), ...(calls.every(notAsked) && { notRun: true as const }) }, { late, service: calls.findLast((r) => !notAsked(r))?.service ?? "" }));
+    }
+    const { facts: { found, results }, service, cached, savedAt } = outcome;
+    const open = isGone() ? undefined : this.#toOpen(found, kind, before, isAvoid);
+    const pages: KindPage[] = [];
+    for (const { title, url, site, exact, past } of found) {
+      const link = { title: quotable(title), url, site };
+      const told = toldBefore(before, { url }, kind);
+      if (told) pages.push({ ...link, state: "known", ...told });
+      else if (past) pages.push({ ...link, state: "look", why: "its text speaks of the past" });
+      else if (open?.url === url) pages.push({ ...link, ...(await this.#openAgain(name, kind, { url, site, exact }, report)) });
+      else pages.push({ ...link, state: "look", why: isAvoid ? "we did not open it, as the advice is “Avoid” already" : !this.#placesCount ? "no page is opened again here" : isGone() ? stopped().why : "we did not open it, as only one page is opened" });
+    }
+    return done({ kind, question, state: "answered", service, ms: Math.round(performance.now() - asked), cached, ...(savedAt && { savedAt }), results, pages, said: pagesSaid(kind, pages, results) });
+  }
+  /** The plan of the new search, waited for until it has had its time. Its row is told once, also when it gave nothing. */
+  async #kindPlan(search: KindSearch, askedBefore: string[], until: number, report: Report): Promise<Plan> {
+    const { need, began, searchedAt } = search;
+    const id = ++this.#waits;
+    report({ type: "asking", id, part: "kind", service: null });
+    let plan: Plan;
+    try {
+      plan = (await inTime(search.found, Math.min(Math.max(began + KIND_SEARCH_MS, performance.now() + 50), until)))(askedBefore);
+    } catch {
+      const ms = Math.round(performance.now() - began);
+      plan = { need: need.id, words: need.words, services: [], routes: [], skipped: [], searchedAt, ms, attempts: [{ outcome: "timeout", ms, waitedMs: 0 }], pinnedBecause: `search failed: no answer within ${Math.round(ms / 1000)} seconds` };
+    } finally {
+      report({ type: "over", id });
+    }
+    report({ type: "ran", row: {
+      step: "search", part: "kind", source: "live", searchedAt: plan.searchedAt, asked: plan.words, servicesFound: plan.services,
+      picked: plan.routes.map(({ service, routeId, why, detail }) => ({ service, routeId, why, detail })), passedOver: plan.skipped, pinnedBecause: plan.pinnedBecause ?? null, ms: plan.ms, attempts: plan.attempts,
+    } });
+    return plan;
+  }
+  /** Reads the found page again, by the rule for a page on a website that was found. */
+  async #openAgain(name: Name, kind: string, { url, site, exact }: Pick<KindFound, "url" | "site" | "exact">, report: Report): Promise<{ state: "counts" } | { state: "look"; why: string }> {
+    const job: Job<ReadBackInput, ReadBackFacts> = { need: "readback", part: "kind", place: site, cacheKey: readBackKey(name, url, kind), cacheHours: 24, input: { name, place: site, url, named: exact, kind }, reader: loadedPage };
+    try {
+      const { facts } = await this.#run(job, report);
+      if (!facts.works) return { state: "look", why: facts.why };
+      const { exact: again } = whatPageSays(facts.titles ?? [], new URL(url), { name: name.display, kind, place: site });
+      return exact || again ? { state: "counts" } : { state: "look", why: "its title says more than the name" };
+    } catch (error) {
+      return { state: "look", why: `it could not be read again (${reason(error)})` };
+    }
+  }
+
   /** How long a check may take, for what follows on it. */
   get checkMs(): number {
     return this.#checkMs;
@@ -858,6 +970,8 @@ export class Checker {
     if (anew?.need === part) {
       const enough = report.others!(anew.need).then(() => null);
       planned = this.#chooseAnew(anew, await wait(null, inTime(Promise.race([anew.result, enough]), anew.since + ANEW_MS[anew.need]!).catch(() => null)));
+    } else if (job.own) {
+      planned = { plan: job.own.plan, reused: false, old: false, keys: [] };
     } else {
       const search = inTime(job.missing ? job.missing.plan ?? report.plans.planMissing(job.missing.id) : report.plans.plan(job.need, job.need === "code" ? CODE_PLACE : place), report.limit.until);
       planned = await (pricing && !pricing.done ? search : wait(null, search)); // one line tells of all plans the check begins with
@@ -870,7 +984,7 @@ export class Checker {
       pinnedBecause: plan.pinnedBecause ?? null, ms: reused ? 0 : plan.ms, attempts: reused ? [] : plan.attempts, ...(planned.came && { anew: planned.came }),
     }, report.plans.began ?? this.#now()) });
 
-    const need = job.missing ? missingFact(job.missing.id) : needOf(job.need);
+    const need = job.missing ? missingFact(job.missing.id) : job.own?.need ?? needOf(job.need);
     const { asked } = report;
     let last: CallError | undefined;
     let noMorePaid = false;
@@ -1036,6 +1150,7 @@ async function inTime<T>(work: Promise<T>, until: number): Promise<T> {
 const asKind = (kind?: string) => (kind === undefined ? "" : ` as ${kind.toLowerCase()}`);
 const placeKey = (name: Name, place: string, kind?: string) => `${name.key} on ${place}${asKind(kind)}`;
 const readBackKey = (name: Name, url: string, kind?: string) => `${name.key} at ${url}${asKind(kind)}`;
+const kindKey = (name: Name, kind: string) => `${name.key}, asked as ${kind.toLowerCase()}`;
 const comKey = (domain: string) => `the page at ${domain}`;
 const sitesKey = (kind: string) => `sites:${kind.toLowerCase()}`;
 const soFarKey = (kind: string, names: Name[]) => `${sitesKey(kind)} so far, for ${names.map((n) => n.key).join(",")}`;

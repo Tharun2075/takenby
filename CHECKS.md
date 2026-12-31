@@ -428,7 +428,7 @@ Each has an id used in the test names. A step is done when its checks pass.
 - KN12, KN13 (`tests/known.test.ts`) Nothing is read when words that belong together would be cut ("client side"), when the last word says how it stands to other things ("rival", "game changer"), when a word tells its state ("deprecated", "fake"), of a "helper tool", and when the years are closed ("1950-1987"). What stands near these is still read.
 - LH1 to LH9 (`tests/leading.test.ts`) Who is named first: the order in docs/DETAILS.md. No holder is lost by it, the advice stays, and comparisons, saved runs and checks with a kind or websites keep their order. Everdell from the saved run is led by the board game.
 - ST1 to ST6 (`tests/step.test.ts`) Over HTTP: a program, a game, a company and a code project start the step, 13 unclear names do not and get the same answer as before, two level holders are both told, and other callers get no step.
-- ST7 to ST13 The money: 13 calls at most, also when all fail; each limit just before and during the step; the part for plain names is never touched; 3 of 5 places; the last 4 failures are left; what is saved costs nothing; the count is that of the calls made.
+- ST7 to ST13 The money: 13 calls at most for the websites, also when all fail; the step starts with 15 left, 2 of them for the question about the kind; each limit just before and during the step; the part for plain names is never touched; 3 of 5 places; the last 4 failures are left; what is saved costs nothing; the count is that of the calls made.
 - ST14 to ST19 A visitor who goes on stops the step; services that fail, are slow or never answer; what had to wait comes first, and nothing is paid twice; two visitors at once; a restart.
 - SP1 to SP10 (`tests/step-page.test.ts`, skipped where no Chromium is installed) In a real browser at 1280, 375 and 320 px: the advice first, nothing moves, the result is said once, a changed advice names what changed it, and another kind chosen meanwhile gets no word of the step. A screen reader is told once which words are searched with, and a changed advice moves the text below by one line at most on a phone.
 
@@ -598,9 +598,17 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
   companies check or the web check has something at exactly that address; the advice waits for none of it.
 - CP5 to CP9 What is said: the title is quoted and no owner is claimed; another host is named; a page for sale, parked, empty, with an error, a login or a check for robots names nobody; the advice, the
   headline and the reasons stay; the record and the JSON answer have the call; hostile titles come as one line of text and cannot end the quotation.
-- CP10 to CP14 and CP20 The money: 3 calls, 11 with the usual step, 2 at most for the page; it comes after the step and takes nothing from it; each limit, the count, the failures and the places, with nothing sent; the numbers in the details.
+- CP10 to CP14 and CP20 The money: 3 calls, 12 with the usual step, 2 at most for the page; it comes after the step and takes nothing from it; each limit, the count, the failures and the places, with nothing sent; the numbers in the details.
 - CP15 to CP18 Services that never answer, an outage, a second visitor at the same time and later, one who leaves, and a name with two spellings.
 - CP19 In a real browser at 1280 and 320 px (skipped where no Chromium is installed): the place is there with the advice, and the title is text.
+- KQ1 to KQ5 (`tests/kind-question.test.ts`) The search for the question about the kind: its goals are made of the visitor's words, which are data and never code; odd signs and long kinds are refused before
+  any search, other scripts work; it is new for each check and free; the router's ranking decides; the code host's route is passed over, unless nothing else fits; with no route nobody is asked; each service that was not asked has its reason.
+- KQ6 to KQ11 The money: one paid call, 2 at most; none without a kind or in a comparison; after the websites, in the price of the step; 11 usually, 12 with the page at the .com, 14 at most when nothing fails, 2 + 15 + 2 when these fail; each limit, with nothing sent.
+- KQ12 to KQ14 The advice does not wait for it; a search or a service that never answers ends within the time of the check and is said; an outage.
+- KQ15 to KQ19 What the answer may do: only a page of exactly this name that says itself that it is of this kind; the advice changes only when it was read again and works; nothing found changes no word; what is known already is not told twice; hostile titles.
+- KQ20, KQ21 The page can say what ran, never that Produck has a service for the kind; the stream and the whole JSON answer hold the same.
+- KQ22 to KQ24 Two visitors at once, a saved answer, the page asking a second time by itself, and a visitor who goes on: nothing more is sent.
+- KQ25, KQ26 In a real browser (skipped where no Chromium is installed): its own place under the advice, titles as text, another kind chosen meanwhile, what is known is marked in its tile, and a connection that breaks.
 - LE1 to LE7 (`tests/edges.test.ts`) Call 110 and 111 of a day, 440 and 441 of the event, the 30 kept for plain names, and
   the step at each of these edges. With 45 the second and third name of a visitor get the step and the fourth does not. Two
   people behind one address share the 45. All visitors together get the step 7 times a day.

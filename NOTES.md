@@ -524,6 +524,15 @@ What it costs elsewhere: a visitor who checks names with a step and a held .com,
 Old code against new, on every name that the stand-in knows, alone, with a kind and with a step, and on every saved file: only Linear differs, whose recorded .com is held, and only by this part.
 The recorded answer for that page is that of a dead link at npmjs.com, so the test world reads "linear.com leads to npmjs.com".
 
+## One more question about the kind, 31 December 2026: no paid call
+
+When the kind of thing is known, one new search of the router with goals made of the kind, and one question to the service it ranks first. Written and tested on recorded and invented
+answers only, so **no live answer has been read by it yet**. Before, by hand and free, the search was tried for 14 kinds: 3.4 to 6 seconds, and the same general services for each (Exa, Tavily, GitHub,
+CompanyEnrich, OpenAlex and others). Only Exa, Tavily and GitHub's own repository search take such a question without an account.
+Counted with a stand-in: 11 paid calls with the usual step (10 before) and 12 with the page at the .com (11 before). 14 is the most when nothing fails (12 before). With every paid call failing 26 (24 before).
+What it costs elsewhere: a visitor gets the step for 2 names a day in place of 3, and all together 6 a day in place of 7 and 36 in the event in place of 40; with each page at the .com opened 2, 6 and 33.
+Old code against new, on every name that the stand-in knows, in five ways, on comparisons and on every saved file: only checks with a kind and those with a step differ, and only by this part.
+
 ## Recorded answers
 
 `tests/fixtures/answers.json` holds real answers, cut down to the fields we read.

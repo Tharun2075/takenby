@@ -105,7 +105,7 @@ test("SP4 two holders of different kinds are both named, and the buttons stay as
 test("SP5 when too little is left, the page says which websites were not looked at, and why", { skip }, () => onPage(320, { limits: { visitor: 20 } }, async (page, _w, go, until) => {
   await go("Velmora");
   await until(`!document.getElementById("known").hidden`);
-  assert.match(await page.js(text("known")), /^On Velmora, en\.wikipedia\.org says: “Team chat software”\. The words to search with are “team chat software”\. We did not look at the websites where such things are listed, because that can take up to 13 limited lookups, and of your share of today only 8 are left for searches of websites\.$/);
+  assert.match(await page.js(text("known")), /^On Velmora, en\.wikipedia\.org says: “Team chat software”\. The words to search with are “team chat software”\. We did not look at the websites where such things are listed, because that and one more question about the kind of thing can take up to 15 limited lookups, and of your share of today only 8 are left for searches of websites\.$/);
   assert.deepEqual(await page.js(`[document.getElementById("step").hidden, document.getElementById("kinds").hidden, document.documentElement.scrollWidth <= innerWidth]`), [true, false, true]);
 }));
 

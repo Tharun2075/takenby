@@ -220,14 +220,18 @@ One name, typed on the page with no kind and no websites. When its six checks ar
   finish has no step in its first answer, only in the second. When the page goes away or another kind is pressed, the
   stream is closed and the server sends no more paid calls for it.
 - **Highest cost**, worked out before the start: 3 searches + 3 websites x (1 search + 1 page read again) + 4 more tries = 13 paid
-  calls, less what is saved. The step's purse counts and stops there. The page at the .com comes behind it, with 2 more at most. The step does not start with less than that left before the part
+  calls, less what is saved. The step's purse counts and stops there. The question about the kind comes behind it with 2 more at most, and then the page at the .com with 2. The step does not start with less than 13 + 2 left before the part
   kept for plain names. It never uses the last 4 failures of the 25-credit hold, and leaves 2 of the 5 places to others.
+
+- **One more question about the kind**, for a single name of which the kind is known. A new search of the router, never a saved one, with goals made of the kind;
+  then the name in quotes and the kind to the service it ranks first, of those that can be called. Nothing is written down for it. It adds uses and takes nothing away. 2 paid
+  calls at most, after the websites. Rules in `src/kind-question.ts`, `kindPages` in `src/readers.ts` and `src/verdict.ts`.
 
 **INTENDED CHANGES** against `finish-9`:
 
 | Case | `finish-9` | Now |
 | --- | --- | --- |
-| One name on the page, leading holder with clear words | six checks | the same, then the step: 3 to 9 more paid calls when nothing fails, 13 at most |
+| One name on the page, leading holder with clear words | six checks | the same, then the step: 4 to 11 more paid calls when nothing fails, with the question about the kind, 15 at most |
 | The same, and too few lookups are left for it | six checks | also says that the websites were not looked at, and why |
 | Two leading holders of different kinds | one is named | also names both kinds |
 | The step finds a page with exactly this name (Everdell) | Look closer | Avoid, and the page says what changed it |

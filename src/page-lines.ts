@@ -5,7 +5,7 @@
  */
 import { cameBack, noRouteSaid, notAsked } from "./place-said.ts";
 import type { AskedAgain, Answer, CallRow, CheckId, FactsOf, Part, PlaceResult, RanRow, SearchRow, SitesResult } from "./facts.ts";
-import { isTitledWithKind, isUnsure } from "./kind.ts";
+import { isTitledWithKind, isUnsure, oneKind } from "./kind.ts";
 import type { Known, Next } from "./known.ts";
 import type { StepResult } from "./server.ts";
 import type { Shortlist } from "./shortlist.ts";
@@ -86,19 +86,19 @@ export function unansweredIn(rans: RanRow[][], parts?: Part[]): Gap[] {
   return rans.flatMap((ran) => {
     const calls = callsIn(ran, parts);
     return calls.filter((row) => row.outcome !== "ok" && !answeredAfter(row, calls)).map(({ part, place, outcome }): Gap => ({
-      what: part === "sites" ? SEEKING : part === "places" ? place! : part === "readback" ? `the page on ${place}` : part === "com" ? `the page at ${place}` : part === "variants" ? "longer .com names" : SPOKEN[part === "meanings" ? "encyclopedia" : part === "repo" ? "code" : (part as CheckId)],
-      how: UNSENT.has(outcome) || outcome === "out_of_credits" ? "unasked" : part === "meanings" || part === "repo" || part === "readback" || part === "sites" || part === "com" ? "partly" : "failed",
+      what: part === "sites" ? SEEKING : part === "places" ? place! : part === "readback" || (part === "kind" && place) ? `the page on ${place}` : part === "com" ? `the page at ${place}` : part === "kind" ? PART_SAID.kind : part === "variants" ? "longer .com names" : SPOKEN[part === "meanings" ? "encyclopedia" : part === "repo" ? "code" : (part as CheckId)],
+      how: UNSENT.has(outcome) || outcome === "out_of_credits" ? "unasked" : part === "meanings" || part === "repo" || part === "readback" || part === "sites" || part === "com" || part === "kind" ? "partly" : "failed",
     }));
   });
 }
 
 const DOING: Record<Part, string> = {
   domains: "looking up domains", variants: "looking up longer .com names", legal: "asking the company register", encyclopedia: "reading the encyclopedia", meanings: "reading the encyclopedia's list of meanings",
-  companies: "looking up companies", code: "looking for code projects", repo: "reading a code project's details", web: "looking for web pages", places: "searching a site", readback: "reading a page", sites: "looking for websites", com: "reading the page at the .com",
+  companies: "looking up companies", code: "looking for code projects", repo: "reading a code project's details", web: "looking for web pages", places: "searching a site", readback: "reading a page", sites: "looking for websites", com: "reading the page at the .com", kind: "asking about the kind of thing",
 };
 /** ["One call failed.", "firecrawl timed out reading the page on a.example. Its second try answered."] */
 export function failedSaid({ service, part, place, how, caused, search, then, of }: Failure): [string, string] {
-  const doing = place && part === "places" ? `searching ${place}` : place && part === "readback" ? `reading the page on ${place}` : place && part === "com" ? `reading the page at ${place}` : DOING[part];
+  const doing = place && part === "places" ? `searching ${place}` : place && (part === "readback" || part === "kind") ? `reading the page on ${place}` : place && part === "com" ? `reading the page at ${place}` : DOING[part];
   const what = how === "timed out" ? `timed out ${doing}` : how === "refused" ? `refused us when ${doing}` : how === "not run" ? `was not run when ${doing}` : how === "gave no usable answer" ? `${how} when ${doing}` : `failed when ${doing}`;
   const after = then === "again" ? "Its second try answered." : search ? `${then![0]!.toUpperCase()}${then!.slice(1)} was used instead.` : then ? `${then} took over.` : "No other service answered.";
   return [of === 1 ? "One call failed." : `${of} calls failed. The first:`, `${service} ${what}${caused ? ", because we made it fail on purpose" : ""}. ${after}`];
@@ -270,7 +270,7 @@ const noSites = ({ kind, words, of }: Extract<SitesResult, { state: "answered" }
   `We searched the web for ${spoken(words.map((word) => `“${kind} called ${word}”`))} and found no website that lists such things.${of < words.length ? ` Only ${of} of the ${words.length} searches got an answer.` : ""}`;
 /** What came of it. It is said once, and read aloud. `ran` is the record of the check. */
 export function stepSaid(name: string, { sites, places, changed }: Pick<StepResult, "sites" | "places" | "changed">, ran: RanRow[]): string {
-  if (changed) return `${changed.by.text}. This changed the advice from “${changed.from}” to “${changed.to}”.`;
+  if (changed) return `${changed.by.text}. ${changedSaid(changed)}`;
   const stays = "The advice stays as it is.";
   if (sites.state === "failed") return `We could not look for the websites: ${sites.why}. ${stays}`;
   if (sites.sites.length === 0) return `${noSites(sites)} That does not mean that nobody uses ${name}. ${stays}`;
@@ -333,6 +333,7 @@ const ABOUT_ROUTES: [RegExp, one: string, several: string][] = [
   [/^its address is (.+)$/, "The address of the route found is $1", "The addresses of the routes found are $1"],
   [/^its address holds (.+)$/, "The address of the route found holds $1", "The addresses of the routes found hold $1"],
   [/^its answer has (.+)$/, "The answer of the route found has $1", "The answers of the routes found have $1"],
+  [/^the check of code projects asks this route already$/, "The check of code projects asks the route found already, so it was not taken a second time", "The check of code projects asks the routes found already, so they were not taken a second time"],
   [/^it (.+)$/, "The route found $1", "The routes found $1"],
   [/^does not (.+)$/, "The route found does not $1", "The routes found do not $1"],
   [/^also requires (.+)$/, "The route found also requires $1", "The routes found also require $1"],
@@ -340,6 +341,7 @@ const ABOUT_ROUTES: [RegExp, one: string, several: string][] = [
 const CLOSED = "none of its routes answers without an account";
 const NO_ROUTE = "the search inside this service returned no route for our question";
 const UNREAD = "its description could not be read";
+const BY_CODE = "the check of code projects asks this route already";
 const serviceOf = (routeId: string) => routeId.split(":")[0]!;
 /** One sentence for each reason, with all services it holds for, in the order in which they came. */
 export function passedSaid(passed: SearchRow["passedOver"]): string[] {
@@ -368,14 +370,15 @@ export function passedBefore({ pinnedBecause, picked: [chosen], servicesFound, p
 
 const PART_SAID: Record<Exclude<Part, "places" | "readback" | "com">, string> = {
   domains: "domains", variants: "longer .com names", legal: "the company register", encyclopedia: "the encyclopedia", meanings: "other meanings of the name",
-  companies: "companies", code: "code projects", repo: "project details", web: "web mentions", sites: "finding websites",
+  companies: "companies", code: "code projects", repo: "project details", web: "web mentions", sites: "finding websites", kind: "the question about the kind of thing",
 };
-const askedFor = ({ part, place }: RanRow): string => (part === "places" ? place! : part === "readback" ? `the page on ${place}` : part === "com" ? `the page at ${place}` : PART_SAID[part]);
+const askedFor = ({ part, place }: RanRow): string => (part === "places" ? place! : part === "readback" || (part === "kind" && place) ? `the page on ${place}` : part === "com" ? `the page at ${place}` : PART_SAID[part]);
 const once = (all: string[]) => [...new Set(all)];
 /** Why a service that was offered got no call, for all of them that share it. `they` is one or several. */
 const NOT_TRIED: [test: (whys: string[]) => boolean, one: string, several: string][] = [
   [(whys) => whys.length === 0, "the record gives no reason", "the record gives no reason"],
   [(whys) => whys.every((w) => w === NO_ROUTE), "the search inside it returned no route for our questions", "the search inside them returned no route for our questions"],
+  [(whys) => whys.includes(BY_CODE), "it is kept for the check of code projects", "they are kept for the check of code projects"],
   // Offered for several questions: no route for one, and routes that we could not use for another.
   [(whys) => whys.includes(NO_ROUTE) && whys.every((w) => w === NO_ROUTE || w === UNREAD), "for some questions the search inside it returned no route, and for others the description of what it returned could not be read",
     "for some questions the search inside them returned no route, and for others the description of what it returned could not be read"],
@@ -429,7 +432,7 @@ export function servicesSaid(ran: RanRow[]): string[] {
   const more = (n: number) => `${n} more ${n === 1 ? "was" : "were"} not tried`;
   return [
     ...(offered.length > 0 ? [`Produck's search offered ${count(offered.length, "service")} for ${count(searches.length, "question")}.`] : []),
-    ...once(searches.flatMap((s) => (s.pinnedBecause ? [`For ${askedFor(s)} it ${noRouteSaid(s.pinnedBecause)}, so we took one that is written in our code.`] : []))),
+    ...once(searches.flatMap((s) => (s.pinnedBecause ? [`For ${askedFor(s)} it ${noRouteSaid(s.pinnedBecause)}, so ${s.part === "kind" ? "nobody was asked" : "we took one that is written in our code"}.`] : []))),
     ...asked,
     ...once(nobody.map((r) => `No service was asked for ${askedFor(r)}${r.note ? `, because ${r.note}` : ""}.`)),
     ...(next.length > 0 ? [`${more(next.length)}: ${next.length === 1 ? "it stood" : "they stood"} further down the list, and ${next.length === 1 ? "its" : "their"} turn did not come.`] : []),
@@ -556,6 +559,42 @@ export const tooEarly = (seconds: number): string => `Not yet: it can work in ${
 /** While the page at the name's own .com is still to be read. The advice does not wait for it. */
 export const comNext = (domain: string): string => `We quote here what the page at ${domain} calls itself, as soon as it is read. The advice does not wait for it.`;
 export const comStopped = (domain: string): string => `The page at ${domain} was not read, because the check ended before that. That tells nothing about the name.`;
+/** While the question about the kind of thing is still under way. The advice does not wait for it. */
+export const kindNext = (name: string, kind: string): string => `We put one more question to the web: is there ${oneKind(kind)} called ${name}? The advice does not wait for it.`;
+export const kindStopped = "It stopped before it was done. That says nothing about the name.";
+const secondsSaid = (ms: number): string => `${(ms / 1000).toFixed(1)} s`;
+/** The step says what changed it in front of this, and the question about the kind has said it already. */
+export const changedSaid = ({ from, to }: NonNullable<StepResult["changed"]>): string => `This changed the advice from “${from}” to “${to}”.`;
+/** Beside what another check has told of already. */
+export const foundTooSaid = ({ title, url, holder }: { title: string; url: string; holder?: true }): Piece[] =>
+  [`The question about the kind of thing found ${holder ? "another page of this holder" : "this page"} too: `, { text: hostOf(url), url }, `, a page titled “${title}”.`];
+/** How the question about the kind came about, from its rows of the record: the goal, when, how many services, which one was asked and why, and how long each took. */
+export function kindHow(ran: RanRow[], question: string, clock: (iso: string) => string): string {
+  const rows = ran.filter((r) => r.part === "kind");
+  const search = rows.findLast((r): r is SearchRow => r.step === "search" && !r.place);
+  const calls = rows.filter((r): r is CallRow => r.step === "call" && !r.place);
+  const saved = calls.find((c) => c.source === "saved");
+  const said: string[] = [];
+  if (search) {
+    const failed = search.servicesFound.length === 0 && search.pinnedBecause !== null;
+    said.push(`We asked Produck's search during this check, at ${clock(search.searchedAt)}, for ${search.asked.map((goal) => `“${goal}”`).join(" and ")}.`,
+      failed ? `It ${noRouteSaid(search.pinnedBecause!)}${/in time/.test(noRouteSaid(search.pinnedBecause!)) ? `: we waited ${secondsSaid(search.ms)}` : ""}.`
+        : `It took ${secondsSaid(search.ms)} and offered ${count(search.servicesFound.length, "service")}${search.picked.length === 0 ? ", and none that takes this question" : ""}.`);
+  }
+  if (saved) said.push(`The question was “${question}”. ${saved.service} answered it at most a day ago, and that answer is used here.${search ? "" : " Nothing was searched or asked for it now."}`);
+  for (const [i, call] of calls.filter((c) => c !== saved).entries()) {
+    const why = search?.picked.find((p) => p.service === call.service)?.why;
+    const end = call.source === "shared" ? "" : call.outcome === "ok" ? ` It answered after ${secondsSaid(call.ms)}.` : cameBack(call) ? ` It answered, but ${call.note}.` : ` It failed after ${secondsSaid(call.ms)}: ${call.note}.`;
+    said.push(call.source === "shared" ? `Another check was already asking “${question}”${call.service && ` at ${call.service}`}, so its answer is used here.`
+      : notAsked(call) ? `${call.service} was not asked, because ${call.note}.`
+      : i === 0 ? `We asked ${call.service} for “${question}”${why ? `, because ${why}` : ""}.${end}` : `Then we asked ${call.service}.${end}`);
+  }
+  for (const read of rows.filter((r): r is CallRow => r.step === "call" && r.place !== undefined)) {
+    said.push(read.source === "saved" ? `The page on ${read.place} was read at most a day ago.` : notAsked(read) ? `The page on ${read.place} was not read, because ${read.note}.`
+      : read.outcome === "ok" ? `${read.service} read the page on ${read.place} in ${secondsSaid(read.ms)}.` : `${read.service} could not read the page on ${read.place}: ${read.note}.`);
+  }
+  return said.join(" ");
+}
 /** One line for each website: its first page, and how many more there are. */
 export function onePerSite<P extends { url: string }>(pages: P[]): { page: P; more: number }[] {
   return [...Map.groupBy(pages, (p) => wholeSite(new URL(p.url).hostname)).values()].map((all) => ({ page: all[0]!, more: all.length - 1 }));

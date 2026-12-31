@@ -19,13 +19,16 @@ async function world(options: WorldOptions = {}) {
   open.push(w);
   return w;
 }
-const HIGHEST = 13;
+/** The most for the websites, and with the question about the kind. */
+const [HIGHEST, PRICE] = [13, 15];
 /** Pays for everything. */
 const pays: Spender = { begin: async () => ({ end: async () => {} }), broke: async () => {}, mayTryAgain: async () => true };
 const openPurse = { checks: pays, sites: pays };
 const types = (lines: StreamLine[]) => lines.map((l) => l.type);
 const afterDone = (lines: StreamLine[]) => lines.slice(types(lines).indexOf("done") + 1);
 const isOnSites = (s: Sent) => / called /.test(s.body?.query ?? "") || /\.example/.test(JSON.stringify(s.body ?? {}));
+/** The one question about the kind of thing: the name in quotes, and the kind. */
+const isOnKind = (s: Sent) => /^"[^"]+" (?!company, product or app$)./.test(s.body?.query ?? "") && !s.body?.includeDomains && !s.body?.include_domains;
 const today = `takenby:day:${new Date().toISOString().slice(0, 10)}`;
 
 test("ST1 a program, a game and a company: the kind comes with its source and its words, then come the websites and the name on at most 3", async () => {
@@ -42,14 +45,15 @@ test("ST1 a program, a game and a company: the kind comes with its source and it
     assert.ok(step?.sites.state === "answered");
     assert.equal(step.sites.sites.length, sites, name);
     assert.deepEqual(step.places.map((p) => p.place), step.sites.sites.map((s) => s.site));
-    assert.equal(lines.at(-1)!.type, "step");
+    assert.deepEqual(types(lines).filter((t) => t === "step" || t === "kind"), ["step", "kind"]);
+    assert.equal(lines.at(-1)!.type, "kind");
     // All of the step comes after the advice, and the advice waited for none of it.
     assert.ok(!types(lines.slice(0, types(lines).indexOf("done"))).some((t) => t === "sites" || t === "place"), name);
     assert.ok(!answer.ran.some((r) => r.part === "sites" || r.part === "places"));
     assert.ok(!answer.kind && !answer.sites && !answer.places, "nobody said a kind");
     // Nothing of the six checks is asked a second time, nor the page titled with the name and the kind.
-    assert.ok(w.sent.slice(w.sent.findIndex(isOnSites)).every(isOnSites), name);
-    assert.ok(w.paid().length <= 2 + HIGHEST);
+    assert.ok(w.sent.slice(w.sent.findIndex(isOnSites)).every((s) => isOnSites(s) || isOnKind(s)), name);
+    assert.ok(w.paid().length <= 2 + PRICE);
   }
 });
 
@@ -94,7 +98,7 @@ test("ST5 only the page's own request for one name has a step: no other caller, 
   assert.equal(((await (await fetch(`${w.base}/api/check?name=Velmora&step=1`)).json()) as any).next, undefined, "an agent's JSON");
   for (const query of ["name=Velmora", "name=Velmora&step=1&kind=font", "name=Velmora&step=1&places=fontbarn.example", "name=Velmora&step=0"]) {
     const { next, lines } = await w.check(query);
-    assert.deepEqual([next, lines.at(-1)!.type], [undefined, "done"], query);
+    assert.deepEqual([next, lines.at(-1)!.type], [undefined, query.includes("kind=") ? "kind" : "done"], query);
   }
   const list = await (await fetch(`${w.base}/api/shortlist?names=Velmora,Quillhaven&step=1`)).text();
   assert.doesNotMatch(list, /"next"|"known"/);
@@ -135,13 +139,13 @@ test("ST7 the highest cost is 13 and is never passed, also when every call fails
 test("ST8 the step starts only when its highest cost is left beside the part kept for plain names, for the day, the event and the visitor", async () => {
   const six = 2;
   for (const [what, of] of [["the day", (n: number) => ({ daily: n + DEFAULTS.plain })], ["the event", (n: number) => ({ event: n + DEFAULTS.plain })], ["the visitor", (n: number) => ({ visitor: n + DEFAULTS.visitorPlain })]] as const) {
-    const enough = await world({ limits: of(HIGHEST + six) });
+    const enough = await world({ limits: of(PRICE + six) });
     const yes = await enough.check("name=Velmora&step=1");
     assert.equal(yes.next?.starts, true, `${what}, just enough`);
-    const short = await world({ limits: of(HIGHEST + six - 1) });
+    const short = await world({ limits: of(PRICE + six - 1) });
     const no = await short.check("name=Velmora&step=1");
     assert.equal(no.next?.starts, false, `${what}, one too few`);
-    assert.match(no.next!.why!, new RegExp(`up to 13 limited lookups, and ${what === "the visitor" ? "of your share of today only 12 are" : "only 12 are"} left for searches of websites`), what);
+    assert.match(no.next!.why!, new RegExp(`up to 15 limited lookups, and ${what === "the visitor" ? "of your share of today only 14 are" : "only 14 are"} left for searches of websites`), what);
     assert.equal(short.paid().length, six, "the six checks ran, and nothing more was paid");
     assert.deepEqual([no.lines.at(-1)!.type, no.step], ["done", undefined]);
     const none = await world({ limits: of(six) });
@@ -207,7 +211,7 @@ test("ST11 the step holds 3 of the 5 places at most, so the six checks of others
 });
 
 test("ST12 what is saved costs nothing: the step runs from the saved answers, also when no lookup is left", async () => {
-  const w = await world({ limits: { visitor: HIGHEST + 2 + DEFAULTS.visitorPlain } });
+  const w = await world({ limits: { visitor: PRICE + 2 + DEFAULTS.visitorPlain } });
   const first = await w.check("name=Velmora&step=1");
   const paid = w.paid().length;
   const second = await w.check("name=Velmora&step=1");
@@ -320,8 +324,8 @@ test("ST19 every row of the step is in the record, with what it cost", async () 
   const w = await world();
   const { lines } = await w.check("name=Velmora&step=1");
   const rows = afterDone(lines).flatMap((l) => (l.type === "ran" && l.row.step === "call" ? [l.row as CallRow] : []));
-  assert.equal(rows.reduce((sum, r) => sum + r.paid, 0), w.paid().filter(isOnSites).length);
-  assert.ok(rows.every((r) => ["sites", "places", "readback"].includes(r.part)));
+  assert.equal(rows.reduce((sum, r) => sum + r.paid, 0), w.paid().filter((s) => isOnSites(s) || isOnKind(s)).length);
+  assert.ok(rows.every((r) => ["sites", "places", "readback", "kind"].includes(r.part)));
 });
 
 test("ST20 the invented world covers every case that was asked for", () => {
