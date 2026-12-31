@@ -84,7 +84,7 @@ export function opened<Store extends CountStore>(store: Store): Store {
 export const creditsFor = (daily: number, store: CountStore = new MemoryCounts()) => new Credits(opened(store), { daily, event: 1000 });
 
 /** The whole pipeline over recorded answers. `override` may replace any single answer. */
-export function setup(options: { override?: (sent: Sent) => unknown; fail?: string; cache?: AnswerCache; credits?: Credits; placesCount?: boolean; now?: () => number; spacingMs?: number } = {}) {
+export function setup(options: { override?: (sent: Sent) => unknown; fail?: string; cache?: AnswerCache; credits?: Credits; placesCount?: boolean; now?: () => number; spacingMs?: number; checkMs?: number } = {}) {
   const sent: Sent[] = [];
   const faults: Faults = parseFaults(options.fail, "test");
   const router = new RouterClient({
@@ -100,7 +100,7 @@ export function setup(options: { override?: (sent: Sent) => unknown; fail?: stri
       },
     },
   });
-  const checker = new Checker({ router, planner: new Planner(router), cache: options.cache ?? new AnswerCache(), placesCount: options.placesCount ?? true, now: options.now ?? (() => Date.parse("2026-12-30T00:00:00Z")), spacingMs: options.spacingMs ?? 0 });
+  const checker = new Checker({ router, planner: new Planner(router), cache: options.cache ?? new AnswerCache(), placesCount: options.placesCount ?? true, now: options.now ?? (() => Date.parse("2026-12-30T00:00:00Z")), spacingMs: options.spacingMs ?? 0, ...(options.checkMs && { checkMs: options.checkMs }) });
   return { checker, sent, answerTo: recordedFor };
 }
 

@@ -17,6 +17,14 @@ export interface Known { kind: string; source: string }
  */
 export interface Leading { known: Known; also?: Known; level?: true }
 
+/** What follows on the six checks of one name. Only there when the page asked for it, and the first answers said a kind plainly. */
+export interface Next extends Leading {
+  /** Whether the websites for that kind are looked for now. */
+  starts: boolean;
+  /** Why not, when no holder stands as high as the first. */
+  why?: string;
+}
+
 const list = (words: string) => new Set(words.trim().split(/\s+/));
 
 /** They only say when. Years and centuries are read from their form. */

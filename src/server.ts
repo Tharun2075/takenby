@@ -11,19 +11,32 @@ import { howFound, withAges } from "./place-said.ts";
 import { isOnPlace, parsePlaces, PlacesError } from "./places.ts";
 import { MOST_COMPARED, MOST_FOUND } from "./sites.ts";
 import { type Cost, costOf, type Judged, rank, type Shortlist } from "./shortlist.ts";
-import { judge, type Verdict } from "./verdict.ts";
+import { judge, leadingOf, type Reason, type Verdict } from "./verdict.ts";
+import type { Next } from "./known.ts";
 import type { CountStore } from "./counts.ts";
 import { type Allowance, type Credits, NO_ANSWER } from "./credits.ts";
 import type { Plans } from "./planner.ts";
-import { closedPurse, type Purse, purseOf } from "./purse.ts";
+import { closedPurse, type Purse, purseOf, stepPurse } from "./purse.ts";
+import { NOT_FOR_STEP } from "./gate.ts";
 import { fromAnotherSite, VisitorLimit, visitorOf } from "./visitors.ts";
 
 export interface FullAnswer extends Answer, MayFinish {
   verdict: Verdict;
   about: string;
+  /** Only for a page that asks for it with `step=1`. */
+  next?: Next;
+}
+/** What came of looking for websites by the kind that the first answers told. */
+export interface StepResult {
+  sites: SitesResult;
+  places: PlaceResult[];
+  /** The verdict of all that is known now. */
+  verdict: Verdict;
+  /** Only there when the advice is another one than before, with the finding that changed it. */
+  changed?: { from: string; to: string; by: Reason };
 }
 /** "early" is sent once, when the first strong holder is known and other answers are still to come. */
-export type StreamLine = CheckEvent | { type: "early"; reason: string; line: string } | { type: "done"; answer: FullAnswer } | { type: "error"; error: string };
+export type StreamLine = CheckEvent | { type: "early"; reason: string; line: string } | { type: "done"; answer: FullAnswer } | { type: "step"; result: StepResult } | { type: "error"; error: string };
 /**
  * A real run written by scripts/save-run.ts: runs/saved-run.json, where nothing was made to fail,
  * and runs/caused-failure.json, where we made one service fail.
@@ -71,9 +84,9 @@ async function toldOfPlans<T>(work: Promise<T>, line: (value: StepLine) => void 
 
 /** How long /healthz waits for the store of counts, for all its answers together. */
 const HEALTH_MS = 1000;
-async function soon(asked: Allowance | Promise<Allowance>): Promise<Allowance> {
+async function soon<T>(asked: T | Promise<T>, instead: T): Promise<T> {
   let timer: NodeJS.Timeout | undefined;
-  const late = new Promise<Allowance>((resolve) => { timer = setTimeout(() => resolve({ left: 0, why: NO_ANSWER }), HEALTH_MS); });
+  const late = new Promise<T>((resolve) => { timer = setTimeout(() => resolve(instead), HEALTH_MS); });
   return Promise.race([asked, late]).finally(() => clearTimeout(timer));
 }
 
@@ -108,6 +121,15 @@ export async function runCheck(checker: Checker, name: Name, places: string[], l
     line({ type: "early", reason: `${strong.text}.`, line: `Avoid. ${strong.text}. ${STILL}` });
   }, places, { kind, finishing, ...(anew && { anew }) }, purse, plans, priced);
   return { ...answer, verdict: judge(answer), about: ABOUT };
+}
+
+/** The websites for the kind that a source gives the leading holder, and what they change. */
+export async function runStep(checker: Checker, name: Name, answer: Answer, before: Verdict, { known }: Next, purse: Purse, plans: Plans, line: (value: StreamLine) => void): Promise<StepResult> {
+  const { sites, places, ran } = await checker.onSites(name, known.kind, purse, plans, line);
+  const verdict = judge({ ...answer, known, sites, ...(places.length > 0 && { places }), ran: [...answer.ran, ...ran] });
+  const [by] = verdict.reasons;
+  // Another strong holder or none under the same advice is told at the websites, and the advice stays as it stands.
+  return { sites, places, verdict, ...(verdict.shown !== before.shown && by && { changed: { from: before.shown, to: verdict.shown, by } }) };
 }
 
 const HEADERS = {
@@ -225,7 +247,7 @@ export interface AppOptions {
   visitorSecret?: string | undefined;
   /** The header in which the host gives the visitor's address. Left out when there is no proxy. */
   addressHeader?: string | undefined;
-  credits?: Pick<Credits, "left"> & Partial<Pick<Credits, "startsAgain" | "begin" | "broke" | "mayTryAgain" | "resting">>;
+  credits?: Pick<Credits, "left"> & Partial<Pick<Credits, "startsAgain" | "begin" | "broke" | "mayTryAgain" | "resting" | "kept">>;
 }
 
 export function createApp(options: AppOptions): Server {
@@ -274,6 +296,26 @@ export function createApp(options: AppOptions): Server {
     const paid = each.reduce((sum, c) => sum + c.paid, 0);
     return Math.min(all?.left ?? Infinity, own) >= Math.max(1, paid) && checks >= each.filter((c) => !c.saved).length ? { mayFinish: true } : {};
   };
+  /** Why the websites for a kind are not looked for by the app itself. Null when even the most that it may cost is there, beside what is kept for plain names. */
+  const whyNot = async (most: number, visitor: string): Promise<string | null> => {
+    if (most === 0) return null;
+    const [all, own, kept] = await Promise.all([options.credits?.left(true) ?? { left: Infinity, why: null }, limit.left(visitor, true), options.credits?.kept?.(NOT_FOR_STEP)]);
+    if (all.left === 0) return all.why;
+    if (own === 0) return limit.why(true);
+    if (kept) return kept;
+    const left = Math.min(all.left, own);
+    return left >= most ? null : `that can take up to ${most} limited lookups, and ${own < all.left ? `of your share of today only ${left} ${left === 1 ? "is" : "are"}` : `only ${left} ${left === 1 ? "is" : "are"}`} left for searches of websites`;
+  };
+  /** What follows on the checks of one name when its answers say what kind of thing has it. */
+  const nextOf = async (checker: Checker, name: Name, answer: Answer, visitor: string): Promise<{ next: Next; most: number } | null> => {
+    const leading = leadingOf(answer);
+    if (!leading) return null;
+    if (leading.level) return { next: { ...leading, starts: false }, most: 0 };
+    const most = checker.mostOnSites(name, leading.known.kind);
+    const why = await soon(whyNot(most, visitor), NO_ANSWER);
+    return { next: { ...leading, starts: why === null, ...(why !== null && { why }) }, most };
+  };
+
   /** The price of a comparison, against what is left for one: of the day and of this visitor's share. */
   const cost = async (checker: Checker, names: Name[], wish: Wish, visitor: string, plans: Plans) => {
     const [day, own, each] = await Promise.all([options.credits?.left(true) ?? { left: Infinity, why: null }, limit.left(visitor, true), costs(checker, names, wish, plans)]);
@@ -328,7 +370,7 @@ export function createApp(options: AppOptions): Server {
       // For the host to see that the server is up, and for a watcher to see that paid lookups rest.
       // Only the store of counts is asked, and never for longer than HEALTH_MS: a slow one must not get a healthy server restarted.
       if (path === "/healthz") {
-        const { left, why } = options.checker ? await soon(options.credits?.left() ?? { left: Infinity, why: null }) : { left: 0, why: "this copy has no Produck key" };
+        const { left, why } = options.checker ? await soon<Allowance>(options.credits?.left() ?? { left: Infinity, why: null }, { left: 0, why: NO_ANSWER }) : { left: 0, why: "this copy has no Produck key" };
         return sendJson(response, 200, { ok: true, paidLookups: left > 0 ? "open" : `resting: ${why}` });
       }
       if (!["/api/check", "/api/shortlist", "/api/shortlist/cost"].includes(path)) return sendJson(response, 404, { error: "There is nothing at this address." });
@@ -366,8 +408,23 @@ export function createApp(options: AppOptions): Server {
           const answer = await runCheck(checker, name, places, line, wish.naming, purseOf(visitor, limit, options.credits, false), wish.finishing, plans, priced, anew);
           return { ...answer, ...(await mayFinish(checker, [name], wish, visitor, plans, [answer])) };
         };
-        if (streamed) return await stream<StreamLine>(response, async (line) => ({ type: "done", answer: await run(line) }));
-        return sendJson(response, 200, await run());
+        if (!streamed) return sendJson(response, 200, await run());
+        const mayStep = asked.get("step") === "1" && kind === "" && places.length === 0;
+        return await stream<StreamLine>(response, async (line) => {
+          const answer = await run(line);
+          // What had to wait is asked for first, by the page. That second answer has the step then.
+          const step = mayStep && !answer.mayFinish ? await nextOf(checker, name, answer, visitor) : null;
+          if (!step) return { type: "done", answer };
+          const { next, most } = step;
+          const done: StreamLine = { type: "done", answer: { ...answer, next } };
+          if (!next.starts) return done;
+          const purse = stepPurse(purseOf(visitor, limit, options.credits, false).sites, most);
+          // Who leaves, or asks for something else, has no use for it. A call that is on its way ends, and its answer is kept.
+          response.once("close", purse.stop);
+          if (response.destroyed) purse.stop();
+          line(done);
+          return { type: "step", result: await runStep(checker, name, answer, answer.verdict, next, purse, plans, line) };
+        });
       }
 
       const names = parseNames(asked.getAll("names").join(","));

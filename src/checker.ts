@@ -282,17 +282,7 @@ export class Checker {
 
     // Sites chosen by hand win. Otherwise they are looked for beside the six checks, and searched as soon as they are known.
     const finding = chosen.length === 0 && naming?.kind ? (naming.sites ?? this.sites(naming.kind, { most: naming.most ?? MOST_FOUND, not: [name], purse, finishing: naming.finishing, plans, limit: report.limit }, report)) : undefined;
-    // One page that works settles it, so the pages on found sites are read again one after the other, until one does.
-    const settled: Settled = { by: null, turn: Promise.resolve() };
-    const lookedAt = finding
-      ? finding.then((found) => {
-        const all = found.state === "answered" ? found.sites.map(({ site }) => site) : [];
-        // What was read the first time settles it again, before another page is read.
-        const wasRead = (site: string) => naming?.finishing === true && this.#wasRead(name, site, found.kind);
-        const looked = new Map([...all.filter(wasRead), ...all.filter((site) => !wasRead(site))].map((site) => [site, this.#place(name, site, report, found.kind, settled)]));
-        return Promise.all(all.map((site) => looked.get(site)!));
-      })
-      : Promise.all(chosen.map((place) => this.#place(name, place, report)));
+    const lookedAt = finding ? finding.then((found) => this.#onFound(name, found, report, naming?.finishing)) : Promise.all(chosen.map((place) => this.#place(name, place, report)));
     const web = run("web");
     /** Free lookups that could use up what the encyclopedia allows, and so send another one to a paid service. */
     const last: (() => Promise<void>)[] = [];
@@ -370,6 +360,38 @@ export class Checker {
     });
     else await askLast();
     return { name: name.display, ...(naming?.kind && { kind: naming.kind }), ...(places.length > 0 && { places }), ...(sites && { sites }), checks, followUps, ran };
+  }
+
+  /** The name on the websites that were found. One page that works settles it, so their pages are read again one after the other, until one does. */
+  #onFound(name: Name, found: SitesResult, report: Report, finishing = false): Promise<PlaceResult[]> {
+    const settled: Settled = { by: null, turn: Promise.resolve() };
+    const all = found.state === "answered" ? found.sites.map(({ site }) => site) : [];
+    // What was read the first time settles it again, before another page is read.
+    const wasRead = (site: string) => finishing && this.#wasRead(name, site, found.kind);
+    const looked = new Map([...all.filter(wasRead), ...all.filter((site) => !wasRead(site))].map((site) => [site, this.#place(name, site, report, found.kind, settled)]));
+    return Promise.all(all.map((site) => looked.get(site)!));
+  }
+
+  /** After a check: the websites for a kind that its answers told, and the name on them. Nothing of the six checks is asked again. Never rejects. */
+  async onSites(name: Name, kind: string, purse: Purse, plans: Plans, listen: Listen = () => {}): Promise<{ sites: SitesResult; places: PlaceResult[]; ran: RanRow[] }> {
+    const ran: RanRow[] = [];
+    const report: Report = Object.assign((event: CheckEvent) => {
+      if (event.type === "ran") ran.push(event.row);
+      listen(event);
+    }, { asked: new Map() as Asked, plans, purse, limit: this.#limit() });
+    const sites = await this.sites(kind, { most: MOST_FOUND, not: [name], purse, plans, limit: report.limit }, report);
+    return { sites, places: await this.#onFound(name, sites, report), ran };
+  }
+
+  /** The most paid calls that `onSites` may make, second tries included. It asks nobody and waits for nothing: what is not known counts as paid. */
+  mostOnSites(name: Name, kind: string): number {
+    const kept = this.#cache.get<KeptSites>(sitesKey(kind))?.sites;
+    const toAsk: [NeedId, string?][] = [...(kept ? [] : Array.from({ length: WORDS_ASKED }, (): [NeedId] => ["sites"])), ...this.#placesToAsk(name, kept?.slice(0, MOST_FOUND).map((s) => s.site), kind, MOST_FOUND)];
+    const paid = toAsk.filter(([need, place]) => {
+      const planned = this.#planner.look(need, place);
+      return !planned || this.#next(planned.plan.routes).paid;
+    });
+    return toAsk.length === 0 ? 0 : paid.length + MORE_TRIES;
   }
 
   /**
@@ -479,20 +501,28 @@ export class Checker {
 
   /** What has no saved answer, with the website. */
   async #toAsk(name: Name, chosen: string[], naming: CostNaming | undefined): Promise<[NeedId, string?][]> {
-    const isSaved = (need: NeedId, key: string) => this.#cache.get(`${need}:${key}`) !== undefined;
+    const isSaved = (need: NeedId, key: string) => this.#isSaved(need, key);
     const toAsk: [NeedId, string?][] = CHECK_IDS.filter((id) => !((id === "companies" || id === "domains") && spellingsOf(name.display).length === 0) &&!isSaved(id, id === "encyclopedia" ? titleKey(name.display) : name.key))
       .map((id) => (id === "code" ? [id, CODE_PLACE] : [id]));
     const kind = chosen.length === 0 ? naming?.kind : undefined;
     const kept = kind ? (naming!.finishing && (await this.#soFar(kind, naming!.finishing))?.sites) || this.#cache.get<KeptSites>(sitesKey(kind))?.sites : undefined;
     const known = kind ? kept?.slice(0, naming!.most).map((s) => s.site) : chosen;
+    return [...toAsk, ...this.#placesToAsk(name, known, kind, naming?.most ?? 0)];
+  }
+  #isSaved(need: NeedId, key: string): boolean {
+    return this.#cache.get(`${need}:${key}`) !== undefined;
+  }
+  /** What has no saved answer on these websites, or on `most` that are still to be found. */
+  #placesToAsk(name: Name, known: string[] | undefined, kind: string | undefined, most: number): [NeedId, string?][] {
+    const toAsk: [NeedId, string?][] = [];
     for (const place of known ?? []) {
       const found = this.#cache.get<{ facts: PlaceFact }>(`places:${placeKey(name, place, kind)}`)?.facts;
       if (!found) toAsk.push(["places", place]);
       // A page that is found may be read again, which is one more call.
-      if (this.#placesCount && (!found || (found.exact && found.page && !isSaved("readback", readBackKey(name, found.page.url, kind))))) toAsk.push(["readback"]);
+      if (this.#placesCount && (!found || (found.exact && found.page && !this.#isSaved("readback", readBackKey(name, found.page.url, kind))))) toAsk.push(["readback"]);
     }
     // Sites that are still to be found: most are searched through the web, as the check of the web is.
-    if (!known) for (let i = 0; i < naming!.most; i++) toAsk.push(["web"], ...(this.#placesCount ? [["readback"] as [NeedId]] : []));
+    if (!known) for (let i = 0; i < most; i++) toAsk.push(["web"], ...(this.#placesCount ? [["readback"] as [NeedId]] : []));
     return toAsk;
   }
 
@@ -943,6 +973,8 @@ const placeKey = (name: Name, place: string, kind?: string) => `${name.key} on $
 const readBackKey = (name: Name, url: string, kind?: string) => `${name.key} at ${url}${asKind(kind)}`;
 const sitesKey = (kind: string) => `sites:${kind.toLowerCase()}`;
 const soFarKey = (kind: string, names: Name[]) => `${sitesKey(kind)} so far, for ${names.map((n) => n.key).join(",")}`;
+/** Second tries and other services that a search for websites begun by the app may need beyond its first questions. */
+const MORE_TRIES = 4;
 /** The second time follows the first within seconds. */
 const SO_FAR_HOURS = 0.25;
 

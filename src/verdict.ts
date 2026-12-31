@@ -604,7 +604,9 @@ function weigh(answer: Answer, { compared = false }: JudgeOptions = {}): { verdi
     label, advice, shown, notRun, reason: `${reason}.`, line: noPage && but ? `${NO_PAGE}, but ${but}.` : `${shown}. ${reason}.`, rest, taken, uses, look, caution: CAUTION, trademarks: TRADEMARK_SEARCHES, restsOn, of: CHECK_IDS.length, reasons, missing, settled, cells, tiles,
     notChecked: doubtful ? [...NOT_CHECKED, NOT_CONFIRMED] : NOT_CHECKED,
   };
-  return { verdict, leading: alone ? leads(sorted) : null };
+  // Without these three answers a holder that stands higher may be hidden. Only over the article nobody stands.
+  const isSure = sorted[0]?.holds?.rung === "article" || !(["encyclopedia", "companies", "code"] as const).some(isMissing);
+  return { verdict, leading: alone && isSure ? leads(sorted) : null };
 }
 
 /** `sorted` holds the holders in the order in which they are named. Read is what the first one is, when it is strong or has an article of its own. */

@@ -31,6 +31,10 @@ const FEW_LEFT = 3;
 /** The last failures that calls to the companies services may not use up, so that one broken service does not stop the web questions of all. */
 export const NOT_FOR_COMPANIES = 2;
 
+/** The last failures that a step nobody asked for may not use up, and the places it leaves to those who did ask. */
+export const NOT_FOR_STEP = 4;
+export const LEFT_FREE = 2;
+
 /** `not_run`: it was never sent, or the router refused it. `empty`: refused, because no credits are left. */
 export type Ended = "ok" | "failed" | "not_run" | "empty";
 export interface Resting { why: string; until: number | null }
@@ -104,11 +108,20 @@ export class Gate {
     return this.#tooMany(await this.#failures());
   }
 
+  /** Why a call that may not use up the last `keep` failures cannot start now. Null when it can. */
+  async kept(keep: number): Promise<string | null> {
+    const rest = await this.resting();
+    if (rest) return rest.why;
+    const failed = sumOf(await this.#failures());
+    return this.#most - failed <= keep ? keptSaid(failed) : null;
+  }
+
   /**
    * Waits for a free slot, for `waitMs` at most. Gives the slot, or throws when paid calls rest or no turn came.
-   * It starts only when more than `keep` failures would still fit, the calls on their way counted as failures.
+   * It starts only when more than `keep` failures would still fit, the calls on their way counted as failures, and
+   * leaves the last `free` slots to others.
    */
-  async enter(waitMs: number, keep = 0): Promise<number> {
+  async enter(waitMs: number, keep = 0, free = 0): Promise<number> {
     const end = performance.now() + waitMs;
     for (;;) {
       const rest = await this.resting();
@@ -118,7 +131,7 @@ export class Gate {
       // Another failure may have been written down since the look above.
       const failuresLeft = this.#most - this.#mustFit(await this.#failures(), keep);
       const all = doubt ? 1 : Math.min(this.#limits.atOnce, failuresLeft);
-      const room = Math.min(all, failuresLeft - keep);
+      const room = Math.min(all - free, failuresLeft - keep);
       // With less room than others have, it looks first, so that it never stands in their way.
       const underWay = room < all ? await this.#underWay() : 0;
       const slot = underWay < room ? await this.#take(room) : null;

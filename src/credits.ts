@@ -71,14 +71,14 @@ export class Credits {
     return left === 0 ? { why, startsAgain: timeOf(until) } : null;
   }
 
-  /** Waits for a turn, for `waitMs` at most, and counts one call. Throws when none may be made, and then nothing is counted. `keep` as in the gate. */
-  async begin(larger = false, waitMs = 0, keep = 0): Promise<PaidCall> {
+  /** Waits for a turn, for `waitMs` at most, and counts one call. Throws when none may be made, and then nothing is counted. `keep` and `free` as in the gate. */
+  async begin(larger = false, waitMs = 0, keep = 0, free = 0): Promise<PaidCall> {
     let slot: number | null = null;
     // First, so that nobody waits for a turn that cannot come, and the reason is the one that ends last.
     const rest = await this.resting(larger);
     if (rest) throw stop(rest.why, rest.startsAgain);
     try {
-      slot = (await this.#gate?.enter(waitMs, keep)) ?? null;
+      slot = (await this.#gate?.enter(waitMs, keep, free)) ?? null;
     } catch (error) {
       throw error instanceof CallError ? error : stop(whyClosed(error));
     }
@@ -102,6 +102,11 @@ export class Credits {
   /** The call ended well, but its answer turned out to be of no use. */
   async broke(): Promise<void> {
     await this.#gate?.failed().catch(() => {});
+  }
+
+  /** As in the gate. Never throws. */
+  async kept(keep: number): Promise<string | null> {
+    return (await this.#gate?.kept(keep).catch(whyClosed)) ?? null;
   }
 
   async mayTryAgain(): Promise<boolean> {
