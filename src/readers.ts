@@ -462,7 +462,7 @@ export const webMentions: Reader<Name, FactsOf["web"]> = {
     for (const item of items) {
       const url = new URL(item.url);
       const title = titleOf(item.title, url);
-      const offer = offerOf({ title: item.title, url, text: textOf(item.from) }, name.display, labels);
+      const offer = offerOf({ title: item.title, url }, name.display, labels);
       const link: Found = { title, url: url.href, ...(offer && { offer }) };
       // Not a part of it, such as a customer's page or the help pages.
       const isSite = labels.some((label) => domainLabel(url.hostname) === label && url.hostname.replace(/^www\./, "").startsWith(`${label}.`));
@@ -495,7 +495,7 @@ export const missingPage: Reader<MissingInput, { page: Found | null }> = {
   read: (body, { id, name }) => {
     const items = id === "domains" ? onlyOn(dotCom(name), listOf(body)) : listOf(body).map((item) => ({ ...item, url: new URL(item.url) }));
     const pages = items.filter(({ title, url }) => id === "domains" || titleIs(title, name.display) || (id === "code" && projectAt(url, name.display) !== null))
-      .map((page) => ({ page, offer: offerOf({ title: page.title, url: page.url, text: textOf(page.from) }, name.display, spellingsOf(name.display)) }));
+      .map((page) => ({ page, offer: offerOf(page, name.display, spellingsOf(name.display)) }));
     // A page that only offers the domain is told when there is no other.
     const { page, offer } = pages.find((p) => !p.offer) ?? pages[0] ?? {};
     return { page: page ? { title: titleOf(page.title, page.url), url: page.url.href, ...(offer && { offer }) } : null };

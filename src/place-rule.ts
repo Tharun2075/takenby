@@ -9,7 +9,7 @@
  */
 import type { PlaceResult, ReadBackFacts } from "./facts.ts";
 import { partsOf } from "./kind.ts";
-import { mentions, type Name, sameName } from "./names.ts";
+import { domainLabel, mentions, type Name, sameName } from "./names.ts";
 import { CODE_HOSTS } from "./needs.ts";
 import { isOnPlace } from "./places.ts";
 import { CallError } from "./reliability.ts";
@@ -77,11 +77,13 @@ export function isExactPage(title: string, url: URL, name: Name, place: string, 
 
 /** What a site shows in place of a page, as a whole part of its title or heading, and what we say of it. */
 const IN_ITS_PLACE: [RegExp, string][] = [
-  [/^(?:just a moment|one moment,? please|please wait|attention required|one more step|(?:security|robot|bot|browser|human) (?:check|checkpoint|verification)|vercel security checkpoint|client challenge|captcha|ddos-guard|pardon our interruption|(?:checking your browser|(?:please )?(?:verify|verifying|confirm|making sure|checking)(?: that| if)? you(?:['’]re| are)(?: an?| not an?)? (?:human|robot|bot)|are you (?:an? )?(?:human|robot|bot))\b.*)$/i, "the site showed us a robot check"],
+  [/^(?:just a moment|one moment,? please|please wait|attention required|one more step|(?:security|robot|bot|browser|human) (?:check|checkpoint|verification)|vercel security checkpoint|client challenge|captcha|ddos-guard|pardon our interruption|(?:checking your browser|(?:(?:please|let['’]s|we (?:just )?(?:need|have|want) to|press (?:&|and) hold to|to continue) )*(?:verify|verifying|confirm|prove|make sure|making sure|checking)(?: that| if)? you(?:['’]re| are)(?: an?| not an?)? (?:human|robot|bot)|are you (?:an? )?(?:human|robot|bot))\b.*)$/i, "the site showed us a robot check"],
   [/^(?:(?:(?:http )?(?:error )?(?:401|403|429)(?: error)?:? )?(?:access (?:is )?(?:denied|forbidden|blocked|restricted)|forbidden|unauthori[sz]ed|not authori[sz]ed|permission denied|too many requests|request blocked|you have been blocked)|(?:http )?error (?:401|403|429)|access to this (?:page|site|website) (?:has been|is) (?:denied|blocked|restricted))$/i, "the site refused to show us the page"],
   [/^(?:(?:(?:http )?(?:error )?5\d\d(?: error)?:? )?(?:service (?:temporarily )?unavailable|temporarily unavailable|internal server error|bad gateway|gateway time-?out)|(?:http )?error 5\d\d)$/i, "the site showed us an error"],
   [/^(?:please |member |account |user )?(?:log|sign)[ -]?(?:in|on)(?: (?:to|or|with|and|required)\b.*)?$/i, "the site asked us to sign in"],
 ];
+/** A question about cookies is often the first line of a page that we saw, so it stands for the page only when there is no other title. */
+const COOKIES = /^(?:(?:we|this (?:site|website|page)) uses? (?:\w+ )?cookies\b.*|we (?:value|respect|care about) your privacy\b.*|before you continue(?: to .*)?|(?:please )?(?:accept|allow|enable) (?:\w+ )?cookies\b.*|(?:your )?cookie (?:consent|settings|preferences|notice|choices))$/i;
 const SIGN_IN = /^(?:(?:wp-)?log[-_]?in|sign[-_]?in|authwall|sso)(?:\.\w+)?$/i;
 const isSignIn = (address: string, name: string): boolean => {
   const url = URL.parse(address);
@@ -99,6 +101,15 @@ function unreadWhy({ status, title, heading }: { status: number; title: string; 
   return IN_ITS_PLACE.find(([words]) => parts.some((part) => words.test(part)))?.[1] ?? null;
 }
 
+/** The same for a page of which we saw only what stands on every page of its site. On the name's own site the name of the site is the name. */
+function onlyOfSite({ title, heading }: { title: string; heading: string }, name: string, place: string): string | null {
+  const sites = [place, domainLabel(place)];
+  const own = (text: string) => partsOf(text).map((part) => part.replace(/^(?:https?:\/\/)?www\./i, "")).filter((part) => !sites.some((site) => sameName(part, site)));
+  const said = own(title).length > 0 ? own(title) : own(heading);
+  if (COOKIES.test((said[0] ?? "").replace(/[\s.…!?]+$/, ""))) return "the site showed us only a question about cookies";
+  return own(title.trim() ? title : heading).length === 0 && !sameName(domainLabel(place), name) ? "the site showed us nothing but its own name" : null;
+}
+
 /**
  * Judges the page as it was read again, which was looked for at `asked`. `named` means that the site's own service gave the thing
  * exactly this name, so its page only has to show it: a page title there may read "Site - owner/name".
@@ -111,6 +122,9 @@ export function judgeReadBack(page: { status: number; url: string; title: string
   if (isSignIn(page.url, name.display) && !isSignIn(asked, name.display)) return { works: false, why: "the site asked us to sign in", unread: true };
   if (!isOnPlace(URL.parse(page.url)?.hostname ?? "", place)) return { works: false, why: "the link now leads to another site" };
   const carries = (text: string) => titleIs(text, name.display) || (named && mentions(text, name.display));
-  if (!carries(page.title) && !carries(page.heading)) return { works: false, why: "the page itself does not carry exactly this name" };
+  if (!carries(page.title) && !carries(page.heading)) {
+    const why = onlyOfSite(page, name.display, place);
+    return why ? { works: false, why, unread: true } : { works: false, why: "the page itself does not carry exactly this name" };
+  }
   return { works: true, ...(kind !== undefined && { titles: [page.title, page.heading].filter(Boolean) }) };
 }

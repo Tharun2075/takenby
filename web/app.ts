@@ -116,7 +116,7 @@ function price(d: DomainFact): string {
   const renewal = d.renewal !== d.price ? `, then $${d.renewal?.toFixed(2)}` : "";
   return `, $${d.price?.toFixed(2)} ${years}${renewal}${d.premium ? ", premium" : ""}`;
 }
-/** `offered`: a page there only offers the domain, or says that it is parked. Then it is taken, whatever the registrar says. */
+/** `offered`: a page offers the domain, or may mean it, or says that it is parked. Then it is not told as free, whatever the registrar says. */
 type DomainShown = DomainFact & { offered?: string | undefined };
 const domainRow = (d: DomainShown, taken: string[] = []) => item(link(d.domain, d.url), ": ", ...(
   d.offered && d.state !== "held" ? [word(d.offered, "weak")]

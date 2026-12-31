@@ -267,7 +267,7 @@ for this on Hacker News (item 37315942).
   a page that only mentions the word is a note. The rule is in `src/place-rule.ts` and
   `PLACES_COUNT=off` turns it off. "No page found" adds nothing, so it cannot improve the verdict.
 - Only 404 and 410 say that a page is gone, and only a page that we saw can carry another name. Any other status that is not
-  2xx, a robot check, "access denied", a sign-in page and an empty page mean that we could not read it. Then it is told as
+  2xx, a robot check, "access denied", a sign-in page, an empty page, a mere question about cookies and one titled with nothing but its site mean that we could not read it. Then it is told as
   found and not confirmed, with the reason, and no other service is asked for it.
 - The places come first in the result. Without opening anything each one says in one sentence what the
   search offered, what was taken and why, and any switch (`src/place-said.ts`, `how` in the JSON answer).
@@ -343,8 +343,9 @@ counted; a page on a chosen place that passed the rule above; 5 or more separate
 titled exactly so, while no holder is known; 3 or more of .dev .io .app .ai that cannot be registered.
 
 A page that only offers a domain of the name, or says that it is parked, shows nobody who uses the name (`src/domain-offer.ts`). It is a
-remark and no use, and it is read only from whole parts of the title, or from the first words of a page titled with nothing but its
-address. The address is taken, so the advice is "Look closer" and nothing says that it can be registered, whatever the registrar said.
+remark and no use, and it is read only from the title, every part of which must be understood; on the name's own address only from its first page. The text of
+a page is not read. The advice is "Look closer". A domain is told as offered or parked only when the page names it, or speaks of its own address, and no website was seen there. When it
+is not said which one is meant, each .com is told as not certain. Nothing says that a domain so told can be registered, whatever the registrar said.
 
 A website counts once, however many of its pages were found. When a holder is known (a company on the name's own
 domain, a website or an encyclopedia entry of this name, or any strong clash), pages of others are taken to be about it

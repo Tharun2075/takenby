@@ -73,7 +73,7 @@ export interface Verdict {
   lines: Lines;
   /** Domains that cannot be registered and on which a website is known. */
   taken: string[];
-  /** Domains that a page offers, and in what words. They are taken, whatever the registrar says. Only there when there are some. */
+  /** Domains of which a page says that they are for sale or parked, or may say it, and in what words. Whatever the registrar says, they are not told as free. Only there when there are some. */
   offered?: Record<string, string>;
   /** The exact uses that are remarks and no clash, each with its link. */
   uses: Link[];
@@ -263,8 +263,9 @@ function weigh(answer: Answer, { compared = false }: JudgeOptions = {}): { verdi
   const partly: Partial<Record<CheckId, string>> = {};
 
   const domains = facts("domains")?.domains;
-  const taken = (domains ?? []).filter((d) => d.state === "held" && (facts("companies")?.companies.some((c) => c.domain === d.domain) || web?.mentions.some((m) => isOnPlace(new URL(m.url).hostname, d.domain))
-    || (web?.site && isOnPlace(new URL(web.site.url).hostname, d.domain)))).map((d) => d.domain);
+  const hasSite = (domain: string) => facts("companies")?.companies.some((c) => c.domain === domain) || web?.mentions.some((m) => isOnPlace(new URL(m.url).hostname, domain))
+    || (web?.site && isOnPlace(new URL(web.site.url).hostname, domain));
+  const taken = (domains ?? []).filter((d) => d.state === "held" && hasSite(d.domain)).map((d) => d.domain);
   if (domains) {
     const coms = comsOf(domains);
     const held = coms.filter((d) => d.state === "held");
@@ -563,10 +564,12 @@ function weigh(answer: Answer, { compared = false }: JudgeOptions = {}): { verdi
   const offersSaid = new Map(offers.sort((a, b) => Number(isCom(b)) - Number(isCom(a))).map((m) => [offerSaid(m.offer!, hostOf(m.url)), m.url] as const));
   const offered: Record<string, string> = {};
   for (const { offer } of offers) {
-    // Which of the domains is meant is not always said. Then nothing is said to be left of the first one to think of.
-    const meant = [offer!.own, offer!.named].filter((d) => d !== undefined);
-    for (const domain of meant.length > 0 ? meant : comsOf(domains ?? []).map((d) => d.domain)) offered[domain] ??= offer!.parked ? "parked" : "offered for sale";
+    const said = offer!.named ?? offer!.own;
+    // A website that was seen there says more than an offer, which may be an old one.
+    if (said && !hasSite(said) && !taken.includes(said)) offered[said] ??= offer!.parked ? "parked" : "offered for sale";
   }
+  // Which domain is meant is not always said. Then it may be a .com.
+  if (offers.some(({ offer }) => !offer!.own && !offer!.named)) for (const { domain, state } of comsOf(domains ?? [])) if (state !== "held") offered[domain] ??= NOT_SAID_WHICH;
   for (const [text, url] of offersSaid) add("note", "web", text, url, { holder: false });
 
   // The company on the name's own .com is never put below another holder. The verdict is "Avoid" already. For a name typed
@@ -636,7 +639,7 @@ function weigh(answer: Answer, { compared = false }: JudgeOptions = {}): { verdi
   const example = used[0]?.text.replace(/^The /, "the ") ?? "";
   const useFound = word ?? (uses.length === 1 ? `only one small use was found: ${example}` : `${uses.length} small uses were found, for example ${example}`);
   const freeComs = comsOf(domains ?? []).filter((d) => d.state === "free").map((d) => d.domain);
-  /** The address is taken, so neither "no page was found" nor "can be registered" is said beside it. */
+  /** An address is taken, so neither "no page was found" nor "can be registered" is said beside it. */
   const [offerText] = offersSaid.keys();
   // Everything that could have shown an exact page and did not answer. It stands in the same sentence as "no page".
   const unseen = gapsSaid([
@@ -807,6 +810,7 @@ function answeredBy(id: CheckId, { checks, ran }: Answer): Pick<Cell, "service" 
   return { service: checks[id].service, ...(before && { insteadOf: before }) };
 }
 
+const NOT_SAID_WHICH = "not certain: a page offers a domain of this name for sale";
 /** The strongest thing found in one check. A failure is always in the text. */
 function cellOf(id: CheckId, { checks }: Answer, reasons: Reason[], missing: Verdict["missing"], taken: string[], offered: Record<string, string>): Cell {
   const own = reasons.filter((r) => r.check === id).sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level));
@@ -821,7 +825,7 @@ function cellOf(id: CheckId, { checks }: Answer, reasons: Reason[], missing: Ver
     const silent = coms.find((d) => d.state !== "free");
     if (silent || coms.length === 0) return unknown("the registrar's answer about .com says nothing", silent?.url ?? null);
     const isOffered = coms.find((d) => offered[d.domain]);
-    if (isOffered) return { state: "note", word: WORDS.note, text: `${isOffered.domain} is ${offered[isOffered.domain]}`, source: reasons.find((r) => r.check === "web")?.source ?? null };
+    if (isOffered) return { state: "note", word: WORDS.note, text: offered[isOffered.domain] === NOT_SAID_WHICH ? NOT_SAID_WHICH : `${isOffered.domain} is ${offered[isOffered.domain]}`, source: reasons.find((r) => r.check === "web")?.source ?? null };
     return { state: "free", word: "Can be registered", text: `${spoken(coms.map((d) => d.domain))} can be registered`, source: coms[0]!.url };
   }
   if (!top) return { state: "none", word: "No holder found", text: "", source: null };
