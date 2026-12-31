@@ -34,20 +34,22 @@ older than this rule. Its goals for the three websites were worded differently, 
 learning model by name on a model hub". For each goal
 one `search` call does three things:
 
-1. It asks `produck.search` for services, with the goal in two wordings ([src/planner.ts:77](../src/planner.ts#L77)).
-2. It asks for the routes of each returned service that is open to us ([src/planner.ts:125](../src/planner.ts#L125)).
-3. It reads the full description of each route we may call with `produck.getRoute` ([src/planner.ts:84](../src/planner.ts#L84)).
+1. It asks `produck.search` for services, with the goal in two wordings ([src/planner.ts:81](../src/planner.ts#L81)).
+2. It asks for the routes of each returned service that is open to us ([src/planner.ts:129](../src/planner.ts#L129)).
+3. It reads the full description of each route we may call with `produck.getRoute` ([src/planner.ts:88](../src/planner.ts#L88)).
 
-A route is chosen by its description, never by the name of its service ([src/planner.ts:151](../src/planner.ts#L151)): we may
+A route is chosen by its description, never by the name of its service ([src/planner.ts:155](../src/planner.ts#L155)): we may
 call it, it only reads, it takes what we can say ([src/needs.ts:37](../src/needs.ts#L37)), and its answer has the fields
 we look for. Lists are read by their shape, a name and a link ([src/items.ts:43](../src/items.ts#L43)), so a service that
 is nowhere in our code can be used. `tests/discovery.test.ts` shows it: another search answer gives another
 call, with no change in the code.
 
 For a website, a service that belongs to it by its address comes first. Otherwise the router's ranking decides
-([src/planner.ts:195](../src/planner.ts#L195)). Routes written in the code are tried last, when the found ones fail, and are
-shown as such ([src/planner.ts:264](../src/planner.ts#L264)). The searches run when the server starts
-([src/checker.ts:392](../src/checker.ts#L392)) and are kept for 10 minutes.
+([src/planner.ts:199](../src/planner.ts#L199)). Routes written in the code are tried last, when the found ones fail, and are
+shown as such ([src/planner.ts:376](../src/planner.ts#L376)). The searches run when the server starts
+([src/checker.ts:397](../src/checker.ts#L397)) and are kept for 10 minutes. After a quiet
+time an older plan, of up to 6 hours, is used at once, and a new search runs for the next visitor. The page then names the
+day and time of the old one. A plan with a route that failed or was refused is not used beyond the 10 minutes.
 
 **What the router allows today** (recorded in `tests/fixtures/plans.json`): for github.com and wikipedia.org the
 search returns the site's own service, and it answers us. For replicate.com it does too, but that service
@@ -71,17 +73,17 @@ you are naming is used for a free lookup in the encyclopedia, "Name (kind)".
 
 ### Execute: which answer starts which next call
 
-Six checks and the chosen websites start at the same time ([src/checker.ts:191](../src/checker.ts#L191)):
+Six checks and the chosen websites start at the same time ([src/checker.ts:196](../src/checker.ts#L196)):
 domains, company register, encyclopedia, companies, code projects, web mentions. Then:
 
 | This answer | starts this call |
 | --- | --- |
-| .com cannot be registered | prices for four variants, such as get- and -hq ([src/checker.ts:195](../src/checker.ts#L195)) |
-| the encyclopedia has an entry | the page that lists all meanings of the word ([src/checker.ts:215](../src/checker.ts#L215)) |
-| the encyclopedia's entry of that name is about something else, and there is no such list | entries titled with the name and a kind: the kind you typed, "Name (kind)", and "Name (software)", "(company)", "(app)", until one is found ([src/checker.ts:496](../src/checker.ts#L496)) |
-| the encyclopedia answered, and you said what you are naming | the page titled with the name and your own words, "Name (your words)"; it counts only if its own text says that it is one ([src/checker.ts:510](../src/checker.ts#L510)) |
-| a code project has exactly the name | its stars, last change and archived state ([src/checker.ts:229](../src/checker.ts#L229)) |
-| a page for exactly the name on a chosen website | that page is read again, to see that the link works ([src/checker.ts:436](../src/checker.ts#L436)) |
+| .com cannot be registered | prices for four variants, such as get- and -hq ([src/checker.ts:200](../src/checker.ts#L200)) |
+| the encyclopedia has an entry | the page that lists all meanings of the word ([src/checker.ts:220](../src/checker.ts#L220)) |
+| the encyclopedia's entry of that name is about something else, and there is no such list | entries titled with the name and a kind: the kind you typed, "Name (kind)", and "Name (software)", "(company)", "(app)", until one is found ([src/checker.ts:501](../src/checker.ts#L501)) |
+| the encyclopedia answered, and you said what you are naming | the page titled with the name and your own words, "Name (your words)"; it counts only if its own text says that it is one ([src/checker.ts:515](../src/checker.ts#L515)) |
+| a code project has exactly the name | its stars, last change and archived state ([src/checker.ts:234](../src/checker.ts#L234)) |
+| a page for exactly the name on a chosen website | that page is read again, to see that the link works ([src/checker.ts:441](../src/checker.ts#L441)) |
 
 Only a page that passes the last step may move the verdict ([src/place-rule.ts:16](../src/place-rule.ts#L16)).
 
@@ -101,15 +103,15 @@ them. A failure that **we caused ourselves** is in a second run, labelled so; se
   ([src/reliability.ts:73](../src/reliability.ts#L73), [src/reliability.ts:130](../src/reliability.ts#L130)). Retry-After is
   respected; if it asks for more than 3 seconds we stop ([src/reliability.ts:202](../src/reliability.ts#L202)).
 - **Next service.** When a service still fails, the next one the search returned is used
-  ([src/checker.ts:653](../src/checker.ts#L653)). Web, code and website searches have two or three, the
+  ([src/checker.ts:658](../src/checker.ts#L658)). Web, code and website searches have two or three, the
   encyclopedia has three, its list of meanings and the second reading of a page have two, and the other needs have one.
 - **A new question.** When a check still has no answer, the app asks the router's search for the missing fact in new
   words, and puts a new question to a service that has not just failed
-  ([src/checker.ts:539](../src/checker.ts#L539)). Today that is a web search. What it finds narrows the gap and never
+  ([src/checker.ts:544](../src/checker.ts#L544)). Today that is a web search. What it finds narrows the gap and never
   closes it: the check still counts as missing, and the advice names it.
 - **A time limit for the whole check:** 18.5 seconds. What has no answer by then is named as not checked.
 - **A pause when we are asked for one.** After a 429 a service is left alone for as long as it says, or for one
-  minute, and the names that follow go to the next service at once ([src/checker.ts:743](../src/checker.ts#L743)). The page
+  minute, and the names that follow go to the next service at once ([src/checker.ts:749](../src/checker.ts#L749)). The page
   says so. Calls to the encyclopedia start a quarter of a second apart, and no question is sent twice in one check,
   unless its answer arrived cut short.
 - **An answer cut short.** The encyclopedia is asked once more. If the page of meanings is cut again, only the part that

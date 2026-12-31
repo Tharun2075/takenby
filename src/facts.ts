@@ -135,6 +135,8 @@ export interface SearchRow {
   place?: string;
   /** "live": searched in this run. "kept": the plan of a search made at `searchedAt`. */
   source: "live" | "kept";
+  /** Kept for longer than 10 minutes. A new search was started for the next visitor. */
+  old?: true;
   /** A new question, because the check had ended without an answer. */
   again?: true;
   searchedAt: string;

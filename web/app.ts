@@ -394,7 +394,8 @@ function tryLines(attempts: Attempt[]): Node[] {
 /** What was asked, what came back in which order, and why one of them was chosen. */
 function searchLines(row: SearchRow): Node[] {
   const goals = row.asked.map((goal) => `“${goal}”`).join(" and ");
-  const when = row.source === "live" ? "Asked the router's search in this run for" : `Asked the router's search at ${clock(row.searchedAt)} (kept for 10 minutes) for`;
+  const when = row.source === "live" ? "Asked the router's search in this run for"
+    : row.old ? `Asked the router's search on ${moment(row.searchedAt)} (used for at most 6 hours) for` : `Asked the router's search at ${clock(row.searchedAt)} (kept for 10 minutes) for`;
   const lines: Node[] = [item(`${when} ${goals}`)];
   if (row.attempts.some((a) => a.outcome !== "ok")) lines.push(...tryLines(row.attempts));
   if (row.pinnedBecause) lines.push(item(`No route came from the search (${row.pinnedBecause})`));
