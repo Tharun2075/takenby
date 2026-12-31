@@ -387,6 +387,8 @@ Each has an id used in the test names. A step is done when its checks pass.
 - C8 The reason comes from the number of that moment. With 8 failures a call says that paid calls rest and until when, also
   when the 8th is written between two looks or at the end of the waiting. "We keep the rest" is said only while something
   is left. The waiting always ends, also when the store fails, is late or tells another number each time.
+- C9 A lookup that failed is not told a second time as one that is running, while its place is being given back: the sentence
+  has no number for what is running.
 - Q8 Two processes share the slots and the failures.
 - CR1 (`tests/companies-room.test.ts`) A companies call starts only while more than 2 failures are left, those on their
   way counted. One that is held back is not counted. All other calls use the whole room.

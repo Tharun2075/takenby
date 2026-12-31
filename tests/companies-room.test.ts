@@ -24,7 +24,7 @@ const isUsual = (s: Sent) => s.route_id.startsWith("companyenrich:");
 const isSpare = (s: Sent) => s.body?.category !== undefined;
 const isCompanies = (s: Sent) => isUsual(s) || isSpare(s);
 const LIMITS = { daily: 1000, event: 1000 };
-const KEPT = /limited lookups failed in the last 24 hours, (?:\d+ more (?:was|were) on the way, )?so we keep the rest for other questions/;
+const KEPT = /limited lookups failed in the last 24 hours, (?:and others may still have been running, )?so we keep the rest for other questions/;
 
 /** Credits with the gate as it runs, and the number of failures it has written down. */
 function gated(failed = 0) {

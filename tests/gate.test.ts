@@ -305,7 +305,7 @@ test("C8 when the 8th failure is written between two looks at the count, a call 
     assert.equal(ended?.kind, "busy", `${who}: at first it only waits`);
     assert.ok(isResting((await at(failed, looks, keep, 0, taken)).ended!), `${who}, ${failed} failed and ${taken} on the way`);
     if (keep > 0 && taken === 1) {
-      assert.match(ended!.message, /^5 limited lookups failed in the last 24 hours, 1 more was on the way, so we keep the rest for other questions$/);
+      assert.match(ended!.message, /^5 limited lookups failed in the last 24 hours, and others may still have been running, so we keep the rest for other questions$/);
     } else assert.equal(ended!.message, NO_TURN);
   }
 });
@@ -322,8 +322,37 @@ test("C8 the words on what is kept are said only while something is, with the nu
     else if (8 - failed <= keep) assert.equal(ended!.message, `${failed} limited lookups failed in the last 24 hours, so we keep the rest for other questions`, what);
     else if (onWay < Math.min(5, 8 - failed - keep)) assert.equal(ended, null, what);
     else if (onWay >= Math.min(5, 8 - failed)) assert.equal(ended!.message, NO_TURN, what);
-    else assert.match(ended!.message, new RegExp(`^${failed} limited lookups failed in the last 24 hours, ${onWay} more (was|were) on the way, so we keep the rest`), what);
+    else assert.equal(ended!.message, `${failed} limited lookups failed in the last 24 hours, and others may still have been running, so we keep the rest for other questions`, what);
   }
+});
+
+test("C9 a lookup that failed is not counted a second time as one that is running, while its place is being given back", async () => {
+  const store = new MemoryCounts();
+  const credits = new Credits(opened(store), LIMITS, Date.now, GATE);
+  const gate = new Gate(store, GATE);
+  for (let i = 0; i < 4; i++) await gate.failed();
+  // The failure is written, and the store takes its time to give the place back.
+  let giveBack = () => {};
+  let isHeld = () => {};
+  const held = new Promise<void>((resolve) => { isHeld = resolve; });
+  const release = store.release.bind(store);
+  store.release = async (key) => {
+    if (key.startsWith("takenby:slot:")) {
+      isHeld();
+      await new Promise<void>((resolve) => { giveBack = resolve; });
+    }
+    return release(key);
+  };
+  const router = new RouterClient({ credits, policy: { retries: 0 }, tools: { run: async () => reply(500, null) } });
+  const failing = router.call(CALL).catch(() => {});
+  await held;
+  const during = await credits.begin(false, 0, NOT_FOR_COMPANIES).then(() => null, (e: CallError) => e);
+  assert.equal(during?.message, "5 limited lookups failed in the last 24 hours, and others may still have been running, so we keep the rest for other questions");
+  assert.deepEqual(during!.message.match(/\d+/g), ["5", "24"], "5 failed and none was running, so no other number is said");
+  giveBack();
+  await failing;
+  const after = await credits.begin(false, 0, NOT_FOR_COMPANIES).then(() => "sent", (e: CallError) => e.message);
+  assert.equal(after, "sent", "the counting is as it was");
 });
 
 test("C8 the waiting always ends with a true reason: the store fails at any look, is late, or tells another number each time", async () => {

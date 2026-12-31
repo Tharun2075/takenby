@@ -39,7 +39,8 @@ const sumOf = (failures: Hours) => failures.reduce((sum, { n }) => sum + n, 0);
 const stopped = ({ why, until }: Resting) => Object.assign(new CallError("budget", why), { startsAgain: until === null ? null : new Date(until).toISOString() });
 
 export const NO_TURN = "too many checks were running at once, and its turn did not come in time";
-const keptSaid = (failed: number, underWay = 0) => `${failed} limited lookup${failed === 1 ? "" : "s"} failed in the last 24 hours, ${underWay > 0 ? `${underWay} more ${underWay === 1 ? "was" : "were"} on the way, ` : ""}so we keep the rest for other questions`;
+/** A failure is written down before its place is given back, so for a moment one lookup is in both counts. No number is said for what is running, only that something may be. */
+const keptSaid = (failed: number, mayRun = false) => `${failed} limited lookup${failed === 1 ? "" : "s"} failed in the last 24 hours, ${mayRun ? "and others may still have been running, " : ""}so we keep the rest for other questions`;
 const EMPTY = "our credits at the router are used up";
 
 const slotKey = (i: number) => `takenby:slot:${i}`;
@@ -129,7 +130,7 @@ export class Gate {
         const failed = this.#mustFit(await this.#failures(), keep);
         const others = await this.#underWay();
         const isKept = others >= this.#most - failed - keep && others < (doubt ? 1 : Math.min(this.#limits.atOnce, this.#most - failed));
-        throw new CallError("busy", isKept ? keptSaid(failed, others) : NO_TURN);
+        throw new CallError("busy", isKept ? keptSaid(failed, others > 0) : NO_TURN);
       }
       await this.#sleep(Math.min(100 + Math.random() * 100, Math.max(1, end - performance.now())));
     }
