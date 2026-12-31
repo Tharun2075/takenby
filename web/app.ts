@@ -4,7 +4,7 @@ import type {
 import { finishOnce, joined, joinedList, type MayFinish } from "../src/finish.ts";
 import { articleSaid, comparedSaid, isTitledWithKind, KindError, oneKind, parseKind, sitesSaid } from "../src/kind.ts";
 import { NameError, parseNames, projectName } from "../src/names.ts";
-import { KINDS_TO_PRESS, LAST_RESORT, addressParts, anewSaid, basicLine, byWeight, chosenLine, comparedLine, failedSaid, INDEX_ONLY, leftSaid, noCompany, noPage, noProject, notCheckedLine, passedBefore, passedSaid, routerSaid, sayKind, searchedSaid, sideLine, siteSaid, triedSaid, webRead, type Weights } from "../src/page-lines.ts";
+import { KINDS_TO_PRESS, LAST_RESORT, addressParts, anewSaid, basicLine, byWeight, chosenLine, comparedLine, failedSaid, INDEX_ONLY, leftSaid, noCompany, noPage, noProject, notCheckedLine, offeredSaid, passedBefore, passedSaid, routerSaid, sayKind, searchedSaid, servicesSaid, sideLine, siteSaid, triedSaid, webRead, type Weights } from "../src/page-lines.ts";
 import { parsePlaces, PlacesError } from "../src/places.ts";
 import { chosenSaid } from "../src/place-said.ts";
 import type { Attempt } from "../src/reliability.ts";
@@ -462,11 +462,12 @@ let ranNow: RanRow[] = [];
 function showRan(row: RanRow): void {
   showTrail(row);
   ranNow.push(row);
+  get("ran-said").replaceChildren(...servicesSaid(ranNow).map((text) => item(text)));
   showChosen(row.part);
 
   const result: (Node | string)[] = row.step === "call"
     ? [[row.outcome === "ok" ? "ok" : plain(row.outcome), row.status, row.note && `(${row.note})`, row.caused && "caused by our failure switch"].filter(Boolean).join(" ")]
-    : [`${row.servicesFound.length} services found. ${row.pinnedBecause ?? ""} Passed over:`,
+    : [`${offeredSaid(row)} ${row.pinnedBecause ?? ""} Passed over:`,
       el("ul", {}, ...passedSaid(row.passedOver).map((text) => item(text)))];
   const cells: [string, (Node | string)[]][] = [
     ["For", [whatFor(row)]],
@@ -733,7 +734,7 @@ function clear(): void {
   ranNow = [];
   get("limits").textContent = LIMITS;
   for (const id of ["router-line", "rest", "saved", "hero", "saved-about", "cost", "compared", "shortlist", "side-fold", "outcome", "say-kind", "kinds", "list-say-kind", "sites", "sites-before", "chosen-fold", "basic-fold", "free", "missing", "not-fold", "ran"]) get(id).hidden = true;
-  for (const node of [tiles, placeTiles, ...["order", "side-head", "side-rows", "reasons", "caution", "list-caution", "ran-rows", "free-list"].map((id) => get(id))]) node.replaceChildren();
+  for (const node of [tiles, placeTiles, ...["order", "side-head", "side-rows", "reasons", "caution", "list-caution", "ran-said", "ran-rows", "free-list"].map((id) => get(id))]) node.replaceChildren();
 }
 
 function reset({ places, kind }: Wish): void {

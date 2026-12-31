@@ -302,6 +302,66 @@ export function passedBefore({ pinnedBecause, picked: [chosen], servicesFound, p
   return [...passedSaid(told), ...(untold.length > 0 ? [`No reason is in the record: ${spoken(untold)}`] : [])];
 }
 
+// ---- What ran, in sentences ------------------------------------------------
+
+const PART_SAID: Record<Exclude<Part, "places" | "readback">, string> = {
+  domains: "domains", variants: "longer .com names", legal: "the company register", encyclopedia: "the encyclopedia", meanings: "other meanings of the name",
+  companies: "companies", code: "code projects", repo: "project details", web: "web mentions", sites: "finding websites",
+};
+const askedFor = ({ part, place }: RanRow): string => (part === "places" ? place! : part === "readback" ? `the page on ${place}` : PART_SAID[part]);
+const once = (all: string[]) => [...new Set(all)];
+/** Why a service that was offered got no call, for all of them that share it. `they` is one or several. */
+const NOT_TRIED: [test: (whys: string[]) => boolean, one: string, several: string][] = [
+  [(whys) => whys.length === 0, "the record gives no reason", "the record gives no reason"],
+  [(whys) => whys.every((w) => w === CLOSED), "it needs a login", "they need a login"],
+  [(whys) => whys.every(needsLogin), "what we found of it needs a login", "what we found of them needs a login"],
+  [(whys) => whys.some(needsLogin), "what we found of it needs a login or does not fit our questions", "what we found of them needs a login or does not fit our questions"],
+  [() => true, "it does not fit our questions", "they do not fit our questions"],
+];
+const needsLogin = (why: string) => why === CLOSED || /^this route of theirs needs an account/.test(todays(why));
+/** One plain sentence for each service that was asked, and one for all that were not tried for the same reason. */
+export function servicesSaid(ran: RanRow[]): string[] {
+  const searches = ran.filter((r): r is SearchRow => r.step === "search");
+  const calls = ran.filter((r): r is CallRow => r.step === "call");
+  const answered = (r: CallRow) => r.outcome === "ok" || r.outcome === "not_found";
+  const asked = [...Map.groupBy(calls.filter((r) => r.service !== ""), (r) => r.service)].map(([service, all]) => {
+    const forAll = (rows: CallRow[]) => spoken(once(rows.map(askedFor)));
+    const [now, before] = [all.filter((r) => answered(r) && r.source !== "saved"), all.filter((r) => answered(r) && r.source === "saved")];
+    const later = now.filter((r) => r.attempts.length > 1).length;
+    const said = [
+      ...(now.length > 0 ? [`answered for ${forAll(now)}${later > 0 ? ` (${later === 1 ? "one call" : `${later} calls`} only at the second try)` : ""}`] : []),
+      ...(before.length > 0 ? [`was not asked again for ${forAll(before)}, as its earlier answer is saved`] : []),
+      ...[...Map.groupBy(all.filter((r) => !answered(r)), (r) => `${UNSENT.has(r.outcome) ? "was not asked" : "failed"}|${r.note}|${r.caused ?? ""}`)].map(([, rows]) => {
+        const [first] = rows as [CallRow];
+        const next = once(rows.flatMap((r) => calls.find((c) => c.switchedFrom === service && c.part === r.part && c.place === r.place && answered(c))?.service ?? []));
+        return `${UNSENT.has(first.outcome) ? "was not asked" : "failed"} for ${forAll(rows)}${first.note ? `, because ${first.note}` : ""}${first.caused ? ", which we caused on purpose" : ""}${next.length > 0 ? `; ${spoken(next)} answered instead` : ""}`;
+      }),
+    ];
+    return `${service} ${said.join("; it ")}.`;
+  });
+  const nobody = calls.filter((r) => r.service === "");
+  const called = new Set(calls.map((r) => r.service));
+  const offered = once(searches.flatMap((s) => [...s.servicesFound, ...s.passedOver.map((p) => serviceOf(p.routeId))]));
+  const left = offered.filter((service) => !called.has(service));
+  const next = left.filter((service) => searches.some((s) => s.picked.some((p) => p.service === service)));
+  const reasons = Map.groupBy(left.filter((service) => !next.includes(service)), (service) => {
+    const whys = searches.flatMap((s) => s.passedOver.filter((p) => serviceOf(p.routeId) === service).map((p) => p.why));
+    return NOT_TRIED.findIndex(([fits]) => fits(whys));
+  });
+  const more = (n: number) => `${n} more ${n === 1 ? "was" : "were"} not tried`;
+  return [
+    ...(offered.length > 0 ? [`Produck's search offered ${count(offered.length, "service")} for ${count(searches.length, "question")}.`] : []),
+    ...once(searches.flatMap((s) => (s.pinnedBecause ? [`For ${askedFor(s)} it gave no route that we could use (${s.pinnedBecause}), so we took one that is written in our code.`] : []))),
+    ...asked,
+    ...once(nobody.map((r) => `No service was asked for ${askedFor(r)}${r.note ? `, because ${r.note}` : ""}.`)),
+    ...(next.length > 0 ? [`${more(next.length)}: ${next.length === 1 ? "it stood" : "they stood"} further down the list, and ${next.length === 1 ? "its" : "their"} turn did not come.`] : []),
+    ...[...reasons].sort(([, a], [, b]) => b.length - a.length).map(([i, services]) => `${more(services.length)}: ${NOT_TRIED[i]![services.length === 1 ? 1 : 2]}.`),
+  ];
+}
+/** All that a search offered, with the router's rank. */
+export const offeredSaid = ({ servicesFound }: Pick<SearchRow, "servicesFound">): string =>
+  `${count(servicesFound.length, "service")} offered${servicesFound.length > 0 ? `, best first: ${servicesFound.map((service, i) => `${service} (${i + 1})`).join(", ")}` : ""}.`;
+
 /** What is never checked: the short name for the closed line, and the sentence inside. */
 export const LEFT_OUT: [short: string, text: string][] = [
   ["trademarks", "Trademark registers are not searched."],

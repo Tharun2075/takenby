@@ -419,6 +419,12 @@ Each has an id used in the test names. A step is done when its checks pass.
 - CH4 In saved runs the age counts up to the day of the run, and old records are said in today's words.
 - CH5 The page shows the line without a click, and each step stays in a fold below it.
 
+## What ran, in sentences (`tests/ran-said.test.ts`)
+- RS1 One plain sentence for each service that was asked: it answered, it failed and why and who answered instead, or its saved answer was used.
+- RS2 Services that were not tried share one sentence for each reason, with their number. The numbers add up to all that were offered.
+- RS3 No service and no fact is lost: the full list, now with the rank of each, is in the fold "All services offered".
+- RS4 One service reads in the singular. A failure that we caused, a second try and a written-down route are said.
+
 ## The order of the lines in a tile (`tests/tile-order.test.ts`)
 - TO1 The entry that decides the advice stands first, and a plain word or subject that is no holder stands last.
 - TO2 In every tile the first line is the one that its label speaks of. TO3 What was not weighed keeps its order, and no line is lost.
