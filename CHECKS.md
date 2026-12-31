@@ -413,6 +413,7 @@ Each has an id used in the test names. A step is done when its checks pass.
 - NS4 Capital letters and accents make no other spelling, and a longer word is another title, not a spelling.
 - NS5 A holder with exactly the name counts, even where its link leads to the page with the similar spelling.
 - NS6 Another way to write the same name is no similar spelling, in both directions: "and" and "&", digits and Roman numerals, accents and their written-out forms (ue for ü), capital letters, hyphens, spaces and apostrophes. It counts as in step-7d. One function decides it (`isSameWriting` in `src/names.ts`), for the encyclopedia and for the spare for companies.
+- NS8 "Similar spelling" is said only when letters stand against letters. With a number on one side of the difference (Super Bowl 40 and Super Bowl XL) the words are those of step-7d: "The name leads to".
 - NS7 All 80 names with a recorded answer of the encyclopedia, judged by step-7d (`67c36dc`) and by the present code. The advice is the same for all. The text of the encyclopedia differs for three:
 
 | Name | Step-7d | Now | Reason |

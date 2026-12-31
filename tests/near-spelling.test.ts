@@ -128,3 +128,17 @@ test("NS7 every recorded name beside step-7d: only the differences that CHECKS.m
   assert.equal(Object.keys(names).length, 80);
   assert.deepEqual(differ.sort(), listed.sort());
 });
+
+/** A redirect of the encyclopedia, made up. */
+const leading = (title: string) => ({ override: (s: Sent) => (s.route_id.includes("/page/summary/") ? reply(200, { type: "standard", title, description: "Annual final", extract: `${title} was played in February.`, content_urls: { desktop: { page: `https://en.wikipedia.org/wiki/${title.replaceAll(" ", "_")}` } } }) : undefined) });
+test("NS8 a number in place of letters is no other spelling: the name leads there", async () => {
+  for (const [name, title] of [["Super Bowl 40", "Super Bowl XL"], ["Super Bowl 50", "Super Bowl L"], ["Super Bowl XL", "Super Bowl 40"], ["Super Bowl 41", "Super Bowl 42"]] as const) {
+    const answer = await setup(leading(title)).checker.check(parseName(name));
+    const { text } = judge(answer).cells.encyclopedia;
+    assert.match(text, new RegExp(`^The name leads to: ${title}`), `${name}: ${text}`);
+    assert.ok(answer.checks.encyclopedia.state === "answered" && !answer.checks.encyclopedia.facts.entry!.near, name);
+  }
+  assert.ok(isSameWriting("Rocky 4", "Rocky IV"));
+  for (const [a, b] of [["Calibre", "Caliber"], ["Calibre 2", "Caliber 2"], ["2 Calibre 3", "2 Caliber 3"]] as const) assert.ok(isNearSpelling(a, b) && isNearSpelling(b, a), `${a}, ${b}`);
+  for (const [a, b] of [["Super Bowl 40", "Super Bowl XL"], ["Studio 54", "Studio 55"], ["Boeing 7", "Boeing T"]] as const) assert.ok(!isNearSpelling(a, b) && !isNearSpelling(b, a), `${a}, ${b}`);
+});

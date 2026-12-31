@@ -119,11 +119,13 @@ function lettersApart(a: string, b: string): number {
   }
   return rows[a.length]![b.length]!;
 }
+/** A number in place of letters, or another number, is no spelling: "Super Bowl 40" and "Super Bowl XL". */
+const numbersIn = (folded: string) => folded.replace(/\P{N}+/gu, " ").trim();
 /** Another spelling of nearly the same letters: "calibre" and "caliber". One letter in four may differ, and one in a short name. */
 export function isNearSpelling(a: string, b: string): boolean {
   const [one, other] = [fold(a), fold(b)];
   const shorter = Math.min(one.length, other.length);
-  return shorter >= 3 && !isSameWriting(a, b) && lettersApart(one, other) <= Math.max(1, Math.floor(shorter / 4));
+  return shorter >= 3 && numbersIn(one) === numbersIn(other) && !isSameWriting(a, b) && lettersApart(one, other) <= Math.max(1, Math.floor(shorter / 4));
 }
 
 const LEGAL_ENDINGS = new Set(
