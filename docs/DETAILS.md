@@ -5,7 +5,7 @@ For developers. The [README](../README.md) says what TakenBy does and shows one 
 Three numbers. The first is from the saved test output, [test-output.txt](test-output.txt), the others from
 [the saved run](../runs/saved-run.json):
 
-- **885** automatic tests, and none fails
+- **891** automatic tests, and none fails
 - **1 of 1** failed searches in the saved run was answered by another service (a refusal that we did
   not cause)
 - **4** paid calls for that whole check, three chosen websites included
@@ -89,7 +89,8 @@ pause, a web search limited to wikipedia.org gives the entry with the start of i
 third loads the entry's ordinary page, because a search cannot prove that there is no entry. A page of the encyclopedia
 that arrives cut short is asked for once more. A page found on a
 website is read again by Firecrawl; if that fails, Exa is asked for a fresh copy of exactly that address. When Exa has
-none, the page says that we do not know whether the link works. Domains, the company register and repository
+none, the page says that we do not know whether the link works. When the site itself refuses to show the page, or shows a robot
+check, a sign-in page or nothing, no other service is asked, and the page is told as found and not confirmed. Domains, the company register and repository
 details have one usable service each: there the search confirms the route and finds no other. Companies have one too, and a spare.
 
 **The spare for companies.** CompanyEnrich is always asked first. Exa's `POST /search` with the category "company" is
@@ -123,12 +124,12 @@ domains, company register, encyclopedia, companies, code projects, web mentions.
 | --- | --- |
 | .com cannot be registered | prices for four variants, such as get- and -hq ([src/checker.ts:335](../src/checker.ts#L335)) |
 | the encyclopedia has an entry | the page that lists all meanings of the word ([src/checker.ts:355](../src/checker.ts#L355)) |
-| the encyclopedia's entry of that name is about something else, and there is no such list | entries titled with the name and a kind: the kind you typed, "Name (kind)", and "Name (software)", "(company)", "(app)", until one is found ([src/checker.ts:688](../src/checker.ts#L688)) |
-| the encyclopedia answered, and you said what you are naming | the page titled with the name and your own words, "Name (your words)"; it counts only if its own text says that it is one ([src/checker.ts:702](../src/checker.ts#L702)) |
+| the encyclopedia's entry of that name is about something else, and there is no such list | entries titled with the name and a kind: the kind you typed, "Name (kind)", and "Name (software)", "(company)", "(app)", until one is found ([src/checker.ts:690](../src/checker.ts#L690)) |
+| the encyclopedia answered, and you said what you are naming | the page titled with the name and your own words, "Name (your words)"; it counts only if its own text says that it is one ([src/checker.ts:705](../src/checker.ts#L705)) |
 | a code project has exactly the name | its stars, last change and archived state ([src/checker.ts:369](../src/checker.ts#L369)) |
 | a page for exactly the name on a chosen website | that page is read again, to see that the link works ([src/checker.ts:628](../src/checker.ts#L628)) |
 
-Only a page that passes the last step may move the verdict ([src/place-rule.ts:16](../src/place-rule.ts#L16)).
+Only a page that passes the last step may move the verdict ([src/place-rule.ts:17](../src/place-rule.ts#L17)).
 
 ### Errors, sign-in and retries
 
@@ -146,11 +147,11 @@ them. A failure that **we caused ourselves** is in a second run, labelled so; se
   ([src/reliability.ts:86](../src/reliability.ts#L86), [src/reliability.ts:143](../src/reliability.ts#L143)). Retry-After is
   respected; if it asks for more than 3 seconds we stop ([src/reliability.ts:215](../src/reliability.ts#L215)).
 - **Next service.** After a timeout of a paid call there is no second try when it would leave no time for the next service. When a service still fails, the next one the search returned is used
-  ([src/checker.ts:861](../src/checker.ts#L861)). Web, code and website searches have two or three, the
+  ([src/checker.ts:864](../src/checker.ts#L864)). Web, code and website searches have two or three, the
   encyclopedia has three, its list of meanings and the second reading of a page have two, companies have one and a spare, and the other needs have one.
 - **A new question.** When a check still has no answer, the app asks the router's search for the missing fact in new
   words, and puts a new question to a service that has not just failed
-  ([src/checker.ts:731](../src/checker.ts#L731)). Today that is a web search. What it finds narrows the gap and never
+  ([src/checker.ts:734](../src/checker.ts#L734)). Today that is a web search. What it finds narrows the gap and never
   closes it: the check still counts as missing, and the advice names it.
 - **A time limit for the whole check:** 18.5 seconds. What has no answer by then is named as not checked. The time counts
   from the moment the routes are known. When the router gives no answer at all, waiting for the routes is part of it. A check of three names can take up to about 37 seconds
@@ -161,7 +162,7 @@ them. A failure that **we caused ourselves** is in a second run, labelled so; se
   `unchecked` holds both sentences while `label`, `advice` and `restsOn` are null ([src/unchecked.ts:16](../src/unchecked.ts#L16)). As soon
   as one check of a name has answered, the result reads as usual.
 - **A pause when we are asked for one.** After a 429 a service is left alone for as long as it says, or for one
-  minute, and the names that follow go to the next service at once ([src/checker.ts:974](../src/checker.ts#L974)). The page
+  minute, and the names that follow go to the next service at once ([src/checker.ts:978](../src/checker.ts#L978)). The page
   says so. Calls to the encyclopedia start a quarter of a second apart, and no question is sent twice in one check,
   unless its answer arrived cut short.
 - **An answer cut short.** The encyclopedia is asked once more. If the page of meanings is cut again, only the part that

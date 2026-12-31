@@ -266,6 +266,9 @@ for this on Hacker News (item 37315942).
   answered, is still on that site and carries exactly the name. A similar name, a dead link or
   a page that only mentions the word is a note. The rule is in `src/place-rule.ts` and
   `PLACES_COUNT=off` turns it off. "No page found" adds nothing, so it cannot improve the verdict.
+- Only 404 and 410 say that a page is gone, and only a page that we saw can carry another name. Any other status that is not
+  2xx, a robot check, "access denied", a sign-in page and an empty page mean that we could not read it. Then it is told as
+  found and not confirmed, with the reason, and no other service is asked for it.
 - The places come first in the result. Without opening anything each one says in one sentence what the
   search offered, what was taken and why, and any switch (`src/place-said.ts`, `how` in the JSON answer).
   Below it stand the goal, the services returned and the calls.

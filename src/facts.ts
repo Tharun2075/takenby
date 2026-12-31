@@ -60,7 +60,7 @@ export interface FactsOf {
     similar?: string[];
   };
   /** `details` are there when the search itself told them. */
-  code: { repos: { path: string; url: string; sameRepoName: boolean; details?: RepoFacts }[]; account: Link | null; nearNames: number; /** So many projects came back, as many as asked for, and none has exactly this name. */ noneOf?: number };
+  code: { repos: { path: string; url: string; sameRepoName: boolean; details?: RepoFacts }[]; account: Link | null; nearNames: number; /** So many projects came back, as many as asked for, and none has exactly this name. */ noneOf?: number; /** The search ran out of time, says its answer, and what it gave has no such project. */ timedOut?: true };
   web: { site: Link | null; entry: Link | null; mentions: Link[]; nearNames: number };
 }
 
@@ -96,6 +96,8 @@ export interface MeaningsFacts {
   partly?: true;
   /** The page itself arrived only in part, and asking once more did not give the whole. */
   cut?: true;
+  /** Something came back that is no page of the encyclopedia, so nothing is known. This is why. */
+  unread?: string;
 }
 export type MeaningsFollowUp = ({ state: "answered" } & MeaningsFacts) | NotRead;
 /** The encyclopedia's page titled "Name (kind)", with the visitor's own words. `title` is the one asked for. */
@@ -123,7 +125,7 @@ export interface PlaceFact {
   titled?: TitleSays;
 }
 /** What came back when the found page was read again. `titles` only for a found site. */
-export type ReadBackFacts = { works: true; titles?: string[] } | { works: false; why: string };
+export type ReadBackFacts = { works: true; titles?: string[] } | { works: false; why: string; /** The site did not show us the page, so nothing is known about it. */ unread?: true };
 /** `spared`: not read, because the page found on the site `by` works and settles it already. */
 export type ReadBack = ({ state: "answered" } & ReadBackFacts) | { state: "spared"; by: string } | Failed;
 /** One website the visitor chose. `readBack` is null when there was no exact page to read, or the rule is off. */

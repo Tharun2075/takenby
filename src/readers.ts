@@ -23,6 +23,8 @@ export interface Reader<Input, Facts> {
   read(body: unknown, input: Input, way: Way): Facts;
   /** What an answer that was cut short does show, from every part that arrived. Without it such an answer is a failure. */
   readCut?(parts: unknown[], input: Input, way: Way): Facts;
+  /** Why these facts say nothing of what was asked for: something came back, and it was not that. No other service is asked for it. */
+  unread?(facts: Facts): string | undefined;
   /** True when these facts may miss something, so they are not kept: the next check may get the whole. */
   isPart?(facts: Facts): boolean;
   /** The facts of a spare that was asked while the usual service was left alone. */
@@ -246,6 +248,7 @@ const kindTitle = ({ name, kind }: KindInput) => `${name.display} (${kind})`;
 
 /** One entry titled with the name and its kind. Such a title says that the thing is called exactly this. */
 export const kindPage: Reader<KindInput, MeaningsFacts> = {
+  unread: (facts) => facts.unread,
   say: (input) => ({ title: kindTitle(input).replaceAll(" ", "_"), url: wikiUrl(kindTitle(input)), formats: ["html"], tags: ENTRY_TAGS, ...entrySearch(input.name) }),
   read: (body, input, way) => {
     // One search tells all the kinds at once.
@@ -264,6 +267,8 @@ export const kindPage: Reader<KindInput, MeaningsFacts> = {
     const own = sameName(bare(page.title), input.name.display);
     const about = page.description || phraseOf(page.extract);
     const what = kindOfPage(bare(page.title), page.description, page.extract);
+    // A robot check or an error has a heading too, but nothing that the encyclopedia puts on its pages.
+    if (byAddress(way) && !own && !about) return { ...none, unread: "the answer is not a page of the encyclopedia" };
     // Under another title the page itself must say that it is about a holder.
     if (what === "word" || (!own && what === "unknown")) return none;
     const meaning = readItem(`${kindTitle(input)}, ${about}`, "", input.name.display);
@@ -429,7 +434,8 @@ export const codeProjects: Reader<{ name: Name; now: number }, FactsOf["code"]> 
     const stars = (r: { details?: RepoFacts }) => r.details?.stars ?? 0;
     // A full list without the name does not say that there is no such project.
     const cut = read >= MOST_ASKED && ![...repos.values()].some((r) => r.sameRepoName);
-    return { repos: [...repos.values()].sort((a, b) => Number(b.sameRepoName) - Number(a.sameRepoName) || stars(b) - stars(a)), account, nearNames, ...(cut && { noneOf: read }) };
+    return { repos: [...repos.values()].sort((a, b) => Number(b.sameRepoName) - Number(a.sameRepoName) || stars(b) - stars(a)), account, nearNames, ...(cut && { noneOf: read }),
+      ...((body as { incomplete_results?: unknown }).incomplete_results === true && ![...repos.values()].some((r) => r.sameRepoName) && { timedOut: true as const }) };
   },
 };
 
@@ -572,6 +578,7 @@ const sameAddress = (a: string, b: string): boolean =>
 
 /** The service opens the page, not we. Only its headings, title, status and final address are asked for or used. */
 export const loadedPage: Reader<ReadBackInput, ReadBackFacts> = {
+  unread: (facts) => (!facts.works && facts.unread ? facts.why : undefined),
   say: ({ url, name }) => ({
     url, formats: ["markdown"], tags: ["h1"],
     text: name.display, sites: [withoutScheme(url)], count: 5, contents: { text: { maxCharacters: 500 }, maxAgeHours: 0 },
@@ -581,7 +588,7 @@ export const loadedPage: Reader<ReadBackInput, ReadBackFacts> = {
       const page = listOf(body).find((item) => sameAddress(item.url, url));
       if (!page) throw unreadable("a search of the address gave no such page, which does not prove that the link is dead");
       const heading = typeof page.from.text === "string" ? page.from.text.split("\n").find((line) => line.trim())?.replace(/^#+\s*/, "").trim() : "";
-      return judgeReadBack({ status: 200, url: page.url, title: page.title, heading: heading ?? "" }, name, place, named, kind);
+      return judgeReadBack({ status: 200, url: page.url, title: page.title, heading: heading ?? "" }, name, place, named, kind, url);
     }
     const { markdown, metadata } = parse(loadedBody, body).data;
     return judgeReadBack({
@@ -589,7 +596,7 @@ export const loadedPage: Reader<ReadBackInput, ReadBackFacts> = {
       url: metadata.url ?? "", // never the address we asked for: the page may have led elsewhere
       title: [metadata.title ?? ""].flat()[0] ?? "",
       heading: (markdown ?? "").split("\n").find((line) => line.trim())?.replace(/^#+\s*/, "").trim() ?? "",
-    }, name, place, named, kind);
+    }, name, place, named, kind, url);
   },
 };
 

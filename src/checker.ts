@@ -659,7 +659,8 @@ export class Checker {
       need: "readback", place: input.place, cacheKey: readBackKey(input.name, input.url, input.kind), cacheHours: 24, input, reader: loadedPage,
     };
     try {
-      return { state: "answered", ...(await this.#run(job, report)).facts };
+      const { facts } = await this.#run(job, report);
+      return !facts.works && facts.unread ? { state: "failed", why: facts.why } : { state: "answered", ...facts };
     } catch (error) {
       return failed(error);
     }
@@ -684,17 +685,19 @@ export class Checker {
 
   /** An entry titled with the name and its kind, such as "Name (company)": the first that is there. */
   async #kinds(name: Name, report: Report): Promise<MeaningsFollowUp> {
+    const because = (why: string) => `entries such as "${name.display} (company)" could not be read, because ${why}`;
     try {
       for (const kind of ENTRY_KINDS) {
         const job: Job<KindInput, MeaningsFacts> = {
           need: "encyclopedia", part: "meanings", cacheKey: `${titleKey(name.display)} as ${kind}`, cacheHours: 24, input: { name, kind }, reader: kindPage, nothing: NO_LIST, sameSearch: kind !== ENTRY_KINDS[0],
         };
         const { facts } = await this.#run(job, report);
+        if (facts.unread) return { state: "failed", why: because(facts.unread) };
         if (facts.shown.length > 0 || facts.page) return { state: "answered", ...facts };
       }
       return { state: "answered", ...NO_LIST };
     } catch (error) {
-      return { ...notRead(error), why: `entries such as "${name.display} (company)" could not be read, because ${reason(error)}` };
+      return { ...notRead(error), why: because(reason(error)) };
     }
   }
 
@@ -786,7 +789,7 @@ export class Checker {
       } });
       try {
         const done = await shared;
-        row({ service: done.service, routeId: done.routeId, outcome: "ok", status: null });
+        row(job.reader.unread?.(done.facts) ? { service: "", routeId: "", outcome: "unreadable", status: null } : { service: done.service, routeId: done.routeId, outcome: "ok", status: null });
         return done;
       } catch (error) {
         if (error instanceof CutShort) throw new CutShort({ ...error.part, shared: true });
@@ -942,8 +945,9 @@ export class Checker {
           await answer.broke();
           throw Object.assign(error, { attempts: answer.attempts, paid: answer.paid });
         }
-        done({ outcome: "ok", status: 200, attempts: answer.attempts, paid: answer.paid,
-          note: truncated ? `the answer was cut short${parts.length > 1 ? " again" : ""}; only the part that arrived was used` : answer.warnings ? `${answer.warnings} ${answer.warnings === 1 ? "warning" : "warnings"} from the router` : "" });
+        const unread = reader.unread?.(facts);
+        done({ outcome: unread ? "unreadable" : "ok", status: 200, attempts: answer.attempts, paid: answer.paid,
+          note: unread ?? (truncated ? `the answer was cut short${parts.length > 1 ? " again" : ""}; only the part that arrived was used` : answer.warnings ? `${answer.warnings} ${answer.warnings === 1 ? "warning" : "warnings"} from the router` : "") });
         // A part is not kept: the next check may get the whole.
         if (job.cacheHours > 0 && !truncated && !reader.isPart?.(facts)) this.#cache.set(key, { facts, service, routeId }, job.cacheHours);
         return { facts, service, routeId, cached: false };

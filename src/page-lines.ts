@@ -238,7 +238,7 @@ export const noCompany = ({ nearNames: n, spare, usualWaits }: FactsOf["companie
 
 export const newQuestion = ({ beside, notAsked: unasked }: AskedAgain): string => (unasked ? "A new question was to be asked, but it was not" : beside ? "As little time was left, we asked a new question at the same time" : "So we asked a new question");
 /** A list that came back full, without the name in the part we read, is read only in part. It may stand further down. */
-export const codeCut = ({ noneOf, account }: FactsOf["code"]): string | null => (noneOf && !account ? `of the code projects, only the first ${noneOf} were read` : null);
+export const codeCut = ({ noneOf, timedOut, account }: FactsOf["code"]): string | null => (account ? null : timedOut ? "the code search ran out of time, so its list is not complete" : noneOf ? `of the code projects, only the first ${noneOf} were read` : null);
 export const companiesCut = ({ companies, nearNames: n, spare, usualWaits }: FactsOf["companies"]): string | null => (companies.length > 0 ? null : spare ? `${usualSaid(usualWaits === true)}, and the one asked in its place may miss some` : n >= MOST_ASKED ? `of the companies, only the first ${n} were read` : null);
 /** A search of the web has no end, so it is never called whole or cut. Its tile says how far it was read. */
 export const webRead = ({ mentions, nearNames: near }: FactsOf["web"]): string => {
