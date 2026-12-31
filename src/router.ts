@@ -22,7 +22,7 @@ export interface RouteCall {
   until?: number | undefined;
 }
 /** A paid call is not started when it would probably be cut off. Measured: one takes 2.0 to 5.2 s, and with 3.5 s left some were cut off after they were begun. */
-const LEAST_PAID_MS = 5500;
+export const LEAST_PAID_MS = 5500;
 
 export interface RouteAnswer {
   body: unknown;

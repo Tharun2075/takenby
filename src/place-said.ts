@@ -50,7 +50,10 @@ export function noRouteSaid(pinnedBecause: string): string {
 /** `rows` is what ran for one check or one website, without its follow-ups. Empty until a service was chosen. */
 export function chosenSaid(rows: RanRow[], site = false): string {
   const again = rows.findIndex((r) => r.step === "search" && r.again);
-  const before = again < 0 ? rows : rows.slice(0, again);
+  // The new question may run beside the check, so its calls are known by the question they name.
+  const named = rows.some((r, i) => i > again && r.step === "call" && r.about !== undefined);
+  const isNew = (r: RanRow, i: number) => again >= 0 && i >= again && (i === again || !named || (r.step === "call" && r.about !== undefined));
+  const before = rows.filter((r, i) => !isNew(r, i));
   const calls = before.filter((r): r is CallRow => r.step === "call");
   const search = before.find((r): r is SearchRow => r.step === "search");
   const [first] = calls;
@@ -86,7 +89,7 @@ export function chosenSaid(rows: RanRow[], site = false): string {
     const next = good.find((g) => g !== one);
     said.push(`It failed (${one.note}${one.caused ? "; we caused it" : ""})${andSo(more)}${next ? next.service === spare?.service ? `, so we asked our spare, ${next.service}, ${ofSpare}` : `, so ${next.service} answered${limited(next.service) && `, with ${limited(next.service)}`}` : ""}.`);
   }
-  const later = again < 0 ? undefined : rows.slice(again).find((r): r is CallRow => r.step === "call" && answered(r));
+  const later = rows.filter(isNew).find((r): r is CallRow => r.step === "call" && answered(r));
   if (later) said.push(`Asked anew, the search gave ${later.service}. Its answer does not replace this check.`);
   return said.join(" ");
 }

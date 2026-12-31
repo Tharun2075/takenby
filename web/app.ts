@@ -4,7 +4,7 @@ import type {
 import { finishOnce, joined, joinedList, type MayFinish } from "../src/finish.ts";
 import { articleSaid, comparedSaid, isTitledWithKind, KindError, oneKind, parseKind, sitesSaid } from "../src/kind.ts";
 import { NameError, parseNames, projectName } from "../src/names.ts";
-import { KINDS_TO_PRESS, LAST_RESORT, TITLES, addressParts, anewSaid, basicLine, byWeight, chosenLine, comparedLine, failedSaid, INDEX_ONLY, leftSaid, noCompany, noPage, noProject, notCheckedLine, offeredSaid, passedBefore, passedSaid, routerSaid, sayKind, searchedSaid, servicesSaid, sideLine, siteSaid, triedSaid, webRead, type Weights } from "../src/page-lines.ts";
+import { KINDS_TO_PRESS, LAST_RESORT, TITLES, addressParts, anewSaid, basicLine, byWeight, chosenLine, comparedLine, newQuestion, failedSaid, INDEX_ONLY, leftSaid, noCompany, noPage, noProject, notCheckedLine, offeredSaid, passedBefore, passedSaid, routerSaid, sayKind, searchedSaid, servicesSaid, sideLine, siteSaid, triedSaid, webRead, type Weights } from "../src/page-lines.ts";
 import { parsePlaces, PlacesError } from "../src/places.ts";
 import { chosenSaid, noRouteSaid } from "../src/place-said.ts";
 import type { Attempt } from "../src/reliability.ts";
@@ -344,7 +344,7 @@ function showSameKind(result: SameKindFollowUp): void {
 /** The check had no answer, and a new question was asked for what is missing. */
 function showAgain(id: CheckId, result: AskedAgain): void {
   const { question } = result;
-  tile(id).querySelector(".body")!.append(el("p", {}, `So we asked a new question, ${question}. `, ...(result.state === "failed" ? [`It has no answer: ${result.why}.`]
+  tile(id).querySelector(".body")!.append(el("p", {}, `${newQuestion(result)}, ${question}. `, ...(result.state === "failed" ? [`It has no answer: ${result.why}.`]
     : result.page ? [`${result.service} found `, link(result.page.title, result.page.url), ". It does not replace this check."]
     : [`${result.service} found no such page. That does not prove that there is none.`])));
 }
@@ -439,8 +439,12 @@ function showTrail(row: RanRow): void {
   const trail = (row.part === "places" || row.part === "readback" ? placeTile(row.place!) : tile(TILE_OF[row.part])).querySelector(".trail")!;
   const followUp = FOLLOW_UPS[row.part];
   if (followUp && !trail.querySelector(`[data-part="${row.part}"]`)) trail.append(el("li", { "data-part": row.part, class: "follow-up" }, followUp));
-  if (row.step === "search" && row.again) trail.append(el("li", { class: "follow-up" }, "New question, because the check has no whole answer"));
-  trail.append(...(row.step === "search" ? searchLines(row) : callLines(row)));
+  if (row.step === "search" && row.again) trail.append(el("li", { class: "follow-up", "data-new": row.part }, "New question, because the check had no whole answer"));
+  const lines = row.step === "search" ? searchLines(row) : callLines(row);
+  // The spare may answer while the new question runs. Its lines belong to the check above that question.
+  const later = row.step === "call" && row.about === undefined && trail.querySelector(`[data-new="${row.part}"]`);
+  if (later) later.before(...lines);
+  else trail.append(...lines);
 }
 /** One plain line in the tile of a check: which service was taken and why. A website's tile has it from the server. */
 function showChosen(part: RanRow["part"]): void {

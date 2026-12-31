@@ -18,7 +18,7 @@ import { CallError, noTime, outlasting } from "./reliability.ts";
 import { madeFor } from "./code-project.ts";
 import { projectAt } from "./place-rule.ts";
 import { howFound, withAges } from "./place-said.ts";
-import type { RouteAnswer, RouterClient } from "./router.ts";
+import { LEAST_PAID_MS, type RouteAnswer, type RouterClient } from "./router.ts";
 
 interface Job<Input, Facts> {
   need: NeedId;
@@ -40,7 +40,9 @@ interface Job<Input, Facts> {
   /** Only a free route that gives one page by its title. When its service has asked us to wait, it is not asked at all. */
   freeByTitle?: true;
   /** A new question for the fact that this check could not get, not to be put to the services that failed. */
-  missing?: { id: CheckId; not: string[]; lately: string[] };
+  missing?: { id: CheckId; not: string[]; lately: string[]; plan?: Promise<Planned> | undefined };
+  /** Told just before the spare is asked, with the longest that one try of it takes. */
+  onSpare?: (service: string, waitMs: number) => void;
   /** A cut answer is not asked for again at once: a CutShort is thrown, and given back here when the time has come. */
   cut?: "later" | FirstPart;
 }
@@ -236,9 +238,20 @@ export class Checker {
       const took = () => Math.round(performance.now() - started);
       const service = needOf(id).known[0]!.service;
       let result: CheckResult<Id>;
+      let asking: Promise<AskedAgain> | undefined;
+      let late: NodeJS.Timeout | undefined;
+      /** A slow spare would leave no time for the new question. Then both are asked at the same time. The free search for it is made at once. */
+      const onSpare = (spare: string, waitMs: number) => {
+        const plan = report.plans.planMissing(id);
+        plan.catch(() => {}); // told when it is used
+        const both = () => { asking ??= this.#askAgain({ id, name }, ran, report, { spare, plan }); };
+        const holdsBoth = report.limit.until - performance.now() >= waitMs + LEAST_PAID_MS;
+        if (holdsBoth) late = setTimeout(both, waitMs); // a second try of the spare would take the rest
+        else both();
+      };
       try {
         if (skip) throw new CallError("bad_request", skip);
-        let outcome = await this.#run(jobs[id], report);
+        let outcome = await this.#run({ ...jobs[id], onSpare }, report);
         // The encyclopedia's titles know capitals: "acme overflow" may stand under "Acme Overflow".
         // A search ignores capitals.
         const { entry, meanings } = id === "encyclopedia" ? (outcome.facts as FactsOf["encyclopedia"]) : {};
@@ -248,14 +261,17 @@ export class Checker {
         result = { id, service: answeredBy, cached, ...(savedAt && { savedAt }), ms: took(), state: "answered", facts };
       } catch (error) {
         result = { id, service, ms: took(), cached: false, ...failed(error) };
+      } finally {
+        clearTimeout(late);
       }
       report({ type: "check", result: result as CheckResult });
       open.delete(id);
       watching.forEach((look) => look());
       // The spare may have missed the company, so what is asked after a failure is asked here too.
       const inPart = result.state === "answered" && jobs[id].reader.isPart?.(result.facts) === true;
-      if (inPart || (result.state === "failed" && !skip && !result.resting)) {
-        const again = await this.#askAgain({ id, name }, ran, report);
+      if (inPart || (result.state === "failed" && !skip && !result.resting)) asking ??= this.#askAgain({ id, name }, ran, report);
+      if (asking) {
+        const again = await asking;
         (followUps.again ??= {})[id] = again;
         report({ type: "again", check: id, result: again });
       }
@@ -643,19 +659,20 @@ export class Checker {
   }
 
   /** The check has no answer, so the router is asked for the missing fact in new words. What comes back narrows the gap and never closes it. */
-  async #askAgain(input: MissingInput, ran: RanRow[], report: Report): Promise<AskedAgain> {
+  async #askAgain(input: MissingInput, ran: RanRow[], report: Report, beside?: { spare: string; plan: Promise<Planned> }): Promise<AskedAgain> {
     const { id, name } = input;
     const question = missingQuestion(input);
     const not = ran.flatMap((r) => (r.step === "call" && r.part === id && r.outcome !== "ok" ? [r.service] : []));
-    const lately = ran.flatMap((r) => (r.step === "call" && r.part === id && r.outcome === "ok" ? [r.service] : []));
+    const lately = ran.flatMap((r) => (r.step === "call" && r.part === id && r.outcome === "ok" ? [r.service] : [])).concat(beside?.spare ?? []);
     const job: Job<MissingInput, { page: Link | null }> = {
-      need: id, about: question, cacheKey: `missing ${name.key}`, cacheHours: 24, input, reader: missingPage, missing: { id, not, lately },
+      need: id, about: question, cacheKey: `missing ${name.key}`, cacheHours: 24, input, reader: missingPage, missing: { id, not, lately, plan: beside?.plan },
     };
+    const asked = { question, ...(beside && { beside: true as const }) };
     try {
       const { facts, service } = await this.#run(job, report);
-      return { question, state: "answered", service, page: facts.page };
+      return { ...asked, state: "answered", service, page: facts.page };
     } catch (error) {
-      return { question, state: "failed", why: reason(error) };
+      return { ...asked, state: "failed", why: reason(error) };
     }
   }
 
@@ -743,7 +760,7 @@ export class Checker {
       const enough = report.others!(anew.need).then(() => null);
       planned = this.#chooseAnew(anew, await wait(null, inTime(Promise.race([anew.result, enough]), anew.since + ANEW_MS[anew.need]!).catch(() => null)));
     } else {
-      const search = inTime(job.missing ? report.plans.planMissing(job.missing.id) : report.plans.plan(job.need, job.need === "code" ? CODE_PLACE : place), report.limit.until);
+      const search = inTime(job.missing ? job.missing.plan ?? report.plans.planMissing(job.missing.id) : report.plans.plan(job.need, job.need === "code" ? CODE_PLACE : place), report.limit.until);
       planned = await (pricing && !pricing.done ? search : wait(null, search)); // one line tells of all plans the check begins with
     }
     const { plan } = planned;
@@ -784,6 +801,7 @@ export class Checker {
         if (route.paid && noMorePaid) continue;
         // The usual service was never asked, so it has not failed: it only has to wait.
         if (route.way.spare && last?.unsent) continue;
+        if (route.way.spare) job.onSpare?.(route.service, route.way.timeoutMs ?? need.timeoutMs);
       }
       let started = performance.now();
       const { service, routeId } = route;

@@ -105,7 +105,7 @@ export type RepoFollowUp =({ state: "answered" } & RepoFacts) | (NotRead & { pat
 export type VariantsFollowUp = { state: "answered"; tried: string[]; free: DomainFact[] } | NotRead;
 
 /** A new question for a fact that a check could not get. It never completes the check. */
-export type AskedAgain = { question: string } & ({ state: "answered"; service: string; page: Link | null } | { state: "failed"; why: string });
+export type AskedAgain = { question: string; /** Asked beside the spare, because there was no sure time left for one after the other. */ beside?: true } & ({ state: "answered"; service: string; page: Link | null } | { state: "failed"; why: string });
 
 /** No page means "no page found" in a search index. It never means "free". */
 export interface PlaceFact {

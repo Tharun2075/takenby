@@ -5,7 +5,7 @@ import { articleSaid, hasNoPage, isUnopened, isUnsure, oneKind, saysItIs, titled
 import { isGame, TECH_WORDS } from "./meanings.ts";
 import { domainLabel, projectName, sameName, spellingsOf } from "./names.ts";
 import { CODE_PLACE } from "./needs.ts";
-import { codeCut, companiesCut, type Gap, LEFT_OUT, NOT_CONFIRMED, SPOKEN, type Weights } from "./page-lines.ts";
+import { codeCut, companiesCut, newQuestion, type Gap, LEFT_OUT, NOT_CONFIRMED, SPOKEN, type Weights } from "./page-lines.ts";
 import { countsForVerdict, projectAt, titleIs } from "./place-rule.ts";
 import { isOnPlace } from "./places.ts";
 import { wholeSite } from "./sites.ts";
@@ -472,7 +472,7 @@ export function judge(answer: Answer): Verdict {
   const missing = CHECK_IDS.flatMap((id) => {
     const result = checks[id];
     const again = followUps.again?.[id];
-    const then = again && `So we asked a new question, ${again.question}: ${again.state === "failed" ? again.why : again.page ? `${again.service} found "${again.page.title}", which does not replace this check` : `${again.service} found no such page, which does not prove that there is none`}`;
+    const then = again && `${newQuestion(again)}, ${again.question}: ${again.state === "failed" ? again.why : again.page ? `${again.service} found "${again.page.title}", which does not replace this check` : `${again.service} found no such page, which does not prove that there is none`}`;
     const why = result.state === "failed" ? result.why : partly[id];
     return why ? [{ check: id, why, ...(then && { then }), ...(result.state === "failed" && result.notRun && { notRun: true as const }), ...(result.state === "failed" && result.resting && { resting: true as const, startsAgain: result.startsAgain ?? null }) }] : [];
   });
