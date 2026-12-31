@@ -25,6 +25,8 @@ export interface Reader<Input, Facts> {
   readCut?(parts: unknown[], input: Input, way: Way): Facts;
   /** True when these facts may miss something, so they are not kept: the next check may get the whole. */
   isPart?(facts: Facts): boolean;
+  /** The facts of a spare that was asked while the usual service was left alone. */
+  usualWaits?(facts: Facts): Facts;
 }
 
 const unreadable = (why: string) => new CallError("unreadable", why, { layer: "inner" });
@@ -309,6 +311,8 @@ function ownSite(url: string): { domain: string; url: string } | null {
   const domain = at?.hostname.replace(/^www\./, "") ?? "";
   return at && at.pathname === "/" && !at.search && wholeSite(domain) === domain && !isOnPlace(domain, SEARCH_PAGES) ? { domain, url: `https://${domain}` } : null;
 }
+/** It answered. Read next to what became of the usual service. */
+export const NAMES_NONE = "the answer names no company, which does not prove that there is none";
 /** The spare's answer. Only a record that says itself that it is a company of this name is one. */
 function searchedCompanies(body: unknown, name: Name): FactsOf["companies"] {
   const all = parse(z.object({ results: z.array(foundCompany) }), body).results.flatMap(({ url, entities }) => {
@@ -316,7 +320,7 @@ function searchedCompanies(body: unknown, name: Name): FactsOf["companies"] {
     return called ? [{ called, site: ownSite(url) }] : [];
   });
   // It always finds something near. Without any company the answer is not what was asked for, and says nothing.
-  if (all.length === 0) throw unreadable("the answer names no company, which does not prove that there is none");
+  if (all.length === 0) throw unreadable(NAMES_NONE);
   const isNamed = (called: string) => sameLegalName(called, name.display) || isSameWriting(withoutLegalEnding(called), name.display);
   const same = all.filter((c) => isNamed(c.called));
   const sites = new Map(same.flatMap(({ called, site }) => (site ? [[site.domain, { name: called, ...site }] as const] : [])));
@@ -332,6 +336,7 @@ export const companiesByName: Reader<Name, FactsOf["companies"]> = {
   // A company's name may hold a sign that its domain cannot, so then it is asked for by its name as typed.
   say: (name, way) => (way.spare ? { text: name.display, category: "company", count: MOST_ASKED } : { text: name.slug || name.display }),
   isPart: ({ spare, companies }) => spare === true && companies.length === 0,
+  usualWaits: (facts) => ({ ...facts, usualWaits: true }),
   read: (body, name, way) => {
     if (way.spare) return searchedCompanies(body, name);
     const all = parse(companyBody, body);

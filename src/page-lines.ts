@@ -226,12 +226,14 @@ export const MOST_ASKED = 10;
 export const noProject = ({ noneOf }: FactsOf["code"]): string =>
   (noneOf ? `None of the first ${noneOf} projects found has exactly this name.` : "The code search listed no project with this name.");
 export const noPage = ({ nearNames: n }: FactsOf["web"]): string => (n >= MOST_ASKED ? `None of the first ${n} pages found has this name in its title.` : "No page that names it.");
-export const noCompany = ({ nearNames: n, spare }: FactsOf["companies"]): string => (spare ? "No company with exactly this name found here. The usual service failed, and this one searches by meaning and may miss companies." : n >= MOST_ASKED ? `None of the first ${n} companies found has this name.` : "No company with this name.");
+/** What became of the usual company service, when its spare was asked. One that was left alone has not failed. */
+export const usualSaid = (waits: boolean): string => (waits ? "the usual service had asked us to wait, so it was not asked" : "the usual service failed");
+export const noCompany = ({ nearNames: n, spare, usualWaits }: FactsOf["companies"]): string => (spare ? `No company with exactly this name found here. T${usualSaid(usualWaits === true).slice(1)}, and this one searches by meaning and may miss companies.` : n >= MOST_ASKED ? `None of the first ${n} companies found has this name.` : "No company with this name.");
 
 export const newQuestion = ({ beside }: AskedAgain): string => (beside ? "As little time was left, we asked a new question at the same time" : "So we asked a new question");
 /** A list that came back full, without the name in the part we read, is read only in part. It may stand further down. */
 export const codeCut = ({ noneOf, account }: FactsOf["code"]): string | null => (noneOf && !account ? `of the code projects, only the first ${noneOf} were read` : null);
-export const companiesCut = ({ companies, nearNames: n, spare }: FactsOf["companies"]): string | null => (companies.length > 0 ? null : spare ? "the usual service failed, and the one asked in its place may miss some" : n >= MOST_ASKED ? `of the companies, only the first ${n} were read` : null);
+export const companiesCut = ({ companies, nearNames: n, spare, usualWaits }: FactsOf["companies"]): string | null => (companies.length > 0 ? null : spare ? `${usualSaid(usualWaits === true)}, and the one asked in its place may miss some` : n >= MOST_ASKED ? `of the companies, only the first ${n} were read` : null);
 /** A search of the web has no end, so it is never called whole or cut. Its tile says how far it was read. */
 export const webRead = ({ mentions, nearNames: near }: FactsOf["web"]): string => {
   const n = mentions.length + near;

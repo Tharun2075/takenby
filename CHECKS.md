@@ -447,6 +447,8 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
 - CS6 The second call is counted before it is made. It is not made when the usual service only had to wait, or without enough time.
 - CS7 The line in the tile claims no choice between the two.
 - CS8 When the spare found nothing exact, the web is asked too, as after a failure: once, within the same count and limits, and rather by another service. With the exact name it is not asked.
+- CS11 A usual service that had asked us to wait was not asked, and the tile and the reason say so. It is not called a failure.
+- CS12 When the spare names no company at all, the reason still says that the usual service failed.
 - CS10 When the usual service fails so late that one full wait for the spare (8 s) and one more paid call (5.5 s) do not surely fit, the web is asked at the same time as the spare, once. With time for both, it waits for the spare. Tested on a made-up clock in `tests/spare-time.test.ts`.
 - CS9 Beside the code of step-7d (`67c36dc`) the visitor never sees less for Everdell, Basecamp, Tidepool, Alphabet, Marrow and Spotify.
 

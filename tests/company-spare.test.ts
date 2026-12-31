@@ -231,3 +231,33 @@ test("CS9 beside the code of step-7d the visitor never sees less when the usual 
     assert.ok(then.companies.every((line) => shown.includes(line)) || (companies.state === "answered" && companies.facts.companies.length > 0), name);
   }
 });
+
+test("CS11 a usual service that had asked us to wait has not failed: it was not asked, and that is said", async () => {
+  const tooMany = () => reply(429, null);
+  const { checker, sent } = setup({ override: (s: Sent) => (isFirst(s) ? tooMany() : isSpare(s) ? reply(200, recorded.Everdell) : undefined) });
+  const whyOf = async (name: string) => {
+    const before = sent.filter(isFirst).length;
+    const answer = await checker.check(parseName(name));
+    const { companies } = answer.checks;
+    assert.ok(companies.state === "answered", name);
+    return { asked: sent.filter(isFirst).length - before, tile: noCompany(companies.facts), gap: judge(answer).missing.find((m) => m.check === "companies")!.why, line: chosenSaid(answer.ran.filter((r) => r.part === "companies")) };
+  };
+  const failed = await whyOf("Zuvaqen");
+  assert.ok(failed.asked > 0);
+  assert.match(failed.tile, /The usual service failed, and this one searches by meaning/);
+  assert.match(failed.gap, /^the usual service failed, and the one asked in its place may miss some$/);
+  const waits = await whyOf("Quorvanteliq");
+  assert.equal(waits.asked, 0);
+  assert.equal(waits.tile, "No company with exactly this name found here. The usual service had asked us to wait, so it was not asked, and this one searches by meaning and may miss companies.");
+  assert.equal(waits.gap, "the usual service had asked us to wait, so it was not asked, and the one asked in its place may miss some");
+  assert.match(waits.line, /companyenrich had asked us to wait/);
+  assert.doesNotMatch(JSON.stringify(waits), /usual service failed/);
+});
+
+test("CS12 when the spare names no company at all, the reason still says that the usual service failed", async () => {
+  const none = () => reply(200, { results: [{ title: "Marrow, a page", url: "https://a.example/" }] });
+  const { answer, verdict } = await check("Marrow", failing("Marrow", undefined, none));
+  assert.ok(answer.checks.companies.state === "failed");
+  assert.equal(answer.checks.companies.why, "the usual service failed, and the one asked in its place answered, but the answer names no company, which does not prove that there is none");
+  assert.match(verdict.missing.find((m) => m.check === "companies")!.why, /^the usual service failed/);
+});

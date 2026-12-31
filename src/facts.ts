@@ -53,6 +53,8 @@ export interface FactsOf {
     nearNames: number;
     /** From the service that is only asked when the usual one fails. It searches by meaning and may miss companies. */
     spare?: true;
+    /** The usual one was not asked, because it had asked us to wait. */
+    usualWaits?: true;
     /** Names in the answer that are only spelled nearly like this one. */
     similar?: string[];
   };

@@ -12,9 +12,10 @@ import type { Anew, Planned, PlannedRoute, Planner, Plans } from "./planner.ts";
 import type { Purse } from "./purse.ts";
 import {
   codeProjects, companiesByName, domainPrices, encyclopediaPage, ENDINGS, ENTRY_KINDS, exampleHosts, type KindInput, kindPage, legalRegister, loadedPage, type MeaningsInput, meaningsPage, type MissingInput, missingPage, missingQuestion,
-  type PlaceInput, placePages, type ReadBackInput, type Reader, repoDetails, type SameKindInput, sameKindPage, webMentions,
+  type PlaceInput, placePages, type ReadBackInput, type Reader, repoDetails, type SameKindInput, sameKindPage, webMentions, NAMES_NONE,
 } from "./readers.ts";
 import { CallError, noTime, outlasting } from "./reliability.ts";
+import { usualSaid } from "./page-lines.ts";
 import { madeFor } from "./code-project.ts";
 import { projectAt } from "./place-rule.ts";
 import { howFound, withAges } from "./place-said.ts";
@@ -803,6 +804,7 @@ export class Checker {
         if (route.way.spare && last?.unsent) continue;
         if (route.way.spare) job.onSpare?.(route.service, route.way.timeoutMs ?? need.timeoutMs);
       }
+      const usualWaits = passed !== undefined && !last;
       let started = performance.now();
       const { service, routeId } = route;
       const args = argsFor(route.inputs, reader.say(job.input, route.way));
@@ -852,6 +854,7 @@ export class Checker {
         try {
           if (truncated && !reader.readCut) throw new CallError("unreadable", "the service's answer was cut short", { layer: "inner" });
           facts = truncated ? reader.readCut!(parts, job.input, route.way) : reader.read(answer.body, job.input, route.way);
+          if (route.way.spare && usualWaits && reader.usualWaits) facts = reader.usualWaits(facts);
         } catch (thrown) {
           // Whatever a strange answer does to a reader, it is this answer that failed and no more.
           const error = thrown instanceof CallError ? thrown : new CallError("unreadable", "the service's answer could not be read", { layer: "inner" });
@@ -874,7 +877,12 @@ export class Checker {
         if (route.origin === "search" && !error.unsent && !error.noMorePaid) this.#planner.failed(planned.keys);
         noMorePaid ||= error.noMorePaid || error.heldBack;
         // A service that was never asked does not hide what the one before it answered.
+        const before = last;
         last = last && !last.unsent && error.unsent ? outlasting(last, error) : error;
+        // That a spare names nothing is told with the reason why it was asked.
+        if (route.way.spare && error.message === NAMES_NONE && (before || usualWaits)) {
+          last = Object.assign(new CallError(error.kind, `${usualSaid(usualWaits)}, and the one asked in its place answered, but ${NAMES_NONE}`, { layer: error.layer }), { attempts: error.attempts, paid: error.paid });
+        }
         switchedFrom = service;
       }
     }
