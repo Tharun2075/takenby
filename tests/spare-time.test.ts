@@ -7,29 +7,8 @@ import type { Answer, CallRow } from "../src/facts.ts";
 import { parseName } from "../src/names.ts";
 import { chosenSaid } from "../src/place-said.ts";
 import { judge } from "../src/verdict.ts";
-import { creditsFor, reply, type Sent, setup } from "./helpers.ts";
+import { creditsFor, onClock, reply, type Sent, setup } from "./helpers.ts";
 
-/** Runs the timers one after the other, each at its own moment, and gives the time at which the work ended. */
-async function onClock<T>(t: TestContext, work: () => Promise<T>): Promise<{ done: T; ms: number }> {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
-  let now = 0;
-  const watch = t.mock.method(performance, "now", () => now);
-  try {
-    let over = false;
-    const running = work().finally(() => { over = true; });
-    running.catch(() => {});
-    while (!over && now < 60_000) {
-      for (let i = 0; i < 40 && !over; i++) await new Promise((done) => setImmediate(done));
-      if (over) break;
-      now += 50;
-      t.mock.timers.tick(50);
-    }
-    return { done: await running, ms: now };
-  } finally {
-    watch.mock.restore();
-    t.mock.timers.reset();
-  }
-}
 const after = (ms: number, answer: () => unknown) => new Promise((done) => setTimeout(() => done(answer()), ms));
 const never = () => new Promise(() => {});
 const company = (name: string, url: string) => reply(200, { results: [{ title: name, url, entities: [{ type: "company", properties: { name } }] }] });

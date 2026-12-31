@@ -28,12 +28,15 @@ const SLOT_MS = 30_000;
 export const EMPTY_MS = 10 * 60_000;
 /** No second try when fewer failures than this are left. */
 const FEW_LEFT = 3;
+/** The last failures that calls to the companies services may not use up, so that one broken service does not stop the web questions of all. */
+export const NOT_FOR_COMPANIES = 2;
 
 /** `not_run`: it was never sent, or the router refused it. `empty`: refused, because no credits are left. */
 export type Ended = "ok" | "failed" | "not_run" | "empty";
 export interface Resting { why: string; until: number | null }
 
 export const NO_TURN = "too many checks were running at once, and its turn did not come in time";
+const keptSaid = (failed: number, underWay = 0) => `${failed} limited lookup${failed === 1 ? "" : "s"} failed in the last 24 hours, ${underWay > 0 ? `${underWay} more ${underWay === 1 ? "was" : "were"} on the way, ` : ""}so we keep the rest for other questions`;
 const EMPTY = "our credits at the router are used up";
 
 const slotKey = (i: number) => `takenby:slot:${i}`;
@@ -85,28 +88,41 @@ export class Gate {
     return { why: `${all} limited lookups failed in the last 24 hours, so we send no more until some of them are a day old`, until: last && all > 0 ? (last.hour + KEPT_HOURS + 1) * HOUR : null };
   }
 
-  /** Waits for a free slot, for `waitMs` at most. Gives the slot, or throws when paid calls rest or no turn came. */
-  async enter(waitMs: number): Promise<number> {
+  /**
+   * Waits for a free slot, for `waitMs` at most. Gives the slot, or throws when paid calls rest or no turn came.
+   * It starts only when more than `keep` failures would still fit, the calls on their way counted as failures.
+   */
+  async enter(waitMs: number, keep = 0): Promise<number> {
     const end = performance.now() + waitMs;
     for (;;) {
       const rest = await this.resting();
       if (rest) throw Object.assign(new CallError("budget", rest.why), { startsAgain: rest.until === null ? null : new Date(rest.until).toISOString() });
       // After a refusal for lack of credits a single call finds out whether there are some again.
       const doubt = (await this.#store.read(DOUBT)) !== undefined;
-      const room = doubt ? 1 : Math.min(this.#limits.atOnce, await this.#failuresLeft());
-      const slot = await this.#take(room);
-      if (slot !== null) return slot;
-      if (performance.now() >= end) throw new CallError("busy", NO_TURN);
+      const failuresLeft = await this.#failuresLeft();
+      if (failuresLeft <= keep) throw Object.assign(new CallError("budget", keptSaid(this.#most - failuresLeft)), { onlyThis: true });
+      const all = doubt ? 1 : Math.min(this.#limits.atOnce, failuresLeft);
+      const room = Math.min(all, failuresLeft - keep);
+      // With less room than others have, it looks first, so that it never stands in their way.
+      const underWay = room < all ? await this.#underWay() : 0;
+      const slot = underWay < room ? await this.#take(room) : null;
+      // A failure that came in meanwhile leaves less room.
+      if (slot !== null && (keep === 0 || (await this.#underWay()) <= (await this.#failuresLeft()) - keep)) return slot;
+      if (slot !== null) await this.#store.release(slotKey(slot));
+      if (performance.now() >= end) throw new CallError("busy", underWay >= room && underWay < all ? keptSaid(this.#most - failuresLeft, underWay) : NO_TURN);
       await this.#sleep(Math.min(100 + Math.random() * 100, Math.max(1, end - performance.now())));
     }
   }
 
+  async #underWay(): Promise<number> {
+    const taken = await Promise.all(Array.from({ length: this.#limits.atOnce }, (_, k) => this.#store.read(slotKey(k))));
+    return taken.filter((t) => t !== undefined).length;
+  }
   async #take(room: number): Promise<number | null> {
     for (let i = 0; i < room; i++) {
       if (!(await this.#store.claim(slotKey(i), this.#now() + SLOT_MS))) continue;
       // A slot above may still be taken from a time when there was more room.
-      const taken = await Promise.all(Array.from({ length: this.#limits.atOnce }, (_, k) => this.#store.read(slotKey(k))));
-      if (taken.filter((t) => t !== undefined).length <= room) return i;
+      if ((await this.#underWay()) <= room) return i;
       await this.#store.release(slotKey(i));
       return null;
     }

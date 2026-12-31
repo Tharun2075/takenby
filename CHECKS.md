@@ -383,6 +383,12 @@ Each has an id used in the test names. A step is done when its checks pass.
 - C5 After `out_of_credits` paid calls rest, and then a single one finds out.
 - C6 What did not run is said first, by name. No name reads as free or without a match because of it.
 - Q8 Two processes share the slots and the failures.
+- CR1 (`tests/companies-room.test.ts`) A companies call starts only while more than 2 failures are left, those on their
+  way counted. One that is held back is not counted. All other calls use the whole room.
+- CR2 Five names while the companies service refuses every call, with a spare that answers, fails, is unreadable or is
+  silent, for one visitor and two at once: each name gets its web answer, and the companies check says why it was not asked.
+- CR3 When everything fails, two visitors at once make 8 failures and no more.
+- CR4 With no failure, and for one name, the same calls are sent in the same order as without the kept room.
 
 ## Finishing what had to wait (`tests/finish.test.ts`)
 - W10 Asked again, a partly answered check makes only the paid calls that were missing, whichever of its calls had to

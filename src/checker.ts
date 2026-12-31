@@ -18,6 +18,7 @@ import { CallError, noTime, outlasting } from "./reliability.ts";
 import { usualSaid } from "./page-lines.ts";
 import { madeFor } from "./code-project.ts";
 import { projectAt } from "./place-rule.ts";
+import { NOT_FOR_COMPANIES } from "./gate.ts";
 import { howFound, noneLeftSaid, withAges } from "./place-said.ts";
 import { LEAST_PAID_MS, type RouteAnswer, type RouterClient } from "./router.ts";
 
@@ -830,7 +831,7 @@ export class Checker {
         started = performance.now();
         earlier = undefined;
         first = asked.get(sameCall);
-        const call = first ?? this.#router.call({ service, routeId, paid: route.paid, timeoutMs: route.way.timeoutMs ?? need.timeoutMs, args, until: report.limit.until, spender: report.purse?.[ON_WEBSITES.includes(part) ? "sites" : "checks"] });
+        const call = first ?? this.#router.call({ service, routeId, paid: route.paid, timeoutMs: route.way.timeoutMs ?? need.timeoutMs, args, until: report.limit.until, spender: report.purse?.[ON_WEBSITES.includes(part) ? "sites" : "checks"], ...(need.id === "companies" && !job.missing && { keep: NOT_FOR_COMPANIES }) });
         asked.set(sameCall, call);
         return wait(service, call);
       };
@@ -937,7 +938,7 @@ const SO_FAR_HOURS = 0.25;
 const waited = (error: unknown) => error instanceof CallError && error.kind === "busy";
 const notRead = (error: unknown) => ({ state: "failed" as const, why: reason(error), ...(waited(error) && { waited: true as const }) });
 function failed(error: unknown): Failed {
-  return { state: "failed", why: reason(error), ...(error instanceof CallError && (error.noMorePaid || error.kind === "busy") && { notRun: true }), ...(waited(error) && { waited: true }), ...(error instanceof CallError && error.noMorePaid && { resting: true, startsAgain: error.startsAgain }) };
+  return { state: "failed", why: reason(error), ...(error instanceof CallError && (error.noMorePaid || error.kind === "busy") && { notRun: true }), ...(waited(error) && { waited: true }), ...(error instanceof CallError && error.noMorePaid && !error.onlyThis && { resting: true, startsAgain: error.startsAgain }) };
 }
 
 /** Only our own fixed sentences reach the visitor. */

@@ -18,6 +18,8 @@ export interface RouteCall {
   paid?: boolean;
   /** Whose share it is counted in. Without one it only counts in the server's own limit. */
   spender?: Spender | undefined;
+  /** How many of the last failures that fit it may not use up. */
+  keep?: number | undefined;
   /** When the check it belongs to must be done, as a time of performance.now(). */
   until?: number | undefined;
 }
@@ -86,7 +88,7 @@ export class RouterClient {
     // A paid call waits for its turn, is counted before it is made, and tells how it ended, whatever happens to it.
     const paying: Partial<Policy> = call.paid && !this.isFaulted(call.service) ? {
       before: async () => {
-        turn = await spender.begin(Math.max(0, (call.until ?? performance.now() + call.timeoutMs) - performance.now() - LEAST_PAID_MS));
+        turn = await spender.begin(Math.max(0, (call.until ?? performance.now() + call.timeoutMs) - performance.now() - LEAST_PAID_MS), call.keep);
         paid++;
       },
       after: async (error) => {

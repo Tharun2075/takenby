@@ -40,6 +40,8 @@ export class CallError extends Error {
   paid = 0;
   /** It failed, and then our own limit kept us from trying again. Somebody else may still try. */
   heldBack = false;
+  /** Our own limit stopped this kind of question only. Others may still be asked. */
+  onlyThis = false;
   /** When paid calls go on after a stop, as an ISO time. Null when nobody knows. */
   startsAgain: string | null = null;
 

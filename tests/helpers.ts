@@ -1,3 +1,4 @@
+import type { TestContext } from "node:test";
 import { readFileSync } from "node:fs";
 import { AnswerCache } from "../src/cache.ts";
 import { Checker } from "../src/checker.ts";
@@ -101,4 +102,26 @@ export function setup(options: { override?: (sent: Sent) => unknown; fail?: stri
   });
   const checker = new Checker({ router, planner: new Planner(router), cache: options.cache ?? new AnswerCache(), placesCount: options.placesCount ?? true, now: options.now ?? (() => Date.parse("2026-12-30T00:00:00Z")), spacingMs: options.spacingMs ?? 0 });
   return { checker, sent, answerTo: recordedFor };
+}
+
+/** Runs the timers one after the other, each at its own moment, and gives the time at which the work ended. */
+export async function onClock<T>(t: TestContext, work: () => Promise<T>): Promise<{ done: T; ms: number }> {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let now = 0;
+  const watch = t.mock.method(performance, "now", () => now);
+  try {
+    let over = false;
+    const running = work().finally(() => { over = true; });
+    running.catch(() => {});
+    while (!over && now < 60_000) {
+      for (let i = 0; i < 40 && !over; i++) await new Promise((done) => setImmediate(done));
+      if (over) break;
+      now += 50;
+      t.mock.timers.tick(50);
+    }
+    return { done: await running, ms: now };
+  } finally {
+    watch.mock.restore();
+    t.mock.timers.reset();
+  }
 }

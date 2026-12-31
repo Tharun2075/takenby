@@ -8,8 +8,8 @@ import { CallError } from "./reliability.ts";
 import type { VisitorLimit } from "./visitors.ts";
 
 export interface Spender {
-  /** Waits for a turn, for `waitMs` at most, and counts one call. Throws when none may be made. */
-  begin(waitMs: number): Promise<PaidCall>;
+  /** Waits for a turn, for `waitMs` at most, and counts one call. Throws when none may be made. `keep` is the number of last failures it may not use up. */
+  begin(waitMs: number, keep?: number): Promise<PaidCall>;
   /** The call went through, but its answer was of no use. */
   broke(): Promise<void>;
   mayTryAgain(): Promise<boolean>;
@@ -21,7 +21,7 @@ type SomeCredits = Partial<Pick<Credits, "begin" | "broke" | "mayTryAgain" | "re
 
 /** Counts only in the server's own limit. */
 export const spenderOf = (credits: SomeCredits | undefined, larger = false): Spender => ({
-  begin: async (waitMs) => (await credits?.begin?.(larger, waitMs)) ?? { end: async () => {} },
+  begin: async (waitMs, keep) => (await credits?.begin?.(larger, waitMs, keep)) ?? { end: async () => {} },
   broke: async () => credits?.broke?.(),
   mayTryAgain: async () => (await credits?.mayTryAgain?.()) ?? true,
 });
@@ -30,7 +30,7 @@ function forVisitor(visitor: string, limit: VisitorLimit, credits: SomeCredits |
   const all = spenderOf(credits, larger);
   return {
     ...all,
-    async begin(waitMs) {
+    async begin(waitMs, keep) {
       const wait = await limit.take(visitor, 1, larger);
       if (wait > 0) {
         // When paid calls rest for everybody, a new share at midnight would not help, so that is what is said.
@@ -39,7 +39,7 @@ function forVisitor(visitor: string, limit: VisitorLimit, credits: SomeCredits |
       }
       let call: PaidCall;
       try {
-        call = await all.begin(waitMs);
+        call = await all.begin(waitMs, keep);
       } catch (error) {
         await limit.add(visitor, -1);
         throw error;
