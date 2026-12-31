@@ -5,6 +5,7 @@ import { offerOf } from "../src/domain-offer.ts";
 import { parseName, spellingsOf } from "../src/names.ts";
 import { needOf } from "../src/needs.ts";
 import { missingPage, webMentions } from "../src/readers.ts";
+import { UNSURE } from "../src/page-lines.ts";
 import { rank } from "../src/shortlist.ts";
 import { judge, NOT_CONFIRMED } from "../src/verdict.ts";
 import { browser, found as chromium, pause } from "./browser.ts";
@@ -49,7 +50,9 @@ test("DO1 a page that offers the domain is told as that, counts as no use, and n
     const ofCom = said.includes("zuvaqen.com") || said.includes("this name");
     assert.equal(verdict.cells.domains.state, ofCom ? "note" : "free", title);
     if (ofCom) assert.doesNotMatch(verdict.cells.domains.text, FREE, title);
-    assert.ok(Object.keys(verdict.offered!).includes(ofCom ? "zuvaqen.com" : "zuvaqen.io"), title);
+    // Where the page itself stands, that it was seen there says more (tests/seen-there.test.ts).
+    const own = /^https:\/\/(?:ww\w\.)?zuvaqen\.com\//.test(url);
+    assert.deepEqual(Object.keys(verdict.offered!), ofCom && !own ? ["zuvaqen.com"] : [], title);
   }
 });
 
@@ -123,7 +126,7 @@ test("DO7 in a comparison the address is not said to be one that can be register
   assert.equal(offered.paid, plain.paid);
   const list = rank([offered, plain].map(({ answer, verdict }, i) => ({ name: `Zuvaqen${i}`, verdict, ran: answer.ran })));
   const of = (name: string) => list.names.find((n) => n.name === name)!;
-  assert.deepEqual([of("Zuvaqen0").cells.domains.text, of("Zuvaqen0").advice], ["zuvaqen.com is offered for sale", "Look closer"]);
+  assert.deepEqual([of("Zuvaqen0").cells.domains.text, of("Zuvaqen0").advice], [`zuvaqen.com is ${UNSURE}`, "Look closer"]);
   assert.deepEqual([of("Zuvaqen1").cells.domains.text, of("Zuvaqen1").advice], ["zuvaqen.com can be registered", "Take it"]);
   assert.deepEqual(list.top, ["Zuvaqen1"]);
 });
@@ -135,7 +138,7 @@ test("DO8 on the page the card of the domains does not say that the offered addr
     await page.open(`${w.base}/?name=Zuvaqen`, 375);
     for (let i = 0; i < 400 && !(await page.js(`document.getElementById("lines")?.getClientRects().length > 0 && location.origin === "${w.base}"`)); i++) await pause(25);
     const rows = await page.js(`[...document.querySelectorAll('[data-check="domains"] .domain-list li')].map((n) => n.textContent)`) as string[];
-    assert.equal(rows.find((r) => r.startsWith("zuvaqen.com")), "zuvaqen.com: offered for sale");
+    assert.equal(rows.find((r) => r.startsWith("zuvaqen.com")), `zuvaqen.com: ${UNSURE}`);
     assert.match(rows.find((r) => r.startsWith("zuvaqen.io"))!, /^zuvaqen\.io: can be registered, \$/);
     assert.match(await page.js(`document.querySelector('[data-check="web"] .body').textContent`), /zuvaqen\.com, a page titled “Zuvaqen\.com is for sale”/);
     assert.doesNotMatch(await page.js(`document.querySelector("main").innerText`), /zuvaqen\.com can be registered|No exact page|has this name/);
@@ -166,7 +169,7 @@ test("DO9 when the page does not say which domain it offers, the .com is told ne
 /** Titles of a site that is used, of news, and of what is not certain. */
 const USED = [
   "Every lamp on zuvaqen.com is for sale", "Every lamp of Zuvaqen for sale", "Is zuvaqen.com for sale? No", "Is zuvaqen.com for sale?", "zuvaqen.com is for sale?", "zuvaqen.com is for sale? Beware of fraud", "zuvaqen.com is for sale. Beware of fraud",
-  "zuvaqen.com is for sale! Not true", "zuvaqen.com is for sale | Fraud warning", "zuvaqen.com is for sale - a false claim", "zuvaqen.com is for sale...", "zuvaqen.com is not for sale", "The domain zuvaqen.com is not for sale", "zuvaqen.com is no longer for sale", "“zuvaqen.com is for sale”",
+  "zuvaqen.com is for sale! Not true", "zuvaqen.com for sale? | HugeDomains", "Zuvaqen lamps | for sale", "zuvaqen.com is for sale...", "zuvaqen.com is not for sale", "The domain zuvaqen.com is not for sale", "zuvaqen.com is no longer for sale", "“zuvaqen.com is for sale”",
   "Zuvaqen.com is for sale after ten years", "Zuvaqen.com is for sale, says its founder", "Zuvaqen.com is for sale for $2 million after a bad year", "News: zuvaqen.com is for sale", "Domain for sale", "Zuvaqen - Domain for sale", "Domain for sale | Zuvaqen", "Zuvaqen: Domain for Sale (a novel)", "Domain name for sale | Zuvaqen",
   "Buy zuvaqen.com", "Zuvaqen - Domain parking", "zuvaqen.com is parked outside", "Zuvaqen - Parked domain",
 ];
@@ -206,7 +209,7 @@ test("DO12 only the domain that is named is told as offered, and never the addre
     const { verdict } = await look([{ title: "Zuvaqen.com is for sale", url: "https://zuvaqen.io/" }], held, undefined, unknown);
     assert.deepEqual(verdict.offered, { "zuvaqen.com": "offered for sale" });
   }
-  assert.deepEqual((await look([{ title: "This domain is for sale", url: "https://zuvaqen.io/" }])).verdict.offered, { "zuvaqen.io": "offered for sale" });
+  assert.deepEqual((await look([{ title: "This domain is for sale", url: "https://zuvaqen.io/" }], [], undefined, ["io"])).verdict.offered, { "zuvaqen.io": "offered for sale" });
 });
 
 test("DO13 a website that was seen stands: an offer of the same domain on another page marks nothing and is a remark of what that page says", async () => {
@@ -221,4 +224,20 @@ test("DO13 a website that was seen stands: an offer of the same domain on anothe
       assert.doesNotMatch(verdict.cells.domains.text, /offered/);
     }
   }
+});
+
+test("DO14 on the domain's own first page one whole sentence about it is enough, whatever stands behind a separator; elsewhere every part must be understood", () => {
+  const own = { own: "zuvaqen.com" };
+  for (const title of ["Zuvaqen.com is for sale | HugeDomains", "zuvaqen.com is for sale - Dan.com", "This domain is for sale | Anything", "Zuvaqen - This domain is for sale | HugeDomains", "Buy zuvaqen.com | This domain name is for sale · Sedo", "The domain name zuvaqen.com may be for sale. Inquire now! | A Market", "zuvaqen.com is for sale | More at zuvaqen.io?", "Buy this domain | Sedo"]) {
+    for (const url of [COM, "https://www.zuvaqen.com/lander"]) assert.deepEqual(says(title, url), own, title);
+    assert.equal(says(title, `${COM}blog/1`), null, title);
+    if (!/Buy zuvaqen/.test(title)) assert.equal(says(title, "https://market.example/1"), null, title);
+  }
+  for (const title of [
+    "zuvaqen.com is for sale? | HugeDomains", "zuvaqen.com is for sale... | HugeDomains", "zuvaqen.com is for sale… | HugeDomains", "Is zuvaqen.com for sale? | HugeDomains", "Every lamp on zuvaqen.com is for sale | Lamps", "Zuvaqen lamps | for sale",
+    "Zuvaqen.io is for sale | HugeDomains", "zuvaqen.com is not for sale | Lamps", "Zuvaqen Lamps | zuvaqen.com is for sale", "News | This domain is for sale | X", "Zuvaqen.io | This domain is for sale | X", "Zuvaqen - Domain name for sale", "Zuvaqen - Domain name for sale | Sedo", "Domain for sale | Sedo", "zuvaqen.com is for sale, says its founder", "zuvaqen.com is for sale. Beware of fraud | Lamps",
+  ]) assert.equal(says(title), null, title);
+  assert.equal(says("Zuvaqen.com is for sale | HugeDomains", "https://shop.zuvaqen.com/"), null);
+  // A page that says of another domain that it is for sale is told as before.
+  assert.deepEqual(says("Zuvaqen.com is for sale", "https://zuvaqen.io/"), { own: "zuvaqen.io", named: "zuvaqen.com" });
 });

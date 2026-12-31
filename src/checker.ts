@@ -5,7 +5,7 @@ import {
 } from "./facts.ts";
 import { WIKI } from "./entry-search.ts";
 import { saysItIs, titleKinds, whatPageSays } from "./kind.ts";
-import { inTitleCase, lostInDomain, mentions, type Name, sameName, spellingsOf, titleKey } from "./names.ts";
+import { inTitleCase, longerOf, lostInDomain, mentions, type Name, sameName, spellingsOf, titleKey } from "./names.ts";
 import { anyWords, commonSites, EXAMPLE_WORDS, MOST_FOUND, wholeSite, WORDS_ASKED } from "./sites.ts";
 import { argsFor, CODE_PLACE, missingFact, NEED_IDS, needOf, type NeedId } from "./needs.ts";
 import type { Anew, Planned, PlannedRoute, Planner, Plans } from "./planner.ts";
@@ -737,13 +737,13 @@ export class Checker {
     const ended = ran.filter((r): r is CallRow => r.step === "call" && r.part === id && r.outcome !== "ok");
     const not = ended.map((r) => r.service);
     const lately = ran.flatMap((r) => (r.step === "call" && r.part === id && r.outcome === "ok" ? [r.service] : [])).concat(beside?.spare ?? []);
-    const job: Job<MissingInput, { page: Found | null }> = {
+    const job: Job<MissingInput, { page: Found | null; seen?: string[] }> = {
       need: id, about: question, cacheKey: `missing ${name.key}`, cacheHours: 24, input, reader: missingPage, missing: { id, not, ended, lately, plan: beside?.plan },
     };
     const asked = { question, ...(beside && { beside: true as const }) };
     try {
       const { facts, service } = await this.#run(job, report);
-      return { ...asked, state: "answered", service, page: facts.page };
+      return { ...asked, state: "answered", service, page: facts.page, ...(facts.seen && { seen: facts.seen }) };
     } catch (error) {
       const unasked = error instanceof CallError && (error.unsent || error.attempts.every((a) => a.outcome === "out_of_credits"));
       return { ...asked, state: "failed", why: reason(error), ...(unasked && { notAsked: true as const }) };
@@ -764,7 +764,7 @@ export class Checker {
 
   /** `label` is the spelling whose .com is gone. */
   async #variants(name: Name, label: string, report: Report): Promise<VariantsFollowUp> {
-    const tried = [`get${label}`, `try${label}`, `${label}hq`, `${label}app`].map((longer) => `${longer}.com`);
+    const tried = longerOf(label).map((longer) => `${longer}.com`);
     const job: Job<string[], DomainFact[]> = {
       need: "domains", part: "variants", cacheKey: `variants of ${name.key}`, cacheHours: 24, input: tried, reader: domainPrices,
     };

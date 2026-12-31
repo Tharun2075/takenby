@@ -343,9 +343,14 @@ counted; a page on a chosen place that passed the rule above; 5 or more separate
 titled exactly so, while no holder is known; 3 or more of .dev .io .app .ai that cannot be registered.
 
 A page that only offers a domain of the name, or says that it is parked, shows nobody who uses the name (`src/domain-offer.ts`). It is a
-remark and no use, and it is read only from the title, every part of which must be understood; on the name's own address only from its first page. The text of
+remark and no use, and it is read only from the title, every part of which must be understood; on the name's own address only from its first page, where one whole
+sentence about that very domain is enough, whatever stands behind a separator. The text of
 a page is not read. The advice is "Look closer". A domain is told as offered or parked only when the page names it, or speaks of its own address, and no website was seen there. When it
 is not said which one is meant, each .com is told as not certain. Nothing says that a domain so told can be registered, whatever the registrar said.
+
+A domain at whose own address a page was seen, of whatever kind, is never told as one that can be registered (`src/seen-there.ts`). When the
+registrar says that it is free, it is told as not certain, without a price: in the cards, the advice, the longer names and the JSON answer. A
+search result at the name's own address whose title shows only a refusal was not seen by the search either: it was found and not confirmed.
 
 A website counts once, however many of its pages were found. When a holder is known (a company on the name's own
 domain, a website or an encyclopedia entry of this name, or any strong clash), pages of others are taken to be about it

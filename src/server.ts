@@ -2,12 +2,13 @@ import { readFileSync } from "node:fs";
 import { createServer, type Server, type ServerResponse } from "node:http";
 import { stripTypeScriptTypes } from "node:module";
 import type { Checker, Naming } from "./checker.ts";
-import { type Answer, type Asking, CHECK_IDS, type CheckEvent, type Outage, type PlaceResult, type RanRow, type SitesResult } from "./facts.ts";
+import { type Answer, type AskedAgain, type Asking, CHECK_IDS, type CheckEvent, type CheckId, type Outage, type PlaceResult, type RanRow, type SitesResult, type VariantsFollowUp } from "./facts.ts";
 import { type Screen, firstScreen } from "./first-screen.ts";
 import { type MayFinish, onlyWaited } from "./finish.ts";
 import { KindError, parseKind } from "./kind.ts";
 import { type Name, NameError, parseName, parseNames } from "./names.ts";
 import { count, type Failure, firstFailure, type RouterExample, routerExample, type SiteFound, sitesFrom, type Who, whoAnswered } from "./page-lines.ts";
+import { agreed, domainsOf } from "./seen-there.ts";
 import { howFound, withAges } from "./place-said.ts";
 import { isOnPlace, parsePlaces, PlacesError } from "./places.ts";
 import { MOST_COMPARED, MOST_FOUND } from "./sites.ts";
@@ -110,15 +111,30 @@ export async function runCheck(checker: Checker, name: Name, places: string[], l
   const waiting = Object.fromEntries(CHECK_IDS.map((id) => [id, { id, service: "", ms: 0, cached: false, state: "failed", why: "still checking" }]));
   const soFar: Answer = { name: name.display, ...(kind && { kind }), checks: waiting as unknown as Answer["checks"], followUps: { meanings: null, repo: null, variants: null }, ran: [] };
   let said = false;
+  /** What only tells where a page was seen. */
+  const more: { sites?: SitesResult; again: Partial<Record<CheckId, AskedAgain>>; variants: VariantsFollowUp | null } = { again: {}, variants: null };
+  const seen = () => agreed({ ...soFar, ...(more.sites && { sites: more.sites }), followUps: { ...soFar.followUps, again: more.again, variants: more.variants } });
+  let told = "";
+  /** A page seen at a domain changes what is told of it. That is said once more when it was told already. */
+  const tell = (event: CheckEvent) => {
+    const now = seen();
+    const isOfDomains = event.type === "variants" || (event.type === "check" && event.result.id === "domains");
+    line(event.type === "variants" ? { ...event, result: now.followUps.variants! } : isOfDomains ? { type: "check", result: now.checks.domains } : event);
+    const domains = domainsOf(now);
+    if (!isOfDomains && told !== "" && told !== JSON.stringify(domains)) line({ type: "domains", ...domains });
+    if (isOfDomains || told !== "") told = JSON.stringify(domains);
+  };
   const answer = await checker.check(name, (event) => {
-    line(event);
-    if (said) return;
-    if (event.type === "check") Object.assign(soFar.checks, { [event.result.id]: event.result });
+    if (event.type === "again") more.again[event.check] = event.result;
+    else if (event.type === "sites") more.sites = event.result;
+    else if (event.type === "variants") more.variants = event.result;
+    else if (event.type === "check") Object.assign(soFar.checks, { [event.result.id]: event.result });
     else if (event.type === "meanings") soFar.followUps.meanings = event.result;
     else if (event.type === "sameKind") soFar.followUps.sameKind = event.result;
     else if (event.type === "repo") soFar.followUps.repo = event.result;
     else if (event.type === "place") (soFar.places ??= []).push(event.result);
-    else return;
+    tell(event);
+    if (said || !["check", "meanings", "sameKind", "repo", "place"].includes(event.type)) return;
     // The list of meanings may still say that an entry the web search found is a former one.
     const { encyclopedia } = soFar.checks;
     const listRead = soFar.followUps.meanings !== null || (encyclopedia.state === "answered" && !encyclopedia.facts.entry);
@@ -127,13 +143,16 @@ export async function runCheck(checker: Checker, name: Name, places: string[], l
     said = true;
     line(earlyLine(strong.text));
   }, places, { kind, finishing, ...(anew && { anew }) }, purse, plans, priced);
-  return { ...answer, verdict: judge(answer), about: ABOUT };
+  return { ...agreed(answer), verdict: judge(answer), about: ABOUT };
 }
 
 /** The websites for the kind that a source gives the leading holder, and what they change. */
 export async function runStep(checker: Checker, name: Name, answer: Answer, before: Verdict, { known }: Next, purse: Purse, plans: Plans, line: (value: StreamLine) => void): Promise<StepResult> {
   const { sites, places, ran } = await checker.onSites(name, known.kind, purse, plans, line);
-  const verdict = judge({ ...answer, known, sites, ...(places.length > 0 && { places }), ran: [...answer.ran, ...ran] });
+  const whole = { ...answer, known, sites, ...(places.length > 0 && { places }), ran: [...answer.ran, ...ran] };
+  const verdict = judge(whole);
+  const [had, now] = [answer, whole].map((of) => domainsOf(agreed(of)));
+  if (JSON.stringify(had) !== JSON.stringify(now)) line({ type: "domains", ...now! });
   const [by] = verdict.reasons;
   // Another strong holder or none under the same advice is told at the websites, and the advice stays as it stands.
   return { sites, places, verdict, ...(verdict.shown !== before.shown && by && { changed: { from: before.shown, to: verdict.shown, by } }) };
@@ -193,6 +212,7 @@ export function presentRules(run: SavedRun): SavedRun {
   const ran = run.lines.flatMap((line) => (line.type === "ran" ? [withAges(line.row, at)] : []));
   const told = <P extends PlaceResult>(place: P): P => ({ ...place, how: howFound(place.place, ran) || place.how });
   const last = run.lines.at(-1);
+  const now = last?.type === "done" ? agreed(last.answer) : null;
   const strong = last?.type === "done" ? judge(last.answer).reasons.filter((r) => r.level === "strong") : [];
   /** What was said early too: the same finding, when the present rules still say it so. */
   const saidEarly = (line: Extract<StreamLine, { type: "early" }>): StreamLine => {
@@ -201,7 +221,9 @@ export function presentRules(run: SavedRun): SavedRun {
   };
   return { ...run, lines: run.lines.map((line) => (line.type === "early" ? saidEarly(line) : line.type === "ran" ? { ...line, row: withAges(line.row, at) }
     : line.type === "place" ? { ...line, result: told(line.result) }
-    : line.type === "done" ? { ...line, answer: { ...line.answer, ran: line.answer.ran.map((row) => withAges(row, at)), ...(line.answer.places && { places: line.answer.places.map(told) }), verdict: judge(line.answer) } } : line)) };
+    : line.type === "check" && line.result.id === "domains" && now ? { ...line, result: now.checks.domains }
+    : line.type === "variants" && now?.followUps.variants ? { ...line, result: now.followUps.variants }
+    : line.type === "done" ? { ...line, answer: { ...line.answer, ...now, ran: line.answer.ran.map((row) => withAges(row, at)), ...(line.answer.places && { places: line.answer.places.map(told) }), verdict: judge(line.answer) } } : line)) };
 }
 
 /** Where the page for a link with a name in it is kept: no address of its own. */

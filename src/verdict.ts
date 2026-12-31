@@ -2,12 +2,13 @@
 import { type Answer, CHECK_IDS, type CheckId, type CheckResult, type DomainFact, type FactsOf, type Failed, type Found, type Link, type PlaceResult, type SitesResult } from "./facts.ts";
 import { madeFor } from "./code-project.ts";
 import { offerSaid } from "./domain-offer.ts";
+import { agreed } from "./seen-there.ts";
 import { articleSaid, hasNoPage, isUnopened, isUnsure, oneKind, saysItIs, titledWithKind, unopenedSaid, unsureSaid } from "./kind.ts";
 import { isSameKind, isWhere, kindRead, type Known, type Leading, startOf } from "./known.ts";
 import { ENDS_PHRASE, isGame, kindOf } from "./meanings.ts";
 import { domainLabel, projectName, sameName, spellingsOf } from "./names.ts";
 import { CODE_PLACE } from "./needs.ts";
-import { codeCut, companiesCut, hostOf, newQuestion, type Gap, LEFT_OUT, NOT_CONFIRMED, type Piece, SPOKEN, starsSaid, type Weights } from "./page-lines.ts";
+import { codeCut, companiesCut, hostOf, newQuestion, type Gap, LEFT_OUT, NOT_CONFIRMED, type Piece, SPOKEN, starsSaid, UNSURE, type Weights } from "./page-lines.ts";
 import { countsForVerdict, projectAt, titleIs } from "./place-rule.ts";
 import { isOnPlace } from "./places.ts";
 import { untitled, wholeSite } from "./sites.ts";
@@ -211,7 +212,8 @@ export const judge = (answer: Answer, options?: JudgeOptions): Verdict => weigh(
 /** What kind of thing the leading holder is, by the words of its source. Null when they are not clear, or when none of the holders is strong and living. */
 export const leadingOf = (answer: Answer): Leading | null => weigh(answer).leading;
 
-function weigh(answer: Answer, { compared = false }: JudgeOptions = {}): { verdict: Verdict; leading: Leading | null } {
+function weigh(given: Answer, { compared = false }: JudgeOptions = {}): { verdict: Verdict; leading: Leading | null } {
+  const answer = agreed(given);
   const { checks, followUps } = answer;
   // A kind or websites given by the visitor lead by other rules, and so does a comparison.
   const alone = !compared && (answer.known !== undefined || (!answer.kind && !answer.places && !answer.sites));
@@ -236,8 +238,8 @@ function weigh(answer: Answer, { compared = false }: JudgeOptions = {}): { verdi
     return result.state === "answered" ? (result.facts as FactsOf[Id]) : null;
   };
   const allOfWeb = facts("web");
-  /** Without the pages that only offer a domain: they show nobody who uses the name. */
-  const web = allOfWeb && { ...allOfWeb, mentions: allOfWeb.mentions.filter((m) => !m.offer) };
+  /** Without the pages that only offer a domain, or that nobody was shown: they show nobody who uses the name. */
+  const web = allOfWeb && { ...allOfWeb, mentions: allOfWeb.mentions.filter((m) => !m.offer && !m.refused) };
   const isNamed = (title: string) => sameName(title.replace(/ \([^()]*\)$/, ""), answer.name);
   /** The kind by which websites were found: the visitor's own words, or those of a source. */
   const kindOfSites = answer.kind ?? answer.known?.kind ?? "";
@@ -543,11 +545,16 @@ function weigh(answer: Answer, { compared = false }: JudgeOptions = {}): { verdi
   }
 
   const offers = (allOfWeb?.mentions ?? []).filter((m) => m.offer);
+  const refused = (allOfWeb?.mentions ?? []).filter((m) => m.refused);
   // What a new question found where a check had no answer. The check still counts as missing.
   for (const id of CHECK_IDS) {
     const again = followUps.again?.[id];
     if (again?.state !== "answered" || !again.page) continue;
     const { title, url, offer } = again.page;
+    if (again.page.refused) {
+      refused.push(again.page);
+      continue;
+    }
     if (offer) {
       offers.push({ title, url, offer });
       continue;
@@ -563,14 +570,19 @@ function weigh(answer: Answer, { compared = false }: JudgeOptions = {}): { verdi
   const isCom = ({ offer }: Found) => (offer!.own ?? offer!.named ?? "").endsWith(".com");
   const offersSaid = new Map(offers.sort((a, b) => Number(isCom(b)) - Number(isCom(a))).map((m) => [offerSaid(m.offer!, hostOf(m.url)), m.url] as const));
   const offered: Record<string, string> = {};
+  /** Not when a page was seen there that the registrar knows nothing of. That says more. */
+  const isTold = (domain: string) => !domains?.some((d) => d.domain === domain && d.state === "unsure");
   for (const { offer } of offers) {
     const said = offer!.named ?? offer!.own;
     // A website that was seen there says more than an offer, which may be an old one.
-    if (said && !hasSite(said) && !taken.includes(said)) offered[said] ??= offer!.parked ? "parked" : "offered for sale";
+    if (said && isTold(said) && !hasSite(said) && !taken.includes(said)) offered[said] ??= offer!.parked ? "parked" : "offered for sale";
   }
   // Which domain is meant is not always said. Then it may be a .com.
-  if (offers.some(({ offer }) => !offer!.own && !offer!.named)) for (const { domain, state } of comsOf(domains ?? [])) if (state !== "held") offered[domain] ??= NOT_SAID_WHICH;
+  if (offers.some(({ offer }) => !offer!.own && !offer!.named)) for (const { domain, state } of comsOf(domains ?? [])) if (state !== "held" && isTold(domain)) offered[domain] ??= NOT_SAID_WHICH;
   for (const [text, url] of offersSaid) add("note", "web", text, url, { holder: false });
+  /** Pages at the name's own address that the search was not shown either. Where another page was seen, the site is known. */
+  const notShown = new Map(refused.map((m) => ({ ...m, host: new URL(m.url).hostname.replace(/^www\./, "") })).filter(({ host }) => !hasSite(host) && !taken.includes(host)).reverse().map((m) => [m.host, m]));
+  for (const { host, url, refused: why } of [...notShown.values()].reverse()) add("note", "web", `A page was found on ${host}, but it was not confirmed, because ${why}`, url, { holder: false });
 
   // The company on the name's own .com is never put below another holder. The verdict is "Avoid" already. For a name typed
   // alone the same goes for the encyclopedia's own article about something that is still there.
@@ -632,7 +644,7 @@ function weigh(answer: Answer, { compared = false }: JudgeOptions = {}): { verdi
   // What did not run cannot say that there is no match, and with a gap anywhere nobody can say "take it".
   const label = graded === NO_MATCH && notRun ? null : graded;
   const withKind = titledWithKind(places, answer.name, kindOfSites);
-  const advice: Advice = strong > 0 ? "Avoid" : label === NO_MATCH && gaps.length === 0 && withKind.length === 0 && offersSaid.size === 0 ? "Take it" : "Look closer";
+  const advice: Advice = strong > 0 ? "Avoid" : label === NO_MATCH && gaps.length === 0 && withKind.length === 0 && offersSaid.size === 0 && notShown.size === 0 && !domains?.some((d) => d.state === "unsure") ? "Take it" : "Look closer";
   const used = found.filter((r) => uses.some((u) => u.url === r.source));
   // That the name is a word already says more than any single page.
   const word = used.find((r) => r.check === "encyclopedia")?.text;
@@ -651,10 +663,11 @@ function weigh(answer: Answer, { compared = false }: JudgeOptions = {}): { verdi
   const unconfirmedOn = places.filter((p) => p.state === "answered" && p.page && (p.exact || p.titled?.exact) && !isUnsure(p) && (!p.readBack || p.readBack.state === "failed")).map((p) => p.place);
   const unsure = unsureSaid(places, answer.name, kindOfSites);
   const but = [...(unseen ? [unseen] : []), ...(lostSearches ? [lostSearches] : []), ...unsure.map((text) => `${text[0]!.toLowerCase()}${text.slice(1).replace(/\.$/, "")}`)].join(", and ");
-  const denied = withKind.length === 0 && unconfirmedOn.length === 0;
+  const denied = withKind.length === 0 && unconfirmedOn.length === 0 && notShown.size === 0;
   const nobody = withKind.length > 0 ? withKind[0]!
     : unconfirmedOn.length > 0 ? `a page with this name was found on ${spoken(unconfirmedOn)}, but it was not confirmed`
     : offerText ? offerText.replace(/^A /, "a ")
+    : notShown.size > 0 ? `a page was found on ${spoken([...notShown.keys()].reverse())}, but it was not confirmed`
     : but ? `no page with exactly this name was found, but ${but}`
     : "no page with exactly this name was found in the checks that answered";
   const noPage = denied && !offerText && uses.length === 0 && !onlyDomains && (label === null || label === NO_MATCH);
@@ -822,8 +835,10 @@ function cellOf(id: CheckId, { checks }: Answer, reasons: Reason[], missing: Ver
     const { domains } = checks.domains.facts;
     const coms = comsOf(domains);
     if (top?.level === "clash") return { state: "clash", word: top.word === DOMAIN ? CANNOT : top.word, text: heldText(domains.filter((d) => d.state === "held"), taken), source: top.source };
-    const silent = coms.find((d) => d.state !== "free");
+    const silent = coms.find((d) => d.state === "unknown");
     if (silent || coms.length === 0) return unknown("the registrar's answer about .com says nothing", silent?.url ?? null);
+    const unsure = coms.find((d) => d.state === "unsure");
+    if (unsure) return { state: "note", word: WORDS.note, text: `${unsure.domain} is ${UNSURE}`, source: unsure.url };
     const isOffered = coms.find((d) => offered[d.domain]);
     if (isOffered) return { state: "note", word: WORDS.note, text: offered[isOffered.domain] === NOT_SAID_WHICH ? NOT_SAID_WHICH : `${isOffered.domain} is ${offered[isOffered.domain]}`, source: reasons.find((r) => r.check === "web")?.source ?? null };
     return { state: "free", word: "Can be registered", text: `${spoken(coms.map((d) => d.domain))} can be registered`, source: coms[0]!.url };

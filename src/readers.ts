@@ -9,12 +9,12 @@ import { type Item, itemsOf } from "./items.ts";
 import { PAGE_START, readEntries, type Searched, WIKI } from "./entry-search.ts";
 import { byWeight, ENTRY_TAGS, isEncyclopediaPage, isGame, kindOfPage, type Meaning, movedTo, namesHolder, type OrdinaryPage, phraseOf, readItem, readMeanings, readOrdinaryPage, readStart } from "./meanings.ts";
 import { timeOf, withTime } from "./former.ts";
-import { isNearSpelling, isSameCompany, isSameWriting, domainLabel, mentions, type Name, sameName, spellingsOf, titleKey, webLink, withoutHidden, wordsOf } from "./names.ts";
+import { isNearSpelling, isSameCompany, isSameWriting, domainLabel, mentions, type Name, ownHosts, sameName, spellingsOf, titleKey, webLink, withoutHidden, wordsOf } from "./names.ts";
 import { offerOf } from "./domain-offer.ts";
 import { CODE_PLACE, type Said, type Way } from "./needs.ts";
 import { MOST_ASKED } from "./page-lines.ts";
 import { isNameWithKind, partsOf, saysItIs, whatPageSays } from "./kind.ts";
-import { isAccount, isExactPage, isSearchPage, judgeReadBack, mayHold, projectAt, readableAddress, titleIs } from "./place-rule.ts";
+import { isAccount, isExactPage, isSearchPage, judgeReadBack, mayHold, projectAt, readableAddress, refusedWhy, titleIs } from "./place-rule.ts";
 import { isOnPlace } from "./places.ts";
 import { untitled, wholeSite } from "./sites.ts";
 import { CallError } from "./reliability.ts";
@@ -459,22 +459,28 @@ export const webMentions: Reader<Name, FactsOf["web"]> = {
     if (items.length >= ENOUGH_RESULTS && new Set(items.map((i) => new URL(i.url).hostname)).size === 1) throw somethingElse();
     const facts: FactsOf["web"] = { site: null, entry: null, mentions: [], nearNames: 0 };
     const labels = spellingsOf(name.display);
+    const left: URL[] = [];
     for (const item of items) {
       const url = new URL(item.url);
       const title = titleOf(item.title, url);
       const offer = offerOf({ title: item.title, url }, name.display, labels);
-      const link: Found = { title, url: url.href, ...(offer && { offer }) };
       // Not a part of it, such as a customer's page or the help pages.
       const isSite = labels.some((label) => domainLabel(url.hostname) === label && url.hostname.replace(/^www\./, "").startsWith(`${label}.`));
+      const refused = isSite ? refusedWhy(item.title, name.display, url.hostname) : null;
+      const link: Found = { title, url: url.href, ...(offer && { offer }), ...(refused && { refused }) };
       // A copy of the encyclopedia at another host has the same addresses and titles.
       const page = readable(url.pathname).match(/^\/wiki\/(.+) \(([^()]+)\)$/);
       const isEntry = page !== null && (/(^|\.)wikipedia\.org$/.test(url.hostname) || title.startsWith(`${page[1]} (${page[2]})`));
-      if (isSite && !offer) facts.site ??= { title: url.hostname.replace(/^www\./, ""), url: `${url.origin}/` };
+      if (isSite && !offer && !refused) facts.site ??= { title: url.hostname.replace(/^www\./, ""), url: `${url.origin}/` };
       if (isEntry && sameName(page[1]!, name.display) && namesHolder(page[2]!)) facts.entry ??= link;
       if (isSite || offer || mentions(title, name.display) || projectAt(url, name.display)) facts.mentions.push(link);
-      else facts.nearNames++;
+      else {
+        facts.nearNames++;
+        left.push(url);
+      }
     }
-    return facts;
+    const seen = ownHosts(left, name.display);
+    return { ...facts, ...(seen.length > 0 && { seen }) };
   },
 };
 
@@ -490,15 +496,21 @@ const dotCom = (name: Name) => `${spellingsOf(name.display)[0] ?? ""}.com`;
 export const missingQuestion = ({ id, name }: MissingInput): string => (id === "domains" ? `pages on ${dotCom(name)}` : ASK_WEB[id](`"${name.display.replaceAll('"', "")}"`));
 
 /** Only a page on the name's own address, or one titled with exactly the name, is an answer. */
-export const missingPage: Reader<MissingInput, { page: Found | null }> = {
+export const missingPage: Reader<MissingInput, { page: Found | null; seen?: string[] }> = {
   say: (input) => ({ text: input.id === "domains" ? input.name.display : missingQuestion(input), count: 10, sites: [dotCom(input.name)] }),
   read: (body, { id, name }) => {
     const items = id === "domains" ? onlyOn(dotCom(name), listOf(body)) : listOf(body).map((item) => ({ ...item, url: new URL(item.url) }));
-    const pages = items.filter(({ title, url }) => id === "domains" || titleIs(title, name.display) || (id === "code" && projectAt(url, name.display) !== null))
-      .map((page) => ({ page, offer: offerOf(page, name.display, spellingsOf(name.display)) }));
-    // A page that only offers the domain is told when there is no other.
-    const { page, offer } = pages.find((p) => !p.offer) ?? pages[0] ?? {};
-    return { page: page ? { title: titleOf(page.title, page.url), url: page.url.href, ...(offer && { offer }) } : null };
+    const labels = spellingsOf(name.display);
+    const pages = items.flatMap(({ title, url }): Found[] => {
+      const refused = labels.includes(domainLabel(url.hostname)) ? refusedWhy(title, name.display, url.hostname) : null;
+      if (!refused && id !== "domains" && !titleIs(title, name.display) && !(id === "code" && projectAt(url, name.display) !== null)) return [];
+      const offer = offerOf({ title, url }, name.display, labels);
+      return [{ title: titleOf(title, url), url: url.href, ...(offer && { offer }), ...(refused && { refused }) }];
+    });
+    // A page that only offers the domain, or that nobody was shown, is told when there is no other.
+    const page = pages.find((p) => !p.offer && !p.refused) ?? pages.find((p) => p.offer) ?? pages[0] ?? null;
+    const seen = ownHosts(items.map((i) => i.url), name.display).filter((host) => page === null || host !== new URL(page.url).hostname);
+    return { page, ...(seen.length > 0 && { seen }) };
   },
 };
 
@@ -555,7 +567,8 @@ export const placePages: Reader<PlaceInput, PlaceFact> = {
         if (quoted) withKind ??= only;
       }
     }
-    return exact ?? withKind ?? mentioned ?? { page: null, exact: false, own };
+    const seen = ownHosts(items.map((i) => i.url), name.display);
+    return exact ?? withKind ?? mentioned ?? { page: null, exact: false, own, ...(seen.length > 0 && { seen }) };
   },
 };
 

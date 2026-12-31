@@ -1,7 +1,7 @@
 /**
  * A page that only offers a domain of the name, or says that it is parked. It shows nobody who uses the name, but the
  * address is taken. Only the title is read, and every part of it must be understood: one part that is not, a question or
- * a cut end, and it is an ordinary page. The text is not read: a site that is used can speak of a sale too. No market is
+ * a cut end, and it is an ordinary page. Only behind a whole sentence on the domain's own first page may anything stand. The text is not read: a site that is used can speak of a sale too. No market is
  * known here by name.
  */
 import type { Offer } from "./facts.ts";
@@ -34,18 +34,26 @@ export function offerOf({ title, url }: { title: string; url: URL }, name: strin
     [`${named} is parked`, "parked"], [`(?:(?:this|the) )?${DOMAIN} is parked`, "parked"], [`parked(?: ${DOMAIN})?|domain parking page`, "parked"],
     [address, "bare"], [`(?:buy|purchase|acquire) ${address}`, "bare"],
   ];
-  const parts = partsOf(title).map(tidy);
-  const read = parts.map((part, i) => {
+  const readAs = (part: string, i: number) => {
     for (const [words, says] of FORMS) {
       const match = new RegExp(`^(?:${words})$`).exec(part);
       if (match) return { part, says, at: match.groups?.at };
     }
     // The name behind something else is that of the site. Elsewhere so is the host's, and in front of something it may be a section, such as "News".
     return (i === 0 && sameName(part, name)) || (!isOwn && i > 0 && (sameName(part, host) || sameName(part, domainLabel(host)))) ? { part, says: "bare", at: undefined } : null;
-  });
-  if (!read.every((r) => r !== null)) return null;
+  };
+  /** On its own first page one whole sentence about this very domain is enough. Behind it stands mostly the name of a market. */
+  const inOneSentence = (): Offer | null => {
+    const said = title.split(/\s*[|·•»›]\s*|\s+[-–—]\s+/).filter(Boolean);
+    const whole = new RegExp(`^(?:(?:${named}|this ${DOMAIN}) ${IS}${SALE}${TAIL}|(?:buy|purchase) this domain(?: name)?)$`);
+    const at = said.map((part) => whole.exec(tidy(part))).findIndex((match) => match && (match.groups?.at ?? host) === host);
+    return at >= 0 && said.slice(0, at).flatMap(partsOf).map(tidy).map(readAs).every((r) => r && (r.at ?? host) === host) ? { own: host } : null;
+  };
+  const parts = partsOf(title).map(tidy);
+  const read = parts.map(readAs);
+  if (!read.every((r) => r !== null)) return isOwn ? inOneSentence() : null;
   const [at, ...others] = new Set(read.flatMap((r) => r.at ?? []));
-  if (others.length > 0) return null;
+  if (others.length > 0) return isOwn ? inOneSentence() : null;
   const isSaid = (...ways: string[]) => read.some((r) => ways.includes(r.says));
   if (isOwn) {
     // A page that says neither its address nor "this domain" may be a shop's.

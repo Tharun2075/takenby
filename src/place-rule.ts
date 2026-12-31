@@ -84,6 +84,23 @@ const IN_ITS_PLACE: [RegExp, string][] = [
 ];
 /** A question about cookies is often the first line of a page that we saw, so it stands for the page only when there is no other title. */
 const COOKIES = /^(?:(?:we|this (?:site|website|page)) uses? (?:\w+ )?cookies\b.*|we (?:value|respect|care about) your privacy\b.*|before you continue(?: to .*)?|(?:please )?(?:accept|allow|enable) (?:\w+ )?cookies\b.*|(?:your )?cookie (?:consent|settings|preferences|notice|choices))$/i;
+const COOKIES_ONLY = "the site showed us only a question about cookies";
+/** Whose name may stand beside such words, because their service shows them. */
+const GUARDS = /^(?:cloudflare|cloudfront|akamai|sucuri(?: website firewall)?|imperva|incapsula|datadome|perimeterx|ddos-guard|vercel|nginx|apache|\S+ used cloudflare to restrict access)$/i;
+/**
+ * What a site did, when the title of a search result at `host` shows only that: the search saw no page either. "Access Denied:
+ * the film" is a page. So what stands beside such words must be understood too; behind a "|" it is the name of a site.
+ */
+export function refusedWhy(title: string, name: string, host: string): string | null {
+  const bare = (part: string) => part.replace(/[\s.…!?]+$/, "");
+  const whyOf = (part: string) => IN_ITS_PLACE.find(([words]) => words.test(part))?.[1] ?? (COOKIES.test(part) ? COOKIES_ONLY : null);
+  if (/^just a moment\s*(?:\.{3}|…)/i.test(title)) return whyOf("just a moment");
+  if (titleIs(title, name)) return null;
+  const site = host.replace(/^www\./, "");
+  const isKnown = (part: string) => whyOf(part) !== null || GUARDS.test(part) || /^(?:error |http )?[45]\d\d$/i.test(part) || [name, site, domainLabel(site)].some((own) => sameName(part.replace(/^www\./i, ""), own));
+  const [said] = title.split(/\s*[|·•»›]\s*/).map((text) => partsOf(text).map(bare)).filter((parts) => parts.some((part) => whyOf(part) !== null));
+  return said?.every(isKnown) ? said.map(whyOf).find((why) => why !== null)! : null;
+}
 const SIGN_IN = /^(?:(?:wp-)?log[-_]?in|sign[-_]?in|authwall|sso)(?:\.\w+)?$/i;
 const isSignIn = (address: string, name: string): boolean => {
   const url = URL.parse(address);
@@ -106,7 +123,7 @@ function onlyOfSite({ title, heading }: { title: string; heading: string }, name
   const sites = [place, domainLabel(place)];
   const own = (text: string) => partsOf(text).map((part) => part.replace(/^(?:https?:\/\/)?www\./i, "")).filter((part) => !sites.some((site) => sameName(part, site)));
   const said = own(title).length > 0 ? own(title) : own(heading);
-  if (COOKIES.test((said[0] ?? "").replace(/[\s.…!?]+$/, ""))) return "the site showed us only a question about cookies";
+  if (COOKIES.test((said[0] ?? "").replace(/[\s.…!?]+$/, ""))) return COOKIES_ONLY;
   return own(title.trim() ? title : heading).length === 0 && !sameName(domainLabel(place), name) ? "the site showed us nothing but its own name" : null;
 }
 
