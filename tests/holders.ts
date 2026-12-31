@@ -6,7 +6,7 @@ import { type CountStore, MemoryCounts } from "../src/counts.ts";
 import { Credits } from "../src/credits.ts";
 import { GATE, type GateLimits } from "../src/gate.ts";
 import { createApp, type FullAnswer, type StepResult, type StreamLine } from "../src/server.ts";
-import { opened, reply, type Sent, setup } from "./helpers.ts";
+import { answers, opened, reply, type Sent, setup } from "./helpers.ts";
 
 export const PAID = /^(exa|tavily|firecrawl|companyenrich):/;
 export const DEFAULTS = { daily: 60, event: 300, plain: 20, visitor: 30, visitorPlain: 10 };
@@ -36,7 +36,7 @@ export const HOLDERS: Record<string, Holder> = {
   // Two strong holders of different kinds, side by side.
   Orbelin: { listed: ["Orbelin (browser), a web browser", "Orbelin (editor), a video editor"] },
   // Old and listed, against living and starred.
-  Fennick: { listed: ["Fennick: School Maths, an educational maths program"], project: { stars: 8037, about: "A website analytics tool" } },
+  Fennick: { listed: ["Fennick (software), an educational maths software"], project: { stars: 8037, about: "A website analytics tool" } },
   // Similar, and not exactly the name.
   Calibro: { listed: ["Calibro Motors, a car manufacturer", "Calibrio, a text editor"] },
   // Its text tells of the past.
@@ -72,6 +72,11 @@ export function answerOf(sent: Sent): unknown {
     const holder = HOLDERS[title];
     if (!holder || (holder.article === undefined && !holder.listed)) return reply(404, {});
     return reply(200, { type: holder.listed ? "disambiguation" : "standard", title, description: holder.article ?? "", extract: holder.text ?? `${title} is ${holder.article}.`, content_urls: { desktop: { page: wikiPage(title) } } });
+  }
+  // Every domain asked for can be registered, so that nothing but the holder speaks.
+  if (route.startsWith("vercel") && Object.keys(HOLDERS).some((n) => body.domains[0].startsWith(`${n.toLowerCase()}.`))) {
+    const recorded = answers.zuvaqen.domains.result.body.results[0];
+    return reply(200, { results: body.domains.map((domain: string) => ({ ...recorded, domain })) });
   }
   if (route.includes("/page/html/")) {
     const holder = HOLDERS[decodeURIComponent(params.title).replaceAll("_", " ")];

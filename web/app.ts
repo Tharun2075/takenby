@@ -4,11 +4,11 @@ import type {
 import { finishOnce, joined, joinedList, type MayFinish } from "../src/finish.ts";
 import { articleSaid, comparedSaid, isTitledWithKind, KindError, oneKind, parseKind, sitesSaid } from "../src/kind.ts";
 import { NameError, parseNames, projectName } from "../src/names.ts";
-import { KINDS_TO_PRESS, LAST_RESORT, TITLES, addressParts, anewSaid, basicLine, byWeight, chosenLine, comparedLine, newQuestion, savedFrom, savedSaid, whySwitched, failedSaid, INDEX_ONLY, leftSaid, noCompany, noPage, noProject, notCheckedLine, offeredSaid, passedBefore, passedSaid, routerSaid, sayKind, searchedSaid, servicesSaid, sideLine, siteSaid, triedSaid, webRead, type Weights } from "../src/page-lines.ts";
+import { KINDS_TO_PRESS, knownSaid, LAST_RESORT, STEP_STOPPED, stepSaid, TITLES, addressParts, anewSaid, basicLine, byWeight, chosenLine, comparedLine, newQuestion, savedFrom, savedSaid, whySwitched, failedSaid, INDEX_ONLY, leftSaid, noCompany, noPage, noProject, notCheckedLine, offeredSaid, passedBefore, passedSaid, routerSaid, sayKind, searchedSaid, servicesSaid, sideLine, siteSaid, triedSaid, webRead, type Weights } from "../src/page-lines.ts";
 import { parsePlaces, PlacesError } from "../src/places.ts";
 import { chosenSaid, noRouteSaid } from "../src/place-said.ts";
 import type { Attempt } from "../src/reliability.ts";
-import type { CostLine, FullAnswer, FullShortlist, SavedRecords, SavedRun, ShortlistLine, ShownComparison, StreamLine } from "../src/server.ts";
+import type { CostLine, FullAnswer, FullShortlist, SavedRecords, SavedRun, ShortlistLine, ShownComparison, StepResult, StreamLine } from "../src/server.ts";
 import type { Cost } from "../src/shortlist.ts";
 import { gapLines, NAMES_ITSELF, onceEach } from "../src/told.ts";
 import type { Cell, Reason } from "../src/verdict.ts";
@@ -131,6 +131,8 @@ const linkRow = (l: Link) => item(link(l.title, l.url));
 /** What is being named in the check on the page, and the name when it is only one. */
 let kindNow = "";
 let nameNow = "";
+/** The kind by which websites are looked for: what the visitor names, or what a source calls a holder. */
+let kindOfSites = "";
 const UNWEIGHED: Weights = { first: [], last: [] };
 /** What each tile shows when its check was answered. The weights are there when all is judged. */
 const BODIES: { [Id in CheckId]: (facts: FactsOf[Id], weights: Weights) => Node[] } = {
@@ -175,11 +177,11 @@ function newTile(title: string, attributes: Record<string, string>): HTMLElement
 
 type Looked = Extract<PlaceResult, { state: "answered" }>;
 const counts = (p: Looked) => p.readBack?.state === "answered" && p.readBack.works;
-const placeState = (p: Looked, name: string): [string, State] => (isTitledWithKind(p, name, kindNow) ? ["Look yourself", "plain"] : p.page && p.kind && p.titled ? (counts(p) && p.titled.exact ? ["Exact name found", "strong"] : ["Page found, does not count", "plain"]) : !p.page ? ["No page found", "plain"] : counts(p) ? ["Exact name found", "weak"] : ["Page found", "plain"]);
+const placeState = (p: Looked, name: string): [string, State] => (isTitledWithKind(p, name, kindOfSites) ? ["Look yourself", "plain"] : p.page && p.kind && p.titled ? (counts(p) && p.titled.exact ? ["Exact name found", "strong"] : ["Page found, does not count", "plain"]) : !p.page ? ["No page found", "plain"] : counts(p) ? ["Exact name found", "weak"] : ["Page found", "plain"]);
 /** Whether the page moves the verdict, and why. */
 function placeWeight(place: Looked, name: string): string {
   const { exact, readBack, kind, titled } = place;
-  if (isTitledWithKind(place, name, kindNow)) return `The title is ${name} with “${kindNow}” behind it. That may be the name of one, or plain words. Look at it yourself.`;
+  if (isTitledWithKind(place, name, kindOfSites)) return `The title is ${name} with “${kindOfSites}” behind it. That may be the name of one, or plain words. Look at it yourself.`;
   if (kind && titled && readBack?.state === "answered" && readBack.works) {
     return titled.exact ? "The link works and the page's title is exactly this name, so it counts as a clear holder." : "The page's title is longer or unclear, so it does not move the verdict. Look yourself.";
   }
@@ -676,7 +678,11 @@ function showAnswer(answer: FullAnswer): void {
     ] : []),
     ...(resting.length ? [el("p", {}, word("Resting", "unknown"), `: ${resting.join(", ")}.${restingWhys.length > 0 ? ` The reason: ${restingWhys.join("; ")}.` : ""} The free checks still ran, and the advice may change.`)] : []),
   );
-  showSayKind("say-kind", { kind: kindNow, places: answer.places?.length ?? 0, saved: form.hidden !== false, resting: resting.length > 0 });
+  const { next } = answer;
+  get("known").hidden = !next;
+  get("known").replaceChildren(...(next ? knownSaid(answer.name, next).map((piece) => (typeof piece === "string" ? piece : link(piece.text, piece.url))) : []));
+  get("step").hidden = !next?.starts; // so its place is there before it begins
+  showSayKind("say-kind", { kind: kindNow, places: answer.places?.length ?? 0, saved: form.hidden !== false, resting: resting.length > 0, known: next !== undefined && !next.level });
   get("kinds").hidden = get("say-kind").hidden;
   if (resting.length > 0) {
     const [rests] = asked.filter((r) => r.state === "failed" && r.resting);
@@ -723,11 +729,12 @@ function startClock(under: string): void {
   clearInterval(ticking);
   get(under).after(get("now"));
   get("now").hidden = false;
+  const most = under === "step-said" ? 1 : 4;
   const draw = () => {
     get("now-time").textContent = `${secs(started)} so far. Now:`;
-    // The longest waits first; more than four lines would push the result away.
+    // The longest waits first; more lines would push the result away.
     const all = [...waits.values()];
-    get("now-steps").replaceChildren(...all.slice(0, 4).map((w) => item(`${w.text}, ${secs(w.since)}`)), ...(all.length > 4 ? [item(`and ${all.length - 4} more`)] : []));
+    get("now-steps").replaceChildren(...all.slice(0, most).map((w) => item(`${w.text}, ${secs(w.since)}`)), ...(all.length > most ? [item(`and ${all.length - most} more`)] : []));
   };
   draw();
   ticking = setInterval(draw, 250);
@@ -770,6 +777,7 @@ function showLine(line: StreamLine, name: string, others?: KindSeen[]): void {
     case "ran": return showRan(line.row);
     case "early": return showEarly(line.reason);
     case "done": return showAnswer(line.answer);
+    case "step": return; // `followStep` shows it
     case "error": throw new Error(line.error);
   }
 }
@@ -783,21 +791,24 @@ function clear(): void {
   placesNow = [];
   ranNow = [];
   get("limits").textContent = LIMITS;
-  for (const id of ["router-line", "rest", "saved", "hero", "saved-about", "cost", "compared", "shortlist", "side-fold", "outcome", "say-kind", "kinds", "list-say-kind", "sites", "sites-before", "chosen-fold", "basic-fold", "free", "missing", "not-fold", "ran"]) get(id).hidden = true;
+  for (const id of ["router-line", "rest", "saved", "hero", "saved-about", "cost", "compared", "shortlist", "side-fold", "outcome", "known", "step", "say-kind", "kinds", "list-say-kind", "sites", "sites-before", "chosen-fold", "basic-fold", "free", "missing", "not-fold", "ran"]) get(id).hidden = true;
   for (const node of [tiles, placeTiles, ...["order", "side-head", "side-rows", "reasons", "caution", "list-caution", "ran-said", "ran-rows", "free-list"].map((id) => get(id))]) node.replaceChildren();
 }
 
 function reset({ places, kind }: Wish): void {
   clear();
   kindNow = kind;
+  kindOfSites = kind;
   early = false;
+  get("step-said").textContent = "";
+  get("verdict").removeAttribute("aria-live");
   get("outcome").hidden = false;
   get("not-run").hidden = true;
   setHeading("verdict", document.createTextNode("Checking, 0 of 6 done"));
   get("verdict").className = "verdict";
   get("verdict-rest").textContent = "";
   tiles.replaceChildren(...(Object.keys(TITLES) as CheckId[]).map((id) => newTile(TITLES[id], { "data-check": id })));
-  get("outcome").after(get("sites"));
+  get("outcome").after(get("sites"), get("chosen-fold"));
   if (kind) showLines(sitesTitle(kind), [places.length > 0 ? "You chose the sites yourself, so none were looked for." : "We know no such sites beforehand. We are looking for them now."]);
   get("chosen-title").textContent = "Places that matter to you";
   newPlaces(places);
@@ -839,6 +850,7 @@ function cell(name: string, [text, state]: [string, State], detail: string, sour
 function showShortlist(shortlist: Omit<FullShortlist, "cost" | "about">, wish: Wish, saved = false): void {
   const { names, why, notChecked, sites } = shortlist;
   kindNow = wish.kind;
+  kindOfSites = wish.kind;
   const places = sites?.state === "answered" ? sites.sites.map((s) => s.site) : sites ? [] : wish.places;
   get("compared").hidden = false;
   get("compared-line").textContent = comparedLine(shortlist, saved, sites);
@@ -893,15 +905,23 @@ function showShortlist(shortlist: Omit<FullShortlist, "cost" | "about">, wish: W
 /** Counts the checks a visitor starts. Leaving the page counts too, so that nothing goes on by itself after it. */
 let turn = 0;
 let finishing: AbortController | null = null;
+/** Ends the step that goes on after the advice. The server then sends no more paid calls for it. */
+let stepping: AbortController | null = null;
 function newTurn(): void {
   turn++;
   finishing?.abort();
   finishing = null;
+  if (stepping) {
+    stopClock();
+    get("step-said").textContent = STEP_STOPPED; // for a page that the browser brings back
+  }
+  stepping?.abort();
+  stepping = null;
   for (const id of ["finishing", "list-finishing"]) get(id).textContent = "";
 }
 addEventListener("pagehide", newTurn);
 /** Asks once more for what had to wait, when the server allows it. The first result stands until the second is whole. */
-function finish<Line extends { type: string }>(first: MayFinish, mine: number, id: string, address: string, show: (lines: Line[]) => void): void {
+function finish<Line extends { type: string }>(first: MayFinish, mine: number, id: string, address: string, show: (lines: Line[]) => void, read: (address: string, show: (line: Line) => void, own: AbortController) => Promise<void> = (at, line, { signal }) => readStream(at, line, signal)): void {
   const own = new AbortController();
   void finishOnce<Line[]>(first, {
     current: () => turn === mine,
@@ -909,7 +929,7 @@ function finish<Line extends { type: string }>(first: MayFinish, mine: number, i
     ask: async () => {
       finishing = own;
       const lines: Line[] = [];
-      await readStream<Line>(`${address}&finish=1`, (line) => { lines.push(line); }, own.signal);
+      await read(`${address}&finish=1`, (line) => { lines.push(line); }, own);
       return lines;
     },
     show: (lines) => stayingPut(() => show(lines)),
@@ -1089,6 +1109,72 @@ async function offer(names: string[], wish: Wish): Promise<void> {
   bringUp("cost");
 }
 
+type Step = (show: (line: StreamLine) => void, ended: () => void) => void;
+/**
+ * Reads a check up to its advice. What the server sends after that belongs to a step it began by itself: it waits in
+ * `step` until the advice stands on the page, and then each line is shown as it arrives.
+ */
+async function readAdvice(address: string, show: (line: StreamLine) => void, own: AbortController): Promise<Step> {
+  const early: StreamLine[] = [];
+  let take: ((line: StreamLine) => void) | null = null;
+  let whole: Promise<void>;
+  await new Promise<void>((advised, failed) => {
+    let done = false;
+    whole = readStream<StreamLine>(address, (line) => {
+      if (done) return void (take ? take(line) : early.push(line));
+      show(line);
+      done = line.type === "done";
+      if (done) advised();
+    }, own.signal);
+    whole.catch(failed);
+  });
+  return (next, ended) => {
+    take = next;
+    early.splice(0).forEach(next);
+    whole.then(ended, ended);
+  };
+}
+/** Shows the step at its own place under the advice, and its websites under the six checks, so that nothing moves that is being read. */
+function followStep(answer: FullAnswer, step: Step, mine: number, own: AbortController): void {
+  const { next, name } = answer;
+  if (!next?.starts) return;
+  stepping = own;
+  const box = get("step");
+  let over = false;
+  const end = (text: string) => {
+    over = true;
+    stopClock();
+    stepping = null;
+    get("step-said").textContent = text;
+  };
+  startClock("step-said");
+  step((line) => {
+    // Another check is on the page now, and this line is nothing of it.
+    if (turn !== mine || over) return;
+    if (line.type === "step") {
+      showStepResult(answer, line.result);
+      return end(stepSaid(name, line.result, ranNow));
+    }
+    if (line.type === "error") return end(STEP_STOPPED);
+    if (line.type === "sites") {
+      kindOfSites = line.result.kind;
+      get("basic-fold").after(get("sites"), get("chosen-fold"));
+    }
+    showLine(line, name, []);
+  }, () => { if (turn === mine && !over && !box.hidden) end(STEP_STOPPED); });
+}
+/** Only when the advice is another one now, the top is drawn anew. The step says so itself, and once, so the heading is not read aloud a second time. */
+function showStepResult(answer: FullAnswer, { verdict, places, sites, changed }: StepResult): void {
+  if (places.length > 0) get("chosen-line").textContent = chosenLine({ places, sites, name: answer.name, kind: sites.kind, ran: ranNow });
+  if (!changed) return;
+  get("verdict").setAttribute("aria-live", "off");
+  stayingPut(() => {
+    showVerdict(verdict.shown, verdict.line, VERDICTS[verdict.label ?? ""] ?? "unknown", verdict.rest);
+    showReasons(verdict.reasons);
+    if (verdict.reasons.some((r) => r.level === "strong")) get("free").hidden = true;
+  });
+}
+
 async function check(name: string, wish: Wish): Promise<void> {
   button.disabled = true;
   nameNow = name;
@@ -1097,15 +1183,18 @@ async function check(name: string, wish: Wish): Promise<void> {
   else bringUp("outcome");
   const mine = turn;
   const lines: StreamLine[] = [];
-  const address = `/api/check?${query(name, wish)}`;
+  // For one name and nothing else the server may go on by itself, when the answers say what kind of thing has the name.
+  const address = `/api/check?${query(name, wish)}${wish.kind || wish.places.length > 0 ? "" : "&step=1"}`;
+  const own = new AbortController();
+  let step: Step = () => {};
   startClock("verdict-rest");
   try {
-    await readStream<StreamLine>(address, (line) => {
+    step = await readAdvice(address, (line) => {
       lines.push(line);
       if (line.type === "done") return letGo(() => showLine(line, name));
       showLine(line, name);
       if (held) holdKinds();
-    });
+    }, own);
   } catch (error) {
     if (lines.length === 0) {
       button.disabled = false;
@@ -1128,10 +1217,17 @@ async function check(name: string, wish: Wish): Promise<void> {
     button.disabled = false;
   }
   const last = lines.at(-1);
-  finish<StreamLine>(last?.type === "done" ? last.answer : {}, mine, "finishing", address, (more) => {
+  if (last?.type !== "done") return;
+  followStep(last.answer, step, mine, own);
+  // What had to wait is asked for first. The step, if there is one, comes behind that second answer.
+  let after: { step: Step; own: AbortController } | null = null;
+  finish<StreamLine>(last.answer, mine, "finishing", address, (more) => {
     reset(wish);
-    for (const line of joined(lines, more)) showLine(line, name);
-  });
+    const all = joined(lines, more);
+    for (const line of all) showLine(line, name);
+    const end = all.at(-1);
+    if (end?.type === "done" && after) followStep(end.answer, after.step, mine, after.own);
+  }, async (at, show, own) => { after = { step: await readAdvice(at, show, own), own }; });
 }
 
 const withWish = ({ places, kind }: Wish) => `${kind ? `&kind=${encodeURIComponent(kind)}` : ""}${places.length ? `&places=${places.map(encodeURIComponent).join(",")}` : ""}`;

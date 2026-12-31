@@ -224,12 +224,13 @@ One name, typed on the page with no kind and no websites. When its six checks ar
 
 | Case | `finish-9` | Now |
 | --- | --- | --- |
-| One name on the page, leading holder with clear words | six checks | the same, then the step: 6 to 9 more paid calls as a rule, 13 at most |
+| One name on the page, leading holder with clear words | six checks | the same, then the step: 3 to 9 more paid calls when nothing fails, 13 at most |
 | The same, and too few lookups are left for it | six checks | also says that the websites were not looked at, and why |
 | Two leading holders of different kinds | one is named | also names both kinds |
 | The step finds a page with exactly this name (Everdell) | Look closer | Avoid, and the page says what changed it |
 | Fathom: an item of the list, and a living project with 8,037 stars | the item leads | the project leads, the item stands under it |
 | Everdell: an article "2018 board game", a company on .co.uk | the company leads | the article leads, the company stands under it |
+| An article about something that is there, and stronger marks elsewhere | the .com company or the project leads | the article leads |
 | An article about something that ended, and a living strong holder | the article leads | the living one leads |
 
 Unchanged: comparisons, a kind or websites given by the visitor, saved runs, examples, the JSON answers but for the order of holders.

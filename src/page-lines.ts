@@ -6,6 +6,8 @@
 import { cameBack, noRouteSaid, notAsked } from "./place-said.ts";
 import type { AskedAgain, Answer, CallRow, CheckId, FactsOf, Part, PlaceResult, RanRow, SearchRow } from "./facts.ts";
 import { isTitledWithKind, isUnsure } from "./kind.ts";
+import type { Known, Next } from "./known.ts";
+import type { StepResult } from "./server.ts";
 import type { Shortlist } from "./shortlist.ts";
 
 export const SPOKEN: Record<CheckId, string> = {
@@ -241,8 +243,29 @@ export const webRead = ({ mentions, nearNames: near }: FactsOf["web"]): string =
 };
 
 /** Under the advice, when nobody said what is being named. Not while such a search would be refused: then it would be false. */
-export const sayKind = ({ kind, places, saved, resting }: { kind: string; places: number; saved: boolean; resting: boolean }): string =>
-  (kind || places > 0 || saved || resting ? "" : "Say what you are naming, and we also look for the websites of that kind to check.");
+export const sayKind = ({ kind, places, saved, resting, known = false }: { kind: string; places: number; saved: boolean; resting: boolean; /** A kind was read from a source, and stands above this line. */ known?: boolean }): string =>
+  (kind || places > 0 || saved || resting ? "" : known ? "Not naming that? Choose another kind." : "Say what you are naming, and we also look for the websites of that kind to check.");
+
+/** A sentence whose sources are links: the text of each link, and where it leads. */
+type Piece = string | { text: string; url: string };
+const quoted = ({ kind, source }: Known): Piece[] => [`“${kind}” (`, { text: new URL(source).hostname.replace(/^www\./, ""), url: source }, ")"];
+/** What the first answers say of a holder, as a reading of a source. It says nothing of what the visitor is naming. */
+export function knownSaid(name: string, { known, also, level, starts, why }: Next): Piece[] {
+  if (level) return ["Two holders of this name stand equally high: ", ...quoted(known), " and ", ...quoted(also!), ". They are different kinds of things, so we did not look for websites by ourselves."];
+  return [
+    `${name} is known as `, ...quoted(known), starts ? ", so we also look where such things are listed." : `. We did not look at the websites where such things are listed, because ${why}.`,
+    ...(also ? [" Something else of this name is known as ", ...quoted(also), "."] : []),
+  ];
+}
+/** What came of it. It is said once, and read aloud. `ran` is the record of the check. */
+export function stepSaid(name: string, { sites, places, changed }: Pick<StepResult, "sites" | "places" | "changed">, ran: RanRow[]): string {
+  if (changed) return `${changed.by.text}. This changed the advice from “${changed.from}” to “${changed.to}”.`;
+  const stays = "The advice stays as it is.";
+  if (sites.state === "failed") return `We could not look for the websites: ${sites.why}. ${stays}`;
+  if (sites.sites.length === 0) return `We found no websites where “${sites.kind}” is listed. ${stays}`;
+  return `${chosenLine({ places, sites, name, kind: sites.kind, ran })}. ${stays}`;
+}
+export const STEP_STOPPED = "The search for the websites stopped before it was done. The advice stays as it is.";
 
 /**
  * Kinds that take one press, under that line. Only those for which a real check found websites: the first two are the

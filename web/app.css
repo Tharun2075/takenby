@@ -75,6 +75,11 @@ section > h2 + * { margin-top: 8px; }
 .finishing { color: var(--muted); }
 .finishing:not(:empty) { margin-top: 12px; }
 .now { margin-top: 12px; font-size: 0.875rem; color: var(--muted); min-height: 7.5em; }
+/* Its place is kept from the start, so that what stands under it does not move when the search ends. */
+.step { margin-top: 12px; font-size: 0.875rem; min-height: 5em; }
+.step .now { margin-top: 0; min-height: 0; }
+.step .now li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 480px) { .step { min-height: 7.75em; } }
 .now p { font-weight: 600; font-variant-numeric: tabular-nums; }
 .now ul { margin-top: 4px; padding-left: 20px; }
 

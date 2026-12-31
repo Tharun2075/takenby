@@ -65,7 +65,7 @@ used. The new question, asked when a check has no answer, has no such route.
 For a website, a service that belongs to it by its address comes first. Otherwise the router's ranking decides
 ([src/planner.ts:199](../src/planner.ts#L199)). The routes kept in the code come last ([src/planner.ts:406](../src/planner.ts#L406)).
 The searches run when the server starts
-([src/checker.ts:517](../src/checker.ts#L517)) and are kept for 10 minutes. After a quiet
+([src/checker.ts:547](../src/checker.ts#L547)) and are kept for 10 minutes. After a quiet
 time an older plan, of up to 6 hours, is used at once, and a new search runs for the next visitor. The page then names the
 day and time of the old one. A plan for a website comes from two searches, and each is shown with its own time. Once a
 route of a plan has failed or refused us, no later check uses that plan when it is older than 10 minutes.
@@ -116,17 +116,17 @@ you are naming is used for a free lookup in the encyclopedia, "Name (kind)".
 
 ### Execute: which answer starts which next call
 
-Six checks and the chosen websites start at the same time ([src/checker.ts:305](../src/checker.ts#L305)):
+Six checks and the chosen websites start at the same time ([src/checker.ts:295](../src/checker.ts#L295)):
 domains, company register, encyclopedia, companies, code projects, web mentions. Then:
 
 | This answer | starts this call |
 | --- | --- |
-| .com cannot be registered | prices for four variants, such as get- and -hq ([src/checker.ts:309](../src/checker.ts#L309)) |
-| the encyclopedia has an entry | the page that lists all meanings of the word ([src/checker.ts:329](../src/checker.ts#L329)) |
-| the encyclopedia's entry of that name is about something else, and there is no such list | entries titled with the name and a kind: the kind you typed, "Name (kind)", and "Name (software)", "(company)", "(app)", until one is found ([src/checker.ts:621](../src/checker.ts#L621)) |
-| the encyclopedia answered, and you said what you are naming | the page titled with the name and your own words, "Name (your words)"; it counts only if its own text says that it is one ([src/checker.ts:635](../src/checker.ts#L635)) |
-| a code project has exactly the name | its stars, last change and archived state ([src/checker.ts:343](../src/checker.ts#L343)) |
-| a page for exactly the name on a chosen website | that page is read again, to see that the link works ([src/checker.ts:561](../src/checker.ts#L561)) |
+| .com cannot be registered | prices for four variants, such as get- and -hq ([src/checker.ts:299](../src/checker.ts#L299)) |
+| the encyclopedia has an entry | the page that lists all meanings of the word ([src/checker.ts:319](../src/checker.ts#L319)) |
+| the encyclopedia's entry of that name is about something else, and there is no such list | entries titled with the name and a kind: the kind you typed, "Name (kind)", and "Name (software)", "(company)", "(app)", until one is found ([src/checker.ts:651](../src/checker.ts#L651)) |
+| the encyclopedia answered, and you said what you are naming | the page titled with the name and your own words, "Name (your words)"; it counts only if its own text says that it is one ([src/checker.ts:665](../src/checker.ts#L665)) |
+| a code project has exactly the name | its stars, last change and archived state ([src/checker.ts:333](../src/checker.ts#L333)) |
+| a page for exactly the name on a chosen website | that page is read again, to see that the link works ([src/checker.ts:591](../src/checker.ts#L591)) |
 
 Only a page that passes the last step may move the verdict ([src/place-rule.ts:16](../src/place-rule.ts#L16)).
 
@@ -146,15 +146,15 @@ them. A failure that **we caused ourselves** is in a second run, labelled so; se
   ([src/reliability.ts:75](../src/reliability.ts#L75), [src/reliability.ts:132](../src/reliability.ts#L132)). Retry-After is
   respected; if it asks for more than 3 seconds we stop ([src/reliability.ts:204](../src/reliability.ts#L204)).
 - **Next service.** When a service still fails, the next one the search returned is used
-  ([src/checker.ts:794](../src/checker.ts#L794)). Web, code and website searches have two or three, the
+  ([src/checker.ts:824](../src/checker.ts#L824)). Web, code and website searches have two or three, the
   encyclopedia has three, its list of meanings and the second reading of a page have two, companies have one and a spare, and the other needs have one.
 - **A new question.** When a check still has no answer, the app asks the router's search for the missing fact in new
   words, and puts a new question to a service that has not just failed
-  ([src/checker.ts:664](../src/checker.ts#L664)). Today that is a web search. What it finds narrows the gap and never
+  ([src/checker.ts:694](../src/checker.ts#L694)). Today that is a web search. What it finds narrows the gap and never
   closes it: the check still counts as missing, and the advice names it.
 - **A time limit for the whole check:** 18.5 seconds. What has no answer by then is named as not checked.
 - **A pause when we are asked for one.** After a 429 a service is left alone for as long as it says, or for one
-  minute, and the names that follow go to the next service at once ([src/checker.ts:907](../src/checker.ts#L907)). The page
+  minute, and the names that follow go to the next service at once ([src/checker.ts:937](../src/checker.ts#L937)). The page
   says so. Calls to the encyclopedia start a quarter of a second apart, and no question is sent twice in one check,
   unless its answer arrived cut short.
 - **An answer cut short.** The encyclopedia is asked once more. If the page of meanings is cut again, only the part that
@@ -223,6 +223,59 @@ it says so. It does not find every website that matters.
 - **Two more kinds**, not saved as runs, took 12.2 and 10.4 seconds and made 7 and 8 paid calls ([NOTES.md](../NOTES.md),
   ninth session).
 
+### When a name is typed alone
+
+One name, on the page, with no kind and no websites. After its six checks a step may follow by itself: the websites for
+the kind of thing that already has the name are looked for, and then the name on three of them at most.
+
+**What it reads.** Only the answers of this check, or those kept from the last 24 hours, about a holder with exactly this
+name: the short description of the encyclopedia's article, an item of its list of meanings, or the description of a code
+project that begins with "a" or "an" ([src/known.ts:121](../src/known.ts#L121)). The kind is the noun that ends the phrase,
+with the words before it, four at most. "Swedish audio streaming service" gives "audio streaming service". Words that only
+say when, where, how big or how free are left out, by lists of such words. No list leads from a name, a service or a word
+to a kind.
+
+**When it reads nothing.** The words are not clear when they are in the past tense, only mention the name, stand in another
+language, hold quotation marks, markup or a request, have a noun with "of" behind it ("maker of pianos"), or end in a word
+that says little alone ("company"). It reads English only, and it can miss a kind that a person would see. Then the page is
+as it was: six checks, and the buttons for a kind.
+
+**Who is named first.** For a name typed alone, holders stand in this order. The headline names the first one, and the
+others stay in the list ([src/verdict.ts:145](../src/verdict.ts#L145)).
+
+1. The encyclopedia's own article under exactly this name, about something made or run that is still there.
+2. The company on the name's .com.
+3. A company whose page on its own domain offers software.
+4. A code project with 1,000 stars or more, changed within the last year.
+5. An article that only tells the year a thing came out, such as "1994 video game".
+6. An item of the encyclopedia's list of meanings.
+7. What only the web search found.
+8. An article about something that ended, or of which the text only says what it was.
+
+Without any strong holder, an article leads. The limits of this order: nobody measures how many people use a thing. A list does
+not say how well known an item is, stars only count developers, and "still there" is what the text says. No source tells the
+trade of a company on the .com, so when such a company leads, no step starts. A comparison, and a check with a kind or websites
+of yours, keep the order they had.
+
+**When two lead.** Two holders on the same step of the order with different kinds are both named, and nothing starts. When the
+first one leads clearly, it starts for that one, and the other kind is named too. If the encyclopedia, the companies or the code
+check has no full answer, a stronger holder may be hidden, so it starts only for number 1.
+
+**What it does not do.** It never says what you are naming, and it does not fill in your words. It asks nothing of the six
+checks again. It does not find websites for every kind, and when it finds none it says so. It changes the advice only when a
+page with exactly this name is found on one of the websites and that page works. Then the page says once which one it was. The
+JSON answer has no such step; only the page asks for it, with `step=1` on the streamed request.
+
+**When you choose.** One press on another kind, or a new check, ends the step. The page takes no more lines of it, and the
+server starts no more paid calls for it. A call that is on its way ends and is counted.
+
+**What it costs.** A name alone makes 2 paid calls. With the step it makes 5 to 11 when nothing fails: 3 searches for websites,
+then 1 or 2 for each website. The step never makes more than 13, second tries included: 3 searches, 2 for each of 3 websites,
+and 4 more tries. What is saved is not paid again. The step starts only when its highest cost is left beside the part that is
+kept for plain names, for the day, the event and the visitor. It uses at most 3 of the 5 places, and never the last 4 of the 8 failures that fit
+([src/purse.ts:66](../src/purse.ts#L66)). Otherwise the page says that these websites were not looked at, and why. With the limits below, one
+visitor gets this step for about one new name a day, and all visitors together for about four.
+
 ## Run it
 
 Needs Node 22.18 or newer. New checks need a Produck API key.
@@ -247,8 +300,8 @@ Open http://localhost:3000. All settings are explained in `.env.example`.
 
 ## Limits
 
-- **Per visitor:** 30 paid calls in a UTC day (`VISITOR_CREDITS`), second tries included. A plain name makes 2, finding
-  the websites for a new kind 3, and each website 1, or 2 when its page is opened. A service that fails, or a check that has to wait and is
+- **Per visitor:** 30 paid calls in a UTC day (`VISITOR_CREDITS`), second tries included. A plain name makes 2, or 5 to 11
+  with the step that may follow by itself; finding the websites for a new kind makes 3, and each website 1, or 2 when its page is opened. A service that fails, or a check that has to wait and is
   asked again, may make it more. At the limit the free checks
   still run. The address is never kept, only a keyed hash that is forgotten at midnight.
 - **Per day and for the event:** 60 and 300 paid calls (`DAILY_CREDITS`, `EVENT_CREDITS`), each counted before
@@ -267,7 +320,7 @@ Open http://localhost:3000. All settings are explained in `.env.example`.
 - **After failures:** paid calls rest when 25 credits for each one that failed in the last 24 hours, is on its way or
   comes next would be more than 200 (`HELD_BALANCE`). We were told on 30 December 2026, about another team's account,
   that a paid call holds 25 credits until it is settled and a failed one for a day. We have not seen this ourselves,
-  so this is only a precaution ([src/gate.ts:111](../src/gate.ts#L111)).
+  so this is only a precaution ([src/gate.ts:124](../src/gate.ts#L124)).
 - **Companies stop earlier:** a call to the two companies services starts only when more than 2 of these failures are
   left, with the calls on their way counted. So when those services refuse everything, the web questions of the other
   names are still sent. The companies check then says that it was not asked, and why.

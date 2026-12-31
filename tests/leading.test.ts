@@ -1,5 +1,6 @@
 /** Who is named first when one name was typed alone, and what kind of thing that holder is. All holders are invented. */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import type { Answer, CheckId, FactsOf } from "../src/facts.ts";
 import type { Meaning } from "../src/meanings.ts";
@@ -113,4 +114,22 @@ test("LH8 when a kind was read, the websites found for it change the verdict onl
   const found = judge(answer({ article: { description: "2018 board game" }, extra: { known, sites, places: [{ place: "games.example", kind: "board game", service: "exa", ms: 1, cached: false, how: "", state: "answered", page, exact: true, own: false, titled: { exact: true, kind: false }, readBack: { state: "answered", works: true } }] } }));
   assert.deepEqual([before.advice, found.advice], ["Look closer", "Avoid"]);
   assert.match(found.reason, /^Games\.example has a page titled Velmora|^games\.example has a page titled Velmora/);
+});
+
+test("LH9 the saved runs: typed alone, Everdell is led by the board game, and the company stays; every saved page keeps its advice", () => {
+  const saved = (run: string) => JSON.parse(readFileSync(new URL(`../runs/${run}.json`, import.meta.url), "utf8")).lines.at(-1).answer as Answer;
+  const { kind: _kind, sites: _sites, places: _places, followUps: { sameKind: _sameKind, ...followUps }, ...rest } = saved("one-kind");
+  const alone: Answer = { ...rest, followUps };
+  const verdict = judge(alone);
+  assert.match(verdict.reason, /^Everdell is in the encyclopedia: .*board game/);
+  assert.ok(verdict.reasons.some((r) => /everdell\.co\.uk/.test(r.text)));
+  assert.equal(leadingOf(alone)?.known.kind, "board game");
+  const compared = judge(alone, { compared: true });
+  assert.deepEqual([verdict.advice, verdict.reasons.map((r) => r.text).sort()], [compared.advice, compared.reasons.map((r) => r.text).sort()]);
+  for (const run of ["one-kind", "other-kind"]) assert.equal(leadingOf(saved(run)), null, "the visitor's own kind wins");
+  for (const run of ["saved-run", "caused-failure"]) {
+    const answer = saved(run);
+    const shown = (answer as Answer & { verdict: { advice: string; reason: string } }).verdict;
+    assert.deepEqual([judge(answer).advice, judge(answer).reason], [shown.advice, shown.reason], run);
+  }
 });
