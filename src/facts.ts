@@ -147,10 +147,12 @@ export interface SearchRow {
   /** A new question, because the check had ended without an answer. */
   again?: true;
   searchedAt: string;
+  /** How old a kept plan was when this check used it. */
+  ageMs?: number;
   /** The goal, in the words sent to the router's search. */
   asked: string[];
   /** Another search stands behind the plan too, made at another time. Its words are not in `asked`. */
-  beside?: { asked: string[]; source: "live" | "kept"; searchedAt: string; old?: true; /** It found nothing that could be read. */ failed?: true };
+  beside?: { asked: string[]; source: "live" | "kept"; searchedAt: string; ageMs?: number; old?: true; /** It found nothing that could be read. */ failed?: true };
   /** In the router's order, the best match first. */
   servicesFound: string[];
   /** In the order they are tried. */

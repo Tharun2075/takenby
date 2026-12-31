@@ -1,5 +1,5 @@
-/** One sentence for each website the visitor chose: what the router's search offered, and what was taken. */
-import type { CallRow, RanRow } from "./facts.ts";
+/** One plain line for each check and each website: how many services the router's search offered, which was taken and why, and how old the search is. */
+import type { CallRow, RanRow, SearchRow } from "./facts.ts";
 
 export const inWords = (all: string[], last = "and"): string => all.join(", ").replace(/, ([^,]*)$/, ` ${last} $1`);
 
@@ -16,33 +16,68 @@ function howReadAgain(place: string, ran: RanRow[]): string {
 }
 
 /** Read from the record of this run, so it says only what happened in it. */
-export const howFound = (place: string, ran: RanRow[]): string => `${howSearched(place, ran)}${howReadAgain(place, ran)}`;
+export const howFound = (place: string, ran: RanRow[]): string => `${chosenSaid(ran.filter((r) => r.part === "places" && r.place === place), true)}${howReadAgain(place, ran)}`;
 
-function howSearched(place: string, ran: RanRow[]): string {
-  const rows = ran.filter((r) => r.part === "places" && r.place === place);
-  const search = rows.find((r) => r.step === "search");
-  const calls = rows.filter((r): r is CallRow => r.step === "call");
+const answered = (call: CallRow) => call.outcome === "ok" || call.outcome === "not_found";
+const HOUR = 60;
+function ageSaid({ source, ageMs }: Pick<SearchRow, "source" | "ageMs">): string {
+  if (source === "live") return "during this check";
+  if (ageMs === undefined) return "before this check";
+  const minutes = Math.round(ageMs / 60_000);
+  const [n, unit] = minutes < HOUR ? [minutes, "minute"] : [Math.round(minutes / HOUR), "hour"];
+  return `${n < 1 ? "less than a minute" : `${n} ${unit}${n === 1 ? "" : "s"}`} before this check`;
+}
+/** The record of a run with the age of each kept search, as of the time the check was made. */
+export function withAges(row: SearchRow, at: number): SearchRow;
+export function withAges(row: RanRow, at: number): RanRow;
+export function withAges(row: RanRow, at: number): RanRow {
+  if (row.step === "call") return row;
+  const age = (s: Pick<SearchRow, "source" | "searchedAt">) => (s.source === "kept" ? { ageMs: Math.max(0, at - Date.parse(s.searchedAt)) } : {});
+  return { ...row, ...age(row), ...(row.beside && { beside: { ...row.beside, ...age(row.beside) } }) };
+}
+/** A plan may stand on two searches, each made at its own time. */
+function searchedWhen({ beside, ...own }: SearchRow): string {
+  const times = [...new Set([own, ...(beside && !beside.failed ? [beside] : [])].map(ageSaid))];
+  return ` Searched ${times.length === 2 ? `${times[0]}, and for all websites ${times[1]}` : times[0]}.`;
+}
+
+/** `rows` is what ran for one check or one website, without its follow-ups. Empty until a service was chosen. */
+export function chosenSaid(rows: RanRow[], site = false): string {
+  const again = rows.findIndex((r) => r.step === "search" && r.again);
+  const before = again < 0 ? rows : rows.slice(0, again);
+  const calls = before.filter((r): r is CallRow => r.step === "call");
+  const search = before.find((r): r is SearchRow => r.step === "search");
   const [first] = calls;
-  if (first?.source === "saved") return `A saved answer from ${first.service}, at most a day old. Nothing was searched or called now.`;
-  if (search?.step !== "search") return "The same question was already being asked, so its answer is used here.";
+  if (!first) return "";
+  if (first.source === "saved") return `A saved answer from ${first.service}, at most a day old. Nothing was searched or called now.`;
+  if (!search || first.source === "shared") return `The same question was already on its way to ${first.service || "a service"}, so its answer is used here.`;
+  const open = [...new Set(search.picked.filter((p) => !p.pinned).map((p) => p.service))];
+  const isOwn = (service: string) => search.picked.some((p) => p.own && p.service === service);
+  const limited = (service: string) => (site && !isOwn(service) ? "a web search limited to this site" : "");
+  const n = search.servicesFound.length;
+  const offered = `Produck's search offered ${n} service${n === 1 ? "" : "s"}`;
+  const took = first.service || search.picked[0]?.service;
   const said: string[] = [];
-  const open = search.picked.filter((p) => !p.pinned);
-  const own = open.find((p) => p.own)?.service;
-  if (search.pinnedBecause) said.push(`Produck's search gave no usable service for this site, so the one written in our code was called: ${search.picked[0]?.service ?? "none"}.`);
+  if (!took) said.push(`${offered}, and none that we can use.`);
   else {
-    const none = open.length === 1 ? "It is not" : open.length === 2 ? "Neither is" : "None is";
-    said.push(`Produck's search offered ${search.servicesFound.length} services for this site, and ${open.length} ${open.length === 1 ? "is" : "are"} open to us: ${inWords(open.map((p) => p.service))}.`);
-    const alone = calls.length < 2 && first?.outcome === "ok";
-    if (first?.leftAlone) said.push(`${first.leftAlone.service} had asked us to wait, so ${first.service} was called in its place.`);
-    else if (first) said.push(first.service === own ? `${own} is the site's own, so it was called.`
-      : `${none} the site's own, so ${alone ? `${first.service} searched the web for this site only` : `${first.service} was called`}.`);
+    const what = limited(took) && `: ${limited(took)}`;
+    const why = isOwn(took) ? (site ? "the site's own" : "the code host's own") : took === open[0] ? "the first one that fits" : "the next one that fits";
+    said.push(search.pinnedBecause ? `Produck's search gave no service that fits, so we took ${took}, which is written in our code${what}.`
+      : first.leftAlone ? `${offered}. ${first.leftAlone.service} had asked us to wait, so we took ${took}${what}.`
+      : first.pinned ? `${offered}, but we took ${took}, which is written in our code${what}.`
+      : open.length === 1 ? `${offered}, only ${took} fits${what}.`
+      : `${offered}, we took ${took}, ${why}${what}.`);
   }
-  const failed = calls.filter((c) => c.outcome !== "ok");
-  const answered = calls.find((c) => c.outcome === "ok");
-  const [one, ...more] = failed;
-  if (one) {
-    const next = answered && (answered.service === own ? `${own}, the site's own, was asked` : `${answered.service} searched the web for this site only`);
-    said.push(`It failed (${one.note})${andSo(more)}${next ? `, so ${next}` : ""}.`);
+  if (search.servicesFound.length > 0 || !search.pinnedBecause) said[0] += searchedWhen(search);
+  const good = calls.filter(answered);
+  const [one, ...more] = calls.filter((c) => !answered(c) && !good.some((g) => g.service === c.service));
+  if (one && NOT_SENT.has(one.outcome)) said.push(`It was not called, because ${one.note}.`);
+  else if (one) {
+    const next = good.find((g) => g !== one);
+    said.push(`It failed (${one.note}${one.caused ? "; we caused it" : ""})${andSo(more)}${next ? `, so ${next.service} answered${limited(next.service) && `, with ${limited(next.service)}`}` : ""}.`);
   }
+  const later = again < 0 ? undefined : rows.slice(again).find((r): r is CallRow => r.step === "call" && answered(r));
+  if (later) said.push(`Asked anew, the search gave ${later.service}, which answered.`);
   return said.join(" ");
 }
+const NOT_SENT = new Set<string>(["budget", "busy"]);

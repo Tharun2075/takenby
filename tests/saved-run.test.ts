@@ -4,6 +4,7 @@ import type { AddressInfo } from "node:net";
 import { test } from "node:test";
 import type { CallRow } from "../src/facts.ts";
 import { createApp, type SavedRecords, type SavedRun, type StreamLine } from "../src/server.ts";
+import { howFound } from "../src/place-said.ts";
 import { judge } from "../src/verdict.ts";
 import { setup } from "./helpers.ts";
 
@@ -63,9 +64,12 @@ test("G2 a visitor opens it without any call, and the page says that it is saved
       assert.equal((await fetch(base + path)).status, 200);
       const served = await (await fetch(`${base}${path}.json`)).json() as SavedRun;
       const { lines, ...head } = served;
-      assert.deepEqual([head, lines.slice(0, -1)], [{ ...run, lines: undefined }, run.lines.slice(0, -1)].map((x) => JSON.parse(JSON.stringify(x))));
+      // How old a kept search was is worked out from the record, and how a website's service was chosen is said in today's words.
+      const recorded = (x: unknown) => JSON.parse(JSON.stringify(x, (key, value) => (key === "ageMs" || key === "how" ? undefined : value)));
+      assert.deepEqual(recorded([head, lines.slice(0, -1)]), recorded([{ ...run, lines: undefined }, run.lines.slice(0, -1)]));
+      for (const place of (lines.at(-1) as Extract<StreamLine, { type: "done" }>).answer.places ?? []) assert.equal(place.how, howFound(place.place, (run.lines.at(-1) as Extract<StreamLine, { type: "done" }>).answer.ran));
       const last = (r: SavedRun) => (r.lines.at(-1) as Extract<StreamLine, { type: "done" }>).answer;
-      assert.deepEqual([last(served).ran, last(served).checks, last(served).verdict], [last(run).ran, last(run).checks, JSON.parse(JSON.stringify(judge(last(run))))], "what was recorded, with the verdict in today's words");
+      assert.deepEqual([recorded(last(served).ran), last(served).checks, last(served).verdict], [last(run).ran, last(run).checks, JSON.parse(JSON.stringify(judge(last(run))))], "what was recorded, with the verdict in today's words");
     }
     assert.equal(sent.length, 0);
   } finally {

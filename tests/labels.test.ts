@@ -163,11 +163,11 @@ test("J5 saved runs are shown in today's words", () => {
 
 const how = async (place: string, options: Parameters<typeof setup>[0] = {}) => (await setup(options).checker.check(parseName("Raycast"), undefined, [place])).places![0]!.how;
 test("J6 each place says in one sentence what the search offered and what was taken", async () => {
-  assert.match(await how("github.com"), /^Produck's search offered \d+ services for this site, and 3 are open to us: github, tavily and exa\. github is the site's own, so it was called\.$/);
-  assert.match(await how("producthunt.com"), /^Produck's search offered \d+ services for this site, and 2 are open to us: tavily and exa\. Neither is the site's own, so tavily searched the web for this site only\.$/);
-  assert.match(await how("replicate.com"), /replicate is the site's own, so it was called\. It failed \(.*401.*\), so tavily searched the web for this site only\.$/);
-  assert.match(await how("producthunt.com", { fail: "tavily:500" }), /so tavily was called\. It failed \(.*500.*\), so exa searched the web for this site only\.$/);
-  assert.match(await how("producthunt.com", { fail: "tavily:500,exa:500" }), /so tavily was called\. It failed \(.*\), and so did exa \(.*\)\.$/);
+  assert.match(await how("github.com"), /^Produck's search offered \d+ services, we took github, the site's own\. Searched during this check\.$/);
+  assert.match(await how("producthunt.com"), /^Produck's search offered \d+ services, we took tavily, the first one that fits: a web search limited to this site\. Searched during this check\.$/);
+  assert.match(await how("replicate.com"), /we took replicate, the site's own\..* It failed \(.*401.*\), so tavily answered, with a web search limited to this site\.$/);
+  assert.match(await how("producthunt.com", { fail: "tavily:500" }), /we took tavily,.* It failed \(.*500.*; we caused it\), so exa answered, with a web search limited to this site\.$/);
+  assert.match(await how("producthunt.com", { fail: "tavily:500,exa:500" }), /we took tavily,.* It failed \(.*\), and so did exa \(.*\)\.$/);
   assert.match(script, /result\.how/, "without opening anything");
 });
 
@@ -176,7 +176,7 @@ test("J6 a saved answer does not claim a search in this run, and no usable servi
   await checker.check(parseName("Raycast"), undefined, ["producthunt.com"]);
   const again = await checker.check(parseName("Raycast"), undefined, ["producthunt.com"]);
   assert.equal(again.places![0]!.how, "A saved answer from tavily, at most a day old. Nothing was searched or called now.");
-  assert.match(await how("producthunt.com", { fail: "search:500" }), /^Produck's search gave no usable service for this site, so the one written in our code was called: exa\.$/);
+  assert.match(await how("producthunt.com", { fail: "search:500" }), /^Produck's search gave no service that fits, so we took exa, which is written in our code: a web search limited to this site\.$/);
 });
 
 test("J7 the page offers no site of its own: the sites come from the visitor's words or hand", () => {

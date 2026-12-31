@@ -412,6 +412,13 @@ Each has an id used in the test names. A step is done when its checks pass.
 - NS4 Capital letters and accents make no other spelling, and a longer word is another title, not a spelling.
 - NS5 A holder with exactly the name counts, even where its link leads to the page with the similar spelling.
 
+## How a service was chosen, in one line (`tests/chosen.test.ts`)
+- CH1 Each tile says how many services the search offered, which one was taken, why, and how old the search was. All of it comes from the record.
+- CH2 Where only one fits, it says so. A written-down route, a service left alone, a call that was not made and a failure are said too.
+- CH3 Two searches made at two times keep a time each. A saved or a shared answer claims no search.
+- CH4 In saved runs the age counts up to the day of the run, and old records are said in today's words.
+- CH5 The page shows the line without a click, and each step stays in a fold below it.
+
 ## The order of the lines in a tile (`tests/tile-order.test.ts`)
 - TO1 The entry that decides the advice stands first, and a plain word or subject that is no holder stands last.
 - TO2 In every tile the first line is the one that its label speaks of. TO3 What was not weighed keeps its order, and no line is lost.

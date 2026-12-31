@@ -6,6 +6,7 @@ import { articleSaid, comparedSaid, isTitledWithKind, KindError, oneKind, parseK
 import { NameError, parseNames, projectName } from "../src/names.ts";
 import { KINDS_TO_PRESS, LAST_RESORT, addressParts, anewSaid, basicLine, byWeight, chosenLine, comparedLine, failedSaid, INDEX_ONLY, leftSaid, noCompany, noPage, noProject, notCheckedLine, passedBefore, passedSaid, routerSaid, sayKind, searchedSaid, sideLine, siteSaid, triedSaid, webRead, type Weights } from "../src/page-lines.ts";
 import { parsePlaces, PlacesError } from "../src/places.ts";
+import { chosenSaid } from "../src/place-said.ts";
 import type { Attempt } from "../src/reliability.ts";
 import type { CostLine, FullAnswer, FullShortlist, SavedRecords, SavedRun, ShortlistLine, ShownComparison, StreamLine } from "../src/server.ts";
 import type { Cost } from "../src/shortlist.ts";
@@ -171,7 +172,7 @@ function newTile(title: string, attributes: Record<string, string>): HTMLElement
     el("header", {}, el("h3", {}, title), el("span", { class: "time quiet" })),
     el("p", { class: "state" }, word("Waiting", "plain")),
     el("div", { class: "body" }),
-    el("div", { class: "found" }, el("h4", {}, "How it was found"), el("ol", { class: "trail" })));
+    el("div", { class: "found" }, el("p", { class: "quiet chosen", hidden: "" }), el("details", {}, el("summary", {}, "How it was found"), el("ol", { class: "trail" }))));
 }
 
 type Looked = Extract<PlaceResult, { state: "answered" }>;
@@ -404,6 +405,8 @@ function searchLines(row: SearchRow): Node[] {
   else lines.push(item(`It returned, best first: ${row.servicesFound.join(", ")}`));
   const [chosen] = row.picked;
   if (chosen) lines.push(item(`Chose ${chosen.service}: ${chosen.why}`, route(chosen.routeId)));
+  const next = row.picked.slice(1).map((p) => p.service);
+  if (next.length > 0) lines.push(item(`Next in line if it fails: ${next.join(", ")}`));
   const before = passedBefore(row);
   if (before.length > 0) lines.push(item("Passed over before it, for this question:", el("ul", {}, ...before.map((text) => item(text)))));
   return lines;
@@ -441,13 +444,25 @@ function showTrail(row: RanRow): void {
   if (row.step === "search" && row.again) trail.append(el("li", { class: "follow-up" }, "New question, because the check has no answer"));
   trail.append(...(row.step === "search" ? searchLines(row) : callLines(row)));
 }
+/** One plain line in the tile of a check: which service was taken and why. A website's tile has it from the server. */
+function showChosen(part: RanRow["part"]): void {
+  if (!(part in TITLES)) return;
+  const text = chosenSaid(ranNow.filter((r) => r.part === part));
+  const line = tile(part as CheckId).querySelector<HTMLElement>(".chosen")!;
+  line.textContent = text;
+  line.hidden = text === "";
+}
 function whatFor(row: RanRow): string {
   if (row.part === "sites") return `looking for sites${row.step === "call" && row.about ? `: “${row.about}”` : ""}`;
   return row.part === "readback" ? `reading the page on ${row.place} again` : row.place ?? row.part;
 }
 
+/** All that ran so far in the check on the page. */
+let ranNow: RanRow[] = [];
 function showRan(row: RanRow): void {
   showTrail(row);
+  ranNow.push(row);
+  showChosen(row.part);
 
   const result: (Node | string)[] = row.step === "call"
     ? [[row.outcome === "ok" ? "ok" : plain(row.outcome), row.status, row.note && `(${row.note})`, row.caused && "caused by our failure switch"].filter(Boolean).join(" ")]
@@ -715,6 +730,7 @@ function clear(): void {
   get("checked").textContent = "";
   sitesNow = null;
   placesNow = [];
+  ranNow = [];
   get("limits").textContent = LIMITS;
   for (const id of ["router-line", "rest", "saved", "hero", "saved-about", "cost", "compared", "shortlist", "side-fold", "outcome", "say-kind", "kinds", "list-say-kind", "sites", "sites-before", "chosen-fold", "basic-fold", "free", "missing", "not-fold", "ran"]) get(id).hidden = true;
   for (const node of [tiles, placeTiles, ...["order", "side-head", "side-rows", "reasons", "caution", "list-caution", "ran-rows", "free-list"].map((id) => get(id))]) node.replaceChildren();

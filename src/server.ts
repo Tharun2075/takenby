@@ -2,11 +2,12 @@ import { readFileSync } from "node:fs";
 import { createServer, type Server, type ServerResponse } from "node:http";
 import { stripTypeScriptTypes } from "node:module";
 import type { Checker, Naming } from "./checker.ts";
-import { type Answer, type Asking, CHECK_IDS, type CheckEvent, type RanRow, type SitesResult } from "./facts.ts";
+import { type Answer, type Asking, CHECK_IDS, type CheckEvent, type PlaceResult, type RanRow, type SitesResult } from "./facts.ts";
 import { type MayFinish, onlyWaited } from "./finish.ts";
 import { KindError, parseKind } from "./kind.ts";
 import { type Name, NameError, parseName, parseNames } from "./names.ts";
 import { type Failure, firstFailure, type RouterExample, routerExample, type SiteFound, sitesFrom, type Who, whoAnswered } from "./page-lines.ts";
+import { howFound, withAges } from "./place-said.ts";
 import { isOnPlace, parsePlaces, PlacesError } from "./places.ts";
 import { MOST_COMPARED, MOST_FOUND } from "./sites.ts";
 import { type Cost, costOf, type Judged, rank, type Shortlist } from "./shortlist.ts";
@@ -157,7 +158,12 @@ export const savedRecords = (comparison: SavedComparison, run: SavedRun, kinds: 
 
 /** A saved run with the verdict that the present rules give for its answers, as they came. */
 function presentRules(run: SavedRun): SavedRun {
-  return { ...run, lines: run.lines.map((line) => (line.type === "done" ? { ...line, answer: { ...line.answer, verdict: judge(line.answer) } } : line)) };
+  const at = Date.parse(run.recordedAt);
+  const ran = run.lines.flatMap((line) => (line.type === "ran" ? [withAges(line.row, at)] : []));
+  const told = <P extends PlaceResult>(place: P): P => ({ ...place, how: howFound(place.place, ran) || place.how });
+  return { ...run, lines: run.lines.map((line) => (line.type === "ran" ? { ...line, row: withAges(line.row, at) }
+    : line.type === "place" ? { ...line, result: told(line.result) }
+    : line.type === "done" ? { ...line, answer: { ...line.answer, ran: line.answer.ran.map((row) => withAges(row, at)), ...(line.answer.places && { places: line.answer.places.map(told) }), verdict: judge(line.answer) } } : line)) };
 }
 
 /** The page's files, read once. The page script is TypeScript with its types taken out here. */
@@ -188,6 +194,7 @@ function loadPage(note: string | null): Map<string, { type: string; body: string
     ["/src/kind.ts", script("../src/kind.ts")],
     ["/src/page-lines.ts", script("../src/page-lines.ts")],
     ["/src/places.ts", script("../src/places.ts")],
+    ["/src/place-said.ts", script("../src/place-said.ts")],
     ...asIs("text/css; charset=utf-8", "app.css", "tokens.css"),
     ...asIs("image/svg+xml", "logo/logo-tile.svg"),
     ...asIs("image/png", "logo/logo-tile-32.png", "logo/logo-tile-180.png"),
