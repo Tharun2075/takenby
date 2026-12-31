@@ -139,7 +139,7 @@ test("SP8 a step that finds no website or fails says so, and one whose connectio
     await until(`document.getElementById("step-said").textContent !== ""`);
     const said = await page.js("said");
     assert.equal(said.length, 1);
-    assert.match(said[0], /^We searched the web for “team chat software called \w+”, “team chat software called \w+” and “team chat software called \w+” and found no website that lists such things\. That does not mean that nobody uses Velmora\. The advice stays as it is\.$/);
+    assert.match(said[0], /^We searched the web for “team chat software called \w+”, “team chat software called \w+” and “team chat software called \w+” and picked out no website that lists such things\. That does not mean that nobody uses Velmora\. The advice stays as it is\.$/);
   });
   await onPage(375, { override: slowly(300) }, async (page, w, go, until) => {
     await go("Velmora");

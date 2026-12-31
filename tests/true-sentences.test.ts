@@ -27,7 +27,7 @@ const call = (service: string, outcome: CallRow["outcome"] = "ok", note = "", ov
   ({ step: "call", part: "web", source: "live", service, routeId: `${service}:post:/search`, outcome, status: null, ms: 1, paid: 1, note, attempts: outcome === "budget" || outcome === "busy" ? [] : [{ outcome: outcome === "unreadable" ? "ok" : outcome, ms: 1, waitedMs: 0 }], ...over });
 const broke = (service: string) => call(service, "server_error", "the service had an error (500)");
 const noCount = (service: string) => call(service, "budget", "our count of limited lookups is empty");
-const NONE = "the answer names no company, which does not prove that there is none";
+const NONE = "we picked out no company from the answer, which does not prove that there is none";
 const namedNone = (service: string) => call(service, "unreadable", NONE);
 const noCredit = (service: string) => call(service, "out_of_credits", "our credits at the router are used up");
 
@@ -117,7 +117,7 @@ test("TS3 services: failed, refused, not asked, answered without a result, as th
     ["two failed", both([search(), broke("a"), broke("b"), call("c")]), /It failed \(the service had an error \(500\)\), and so did b \(the service had an error \(500\)\), so c answered\./],
     ["the count is empty after a failure", both([search(), broke("a"), noCount("b")]), /It failed \(.*\), and b was not asked, because our count of limited lookups is empty\. \|\| .*b was not asked for web mentions, because our count/, /so did b|b failed/],
     ["it answered and named none", both([search(), broke("a"), namedNone("b")]), new RegExp(`and b answered, but ${NONE}\\. \\|\\| .*b answered for web mentions, but ${NONE}`), /so did b|b failed/],
-    ["the first named none", both([search(), namedNone("a"), call("b")]), /It answered, but the answer names no company.*, so b answered\./, /failed/],
+    ["the first named none", both([search(), namedNone("a"), call("b")]), /It answered, but we picked out no company from the answer.*, so b answered\./, /failed/],
     ["the first was never sent", both([search(), noCount("a")]), /It was not asked, because our count .* \|\| .*a was not asked/, /failed/],
     ["the router refused for lack of credits", both([search(), broke("a"), noCredit("b")]), /and b was not asked, because our credits at the router are used up\. \|\| .*b was not asked/, /so did b|b failed/],
     ["a failure after one that was not asked", both([search(), noCount("a"), broke("b")]), /It was not asked, because .*, and b failed \(the service had an error \(500\)\)\./, /so did/],

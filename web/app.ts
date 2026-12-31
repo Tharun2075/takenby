@@ -145,7 +145,7 @@ const UNWEIGHED: Weights = { first: [], last: [] };
 const BODIES: { [Id in CheckId]: (facts: FactsOf[Id], weights: Weights) => Node[] } = {
   domains: ({ domains, spelled }) => [...(spelled ? [quiet(spelled)] : []), el("div", { class: "domain-list" }, ...domainNodes(domains))],
   legal: ({ entities, total, read }, weights) => [
-    ...(entities.length ? list(byWeight(entities, (e) => e.url, weights), (e) => item(link(e.name, e.url), e.country && `, ${country(e.country)}`, e.active ? "" : ", no longer active")) : [el("p", {}, "No registered company with exactly this name.")]),
+    ...(entities.length ? list(byWeight(entities, (e) => e.url, weights), (e) => item(link(e.name, e.url), e.country && `, ${country(e.country)}`, e.active ? "" : ", no longer active")) : [el("p", {}, "We found no registered company with exactly this name.")]),
     ...(total > entities.length ? [quiet(containSaid(total, read))] : []),
   ],
   encyclopedia: ({ entry, meanings }) => meanings && !entry ? [el("p", {}, "A search of the encyclopedia found no entry under the bare name, and these with an addition.")]
@@ -153,7 +153,7 @@ const BODIES: { [Id in CheckId]: (facts: FactsOf[Id], weights: Weights) => Node[
     ? [el("p", { class: "article", "data-url": entry.url }, entry.near ? "Similar spelling, not this name: " : entry.kind === "word" || entry.kind === "common" ? "As a word: " : "", link(entry.title, entry.url), entry.kind === "common" ? entry.description && `: ${entry.description}` : articleSaid(entry.description, kindNow)), ...(entry.kind === "common" ? [quiet("A common word with several meanings.")] : [])]
     : [el("p", {}, "No entry with this title.")],
   companies: (facts, weights) => [
-    ...(facts.companies.length ? list(byWeight(facts.companies, (c) => c.url, weights), (c) => (c.url ? item(`${c.name}, `, link(c.domain, c.url)) : item(`${c.name}, no website of its own given`))) : [el("p", {}, noCompany(facts))]), ...nearNames(facts.nearNames),
+    ...(facts.companies.length ? list(byWeight(facts.companies, (c) => c.url, weights), (c) => (c.url ? item(`${c.name}, `, link(c.domain, c.url)) : item(`${c.name}, we picked out no website of its own`))) : [el("p", {}, noCompany(facts))]), ...nearNames(facts.nearNames),
     ...(facts.similar?.length ? [quiet(`Similar spelling, not this name: ${facts.similar.join(", ")}`)] : []),
   ],
   code: (facts, weights) => [
@@ -321,9 +321,9 @@ let everyday = false;
 function showMeanings(result: MeaningsFollowUp): void {
   const body = tile("encyclopedia").querySelector(".body")!;
   if (result.state === "failed") return void body.append(el("p", {}, word("Could not check", "unknown"), `: the list of meanings could not be read. Reason: ${result.why}.`));
-  if (result.cut) body.append(el("p", { class: "listed-cut" }, word("Incomplete", "unknown"), ": the list ", link(result.page!.title, result.page!.url), ` arrived only in part. ${result.shown.length > 0 ? "It may name more than this:" : "The part that arrived names no company or product, which does not prove that there is none."}`));
+  if (result.cut) body.append(el("p", { class: "listed-cut" }, word("Incomplete", "unknown"), ": the list ", link(result.page!.title, result.page!.url), ` arrived only in part. ${result.shown.length > 0 ? "It may name more than this:" : "We picked out no company or product from the part that arrived, which does not prove that there is none."}`));
   if (result.shown.length === 0 && (result.cut || !result.page)) return;
-  if (result.shown.length === 0) return everyday ? body.append(quiet("No company or product is listed there.")) : undefined;
+  if (result.shown.length === 0) return everyday ? body.append(el("p", { class: "quiet" }, "We picked out no company or product from ", link(result.page!.title, result.page!.url), ". That does not prove that there is none.")) : undefined;
   body.append(
     el("h4", {}, "Who is listed with this name"),
     el("ul", { class: "listed" }, ...result.shown.map((m) => el("li", { "data-url": m.url ?? "" },
@@ -355,7 +355,7 @@ function showAgain(id: CheckId, result: AskedAgain): void {
   const { question } = result;
   tile(id).querySelector(".body")!.append(el("p", {}, `${newQuestion(result)}${result.notAsked ? ":" : ","} ${question}${result.notAsked ? "" : ". "}`, ...(result.state === "failed" ? result.notAsked ? [`, because ${result.why}.`] : [`It has no answer: ${result.why}.`]
     : result.page ? [`${result.service} found `, link(result.page.title, result.page.url), ". It does not replace this check."]
-    : [`${result.service} found no such page. That does not prove that there is none.`])));
+    : [`We picked out no such page from the answer of ${result.service}. That does not prove that there is none.`])));
 }
 
 function showRepo(repo: RepoFollowUp): void {

@@ -152,6 +152,12 @@ Each has an id used in the test names. A step is done when its checks pass.
 - O16 A name typed in small letters asks for its list by the real title.
 - O17 A cut summary is asked for once more too. A cut paid answer is not paid for twice.
 
+## What we did not recognise (`tests/picked-out.test.ts`)
+- PO1 A list of meanings of an ordinary word, of whose items we recognise none: the page says that we picked out no company or product,
+  with a link to the list, and never that none is listed.
+- PO2 The same for a list that arrived only in part. PO3 A company that we recognise is shown, without that sentence. PO4 It stands nowhere else.
+- PO5 and PO6 The other sentences about an answer that we read say what we did, wherever our reading can miss something.
+
 ## The page "Name (kind)" (`tests/name-and-kind.test.ts`)
 - O20 A page under the name and the visitor's kind, whose own words say that it is one, is a strong holder with its link.
 - O21 No such page adds nothing, takes nothing away, and never reads as free.

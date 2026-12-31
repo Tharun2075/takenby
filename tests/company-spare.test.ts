@@ -112,7 +112,7 @@ test("CS4 a page of the search itself, a profile and a deeper page are no websit
   // Without a website the name is still held, and no address is made up for it.
   const { answer, verdict } = await check("Zuvaqen", failing("", undefined, () => reply(200, { results: [company("Zuvaqen", "https://linkedin.com/company/zuvaqen")] })));
   const reason = verdict.reasons.find((r) => r.check === "companies")!;
-  assert.deepEqual([reason.level, reason.text, reason.source], ["clash", "There is a company called Zuvaqen. The source names no website of its own", ""]);
+  assert.deepEqual([reason.level, reason.text, reason.source], ["clash", "There is a company called Zuvaqen. We picked out no website of its own from the source", ""]);
   assert.doesNotMatch(JSON.stringify([verdict, answer.checks.companies]), /linkedin/);
   assert.ok(!verdict.missing.some((m) => m.check === "companies"));
 });
@@ -258,6 +258,6 @@ test("CS12 when the spare names no company at all, the reason still says that th
   const none = () => reply(200, { results: [{ title: "Marrow, a page", url: "https://a.example/" }] });
   const { answer, verdict } = await check("Marrow", failing("Marrow", undefined, none));
   assert.ok(answer.checks.companies.state === "failed");
-  assert.equal(answer.checks.companies.why, "the usual service failed, and the one asked in its place answered, but the answer names no company, which does not prove that there is none");
+  assert.equal(answer.checks.companies.why, "the usual service failed, and the one asked in its place answered, but we picked out no company from the answer, which does not prove that there is none");
   assert.match(verdict.missing.find((m) => m.check === "companies")!.why, /^the usual service failed/);
 });

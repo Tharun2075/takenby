@@ -209,7 +209,7 @@ export const meaningsPage: Reader<MeaningsInput, MeaningsFacts> = {
     const none = { page: null, shown: [], more: 0 };
     if (bySearch(way)) {
       const { list, meanings } = readEntries(listOf(body), name.display);
-      if (!list && meanings.length === 0) throw unreadable("a search found no list of meanings, which does not prove that there is none");
+      if (!list && meanings.length === 0) throw unreadable("we picked out no list of meanings from the results of a search, which does not prove that there is none");
       return searchedList(list, meanings);
     }
     if (typeof body !== "string" || !body) throw oddShape();
@@ -318,7 +318,7 @@ function ownSite(url: string): { domain: string; url: string } | null {
   return at && at.pathname === "/" && !at.search && wholeSite(domain) === domain && !isOnPlace(domain, SEARCH_PAGES) ? { domain, url: `https://${domain}` } : null;
 }
 /** It answered. Read next to what became of the usual service. */
-export const NAMES_NONE = "the answer names no company, which does not prove that there is none";
+export const NAMES_NONE = "we picked out no company from the answer, which does not prove that there is none";
 /** The spare's answer. Only a record that says itself that it is a company of this name is one. */
 function searchedCompanies(body: unknown, name: Name): FactsOf["companies"] {
   const all = parse(z.object({ results: z.array(foundCompany) }), body).results.flatMap(({ url, entities }) => {

@@ -448,7 +448,7 @@ function weigh(given: Answer, { compared = false }: JudgeOptions = {}): { verdic
       const titled = page && page.title !== untitled(new URL(page.url)) ? page.title : "";
       const trade = c === onCom && onComTrade ? `: ${onComTrade}` : "";
       const who = sameName(c.name, answer.name) ? `The company ${c.name}` : c.name;
-      if (!c.domain) return add("clash", "companies", `There is a company called ${c.name}. The source names no website of its own`, "", { lead: 2, aside: "The source does not say a company's trade." });
+      if (!c.domain) return add("clash", "companies", `There is a company called ${c.name}. We picked out no website of its own from the source`, "", { lead: 2, aside: "The source does not say a company's trade." });
       add(page && c === inSoftware ? "strong" : "clash", "companies", `${who} is on ${c.domain}${trade}${more}${titled ? `; a page of its own website is titled "${titled}"` : ""}`, c.url,
         { lead: c === onCom ? 1 : 2, holds: { rung: c === onCom ? "company on .com" : "company with software", kind: null }, aside: page || trade ? undefined : "The source does not say a company's trade." });
     });
@@ -501,7 +501,7 @@ function weigh(given: Answer, { compared = false }: JudgeOptions = {}): { verdic
     const known = TECH_TITLE.test(title);
     const copy = !/(^|\.)wikipedia\.org$/.test(new URL(web.entry.url).hostname);
     // "Name (company)" does not say its trade, but with that company on the name's own .com it is one clear holder.
-    add(known || onCom ? "strong" : "clash", "web", `The web search found ${copy ? `an encyclopedia page titled "${title}"` : `the encyclopedia entry ${web.entry.title}`}`, web.entry.url, { aside: known ? undefined : "The title of the entry does not say its trade." });
+    add(known || onCom ? "strong" : "clash", "web", `The web search found ${copy ? `an encyclopedia page titled "${title}"` : `the encyclopedia entry ${web.entry.title}`}`, web.entry.url, { aside: known ? undefined : "We picked out no trade from the title of the entry." });
   }
   if (web?.site) {
     // One holder counts once: this domain may already be a clash above.
@@ -602,7 +602,7 @@ function weigh(given: Answer, { compared = false }: JudgeOptions = {}): { verdic
   const missing = CHECK_IDS.flatMap((id) => {
     const result = checks[id];
     const again = followUps.again?.[id];
-    const then = again && `${newQuestion(again)}${again.notAsked ? ":" : ","} ${again.question}${again.notAsked ? ", because" : ":"} ${again.state === "failed" ? again.why : again.page ? `${again.service} found "${again.page.title}", which does not replace this check` : `${again.service} found no such page, which does not prove that there is none`}`;
+    const then = again && `${newQuestion(again)}${again.notAsked ? ":" : ","} ${again.question}${again.notAsked ? ", because" : ":"} ${again.state === "failed" ? again.why : again.page ? `${again.service} found "${again.page.title}", which does not replace this check` : `we picked out no such page from the answer of ${again.service}, which does not prove that there is none`}`;
     const why = result.state === "failed" ? result.why : partly[id];
     return why ? [{ check: id, why, ...(then && { then }), ...(result.state === "failed" && result.notRun && { notRun: true as const }), ...(result.state === "failed" && result.resting && { resting: true as const, startsAgain: result.startsAgain ?? null }) }] : [];
   });

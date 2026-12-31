@@ -123,7 +123,9 @@ test("NS7 every recorded name beside step-7d: only the differences that CHECKS.m
     const { checker } = setup({ override: (s: Sent) => (s.route_id.includes("/page/summary/") && s.path_params.title.replaceAll("_", " ") === name ? reply(page.status, page.body) : undefined) });
     const now = judge(await checker.check(parseName(name)));
     assert.equal(now.advice, advice, name);
-    if (now.cells.encyclopedia.word !== word || now.cells.encyclopedia.text !== text) differ.push(name);
+    // Since step 11e the page says of a search only what we did with its answer.
+    const said = text.replace("a search found no list of meanings,", "we picked out no list of meanings from the results of a search,");
+    if (now.cells.encyclopedia.word !== word || now.cells.encyclopedia.text !== said) differ.push(name);
   }
   assert.equal(Object.keys(names).length, 80);
   assert.deepEqual(differ.sort(), listed.sort());
