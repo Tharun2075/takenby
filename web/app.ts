@@ -1,6 +1,7 @@
 import type {
   AskedAgain, Asking, CallRow, CheckId, CheckResult, DomainFact, FactsOf, Link, MeaningsFollowUp, Part, PlaceResult, RanRow, RepoFollowUp, SameKindFollowUp, SearchRow, SitesResult, VariantsFollowUp,
 } from "../src/facts.ts";
+import { finishOnce, joined, joinedList, type MayFinish } from "../src/finish.ts";
 import { articleSaid, comparedSaid, isTitledWithKind, KindError, oneKind, parseKind, sitesSaid } from "../src/kind.ts";
 import { NameError, parseNames, projectName } from "../src/names.ts";
 import { addressParts, basicLine, chosenLine, comparedLine, failedSaid, INDEX_ONLY, leftSaid, notCheckedLine, routerSaid, sideLine, siteSaid, triedSaid } from "../src/page-lines.ts";
@@ -683,8 +684,8 @@ function setFolds(open: boolean, ...ids: string[]): void {
 }
 
 /** Hands over each line of a streamed answer as it arrives. */
-async function readStream<Line extends { type: string }>(address: string, show: (line: Line) => void): Promise<void> {
-  const response = await fetch(address, { headers: { accept: "application/x-ndjson" } });
+async function readStream<Line extends { type: string }>(address: string, show: (line: Line) => void, signal: AbortSignal | null = null): Promise<void> {
+  const response = await fetch(address, { headers: { accept: "application/x-ndjson" }, signal });
   if (!response.ok || !response.body) throw refusalOf((await response.json()) as { error: string; startsAgain?: string | null });
   let finished = false;
   let rest = "";
@@ -757,6 +758,43 @@ function showShortlist(shortlist: Omit<FullShortlist, "cost" | "about">, wish: W
   get("side-fold").hidden = false;
   showNotChecked([...notChecked, ...(places.length ? [INDEX_ONLY] : [])]);
   tellOnce([...(sites?.state === "failed" ? [sites.why] : []), ...names.flatMap((n) => [...n.missing.map((m) => m.why), ...whysAt(n.places)])]);
+}
+
+/** Counts the checks a visitor starts. Leaving the page counts too, so that nothing goes on by itself after it. */
+let turn = 0;
+let finishing: AbortController | null = null;
+function newTurn(): void {
+  turn++;
+  finishing?.abort();
+  finishing = null;
+  for (const id of ["finishing", "list-finishing"]) get(id).textContent = "";
+}
+addEventListener("pagehide", newTurn);
+/** Asks once more for what had to wait, when the server allows it. The first result stands until the second is whole. */
+function finish<Line extends { type: string }>(first: MayFinish, mine: number, id: string, address: string, show: (lines: Line[]) => void): void {
+  const own = new AbortController();
+  void finishOnce<Line[]>(first, {
+    current: () => turn === mine,
+    say: (text) => { get(id).textContent = text; },
+    ask: async () => {
+      finishing = own;
+      const lines: Line[] = [];
+      await readStream<Line>(`${address}&finish=1`, (line) => { lines.push(line); }, own.signal);
+      return lines;
+    },
+    show: (lines) => stayingPut(() => show(lines)),
+  });
+}
+/** Draws a result anew while somebody reads it: what they opened stays open, and the page does not jump. */
+function stayingPut(draw: () => void): void {
+  const at = scrollY;
+  const folds = [...document.querySelectorAll<HTMLDetailsElement>("details[id]")].map((fold) => ({ fold, open: fold.open }));
+  const more = document.querySelector<HTMLDetailsElement>("details.more")?.open;
+  draw();
+  for (const { fold, open } of folds) fold.open = open;
+  const now = document.querySelector<HTMLDetailsElement>("details.more");
+  if (now && more) now.open = true;
+  scrollTo({ top: at, behavior: "instant" });
 }
 
 /** On a phone the form fills the screen, so the answer is brought up. */
@@ -837,15 +875,21 @@ async function compare(names: string[], wish: Wish, notice = ""): Promise<void> 
   progress(0);
   bringUp("compared");
   startClock("why");
+  const mine = turn;
+  let first: FullShortlist | null = null;
+  const showDone = (shortlist: FullShortlist) => {
+    const { names: done, sites } = shortlist;
+    const rests = [...done.flatMap((n) => [...n.missing, ...(n.places ?? []).flatMap((p) => (p.state === "failed" ? [p] : []))]), ...(sites?.state === "failed" ? [sites] : [])].find((m) => m.resting);
+    if (rests) void showRest(rests.startsAgain ?? null);
+    showShortlist(shortlist, wish);
+  };
   try {
     await readStream<ShortlistLine>(`/api/shortlist?${listQuery(names, wish)}`, (line) => {
       if (line.type === "asking" || line.type === "over") return void showStep(line);
       if (line.type === "error") throw new Error(line.error);
       if (line.type === "done") {
-        const { names: done, sites } = line.shortlist;
-        const rests = [...done.flatMap((n) => [...n.missing, ...(n.places ?? []).flatMap((p) => (p.state === "failed" ? [p] : []))]), ...(sites?.state === "failed" ? [sites] : [])].find((m) => m.resting);
-        if (rests) void showRest(rests.startsAgain ?? null);
-        return showShortlist(line.shortlist, wish);
+        first = line.shortlist;
+        return showDone(line.shortlist);
       }
       progress(line.done);
       get("order").append(item(`${line.name}: ${line.line}`));
@@ -857,6 +901,10 @@ async function compare(names: string[], wish: Wish, notice = ""): Promise<void> 
     stopClock();
     button.disabled = false;
   }
+  const before = first as FullShortlist | null; // set while the lines came in
+  finish<ShortlistLine>(before ?? {}, mine, "list-finishing", `/api/shortlist?${listQuery(names, wish)}`, (lines) => {
+    for (const line of lines) if (line.type === "done") showDone(joinedList(before!, line.shortlist));
+  });
 }
 
 /** Says what a shortlist may cost. It starts at once only when it costs nothing. */
@@ -888,12 +936,14 @@ async function check(name: string, wish: Wish): Promise<void> {
   button.disabled = true;
   reset(wish);
   bringUp("outcome");
-  let arrived = false;
+  const mine = turn;
+  const lines: StreamLine[] = [];
+  const address = `/api/check?${query(name, wish)}`;
   startClock("verdict-rest");
   try {
-    await readStream<StreamLine>(`/api/check?${query(name, wish)}`, (line) => { arrived = true; showLine(line, name); });
+    await readStream<StreamLine>(address, (line) => { lines.push(line); showLine(line, name); });
   } catch (error) {
-    if (!arrived) {
+    if (lines.length === 0) {
       button.disabled = false;
       return await refuse(error);
     }
@@ -904,6 +954,11 @@ async function check(name: string, wish: Wish): Promise<void> {
     stopClock();
     button.disabled = false;
   }
+  const last = lines.at(-1);
+  finish<StreamLine>(last?.type === "done" ? last.answer : {}, mine, "finishing", address, (more) => {
+    reset(wish);
+    for (const line of joined(lines, more)) showLine(line, name);
+  });
 }
 
 const withWish = ({ places, kind }: Wish) => `${kind ? `&kind=${encodeURIComponent(kind)}` : ""}${places.length ? `&places=${places.map(encodeURIComponent).join(",")}` : ""}`;
@@ -935,6 +990,7 @@ form.addEventListener("submit", (event) => {
   const names = read(input, parseNames)?.map((name) => name.display);
   if (!places || kind === null || !names) return;
   const wish = { places, kind };
+  newTurn();
   const [only] = names;
   if (names.length === 1) {
     history.replaceState(null, "", `?${query(only!, wish)}`);

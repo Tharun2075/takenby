@@ -38,6 +38,8 @@ export class CallError extends Error {
   attempts: Attempt[] = [];
   /** How many of the tries were paid calls. */
   paid = 0;
+  /** It failed, and then our own limit kept us from trying again. Somebody else may still try. */
+  heldBack = false;
   /** When paid calls go on after a stop, as an ISO time. Null when nobody knows. */
   startsAgain: string | null = null;
 
@@ -57,6 +59,11 @@ export class CallError extends Error {
   /** No paid call can be made now, whichever service it goes to. */
   get noMorePaid(): boolean {
     return this.kind === "budget" || this.kind === "out_of_credits";
+  }
+
+  /** It was never sent, for a reason of our own. */
+  get unsent(): boolean {
+    return this.kind === "budget" || this.kind === "busy";
   }
 
   /**
@@ -110,7 +117,7 @@ export interface Policy {
   until?: number | undefined;
   /** No try is started with less time than this before `until`. */
   leastMs: number;
-  /** Before each try, outside its time limit. When it throws, nothing is tried. */
+  /** Before each try, outside its time limit. When it throws, nothing is tried, and an earlier try keeps its error. */
   before?: (() => Promise<void>) | undefined;
   /** After each try, however it ended. */
   after?: ((error: CallError | null) => Promise<void>) | undefined;
@@ -154,6 +161,12 @@ function backoff(policy: Policy, attempt: number): number {
   return Math.round(step / 2 + (step / 2) * policy.random());
 }
 
+/** The error of a call that was made, after a later one that never began. That one must not hide it. */
+export function outlasting(made: CallError, unsent: CallError): CallError {
+  made.heldBack ||= unsent.kind === "budget";
+  return made;
+}
+
 export async function reliably<T>(
   run: (signal: AbortSignal, attempt: number) => Promise<T>,
   options: Partial<Policy> = {},
@@ -161,6 +174,7 @@ export async function reliably<T>(
   const policy = { ...defaultPolicy, ...options };
   const attempts: Attempt[] = [];
   let waitedMs = 0;
+  let last: CallError | undefined;
   const left = (after = 0) => (policy.until === undefined ? Infinity : policy.until - performance.now() - after);
   if (left() < policy.leastMs) throw noTime();
   for (let n = 1; ; n++) {
@@ -181,6 +195,9 @@ export async function reliably<T>(
       if (begun) await policy.after?.(error);
       attempts.push({ outcome: error.kind, ms: took(), waitedMs, ...(error.status && { status: error.status }) });
       error.attempts = attempts;
+      // This try never began, so what went wrong is what the one before it met.
+      if (!begun && last) throw outlasting(last, error);
+      last = error;
       const wait = error.retryAfterMs ?? backoff(policy, n);
       if (!error.retryable || n > policy.retries || wait > policy.maxWaitMs || left(wait) < policy.leastMs || (policy.mayRetry && !(await policy.mayRetry()))) throw error;
       await policy.sleep(wait);

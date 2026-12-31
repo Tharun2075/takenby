@@ -405,6 +405,13 @@ saved and costs nothing. Rules in `src/shortlist.ts`:
   25 x (failed + on their way + 1) is more than `HELD_BALANCE`. With fewer than 3 more failures left there is no second
   try. After `out_of_credits` they rest for 10 minutes, and then a single call finds out. The 25 credits are what we
   were told on 30 December 2026 about another team's account; we have not seen it on ours.
+- **Finishing** (`src/finish.ts`): a check of which some calls got no turn, or had no time left, is asked for once more by
+  the page. `onlyWaited` reads the answers and the record of all calls: every gap must carry `waited`, and no call or
+  search may have failed, not even one whose second try answered. The server adds that no limit is reached and that
+  enough is left for what is missing, and says so with `mayFinish`. The second request has `finish=1` and takes the
+  ordinary way in. It uses the same example words and websites, kept for 15 minutes for that one check, and looks first at
+  the pages that were read already, so that no question is paid for twice. Its answer never has `mayFinish`. The page
+  keeps the first result until the second is whole, and shows the calls of both as those of one check.
 - **What did not run** (`notRun` in the verdict) stands above the result, with the reason. Such a gap never gives
   "No exact match found" or "Take it", and never the sentence "No exact page found." on its own.
 - **No working count, no paid call** (`src/credits.ts`): a store counts only with the mark `takenby:open` and beside it a
@@ -461,7 +468,8 @@ fills in the form. Other people's code accounts are left out of the saved files.
   page script when it starts. There is no build step.
 - `node:http`, no web framework. Direct packages: the MCP SDK, zod and parse5 (all MIT).
 - One retry, only for 429, 5xx, a timeout and network faults. A second try of a paid call
-  counts as one more credit, as the first one may have gone through.
+  counts as one more credit, as the first one may have gone through. A try or a service that never got its turn, or was
+  stopped by our own limit, never hides the error of the one before it.
 - The credit price of a route is not published. The limits count each try of an `instant` route as one call and
   `public` as none. For costs we reckon with 0.5 credit per paid call, measured on 30 December 2026.
 

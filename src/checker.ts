@@ -14,7 +14,7 @@ import {
   codeProjects, companiesByName, domainPrices, encyclopediaPage, ENDINGS, ENTRY_KINDS, exampleHosts, type KindInput, kindPage, legalRegister, loadedPage, type MeaningsInput, meaningsPage, type MissingInput, missingPage, missingQuestion,
   type PlaceInput, placePages, type ReadBackInput, type Reader, repoDetails, type SameKindInput, sameKindPage, webMentions,
 } from "./readers.ts";
-import { CallError, noTime } from "./reliability.ts";
+import { CallError, noTime, outlasting } from "./reliability.ts";
 import { madeFor } from "./code-project.ts";
 import { projectAt } from "./place-rule.ts";
 import { howFound } from "./place-said.ts";
@@ -75,6 +75,8 @@ export interface Naming {
   kind: string; most?: number; sites?: Promise<SitesResult>;
   /** Takes the lookups that must come after those of every other name. The answer is whole only when they have run. */
   last?: (ask: () => Promise<void>) => void;
+  /** The same check was made a moment ago, and some of it had to wait. */
+  finishing?: boolean | undefined;
 }
 /** The time for those lookups, when the other names have taken what this one had. */
 const LAST_MS = 5000;
@@ -82,7 +84,11 @@ const LAST_MS = 5000;
 type Seen = Pick<Extract<PlaceResult, { state: "answered" }>, "readBack" | "titled">;
 /** The site whose page was read again and is about this name, and the reading that is under way. */
 interface Settled { by: string | null; turn: Promise<unknown> }
-interface SitesOptions { most: number; purse?: Purse | undefined; /** Names that must not be asked as example words. */ not: Name[]; pick?: (pool: string[]) => string[] }
+/** What the searches for websites have so far, when some of them had to wait. In the order of the words. */
+interface SitesSoFar { words: string[]; answers: (Omit<KeptSites, "words" | "sites"> & { hosts: string[] } | null)[] }
+/** Searches enough to say which sites came up more than once. */
+const ENOUGH = 2;
+interface SitesOptions { most: number; finishing?: boolean | undefined; purse?: Purse | undefined; /** Names that must not be asked as example words. */ not: Name[]; pick?: (pool: string[]) => string[] }
 interface KeptSites { words: string[]; service: string; routeId: string; sites: FoundSite[] }
 /** The calls of one check that are made or under way, so the same question is not sent twice. */
 type Asked = Map<string, Promise<RouteAnswer>>;
@@ -161,11 +167,17 @@ export class Checker {
     };
 
     // Sites chosen by hand win. Otherwise they are looked for beside the six checks, and searched as soon as they are known.
-    const finding = chosen.length === 0 && naming?.kind ? (naming.sites ?? this.sites(naming.kind, { most: naming.most ?? MOST_FOUND, not: [name], purse }, report)) : undefined;
+    const finding = chosen.length === 0 && naming?.kind ? (naming.sites ?? this.sites(naming.kind, { most: naming.most ?? MOST_FOUND, not: [name], purse, finishing: naming.finishing }, report)) : undefined;
     // One page that works settles it, so the pages on found sites are read again one after the other, until one does.
     const settled: Settled = { by: null, turn: Promise.resolve() };
     const lookedAt = finding
-      ? finding.then((found) => Promise.all((found.state === "answered" ? found.sites : []).map(({ site }) => this.#place(name, site, report, found.kind, settled))))
+      ? finding.then((found) => {
+        const all = found.state === "answered" ? found.sites.map(({ site }) => site) : [];
+        // What was read the first time settles it again, before another page is read.
+        const wasRead = (site: string) => naming?.finishing === true && this.#wasRead(name, site, found.kind);
+        const looked = new Map([...all.filter(wasRead), ...all.filter((site) => !wasRead(site))].map((site) => [site, this.#place(name, site, report, found.kind, settled)]));
+        return Promise.all(all.map((site) => looked.get(site)!));
+      })
       : Promise.all(chosen.map((place) => this.#place(name, place, report)));
     const web = run("web");
     /** Free lookups that could use up what the encyclopedia allows, and so send another one to a paid service. */
@@ -250,30 +262,47 @@ export class Checker {
    * The sites where things of this kind are listed, found by three example searches side by side. Kept for a day,
    * unless a search failed or nothing was found. Never rejects.
    */
-  async sites(kind: string, { most, not, purse, pick = anyWords }: SitesOptions, listen: Listen = () => {}): Promise<SitesResult> {
+  async sites(kind: string, { most, not, purse, finishing, pick = anyWords }: SitesOptions, listen: Listen = () => {}): Promise<SitesResult> {
     const started = performance.now();
+    const earlier = finishing ? await this.#soFar(kind, not) : undefined;
     const report: Report = Object.assign((event: CheckEvent) => listen(event), { asked: new Map() as Asked, purse, until: started + this.#checkMs });
     const done = (words: string[], service: string, cached: boolean, rest: { all: FoundSite[]; of: number } | Failed): SitesResult => {
-      const savedAt = cached ? this.#cache.savedAt(sitesKey(kind)) : undefined;
+      const savedAt = cached ? this.#cache.savedAt(earlier?.sites ? soFarKey(kind, not) : sitesKey(kind)) : undefined;
       const result: SitesResult = { kind, words, service, ms: Math.round(performance.now() - started), cached, ...(savedAt && { savedAt }),
         ...("all" in rest ? { state: "answered", of: rest.of, sites: rest.all.slice(0, most), more: Math.max(0, rest.all.length - most) } : rest) };
       report({ type: "sites", result });
       return result;
     };
-    const kept = this.#cache.get<KeptSites>(sitesKey(kind));
+    const kept = earlier?.sites ? undefined : this.#cache.get<KeptSites>(sitesKey(kind));
     if (kept && !this.#router.isFaulted(kept.service)) {
       const { words, service, routeId, sites } = kept;
+      if (!finishing && this.#cache.get(soFarKey(kind, not))) this.#cache.set(soFarKey(kind, not), null, SO_FAR_HOURS); // this check does not rest on it
       report({ type: "ran", row: {
         step: "call", part: "sites", source: "saved", service, routeId, outcome: "ok", status: null, ms: 0, attempts: [], paid: 0, note: "saved from an earlier check, at most a day old",
       } });
       return done(words, service, true, { all: sites, of: words.length });
     }
-    const words = pick(EXAMPLE_WORDS.filter((word) => !mentions(kind, word) && !not.some((name) => sameName(name.display, word))));
+    const usedAgain = (word: string) => {
+      const had = earlier?.answers[earlier.words.indexOf(word)];
+      if (had) report({ type: "ran", row: {
+        step: "call", part: "sites", about: `${kind} called ${word}`, source: "saved", service: had.service, routeId: had.routeId, outcome: "ok", status: null, ms: 0, attempts: [], paid: 0, note: "saved from an earlier check, at most a day old",
+      } });
+      return had;
+    };
+    if (earlier?.sites) {
+      // The name was searched on these sites already, so they stay the same.
+      const services = earlier.words.flatMap((word) => usedAgain(word)?.service ?? []);
+      return done(earlier.words, [...new Set(services)].join(" and "), true, { all: earlier.sites, of: earlier.had });
+    }
+    const words = earlier?.words ?? pick(EXAMPLE_WORDS.filter((word) => !mentions(kind, word) && !not.some((name) => sameName(name.display, word))));
     const ownSites = this.#sitesOfServices();
-    const soFar: string[][] = [];
+    const soFar: string[][] = earlier?.answers.flatMap((a) => (a ? [a.hosts] : [])) ?? [];
+    const firstAsked = words.findIndex((_, i) => !earlier?.answers[i]);
     const answers = await Promise.allSettled(words.map(async (word, i) => {
+      const again = usedAgain(word);
+      if (again) return { facts: again.hosts, service: again.service, routeId: again.routeId, cached: true };
       const about = `${kind} called ${word}`;
-      const job: Job<{ text: string }, string[]> = { need: "sites", about, cacheKey: `sites by ${about}`, cacheHours: 0, input: { text: about }, reader: exampleHosts, sameSearch: i > 0 };
+      const job: Job<{ text: string }, string[]> = { need: "sites", about, cacheKey: `sites by ${about}`, cacheHours: 0, input: { text: about }, reader: exampleHosts, sameSearch: i > firstAsked };
       const outcome = await this.#run(job, report);
       soFar.push(outcome.facts);
       // What two answers share is found already, so its service is looked for while the third is on its way.
@@ -283,6 +312,10 @@ export class Checker {
       }
       return outcome;
     }));
+    // Kept for the same check only, asked again at once.
+    if (answers.every((a) => a.status === "fulfilled" || waited(a.reason))) {
+      this.#cache.set(soFarKey(kind, not), { words, answers: answers.map((a) => (a.status === "fulfilled" ? { hosts: a.value.facts, service: a.value.service, routeId: a.value.routeId } : null)) } satisfies SitesSoFar, SO_FAR_HOURS);
+    }
     const answered = answers.flatMap((a) => (a.status === "fulfilled" ? [a.value] : []));
     const [first, second] = answered;
     if (!first || !second) return done(words, first?.service ?? "", false, failed(answers.findLast((a) => a.status === "rejected")?.reason));
@@ -307,21 +340,23 @@ export class Checker {
   }
 
   /** The most paid calls that looking for the sites of a kind needs, when every service answers at the first try. */
-  async sitesCost(kind: string): Promise<number> {
-    if (this.#cache.get(sitesKey(kind))) return 0;
-    return this.#next((await this.#planner.plan("sites")).plan.routes).paid ? WORDS_ASKED : 0;
+  async sitesCost(kind: string, finishing?: Name[]): Promise<number> {
+    const had = (finishing && (await this.#soFar(kind, finishing))?.had) || 0;
+    if (had >= ENOUGH || this.#cache.get(sitesKey(kind))) return 0;
+    return this.#next((await this.#planner.plan("sites")).plan.routes).paid ? WORDS_ASKED - had : 0;
   }
 
   /**
    * The most paid calls a check needs when every service answers at the first try, and whether all
    * its answers are saved. What is asked first depends on the router's search, so the plan is read.
    */
-  async cost(name: Name, chosen: string[] = [], naming?: { kind: string; most: number }): Promise<{ paid: number; saved: boolean }> {
+  async cost(name: Name, chosen: string[] = [], naming?: { kind: string; most: number; /** All names of the check that is asked again. */ finishing?: Name[] | undefined }): Promise<{ paid: number; saved: boolean }> {
     const isSaved = (need: NeedId, key: string) => this.#cache.get(`${need}:${key}`) !== undefined;
     const toAsk: [NeedId, string?][] = CHECK_IDS.filter((id) => !((id === "companies" || id === "domains") && spellingsOf(name.display).length === 0) &&!isSaved(id, id === "encyclopedia" ? titleKey(name.display) : name.key))
       .map((id) => (id === "code" ? [id, CODE_PLACE] : [id]));
     const kind = chosen.length === 0 ? naming?.kind : undefined;
-    const known = kind ? this.#cache.get<KeptSites>(sitesKey(kind))?.sites.slice(0, naming!.most).map((s) => s.site) : chosen;
+    const kept = kind ? (naming!.finishing && (await this.#soFar(kind, naming!.finishing))?.sites) || this.#cache.get<KeptSites>(sitesKey(kind))?.sites : undefined;
+    const known = kind ? kept?.slice(0, naming!.most).map((s) => s.site) : chosen;
     for (const place of known ?? []) {
       const found = this.#cache.get<{ facts: PlaceFact }>(`places:${placeKey(name, place, kind)}`)?.facts;
       if (!found) toAsk.push(["places", place]);
@@ -334,6 +369,20 @@ export class Checker {
       return this.#next((await this.#planner.plan(need, place)).plan.routes).paid ? 1 : 0;
     }));
     return { paid: paid.reduce((a: number, b) => a + b, 0), saved: toAsk.length === 0 };
+  }
+
+  /** What the first time has left of the searches for websites, and the sites themselves when that is enough to name them. */
+  async #soFar(kind: string, names: Name[]): Promise<(SitesSoFar & { had: number; sites: FoundSite[] | null }) | undefined> {
+    const kept = this.#cache.get<SitesSoFar | null>(soFarKey(kind, names));
+    if (!kept) return undefined;
+    const had = kept.answers.flatMap((a) => a?.hosts ? [a.hosts] : []);
+    const own = await this.#sitesOfServices();
+    return { ...kept, had: had.length, sites: had.length < ENOUGH ? null : commonSites(had, (site) => own.includes(wholeSite(site))) };
+  }
+  /** Its page was found and read, and both answers are kept. */
+  #wasRead(name: Name, site: string, kind: string): boolean {
+    const page = this.#cache.get<{ facts: PlaceFact }>(`places:${placeKey(name, site, kind)}`)?.facts.page;
+    return page ? this.#cache.get(`readback:${readBackKey(name, page.url, kind)}`) !== undefined : false;
   }
 
   /** Finds the routes before the first visitor comes, a few at a time. Reaches no service. */
@@ -437,7 +486,7 @@ export class Checker {
       return { state: "answered", ...(await this.#run(job, report)).facts };
     } catch (error) {
       if (error instanceof CutShort) return error;
-      return { state: "failed", why: reason(error) };
+      return notRead(error);
     }
   }
 
@@ -453,7 +502,7 @@ export class Checker {
       }
       return { state: "answered", ...NO_LIST };
     } catch (error) {
-      return { state: "failed", why: `entries such as "${name.display} (company)" could not be read, because ${reason(error)}` };
+      return { ...notRead(error), why: `entries such as "${name.display} (company)" could not be read, because ${reason(error)}` };
     }
   }
 
@@ -482,7 +531,7 @@ export class Checker {
       }
       return { title: facts.page || facts.ledTo ? title : nearest, state: "answered", ...facts };
     } catch (error) {
-      return { title, state: "failed", why: reason(error) };
+      return { title, ...notRead(error) };
     }
   }
 
@@ -510,7 +559,7 @@ export class Checker {
       return { state: "answered", ...(await this.#run(job, report)).facts };
     } catch (error) {
       const gone = error instanceof CallError && error.kind === "not_found";
-      return { state: "failed", path, why: gone ? "the repository is gone or private" : `details not available right now, because ${reason(error)}` };
+      return { ...notRead(error), path, why: gone ? "the repository is gone or private" : `details not available right now, because ${reason(error)}` };
     }
   }
 
@@ -525,7 +574,7 @@ export class Checker {
       const free = facts.filter((d) => d.state === "free").sort((a, b) => a.price! - b.price!).slice(0, 3);
       return { state: "answered", tried, free };
     } catch (error) {
-      return { state: "failed", why: reason(error) };
+      return notRead(error);
     }
   }
 
@@ -546,7 +595,7 @@ export class Checker {
       } catch (error) {
         if (error instanceof CutShort) throw new CutShort({ ...error.part, shared: true });
         // The other visitor may make no more calls. This one still may.
-        if (error instanceof CallError && error.kind === "budget") return this.#run(job, report);
+        if (error instanceof CallError && (error.kind === "budget" || error.heldBack)) return this.#run(job, report);
         const known = error instanceof CallError ? error : new CallError("network", "");
         row({ service: "", routeId: "", outcome: known.kind, status: known.status ?? null });
         throw error;
@@ -589,7 +638,8 @@ export class Checker {
 
     const need = job.missing ? missingFact(job.missing.id) : needOf(job.need);
     const { asked } = report;
-    let last: unknown;
+    let last: CallError | undefined;
+    let noMorePaid = false;
     let switchedFrom: string | undefined;
     let waiting = typeof job.cut === "object" ? job.cut : undefined;
     const left = plan.routes.filter((r) => r.routeId !== waiting?.route.routeId &&!job.missing?.not.includes(r.service) && (!job.freeByTitle || (!r.paid && r.way.byTitle)));
@@ -610,7 +660,7 @@ export class Checker {
         passed = left.slice(0, left.indexOf(route)).find((r) => this.#pausedUntil(r.service));
         left.splice(left.indexOf(route), 1);
         // Our own limit, or no credits at the router, stops every paid service alike.
-        if (route.paid && last instanceof CallError && last.noMorePaid) continue;
+        if (route.paid && noMorePaid) continue;
       }
       let started = performance.now();
       const { service, routeId } = route;
@@ -680,7 +730,9 @@ export class Checker {
           this.#cache.set(key, { facts: nothing, service, routeId }, job.cacheHours);
           return { facts: nothing, service, routeId, cached: false };
         }
-        last = error;
+        noMorePaid ||= error.noMorePaid || error.heldBack;
+        // A service that was never asked does not hide what the one before it answered.
+        last = last && !last.unsent && error.unsent ? outlasting(last, error) : error;
         switchedFrom = service;
       }
     }
@@ -720,9 +772,14 @@ const asKind = (kind?: string) => (kind === undefined ? "" : ` as ${kind.toLower
 const placeKey = (name: Name, place: string, kind?: string) => `${name.key} on ${place}${asKind(kind)}`;
 const readBackKey = (name: Name, url: string, kind?: string) => `${name.key} at ${url}${asKind(kind)}`;
 const sitesKey = (kind: string) => `sites:${kind.toLowerCase()}`;
+const soFarKey = (kind: string, names: Name[]) => `${sitesKey(kind)} so far, for ${names.map((n) => n.key).join(",")}`;
+/** The second time follows the first within seconds. */
+const SO_FAR_HOURS = 0.25;
 
+const waited = (error: unknown) => error instanceof CallError && error.kind === "busy";
+const notRead = (error: unknown) => ({ state: "failed" as const, why: reason(error), ...(waited(error) && { waited: true as const }) });
 function failed(error: unknown): Failed {
-  return { state: "failed", why: reason(error), ...(error instanceof CallError && (error.noMorePaid || error.kind === "busy") && { notRun: true }), ...(error instanceof CallError && error.noMorePaid && { resting: true, startsAgain: error.startsAgain }) };
+  return { state: "failed", why: reason(error), ...(error instanceof CallError && (error.noMorePaid || error.kind === "busy") && { notRun: true }), ...(waited(error) && { waited: true }), ...(error instanceof CallError && error.noMorePaid && { resting: true, startsAgain: error.startsAgain }) };
 }
 
 /** Only our own fixed sentences reach the visitor. */

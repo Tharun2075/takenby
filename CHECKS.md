@@ -13,6 +13,8 @@ Each has an id used in the test names. A step is done when its checks pass.
 - R8 The API key never appears in an error or a log line.
 - R9 FAIL=<service>:<500|slow|429|empty|closed> works, and is off in production.
 - R10 The daily credit ceiling stops paid calls, survives a restart, and counts retries.
+- R11 A second try, or a next service, that never began does not hide the 429, the 500 or the time-out before it. That one
+  goes on counting as a failed paid call, and another visitor with the same question still gets a try (`tests/finish.test.ts`).
 
 ## 3 Planner
 - S1 Each need is searched, then the routes of the services found.
@@ -360,6 +362,17 @@ Each has an id used in the test names. A step is done when its checks pass.
 - C5 After `out_of_credits` paid calls rest, and then a single one finds out.
 - C6 What did not run is said first, by name. No name reads as free or without a match because of it.
 - Q8 Two processes share the slots and the failures.
+
+## Finishing what had to wait (`tests/finish.test.ts`)
+- W10 Asked again, a partly answered check makes only the paid calls that were missing, whichever of its calls had to
+  wait. What was there stays the same, and no question is paid for twice.
+- W11 It is allowed only when all that is missing had to wait: never after a refused or failed call, at a limit, or with
+  paid checks closed.
+- W12 At most once, also when the second time ends the same way. Never for a visitor who left or started another check.
+  When it does not work out, the first result stays.
+- W13 Both times are shown as one check, with each call once.
+- W14 A check that had to wait for nothing is answered and shown as before.
+- W15 Two visitors with two names each at 5 at once: all four names complete without a press.
 
 ## A missing answer (`tests/missing.test.ts`)
 - J30 A check that ends without an answer sends the router's search a new goal, for the missing fact. It names no service.

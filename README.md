@@ -51,6 +51,7 @@ Routes are chosen by what they take and what they return, not by the name of the
 | A service refuses access (401, 402, 403) | Never ask it the same question again. Ask the next service, if there is one | Who refused, and who answered instead |
 | A timeout, a broken connection or a server error | Try once more, then ask the next service | The answer, and the service it came from |
 | "Too many requests" (429) | Wait if the service asks for 3 seconds or less. Otherwise let it rest and ask the next one | That the service asked for a pause |
+| Too many checks run at once, and a call gets no turn in time | If nothing else went wrong and no limit is reached, the page asks for it once more by itself | "Finishing the checks that had to wait." |
 | No service is left for a check | Mark the check as missing | Which check is missing and why, never "nothing found" |
 | The limit for paid lookups is reached, or the store that counts them does not work | Make no paid call. The free checks go on | What is missing, before everything else |
 
@@ -100,7 +101,7 @@ An agent can ask too, and gets JSON:
 curl "http://localhost:3000/api/check?name=Marrow&places=github.com"
 ```
 
-To test everything, run `npm run check`. It needs no key and costs nothing. The [saved output](docs/test-output.txt) shows **534** automatic tests, and none fails.
+To test everything, run `npm run check`. It needs no key and costs nothing. The [saved output](docs/test-output.txt) shows **547** automatic tests, and none fails.
 
 ## Read more
 

@@ -94,9 +94,9 @@ test("R9 the switch is off in production and refuses unknown modes", () => {
 test("R10 paid tries are counted, the ceiling stops them, and the count survives a restart", async () => {
   const file = join(mkdtempSync(join(tmpdir(), "takenby-")), "credits.json");
   const { router, sent } = client(() => answer(500, {}), { credits: creditsFor(3, new FileCounts(file)) });
-  // A try and its retry spend two credits; the next call's retry is refused by our own ceiling.
+  // A try and its retry spend two credits; the next call's retry is refused by our own ceiling, which does not hide the error.
   await assert.rejects(router.call({ ...call, paid: true }), (e: CallError) => e.kind === "server_error" && e.paid === 2);
-  await assert.rejects(router.call({ ...call, paid: true }), (e: CallError) => e.kind === "budget" && e.paid === 1);
+  await assert.rejects(router.call({ ...call, paid: true }), (e: CallError) => e.kind === "server_error" && e.heldBack && e.paid === 1);
   assert.equal(sent.length, 3);
   const later = client(() => answer(200, {}), { credits: creditsFor(3, new FileCounts(file)) });
   await assert.rejects(later.router.call({ ...call, paid: true }), (e: CallError) => e.kind === "budget");

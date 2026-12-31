@@ -70,6 +70,10 @@ export class VisitorLimit {
   async takeChecks(visitor: string, n: number): Promise<number> {
     return this.#take({ ...this.#counter(`checks of ${visitor}`), most: this.mostChecks }, n);
   }
+  async leftChecks(visitor: string): Promise<number> {
+    return Math.max(0, this.mostChecks - ((await this.#ask((store) => store.read(this.#checksOf(visitor)))) ?? 0));
+  }
+  #checksOf = (visitor: string) => this.#counter(`checks of ${visitor}`).key;
   get mostChecks(): number {
     return this.#options.checks ?? Infinity;
   }

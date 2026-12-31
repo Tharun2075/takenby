@@ -59,7 +59,9 @@ export type CheckResult<Id extends CheckId = CheckId> = CheckBase &
  * `resting` means that no paid call can be made now: our own limit is reached, or the router's credits are used
  * up. `startsAgain` is then the time at which it goes on, or null when nobody knows.
  */
-export interface Failed { state: "failed"; why: string; /** No service was asked at all. */ notRun?: true; resting?: true; startsAgain?: string | null }
+export interface Failed { state: "failed"; why: string; /** No service was asked at all. */ notRun?: true; /** It got no turn, or no time was left for it. */ waited?: true; resting?: true; startsAgain?: string | null }
+/** The same for a follow-up. */
+type NotRead = { state: "failed"; why: string; waited?: true };
 
 export interface RepoFacts {
   path: string;
@@ -80,7 +82,7 @@ export interface MeaningsFacts {
   /** The page itself arrived only in part, and asking once more did not give the whole. */
   cut?: true;
 }
-export type MeaningsFollowUp = ({ state: "answered" } & MeaningsFacts) | { state: "failed"; why: string };
+export type MeaningsFollowUp = ({ state: "answered" } & MeaningsFacts) | NotRead;
 /** The encyclopedia's page titled "Name (kind)", with the visitor's own words. `title` is the one asked for. */
 export interface SameKindFacts {
   /** About exactly this name. `says` is what its own words say it is, "a musical", or null when they do not say the visitor's kind. */
@@ -88,9 +90,9 @@ export interface SameKindFacts {
   /** The title leads to a page about something else, or to a list of meanings, which may name several of that kind. */
   ledTo?: Link & { isList?: true };
 }
-export type SameKindFollowUp = { title: string } & (({ state: "answered" } & SameKindFacts) | { state: "failed"; why: string });
-export type RepoFollowUp =({ state: "answered" } & RepoFacts) | { state: "failed"; path: string; why: string };
-export type VariantsFollowUp = { state: "answered"; tried: string[]; free: DomainFact[] } | { state: "failed"; why: string };
+export type SameKindFollowUp = { title: string } & (({ state: "answered" } & SameKindFacts) | NotRead);
+export type RepoFollowUp =({ state: "answered" } & RepoFacts) | (NotRead & { path: string });
+export type VariantsFollowUp = { state: "answered"; tried: string[]; free: DomainFact[] } | NotRead;
 
 /** A new question for a fact that a check could not get. It never completes the check. */
 export type AskedAgain = { question: string } & ({ state: "answered"; service: string; page: Link | null } | { state: "failed"; why: string });
