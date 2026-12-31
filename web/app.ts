@@ -4,7 +4,7 @@ import type {
 import { finishOnce, joined, joinedList, type MayFinish } from "../src/finish.ts";
 import { articleSaid, comparedSaid, isTitledWithKind, KindError, oneKind, parseKind, sitesSaid } from "../src/kind.ts";
 import { NameError, parseNames, projectName } from "../src/names.ts";
-import { KINDS_TO_PRESS, LAST_RESORT, addressParts, anewSaid, basicLine, byWeight, chosenLine, comparedLine, failedSaid, INDEX_ONLY, leftSaid, noCompany, noPage, noProject, notCheckedLine, offeredSaid, passedBefore, passedSaid, routerSaid, sayKind, searchedSaid, servicesSaid, sideLine, siteSaid, triedSaid, webRead, type Weights } from "../src/page-lines.ts";
+import { KINDS_TO_PRESS, LAST_RESORT, TITLES, addressParts, anewSaid, basicLine, byWeight, chosenLine, comparedLine, failedSaid, INDEX_ONLY, leftSaid, noCompany, noPage, noProject, notCheckedLine, offeredSaid, passedBefore, passedSaid, routerSaid, sayKind, searchedSaid, servicesSaid, sideLine, siteSaid, triedSaid, webRead, type Weights } from "../src/page-lines.ts";
 import { parsePlaces, PlacesError } from "../src/places.ts";
 import { chosenSaid } from "../src/place-said.ts";
 import type { Attempt } from "../src/reliability.ts";
@@ -13,9 +13,6 @@ import type { Cost } from "../src/shortlist.ts";
 import { gapLines, NAMES_ITSELF, onceEach } from "../src/told.ts";
 import type { Cell, Reason } from "../src/verdict.ts";
 
-const TITLES: Record<CheckId, string> = {
-  domains: "Domains", legal: "Company register",encyclopedia: "Encyclopedia", companies: "Companies", code: "Code projects", web: "Web mentions",
-};
 /** A state is always a word; its colour only repeats the word. */
 type State = "strong" | "weak" | "free" | "unknown" | "plain";
 const COLOURS: Record<Cell["state"], State> = { strong: "strong", clash: "weak", note: "plain", free: "free", none: "free", unknown: "unknown" };

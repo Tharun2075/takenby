@@ -439,6 +439,11 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
 - LR1 docs/DETAILS.md names every route that is written down in the code, for each need, and no other.
 - LR2 No text says that the search picks a service: it offers them, and the first one that fits is called.
 
+## The replay of failures (`tests/replay.test.ts`)
+- RP1 `npm run replay` runs without a key and without the network, and every line it writes says "recorded" with a date, or "made up".
+- RP2 "recorded" stands only on a failure that a saved run holds with that date and that we did not cause. No key and no account is in it.
+- RP3 What the visitor reads comes from the functions the page uses.
+
 ## The order of the lines in a tile (`tests/tile-order.test.ts`)
 - TO1 The entry that decides the advice stands first, and a plain word or subject that is no holder stands last.
 - TO2 In every tile the first line is the one that its label speaks of. TO3 What was not weighed keeps its order, and no line is lost.

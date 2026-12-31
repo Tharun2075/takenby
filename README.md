@@ -59,6 +59,9 @@ A comparison names no winner while a check is missing, or when the names were no
 
 To show a failure, we made Tavily fail on purpose in [a second saved run](runs/caused-failure.json). It failed twice, then Exa answered. The run is labelled as caused by us.
 
+`npm run replay` runs our checks again on failures, without a key and without the network ([scripts/replay.ts](scripts/replay.ts)).
+Each line says "recorded", with the date, or "made up".
+
 ## What it does not check
 
 - **Similar names.** Only exactly the same name counts.
@@ -101,7 +104,7 @@ An agent can ask too, and gets JSON:
 curl "http://localhost:3000/api/check?name=Marrow&places=github.com"
 ```
 
-To test everything, run `npm run check`. It needs no key and costs nothing. The [saved output](docs/test-output.txt) shows **630** automatic tests, and none fails.
+To test everything, run `npm run check`. It needs no key and costs nothing. The [saved output](docs/test-output.txt) shows **633** automatic tests, and none fails.
 
 ## Read more
 

@@ -10,6 +10,10 @@ import type { Shortlist } from "./shortlist.ts";
 export const SPOKEN: Record<CheckId, string> = {
   domains: "domains", legal: "the company register", encyclopedia: "the encyclopedia", companies: "companies", code: "code projects", web: "web pages",
 };
+/** The headings of the tiles. */
+export const TITLES: Record<CheckId, string> = {
+  domains: "Domains", legal: "Company register", encyclopedia: "Encyclopedia", companies: "Companies", code: "Code projects", web: "Web mentions",
+};
 /** "domains, companies and web pages" */
 const spoken = (all: string[]): string => all.join(", ").replace(/, ([^,]*)$/, " and $1");
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
