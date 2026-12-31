@@ -386,9 +386,9 @@ export function notCheckedLine(texts: string[]): string {
 
 // ---- The saved examples of the first screen -------------------------------
 
-export interface RouterExample { place: string; byHand: boolean; offered: number; open: number; /** How the first service that was tried failed. Null when it answered. */ first: { how: Failure["how"]; caused?: true } | null; answered: string }
+export interface RouterExample { place: string; offered: number; open: number; /** How the first service that was tried failed. Null when it answered. */ first: { how: Failure["how"]; caused?: true } | null; answered: string }
 /** One website of a run and what the search and the calls for it gave. A site whose first service failed says the most. */
-export function routerExample({ places, lines }: { places: string[]; lines: { type: string }[] }): RouterExample | null {
+export function routerExample({ lines }: { lines: { type: string }[] }): RouterExample | null {
   const ran = (lines.at(-1) as { answer?: Answer } | undefined)?.answer?.ran ?? [];
   const all = ran.filter((r): r is SearchRow => r.step === "search" && r.part === "places" && !r.pinnedBecause).flatMap((search): RouterExample[] => {
     const calls = ran.filter((r): r is CallRow => r.step === "call" && r.part === "places" && r.place === search.place);
@@ -396,13 +396,14 @@ export function routerExample({ places, lines }: { places: string[]; lines: { ty
     const [failed] = failuresIn([calls]);
     const first = failed && failed.then !== "again" && failed.service === search.picked[0]?.service ? { how: failed.how, ...(failed.caused && { caused: true as const }) } : null;
     if (!answered || (failed && !first)) return [];
-    return [{ place: search.place!, byHand: places.includes(search.place!), offered: search.servicesFound.length, open: search.picked.filter((p) => !p.pinned).length, first, answered: answered.service }];
+    return [{ place: search.place!, offered: search.servicesFound.length, open: search.picked.filter((p) => !p.pinned).length, first, answered: answered.service }];
   });
   return all.find((e) => e.first) ?? all[0] ?? null;
 }
-export function routerSaid({ place, byHand, offered, open, first, answered }: RouterExample): string {
-  const tried = !first ? `and ${answered} answered` : `the first ${first.how === "refused" ? "refused us" : first.how}${first.caused ? " because we made it fail" : ""}, then ${answered} answered`;
-  return `Produck’s search finds the services for each site, and we try one that we may call. Saved example, ${place}${byHand ? ", typed by hand" : ""}: ${offered} offered, ${open} we could try, ${tried}.`;
+/** For somebody who has never heard of a router: every number is from that saved run. */
+export function routerSaid({ place, offered, open, first, answered }: RouterExample): string {
+  const then = !first ? `The answer came from ${answered}` : `The first ${first.how === "refused" ? "refused us" : first.how}${first.caused ? " because we made it fail" : ""}, so ${answered} answered`;
+  return `Produck’s search finds services that can look up a website. In a saved check of ${place} it offered ${count(offered, "service")}; we could use ${open}. ${then}.`;
 }
 
 /** "board games", "short stories" */

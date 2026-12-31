@@ -29,13 +29,23 @@ const checked = async (name: string, options: Parameters<typeof setup>[0] = {}):
 };
 
 test("PG3 the line about the search is read from the record: offered, tried, refused, answered", () => {
-  assert.equal(routerSaid(routerExample(runs.marrow)!), "Produck’s search finds the services for each site, and we try one that we may call. Saved example, replicate.com, typed by hand: 10 offered, 3 we could try, the first refused us, then tavily answered.");
+  assert.equal(routerSaid(routerExample(runs.marrow)!), "Produck’s search finds services that can look up a website. In a saved check of replicate.com it offered 10 services; we could use 3. The first refused us, so tavily answered.");
   const nine = changed(runs.marrow, (rows) => {
     const search = rows.find((r) => r.step === "search" && r.place === "replicate.com") as Extract<RanRow, { step: "search" }>;
     search.servicesFound.pop();
     search.picked.pop();
   });
-  assert.match(routerSaid(routerExample(nine)!), /: 9 offered, 2 we could try, the first refused us, then tavily answered\.$/);
+  assert.match(routerSaid(routerExample(nine)!), / it offered 9 services; we could use 2\. The first refused us, so tavily answered\.$/);
+});
+
+test("PG3 a stranger can read the line, it is no longer than it was, and it still says that the check is saved", () => {
+  const said = routerSaid(routerExample(runs.marrow)!);
+  const before = "Produck’s search finds the services for each site, and we try one that we may call. Saved example, replicate.com, typed by hand: 10 offered, 3 we could try, the first refused us, then tavily answered.";
+  assert.ok(said.length <= before.length);
+  assert.match(said, /In a saved check of/);
+  assert.doesNotMatch(said, /offered,|we could try|typed by hand/, "whole sentences");
+  const script = readFileSync(new URL("../web/app.ts", import.meta.url), "utf8");
+  assert.match(script, /routerSaid\(router\)\} `, el\("a", \{ href: "\/saved-run" \}, "See that run"\)/);
 });
 
 test("PG3 without a refusal in the record nothing is said of one, and without a record there is no line", () => {
@@ -47,7 +57,7 @@ test("PG3 without a refusal in the record nothing is said of one, and without a 
   });
   const said = routerSaid(routerExample(smooth)!);
   assert.doesNotMatch(said, /refused|failed/);
-  assert.match(said, /: \d+ offered, \d+ we could try, and \w+ answered\.$/);
+  assert.match(said, / it offered \d+ services; we could use \d+\. The answer came from \w+\.$/);
   assert.equal(routerExample(changed(runs.marrow, (rows) => { rows.length = 0; })), null);
 });
 
