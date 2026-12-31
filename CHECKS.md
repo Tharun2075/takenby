@@ -384,6 +384,9 @@ Each has an id used in the test names. A step is done when its checks pass.
 - C6 What did not run is said first, by name. No name reads as free or without a match because of it.
 - C7 With a slow store and 14 callers there are never more than 8 failures, also when a service answers 200 with something
   unreadable. The failure is written down before the place is given back.
+- C8 The reason comes from the number of that moment. With 8 failures a call says that paid calls rest and until when, also
+  when the 8th is written between two looks or at the end of the waiting. "We keep the rest" is said only while something
+  is left. The waiting always ends, also when the store fails, is late or tells another number each time.
 - Q8 Two processes share the slots and the failures.
 - CR1 (`tests/companies-room.test.ts`) A companies call starts only while more than 2 failures are left, those on their
   way counted. One that is held back is not counted. All other calls use the whole room.

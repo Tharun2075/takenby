@@ -6,8 +6,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
 import { type CountStore, FileCounts, MemoryCounts } from "../src/counts.ts";
-import { Credits } from "../src/credits.ts";
-import { EMPTY_MS, Gate, NO_TURN } from "../src/gate.ts";
+import { Credits, NO_ANSWER } from "../src/credits.ts";
+import { EMPTY_MS, Gate, NO_TURN, NOT_FOR_COMPANIES } from "../src/gate.ts";
 import { parseName } from "../src/names.ts";
 import type { CallError } from "../src/reliability.ts";
 import { RouterClient } from "../src/router.ts";
@@ -265,4 +265,101 @@ test("C7 in a check the failure of an unreadable answer is written down before i
   assert.ok(odd > 0);
   assert.equal(steps.filter((s) => s === "failed").length, odd);
   steps.forEach((s, i) => { if (s === "odd") assert.deepEqual(steps.slice(i, i + 3), ["odd", "failed", "free"]); });
+});
+
+/** Paid calls rest, and say until when. */
+const isResting = (e: CallError & { onlyThis?: boolean }) => {
+  assert.equal(e.message, "8 limited lookups failed in the last 24 hours, so we send no more until some of them are a day old");
+  assert.deepEqual([e.kind, e.noMorePaid, e.onlyThis], ["budget", true, false]);
+  assert.match(e.startsAgain ?? "", /^20\d\d-.*Z$/);
+  return true;
+};
+const CALLERS = [["a companies call", NOT_FOR_COMPANIES], ["a web call", 0]] as const;
+
+test("C8 when the 8th failure is written between two looks at the count, a call says that paid calls rest and until when", async () => {
+  const hour = `takenby:failed:${Math.floor(Date.now() / HOUR)}`;
+  /** `failed` are there. The rest up to 8 is written just before the count is looked at for the time `look`. */
+  const at = async (failed: number, look: number, keep: number, waitMs = 0, taken = 0) => {
+    const store = new MemoryCounts();
+    const gate = new Gate(store, GATE);
+    for (let i = 0; i < taken; i++) await gate.enter(0);
+    for (let i = 0; i < failed; i++) await gate.failed();
+    const read = store.read.bind(store);
+    let looks = 0;
+    store.read = async (key) => {
+      if (key === hour && ++looks === look) await store.add(hour, 8 - failed, Date.now() + HOUR);
+      return read(key);
+    };
+    const ended = await gate.enter(waitMs, keep).then(() => null, (e: CallError) => e);
+    return { ended, looks };
+  };
+  for (const [who, keep] of CALLERS) for (const failed of [7, 5, 2]) {
+    const { ended } = await at(failed, 2, keep);
+    assert.ok(ended && isResting(ended), `${who}, ${failed} before`);
+  }
+
+  // At the end of the waiting time. The places are taken, and the last look is the one that gives the reason.
+  for (const [who, keep] of CALLERS) for (const [failed, taken] of [[3, 5], [5, 1], [5, 3]] as const) {
+    if (keep === 0 && 8 - failed > taken) continue; // it would get a place
+    const { ended, looks } = await at(failed, 0, keep, 0, taken);
+    assert.equal(ended?.kind, "busy", `${who}: at first it only waits`);
+    assert.ok(isResting((await at(failed, looks, keep, 0, taken)).ended!), `${who}, ${failed} failed and ${taken} on the way`);
+    if (keep > 0 && taken === 1) {
+      assert.match(ended!.message, /^5 limited lookups failed in the last 24 hours, 1 more was on the way, so we keep the rest for other questions$/);
+    } else assert.equal(ended!.message, NO_TURN);
+  }
+});
+
+test("C8 the words on what is kept are said only while something is, with the number of that moment", async () => {
+  for (const failed of [0, 2, 3, 5, 6, 7, 8, 9]) for (const taken of [0, 1, 2, 3, 5]) for (const [who, keep] of CALLERS) {
+    const gate = new Gate(new MemoryCounts(), GATE);
+    let onWay = 0;
+    for (let i = 0; i < taken; i++) await gate.enter(0).then(() => onWay++);
+    for (let i = 0; i < failed; i++) await gate.failed();
+    const what = `${who}, ${failed} failed, ${onWay} on the way`;
+    const ended = await gate.enter(0, keep).then(() => null, (e: CallError) => e);
+    if (failed >= 8) assert.match(ended!.message, new RegExp(`^${failed} limited lookups failed .* so we send no more until`), what);
+    else if (8 - failed <= keep) assert.equal(ended!.message, `${failed} limited lookups failed in the last 24 hours, so we keep the rest for other questions`, what);
+    else if (onWay < Math.min(5, 8 - failed - keep)) assert.equal(ended, null, what);
+    else if (onWay >= Math.min(5, 8 - failed)) assert.equal(ended!.message, NO_TURN, what);
+    else assert.match(ended!.message, new RegExp(`^${failed} limited lookups failed in the last 24 hours, ${onWay} more (was|were) on the way, so we keep the rest`), what);
+  }
+});
+
+test("C8 the waiting always ends with a true reason: the store fails at any look, is late, or tells another number each time", async () => {
+  for (const [who, keep] of CALLERS) {
+    // It fails from the look with this number on.
+    let failedAt = 0;
+    for (let from = 1; from < 200; from++) {
+      const store = opened(new MemoryCounts());
+      const credits = new Credits(store, LIMITS, Date.now, GATE);
+      const taken = await Promise.all(Array.from({ length: 5 }, () => credits.begin()));
+      assert.equal(taken.length, 5);
+      const read = store.read.bind(store);
+      let looks = 0;
+      store.read = async (key) => { if (++looks >= from) throw new Error("away"); return read(key); };
+      const ended = await credits.begin(false, 0, keep).then(() => null, (e: CallError) => e);
+      if (looks < from) break;
+      failedAt++;
+      assert.deepEqual([ended?.kind, ended?.message], ["budget", NO_ANSWER], `${who}, away from look ${from}`);
+    }
+    assert.ok(failedAt > 50, "each look was tried");
+
+    // Each answer takes 40 ms.
+    const late = new MemoryCounts();
+    const gate = new Gate(late, GATE);
+    for (let i = 0; i < 5; i++) await gate.enter(0);
+    const read = late.read.bind(late);
+    late.read = async (key) => { await new Promise((done) => setTimeout(done, 40)); return read(key); };
+    const start = performance.now();
+    await assert.rejects(gate.enter(200, keep), (e: CallError) => e.kind === "busy" && e.message === NO_TURN);
+    assert.ok(performance.now() - start < 2000, who);
+
+    // 7 and 8 in turn, so that no two looks agree.
+    const store = new MemoryCounts();
+    const now = store.read.bind(store);
+    let n = 0;
+    store.read = async (key) => (key === `takenby:failed:${Math.floor(Date.now() / HOUR)}` ? 7 + (n++ % 2) : now(key));
+    await assert.rejects(new Gate(store, GATE).enter(300, keep), isResting);
+  }
 });

@@ -388,6 +388,9 @@ test("W14 a check that had to wait for nothing is answered as before, and so is 
 test("W15 two visitors with two names each at 5 at once: all four names complete without a press", async () => {
   const credits = new Credits(opened(new MemoryCounts()), LIMITS, Date.now, { atOnce: 5, balance: 200 });
   const seen = { now: 0, most: 0, paid: [] as string[] };
+  // The first calls hold their places until the companies or the web check of a name was turned away for want of one.
+  // No time is left then for another service, so that check has to wait, however fast or slow the machine is.
+  const turnedAway = Promise.withResolvers<void>();
   const router = new RouterClient({ credits, tools: { run: async (tool, code) => {
     if (tool === "search") return recordedSearch(code);
     const call = JSON.parse(code.slice(code.indexOf("(", 12) + 1, -1)) as Sent;
@@ -396,12 +399,20 @@ test("W15 two visitors with two names each at 5 at once: all four names complete
     if (!PAID.test(call.route_id)) return answering(call);
     seen.paid.push(JSON.stringify(call));
     seen.most = Math.max(seen.most, ++seen.now);
+    await turnedAway.promise;
     await new Promise((resolve) => setTimeout(resolve, 250));
     seen.now--;
     return answering(call);
   } } });
-  // A paid call is not begun with less than 5.5 s left, so each check may wait for 1 s.
-  const checker = new Checker({ router, planner: new Planner(router), cache: new AnswerCache(), spacingMs: 0, checkMs: 6500 });
+  const call = router.call.bind(router);
+  router.call = (asked) => call(asked).catch((error: CallError) => {
+    const isCheck = asked.service === "companyenrich" || / company, product or app$/.test((asked.args?.body as { query?: string } | undefined)?.query ?? "");
+    if (error.kind === "busy" && isCheck) turnedAway.resolve();
+    throw error;
+  });
+  // A paid call is not begun with less than 5.5 s left, so each check may wait for 3 s. The first request spends them on
+  // waiting, and the second has the same time for the other 25 calls of 250 ms at 5 at once, which take 1.3 s.
+  const checker = new Checker({ router, planner: new Planner(router), cache: new AnswerCache(), spacingMs: 0, checkMs: 8500 });
   const get = await serve(checker, { credits });
   const visit = async (names: string, from: string) => {
     const path = `/api/shortlist?names=${names}&kind=zindle`;
@@ -414,6 +425,7 @@ test("W15 two visitors with two names each at 5 at once: all four names complete
   const gapsOf = (list: FullShortlist) => list.names.flatMap((n) => [...n.missing.map((m) => m.check), ...(n.places ?? []).filter((p) => p.state === "failed" || p.readBack?.state === "failed").map((p) => p.place)]);
   const both = await Promise.all([visit("Zuvaqen,Tavoriq", "203.0.113.1"), visit("Orlivane,Tolvarin", "198.51.100.1")]);
   assert.ok(both.some(({ first }) => gapsOf(first).length > 0), "at first some had to wait");
+  assert.ok(both.some(({ first, asked }) => first.mayFinish === true && asked === 2), "and the page asked once more by itself");
   for (const { last, asked } of both) {
     assert.deepEqual([gapsOf(last), last.sites?.state, last.ranked], [[], "answered", true]);
     assert.ok(asked <= 2);

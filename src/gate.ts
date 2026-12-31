@@ -34,6 +34,9 @@ export const NOT_FOR_COMPANIES = 2;
 /** `not_run`: it was never sent, or the router refused it. `empty`: refused, because no credits are left. */
 export type Ended = "ok" | "failed" | "not_run" | "empty";
 export interface Resting { why: string; until: number | null }
+type Hours = { hour: number; n: number }[];
+const sumOf = (failures: Hours) => failures.reduce((sum, { n }) => sum + n, 0);
+const stopped = ({ why, until }: Resting) => Object.assign(new CallError("budget", why), { startsAgain: until === null ? null : new Date(until).toISOString() });
 
 export const NO_TURN = "too many checks were running at once, and its turn did not come in time";
 const keptSaid = (failed: number, underWay = 0) => `${failed} limited lookup${failed === 1 ? "" : "s"} failed in the last 24 hours, ${underWay > 0 ? `${underWay} more ${underWay === 1 ? "was" : "were"} on the way, ` : ""}so we keep the rest for other questions`;
@@ -64,7 +67,7 @@ export class Gate {
   }
 
   /** How many failed in the last 24 hours, by the hour. An hour is forgotten as a whole, so never too early. */
-  async #failures(): Promise<{ hour: number; n: number }[]> {
+  async #failures(): Promise<Hours> {
     const now = Math.floor(this.#now() / HOUR);
     const hours = Array.from({ length: KEPT_HOURS + 1 }, (_, i) => now - KEPT_HOURS + i);
     const failures = await Promise.all(hours.map(async (hour) => ({ hour, n: (await this.#store.read(failedKey(hour))) ?? 0 })));
@@ -73,19 +76,31 @@ export class Gate {
   }
   /** More failures that fit before paid calls rest. */
   async #failuresLeft(): Promise<number> {
-    return this.#most - (await this.#failures()).reduce((sum, { n }) => sum + n, 0);
+    return this.#most - sumOf(await this.#failures());
   }
 
-  /** Why no paid call may be made now, whoever asks. Null when they may. */
-  async resting(): Promise<Resting | null> {
-    if ((await this.#store.read(OUT)) !== undefined) return { why: EMPTY, until: null };
-    const failures = await this.#failures();
-    const all = failures.reduce((sum, { n }) => sum + n, 0);
+  /** Whether so many failed that no more fit. */
+  #tooMany(failures: Hours): Resting | null {
+    const all = sumOf(failures);
     if (all + 1 <= this.#most) return null;
     // It opens again when enough of the oldest are forgotten.
     let left = all;
     const last = failures.find(({ n }) => (left -= n) + 1 <= this.#most);
     return { why: `${all} limited lookups failed in the last 24 hours, so we send no more until some of them are a day old`, until: last && all > 0 ? (last.hour + KEPT_HOURS + 1) * HOUR : null };
+  }
+  /** Throws when a call that may not use up the last `keep` failures cannot start. The reason comes from the same reading as the number. Gives how many failed. */
+  #mustFit(failures: Hours, keep: number): number {
+    const rest = this.#tooMany(failures);
+    if (rest) throw stopped(rest);
+    const failed = sumOf(failures);
+    if (this.#most - failed <= keep) throw Object.assign(new CallError("budget", keptSaid(failed)), { onlyThis: true });
+    return failed;
+  }
+
+  /** Why no paid call may be made now, whoever asks. Null when they may. */
+  async resting(): Promise<Resting | null> {
+    if ((await this.#store.read(OUT)) !== undefined) return { why: EMPTY, until: null };
+    return this.#tooMany(await this.#failures());
   }
 
   /**
@@ -96,11 +111,11 @@ export class Gate {
     const end = performance.now() + waitMs;
     for (;;) {
       const rest = await this.resting();
-      if (rest) throw Object.assign(new CallError("budget", rest.why), { startsAgain: rest.until === null ? null : new Date(rest.until).toISOString() });
+      if (rest) throw stopped(rest);
       // After a refusal for lack of credits a single call finds out whether there are some again.
       const doubt = (await this.#store.read(DOUBT)) !== undefined;
-      const failuresLeft = await this.#failuresLeft();
-      if (failuresLeft <= keep) throw Object.assign(new CallError("budget", keptSaid(this.#most - failuresLeft)), { onlyThis: true });
+      // Another failure may have been written down since the look above.
+      const failuresLeft = this.#most - this.#mustFit(await this.#failures(), keep);
       const all = doubt ? 1 : Math.min(this.#limits.atOnce, failuresLeft);
       const room = Math.min(all, failuresLeft - keep);
       // With less room than others have, it looks first, so that it never stands in their way.
@@ -109,7 +124,13 @@ export class Gate {
       // A failure that came in meanwhile leaves less room.
       if (slot !== null && (await this.#underWay()) <= (await this.#failuresLeft()) - keep) return slot;
       if (slot !== null) await this.#store.release(slotKey(slot));
-      if (performance.now() >= end) throw new CallError("busy", underWay >= room && underWay < all ? keptSaid(this.#most - failuresLeft, underWay) : NO_TURN);
+      if (performance.now() >= end) {
+        // The reason is that of this moment, not that of the last look.
+        const failed = this.#mustFit(await this.#failures(), keep);
+        const others = await this.#underWay();
+        const isKept = others >= this.#most - failed - keep && others < (doubt ? 1 : Math.min(this.#limits.atOnce, this.#most - failed));
+        throw new CallError("busy", isKept ? keptSaid(failed, others) : NO_TURN);
+      }
       await this.#sleep(Math.min(100 + Math.random() * 100, Math.max(1, end - performance.now())));
     }
   }
