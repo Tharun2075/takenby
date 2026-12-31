@@ -398,6 +398,23 @@ Px from the top of the screen, before and after, in a browser with invented answ
 the chosen websites, and the web mentions. Before this change they moved by up to 460 at 1280 px and by up to 243 at 375 px.
 Now none of them moves.
 
+## One search during every check, 31 December 2026
+
+Old (`ffe2da6`) and new code with the same invented delays, ten runs each, in ms: a search 1,300 to 5,500, a free call 420 to
+1,420, a paid one 2,000 to 4,000. These are the ranges we recorded. "Last" is the largest delay of the end in one of the ten.
+
+| Searched anew | Name | First line, old and new | End, old and new | Last | In time |
+| --- | --- | --- | --- | --- | --- |
+| domains | Zuvaqen | 279, 276 | 3,531, 3,545 | 789 | 0 of 10 |
+| domains | Linear | 212, 219 | 3,678, 3,674 | 403 | 0 of 10 |
+| legal | Linear | 146, 153 | 3,618, 3,859 | 952 | 3 of 10 |
+| code | Linear | 82, 77 | 3,552, 3,662 | 610 | 3 of 10 |
+
+All 40 pairs of runs start at once, so the first line is slower than for one visitor. A wait of a full 3 seconds, also for the
+last open check, made the end up to 1,180 ms later. So a check stops waiting when at most one other is still open. The domains
+wait 1.5 seconds, because a taken .com is followed by one more lookup. In a calculation with 40,000 invented checks, 3 seconds
+for them made the end up to 2.5 s later.
+
 ## Recorded answers
 
 `tests/fixtures/answers.json` holds real answers, cut down to the fields we read.

@@ -135,6 +135,11 @@ export interface SearchRow {
   place?: string;
   /** "live": searched in this run. "kept": the plan of a search made at `searchedAt`. */
   source: "live" | "kept";
+  /**
+   * The router's search was asked anew while the visitor watched. `used`: its answer chose the call. Otherwise the plan
+   * that was there did, because the answer was late, failed, held nothing that fits, or would have cost a paid call.
+   */
+  anew?: { came: "used" | "late" | "failed" | "empty" | "paid"; /** How long it took, or how long it was waited for. */ ms: number; offered?: number; chosen?: string; before: string; /** Another check had asked it a moment before. */ joined?: true };
   /** A new question, because the check had ended without an answer. */
   again?: true;
   searchedAt: string;

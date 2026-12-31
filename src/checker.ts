@@ -1,14 +1,14 @@
 import type { AnswerCache } from "./cache.ts";
 import {
   type Answer, type AskedAgain, type CallRow, CHECK_IDS, type CheckEvent, type CheckId, type CheckResult, type DomainFact, type FactsOf,
-  type Failed, type FoundSite, type Link, type MeaningsFacts, type MeaningsFollowUp, type Part, type PlaceFact, type PlaceResult, type RanRow, type ReadBack, type ReadBackFacts, type RepoFacts, type RepoFollowUp, type SameKindFacts, type SameKindFollowUp, type SitesResult, type VariantsFollowUp,
+  type Failed, type FoundSite, type Link, type MeaningsFacts, type MeaningsFollowUp, type Part, type PlaceFact, type PlaceResult, type RanRow, type ReadBack, type ReadBackFacts, type RepoFacts, type RepoFollowUp, type SameKindFacts, type SameKindFollowUp, type SearchRow, type SitesResult, type VariantsFollowUp,
 } from "./facts.ts";
 import { WIKI } from "./entry-search.ts";
 import { saysItIs, titleKinds, whatPageSays } from "./kind.ts";
 import { inTitleCase, lostInDomain, mentions, type Name, sameName, spellingsOf, titleKey } from "./names.ts";
 import { anyWords, commonSites, EXAMPLE_WORDS, MOST_FOUND, wholeSite, WORDS_ASKED } from "./sites.ts";
 import { argsFor, CODE_PLACE, missingFact, NEED_IDS, needOf, type NeedId } from "./needs.ts";
-import type { PlannedRoute, Planner } from "./planner.ts";
+import type { Anew, Plan, PlannedRoute, Planner } from "./planner.ts";
 import type { Purse } from "./purse.ts";
 import {
   codeProjects, companiesByName, domainPrices, encyclopediaPage, ENDINGS, ENTRY_KINDS, exampleHosts, type KindInput, kindPage, legalRegister, loadedPage, type MeaningsInput, meaningsPage, type MissingInput, missingPage, missingQuestion,
@@ -57,7 +57,7 @@ interface Outcome<Facts> { facts: Facts; service: string; routeId: string; cache
 /** Where a check tells its steps. */
 type Listen = (event: CheckEvent) => void;
 /** The same inside a check, with the calls it has made. */
-type Report = Listen & { asked: Asked; purse?: Purse | undefined; /** When it must be done, as a time of performance.now(). */ until: number };
+type Report = Listen & { asked: Asked; /** The search made anew for this check, and the moment at which at most one other check is still open. */ anew?: Promise<AskedAnew | null> | undefined; others?: (than: CheckId) => Promise<void>; purse?: Purse | undefined; /** When it must be done, as a time of performance.now(). */ until: number };
 /** The time a whole check may take. What has no answer by then is named as not checked. */
 export const CHECK_MS = 18_500;
 /** What has to do with websites is larger work. All else belongs to the six checks. */
@@ -77,7 +77,20 @@ export interface Naming {
   last?: (ask: () => Promise<void>) => void;
   /** The same check was made a moment ago, and some of it had to wait. */
   finishing?: boolean | undefined;
+  /** The one search that is made anew for all names together. */
+  anew?: Promise<AskedAnew | null>;
+  /** When the visitor asked, by `clock()`. */
+  since?: number;
 }
+/** One search made anew during a check, for the free check whose plan is the oldest. */
+interface AskedAnew { need: CheckId; before: Plan; joined: boolean; since: number; result: Promise<Anew> }
+/**
+ * So long the check waits for it at most, and no longer than until all others but one have ended: the visitor's result
+ * must not come more than about a second later. A taken .com has a follow-up, so the domains wait less (NOTES.md).
+ */
+const ANEW_MS: Partial<Record<CheckId, number>> = { domains: 1500, legal: 3000, code: 3000 };
+/** Free checks. The encyclopedia is left out: its service limits all users of the router together. */
+const MAY_BE_ANEW = ["domains", "legal", "code"] as const;
 /** The time for those lookups, when the other names have taken what this one had. */
 const LAST_MS = 5000;
 /** What reading the found page again adds to a place. */
@@ -126,14 +139,50 @@ export class Checker {
     this.#now = parts.now ?? Date.now;
   }
 
+  clock(): number {
+    return this.#planner.clock();
+  }
+
+  /**
+   * One new search while the visitor watches, so that no check stands wholly on searches made before. For the free check
+   * whose plan is the oldest. Null when a search is or was made for this visitor anyway, `since` they asked, or when no
+   * free check has anything to ask.
+   */
+  async askAnew(names: Name[], since = Infinity): Promise<AskedAnew | null> {
+    const asking = MAY_BE_ANEW.filter((id) => names.some((name) => !(id === "domains" && spellingsOf(name.display).length === 0) && this.#cache.get(`${id}:${name.key}`) === undefined));
+    const plans = asking.map((need) => ({ need, plan: this.#planner.look(need, need === "code" ? CODE_PLACE : undefined) }));
+    if (plans.some(({ plan }) => plan === null || Date.parse(plan.searchedAt) >= since)) return null;
+    const [oldest] = plans.flatMap(({ need, plan }) => (plan && !this.#next(plan.routes).paid ? [{ need, plan }] : [])).sort((a, b) => Date.parse(a.plan.searchedAt) - Date.parse(b.plan.searchedAt));
+    if (!oldest) return null;
+    const { joined, result } = this.#planner.anew(oldest.need, oldest.need === "code" ? CODE_PLACE : undefined);
+    return { need: oldest.need, before: oldest.plan, joined, since: performance.now(), result };
+  }
+
+  /** The new answer chooses the call when it came in time and the call stays free. Otherwise the plan that was there does. */
+  #chooseAnew({ before, joined, since }: AskedAnew, now: Anew | null): { plan: Plan; reused: boolean; came: NonNullable<SearchRow["anew"]> } {
+    const chosen = now?.plan ? this.#next(now.plan.routes) : undefined;
+    const used = now?.plan && chosen && !chosen.paid ? now.plan : null;
+    return { plan: used ?? before, reused: !used || joined, came: {
+      came: used ? "used" : !now ? "late" : now.failed ? "failed" : now.plan ? "paid" : "empty", before: this.#next(before.routes).service,
+      ms: now?.ms ?? Math.round(performance.now() - since), ...(now && { offered: now.offered }), ...(used && { chosen: chosen!.service }), ...(joined && { joined: true as const }),
+    } };
+  }
+
   /** Runs the six checks and the chosen places side by side, and the follow-ups as soon as they can start. */
   async check(name: Name, listen: Listen = () => {}, chosen: string[] = [], naming?: Naming, purse?: Purse): Promise<Answer> {
     const ran: RanRow[] = [];
+    const open = new Set<CheckId>(CHECK_IDS);
+    const watching: (() => void)[] = [];
+    const others = (than: CheckId) => new Promise<void>((resolve) => {
+      const look = () => { if ([...open].filter((id) => id !== than).length <= 1) resolve(); };
+      watching.push(look);
+      look();
+    });
     const followUps: Answer["followUps"] = { meanings: null, repo: null, variants: null };
     const report: Report = Object.assign((event: CheckEvent) => {
       if (event.type === "ran") ran.push(event.row);
       listen(event);
-    }, { asked: new Map() as Asked, purse, until: performance.now() + this.#checkMs });
+    }, { asked: new Map() as Asked, purse, until: performance.now() + this.#checkMs, anew: naming?.finishing ? undefined : naming?.anew ?? this.askAnew([name], naming?.since), others });
     const jobs = this.#jobs(name);
     /** Domains tell the reason. Companies say only that they depend on it, so that it is told once. */
     const noLabel = (id: "domains" | "companies") => (spellingsOf(name.display).length > 0 ? undefined
@@ -158,6 +207,8 @@ export class Checker {
         result = { id, service, ms: took(), cached: false, ...failed(error) };
       }
       report({ type: "check", result: result as CheckResult });
+      open.delete(id);
+      watching.forEach((look) => look());
       if (result.state === "failed" && !skip && !result.resting) {
         const again = await this.#askAgain({ id, name }, ran, report);
         (followUps.again ??= {})[id] = again;
@@ -627,13 +678,14 @@ export class Checker {
       report({ type: "asking", id, part, ...(place && { place }), ...(job.about && { about: job.about }), service });
       return work.finally(() => report({ type: "over", id }));
     };
-    const planned = await wait(null, inTime(job.missing ? this.#planner.planMissing(job.missing.id) : this.#planner.plan(job.need, job.need === "code" ? CODE_PLACE : place), report.until));
+    const anew = part === job.need && !job.missing && MAY_BE_ANEW.some((id) => id === part) ? await report.anew : null;
+    const { came, ...planned }: { plan: Plan; reused: boolean; came?: SearchRow["anew"] } = anew?.need === part ? this.#chooseAnew(anew, await wait(null, inTime(Promise.race([anew.result, report.others!(anew.need).then(() => null)]), anew.since + ANEW_MS[anew.need]!).catch(() => null))) : await wait(null, inTime(job.missing ? this.#planner.planMissing(job.missing.id) : this.#planner.plan(job.need, job.need === "code" ? CODE_PLACE : place), report.until));
     const { plan } = planned;
     const reused = planned.reused && !(job.need === "places" && this.#early.delete(place!));
     if (!job.sameSearch) report({ type: "ran", row: {
       step: "search", part, place, ...(job.missing && { again: true as const }), source: reused ? "kept" : "live", searchedAt: plan.searchedAt, asked: plan.words, servicesFound: plan.services,
       picked: plan.routes.map(({ service, routeId, why, detail, way, origin }) => ({ service, routeId, why, detail, ...(way.own && { own: true as const }), ...(origin === "pinned" && { pinned: true as const }) })), passedOver: plan.skipped,
-      pinnedBecause: plan.pinnedBecause ?? null, ms: reused ? 0 : plan.ms, attempts: reused ? [] : plan.attempts,
+      pinnedBecause: plan.pinnedBecause ?? null, ms: reused ? 0 : plan.ms, attempts: reused ? [] : plan.attempts, ...(came && { anew: came }),
     } });
 
     const need = job.missing ? missingFact(job.missing.id) : needOf(job.need);

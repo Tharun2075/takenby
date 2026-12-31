@@ -223,6 +223,16 @@ export const webRead = ({ mentions, nearNames: near }: FactsOf["web"]): string =
 export const sayKind = ({ kind, places, saved, resting }: { kind: string; places: number; saved: boolean; resting: boolean }): string =>
   (kind || places > 0 || saved || resting ? "" : "Say what you are naming, and we also look for the websites of that kind to check.");
 
+/** The one search that was made while the visitor watched: how long it took and what came of it. */
+export function anewSaid({ anew, searchedAt }: Pick<SearchRow, "anew" | "searchedAt">, clock: (iso: string) => string): string | null {
+  if (!anew) return null;
+  const { came, ms, offered = 0, chosen, before, joined } = anew;
+  const asked = `${joined ? "Used Produck's search for another check of this moment" : "Asked Produck's search during this check"}, ${(ms / 1000).toFixed(1)} s`;
+  if (came === "used") return `${asked}: ${count(offered, "route")} offered, ${chosen} chosen, ${chosen === before ? "as before" : `where it was ${before} before`}.`;
+  const why = { late: "no answer yet", failed: "it failed", empty: "no route in it fits", paid: "what fits first there would have been a paid lookup" }[came];
+  return `${asked}: ${why}, so its answer of ${clock(searchedAt)} was used.`;
+}
+
 /** A saved record keeps the reason as it was written. We put this one more exactly since, and the page shows that. */
 const todays = (why: string) => (why === "needs an account we have not connected" ? "this route of theirs needs an account; others of the same service may not" : why);
 /** The reasons of src/planner.ts, as sentences about one route and about several. */

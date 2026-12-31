@@ -216,10 +216,15 @@ function together({ ...first }: Searched, second: Searched, reused: boolean): Se
   return { ...first, facts: { services, closed: [...new Set(lists.flatMap((f) => f.closed))], routes: [...routes.values()] } };
 }
 
+/** What a new search gave while an earlier plan was there. `plan` is null when it failed or offers nothing that fits. */
+export interface Anew { plan: Plan | null; ms: number; offered: number; failed: boolean }
+
 export class Planner {
   readonly #router: RouterClient;
   readonly #now: () => number;
-  readonly #searches = new Map<string, { result: Promise<Searched>; until: number }>();
+  readonly #searches = new Map<string, { result: Promise<Searched>; until: number; last?: Searched }>();
+  /** Searches made while a plan is still there, at most one for each question. */
+  readonly #anew = new Map<string, Promise<Anew>>();
 
   constructor(router: RouterClient, now: () => number = Date.now) {
     this.#router = router;
@@ -245,6 +250,9 @@ export class Planner {
 
   /** From the last 10 minutes, or from a search that is under way, or from a new one. */
   async #searchOnce(need: Need, key: string): Promise<{ searched: Searched; reused: boolean }> {
+    // One search at a time for one question, also when the plan has just run out.
+    const anew = this.#anew.get(key);
+    if (anew && !((this.#searches.get(key)?.until ?? 0) > this.#now())) await anew;
     let kept = this.#searches.get(key);
     const reused = kept !== undefined && kept.until > this.#now();
     if (!kept || !reused) {
@@ -254,8 +262,38 @@ export class Planner {
       this.#searches.set(key, kept);
     }
     const searched = await kept.result;
+    kept.last = searched;
     if (!searched.facts && !reused) kept.until = this.#now() + FAILED_MS;
     return { searched, reused };
+  }
+
+  /** The time by which searches are kept. */
+  clock(): number {
+    return this.#now();
+  }
+
+  /** The plan that is there now, or null when a search has to be waited for. Asks nobody. */
+  look(id: NeedId, place?: string): Plan | null {
+    const kept = this.#searches.get(searchKey(id, place));
+    return kept?.last?.facts && kept.until > this.#now() ? this.#planFrom(needOf(id, place), kept.last, place) : null;
+  }
+
+  /** Searches again although a plan is there. Who comes while that runs gets the same answer. Only one that fits takes the place of the plan. */
+  anew(id: NeedId, place?: string): { joined: boolean; result: Promise<Anew> } {
+    const key = searchKey(id, place);
+    const running = this.#anew.get(key);
+    if (running) return { joined: true, result: running };
+    const need = needOf(id, place);
+    const at = this.#now();
+    const result = this.#search(need).then((searched): Anew => {
+      this.#anew.delete(key);
+      const plan = searched.facts ? this.#planFrom(need, searched, place) : null;
+      const fits = plan !== null && !plan.pinnedBecause;
+      if (fits) this.#searches.set(key, { result: Promise.resolve(searched), until: at + PLAN_MS, last: searched });
+      return { plan: fits ? plan : null, ms: searched.ms, offered: searched.facts?.routes.length ?? 0, failed: !searched.facts };
+    });
+    this.#anew.set(key, result);
+    return { joined: false, result };
   }
 
   #planFrom(need: Need, { facts, problem, ...rest }: Searched, place: string | undefined): Plan {

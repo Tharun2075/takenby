@@ -387,6 +387,16 @@ Each has an id used in the test names. A step is done when its checks pass.
 - W17 When the second result is drawn, what is being read stays at its place on the screen, and the first line is not written
   a second time when it says the same.
 
+## One search during every check (`tests/anew.test.ts`)
+- AN1 A check makes one new search, for the free check whose plan is the oldest, never for the encyclopedia. Its answer chooses the call.
+- AN2 When it is late, fails or is empty, the plan that was there is used, and the page says so. A late one serves the next visitor.
+- AN3 Another service that is chosen is named, with the one before. One that needs a login is passed over.
+- AN4 No paid call waits for it, and no price or count changes because of it.
+- AN5 Two visitors at once make one search. AN6 Five names make one together, and the second time the page asks by itself makes none.
+- AN7 It also runs with the limit used up and with the store closed.
+- AN8 It is waited for at most 3 s, for the domains 1.5 s. None is made when the check searches anyway or has all answers saved.
+- AN9 The page shows it in the tile of its check.
+
 ## A missing answer (`tests/missing.test.ts`)
 - J30 A check that ends without an answer sends the router's search a new goal, for the missing fact. It names no service.
 - J31 What it finds narrows the gap and never closes it. The advice stays careful and names the gap.
