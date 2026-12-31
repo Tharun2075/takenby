@@ -9,6 +9,7 @@
  * process that dies takes none with it.
  */
 import { type CountStore, refusing } from "./counts.ts";
+import { joinsRun } from "./outage.ts";
 import { CallError } from "./reliability.ts";
 
 export interface GateLimits {
@@ -35,8 +36,8 @@ export const NOT_FOR_COMPANIES = 2;
 export const NOT_FOR_STEP = 4;
 export const LEFT_FREE = 2;
 
-/** `refused`: a failure, because the service or the router denied us access. `not_run`: it was never sent. `empty`: refused, because no credits are left. */
-export type Ended = "ok" | "failed" | "refused" | "not_run" | "empty";
+/** `silent`: a failure, because the router itself did not answer. All of one outage count as one. `refused`: a failure, because the service or the router denied us access. `not_run`: it was never sent. `empty`: refused, because no credits are left. */
+export type Ended = "ok" | "failed" | "silent" | "refused" | "not_run" | "empty";
 export interface Resting { why: string; until: number | null }
 export type Hours = { hour: number; n: number }[];
 const sumOf = (failures: Hours) => failures.reduce((sum, { n }) => sum + n, 0);
@@ -182,8 +183,9 @@ export class Gate {
     return null;
   }
 
-  /** Gives the slot back, and remembers a failure. */
-  async leave(slot: number, how: Ended): Promise<void> {
+  /** Gives the slot back, and remembers a failure. `sent` as in outage.ts. */
+  async leave(slot: number, how: Ended, sent?: number): Promise<void> {
+    if (how === "silent" && !(await joinsRun(this.#store, sent))) await this.failed();
     if (how === "failed" || how === "refused") await this.failed(how === "refused");
     if (how === "empty") {
       // All paid calls rest, and then one is tried.
@@ -191,7 +193,7 @@ export class Gate {
       await this.#store.claim(OUT, this.#now() + EMPTY_MS);
     }
     // Whatever came back, the router ran it, so there are credits.
-    if (how === "ok" || how === "failed" || how === "refused") await this.#store.release(DOUBT);
+    if (how === "ok" || how === "failed" || how === "silent" || how === "refused") await this.#store.release(DOUBT);
     await this.#store.release(slotKey(slot));
   }
 

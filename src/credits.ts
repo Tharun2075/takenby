@@ -1,5 +1,6 @@
 import { ClosedCount, type Counter, type CountStore, giveBackTo, type Guard, notOpen, takeFrom } from "./counts.ts";
 import { type Ended, Gate, type GateLimits } from "./gate.ts";
+import { Outage } from "./outage.ts";
 import { CallError } from "./reliability.ts";
 
 const DAY = 86_400_000;
@@ -18,7 +19,7 @@ export interface CreditLimits {
 }
 
 /** A paid call that is counted and may be sent. `end` is told how it ended, and never throws. */
-export interface PaidCall { end(how: Ended): Promise<void> }
+export interface PaidCall { end(how: Ended, /** As in outage.ts. */ sent?: number): Promise<void> }
 
 /** What may still be spent, and why it is little. */
 export interface Allowance { left: number; why: string | null; /** What we have to do about it. For /healthz, never for a visitor. */ order?: string }
@@ -37,15 +38,18 @@ export class Credits {
   readonly #now: () => number;
   readonly #gate: Gate | null;
   readonly #log: (text: string) => void;
+  /** Whether the router itself is down. In the same store, so that every process knows it. */
+  readonly outage: Outage;
   /** Why the count is closed, as it stands in the log already. */
   #told = "";
-  /** Paid calls that have their turn and of which the end is not written down yet. */
+  /** Paid calls that wait for their turn or have it, and of which the end is not written down yet. */
   underWay = 0;
 
   constructor(store: CountStore, limits: CreditLimits, now: () => number = Date.now, gate: GateLimits | null = null, /** For our own log: why the count is closed and what to do, once each time. */ log: (text: string) => void = () => {}) {
     this.#log = log;
     this.#gate = gate && new Gate(store, gate, now);
     this.#store = store;
+    this.outage = new Outage(store, now, log);
     this.#limits = limits;
     this.#now = now;
   }
@@ -91,15 +95,17 @@ export class Credits {
     // First, so that nobody waits for a turn that cannot come, and the reason is the one that ends last.
     const rest = await this.resting(larger);
     if (rest) throw stop(rest.why, rest.startsAgain);
+    // From here on, because a place that was just taken must be given back before the app may stop.
+    this.underWay++;
     try {
       slot = (await this.#gate?.enter(waitMs, keep, free)) ?? null;
     } catch (error) {
+      this.underWay--;
       throw error instanceof CallError ? error : stop(whyClosed(error));
     }
-    this.underWay++;
-    const leave = async (how: Ended) => {
+    const leave = async (how: Ended, sent?: number) => {
       // When the store is away, the slot ends by itself.
-      if (slot !== null) await this.#gate!.leave(slot, how).catch(() => {});
+      if (slot !== null) await this.#gate!.leave(slot, how, sent).catch(() => {});
       this.underWay--;
     };
     let giveBack: () => Promise<void>;
@@ -109,9 +115,9 @@ export class Credits {
       await leave("not_run");
       throw error;
     }
-    return { end: async (how) => {
+    return { end: async (how, sent) => {
       if (how === "not_run" || how === "empty") await giveBack();
-      await leave(how);
+      await leave(how, sent);
     } };
   }
 

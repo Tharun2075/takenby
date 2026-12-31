@@ -4,11 +4,12 @@
  * that only one of them has.
  */
 import { cameBack, noRouteSaid, notAsked } from "./place-said.ts";
-import type { AskedAgain, Answer, CallRow, CheckId, FactsOf, Part, PlaceResult, RanRow, SearchRow } from "./facts.ts";
+import type { AskedAgain, Answer, CallRow, CheckId, FactsOf, Part, PlaceResult, RanRow, SearchRow, SitesResult } from "./facts.ts";
 import { isTitledWithKind, isUnsure } from "./kind.ts";
 import type { Known, Next } from "./known.ts";
 import type { StepResult } from "./server.ts";
 import type { Shortlist } from "./shortlist.ts";
+import { ROUTER_DOWN } from "./told.ts";
 
 export const SPOKEN: Record<CheckId, string> = {
   domains: "domains", legal: "the company register", encyclopedia: "the encyclopedia", companies: "companies", code: "code projects", web: "web pages",
@@ -19,6 +20,8 @@ export const TITLES: Record<CheckId, string> = {
 };
 /** "domains, companies and web pages" */
 const spoken = (all: string[]): string => all.join(", ").replace(/, ([^,]*)$/, " and $1");
+/** What the step looks at, in a sentence that says that it was not looked at. */
+export const SITES_FOR_IT = "the websites where such things are listed";
 export const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** What is missing: no service was asked, it was asked and there is no answer, or only a part of the answer is there. */
@@ -37,7 +40,7 @@ export interface Failure {
   of: number;
 }
 /** Never sent, because of our own limits. Another service may still have answered. */
-const UNSENT = new Set(["budget", "busy"]);
+const UNSENT = new Set(["budget", "busy", "paused"]);
 /** The same for the first try of a call that has an answer: a 404 for a page asked by its title is one. */
 const NO_FAILED_TRY = new Set([...UNSENT, "ok", "not_found"]);
 const howOf = (outcome: string): Failure["how"] => (outcome === "timeout" ? "timed out" : outcome === "auth" ? "refused" : outcome === "out_of_credits" ? "not run" : "failed");
@@ -257,7 +260,7 @@ export function knownSaid(name: string, { known, also, level, starts, why }: Nex
   if (level) return ["Two holders of this name stand equally high. ", says(known), ` says of one: “${known.says}”. `, says(also!), ` says of the other: “${also!.says}”. We read two different kinds of things, so we did not look for websites by ourselves.`];
   return [
     `On ${name}, `, says(known), ` says: “${known.says}”. `, starts ? `With the words “${known.kind}” from it we also look for websites that list such things.`
-      : `The words to search with are “${known.kind}”. We did not look at the websites where such things are listed, because ${why}.`,
+      : `The words to search with are “${known.kind}”. We did not look at ${SITES_FOR_IT}, because ${why}.`,
     ...(also ? [" Something else has this name too, and ", says(also), ` says of it: “${also.says}”.`] : []),
   ];
 }
@@ -486,5 +489,44 @@ export function addressParts(text: string): (string | string[])[] {
   }
   return [...pieces, text.slice(from)].filter((piece) => piece.length > 0);
 }
+
+/** What was asked for a name that the page can say as a list. */
+type Parts = Pick<Answer, "name" | "checks" | "places" | "sites"> & { followUps?: Answer["followUps"] };
+/** What was and what was not checked, when the router itself did not answer for some of it. */
+function partsOf({ name, checks, places = [], sites, followUps }: Partial<Parts>): { had: string[]; not: string[] } {
+  const isDown = (r: object | null | undefined) => r != null && "down" in r && r.down === true;
+  const ids = Object.keys(checks ?? {}) as CheckId[];
+  const more: [string, object | null | undefined][] = [
+    ["other meanings of the name", followUps?.meanings], ["details of the code project", followUps?.repo], ["similar .com names", followUps?.variants],
+    [`the page “${name} (${sites?.kind ?? ""})”`, followUps?.sameKind],
+    ...places.map((p): [string, object | null] => [`the page found on ${p.place}`, p.state === "answered" ? p.readBack : null]),
+  ];
+  return {
+    had: [...ids.filter((id) => checks![id].state === "answered").map((id) => SPOKEN[id]), ...places.filter((p) => p.state === "answered").map((p) => p.place)],
+    not: [...ids.filter((id) => isDown(checks![id])).map((id) => SPOKEN[id]), ...(isDown(sites) ? [`websites for “${sites!.kind}”`] : []), ...places.filter(isDown).map((p) => p.place), ...more.flatMap(([what, r]) => (isDown(r) ? [what] : []))],
+  };
+}
+/** The two sentences of the box: who did not answer, and what is there and what is not. */
+export const outageSaid = (names = 1, isTold = false): string => `${isTold ? "" : `${ROUTER_DOWN}. `}That says nothing about the ${names === 1 ? "name" : "names"}.`;
+export function outageParts(of: Partial<Parts>, unasked: string[] = []): string {
+  const { had, not } = partsOf(of);
+  const missing = [...not, ...unasked];
+  return `${had.length > 0 ? `Checked: ${spoken(had)}. ` : ""}${missing.length > 0 ? `Not checked: ${spoken(missing)}.` : "Not all of it was checked."}`;
+}
+/** The same for several names. Those that miss the same share one sentence. */
+export function outageOfNames(names: { name: string; missing: { check: CheckId; why: string }[]; places?: PlaceResult[] }[], sites?: SitesResult): string {
+  const each = names.map((n) => ({ name: n.name, not: [...n.missing.filter((m) => m.why === ROUTER_DOWN).map((m) => SPOKEN[m.check]), ...(n.places ?? []).filter((p) => p.state === "failed" && p.down).map((p) => p.place)].join("\n") }));
+  const whole = each.filter((n) => n.not === "").map((n) => n.name);
+  return [
+    ...(sites?.state === "failed" && sites.down ? [`Not checked: websites for “${sites.kind}”.`] : []),
+    ...[...Map.groupBy(each.filter((n) => n.not !== ""), (n) => n.not)].map(([not, of]) => `Not checked for ${of.length === names.length ? "any of the names" : spoken(of.map((n) => n.name))}: ${spoken(not.split("\n"))}.`),
+    ...(whole.length > 0 ? [`Nothing of it is missing for ${spoken(whole)}.`] : []),
+  ].join(" ");
+}
 /** How many registered names have the typed word in them, and how many of these were read. */
 export const containSaid = (total: number, read: number): string => `${count(total, "registered name")} ${total === 1 ? "contains" : "contain"} it${read < total ? `; ${read === 0 ? "none was" : read === 1 ? "the first was" : `the first ${read} were`} read` : ""}.`;
+/** What stands beside the button. `clock` is the time at which it can work. */
+export const againFrom = (clock: string): string => `It can work from ${clock}.`;
+export const AGAIN_NOW = "It can work now.";
+export const ASKING_AGAIN = "Asking again for what is missing. What was found stays here meanwhile.";
+export const tooEarly = (seconds: number): string => `Not yet: Produck can be asked again in ${seconds} ${seconds === 1 ? "second" : "seconds"}. Nothing was used up.`;

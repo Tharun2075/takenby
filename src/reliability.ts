@@ -16,8 +16,12 @@ export type FailKind =
   | "budget"
   /** It was never sent: no turn came in time, or the check had no time left for it. */
   | "busy"
+  /** It was never sent, because the router itself did not answer a moment ago (outage.ts). */
+  | "paused"
   /** The router's credits are used up. */
   | "out_of_credits";
+
+export { ROUTER_DOWN } from "./told.ts";
 
 /** "outer" is the router itself, "inner" is the service behind it. */
 export type Layer = "outer" | "inner";
@@ -40,6 +44,8 @@ export class CallError extends Error {
   paid = 0;
   /** It failed, and then our own limit kept us from trying again. Somebody else may still try. */
   heldBack = false;
+  /** There was no connection to the router at all, so its silence is its own and not that of a service. */
+  unreached = false;
   /** Our own limit stopped this kind of question only. Others may still be asked. */
   onlyThis = false;
   /** When paid calls go on after a stop, as an ISO time. Null when nobody knows. */
@@ -60,12 +66,17 @@ export class CallError extends Error {
 
   /** No paid call can be made now, whichever service it goes to. */
   get noMorePaid(): boolean {
-    return this.kind === "budget" || this.kind === "out_of_credits";
+    return this.kind === "budget" || this.kind === "out_of_credits" || this.kind === "paused";
   }
 
   /** It was never sent, for a reason of our own. */
   get unsent(): boolean {
-    return this.kind === "budget" || this.kind === "busy";
+    return this.kind === "budget" || this.kind === "busy" || this.kind === "paused";
+  }
+
+  /** The router itself answered 5xx or could not be reached, or this was not sent because of that. An error of a service inside a good answer is not meant. */
+  get down(): boolean {
+    return this.kind === "paused" || this.unreached || (this.layer === "outer" && (this.kind === "server_error" || this.kind === "network"));
   }
 
   /**

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { createServer, type Server, type ServerResponse } from "node:http";
 import { stripTypeScriptTypes } from "node:module";
 import type { Checker, Naming } from "./checker.ts";
-import { type Answer, type Asking, CHECK_IDS, type CheckEvent, type PlaceResult, type RanRow, type SitesResult } from "./facts.ts";
+import { type Answer, type Asking, CHECK_IDS, type CheckEvent, type Outage, type PlaceResult, type RanRow, type SitesResult } from "./facts.ts";
 import { type MayFinish, onlyWaited } from "./finish.ts";
 import { KindError, parseKind } from "./kind.ts";
 import { type Name, NameError, parseName, parseNames } from "./names.ts";
@@ -11,7 +11,7 @@ import { howFound, withAges } from "./place-said.ts";
 import { isOnPlace, parsePlaces, PlacesError } from "./places.ts";
 import { MOST_COMPARED, MOST_FOUND } from "./sites.ts";
 import { type Cost, costOf, type Judged, lookups, rank, type Shortlist } from "./shortlist.ts";
-import { withoutKey } from "./unchecked.ts";
+import { isSilent, withoutKey } from "./unchecked.ts";
 import { judge, leadingOf, type Reason, type Verdict } from "./verdict.ts";
 import type { Next } from "./known.ts";
 import type { CountStore } from "./counts.ts";
@@ -19,9 +19,12 @@ import { type Allowance, type Credits, NO_ANSWER } from "./credits.ts";
 import type { Plans } from "./planner.ts";
 import { closedPurse, type Purse, purseOf, stepPurse } from "./purse.ts";
 import { NOT_FOR_STEP } from "./gate.ts";
+import { ROUTER_DOWN } from "./reliability.ts";
 import { fromAnotherSite, VisitorLimit, visitorOf } from "./visitors.ts";
 
 export interface FullAnswer extends Answer, MayFinish {
+  /** Some of it is missing because the router itself did not answer. The same address asks again, and only for what is missing. */
+  outage?: Outage;
   verdict: Verdict;
   about: string;
   /** Only for a page that asks for it with `step=1`. */
@@ -33,6 +36,8 @@ export interface StepResult {
   places: PlaceResult[];
   /** The verdict of all that is known now. */
   verdict: Verdict;
+  /** As in FullAnswer. */
+  outage?: Outage;
   /** Only there when the advice is another one than before, with the finding that changed it. */
   changed?: { from: string; to: string; by: Reason };
 }
@@ -57,7 +62,7 @@ export interface SavedRun {
 export interface SavedComparison { recordedAt: string; seconds: number; paidCalls: number; answers: Answer[] }
 /** What the first screen shows of it: the answers as they came, put in order by the present rules. */
 export interface ShownComparison { recordedAt: string; seconds: number; paidCalls: number; shortlist: Shortlist; /** Every service that answered in it. */ services: string[] }
-export interface FullShortlist extends Shortlist, MayFinish { cost: Cost; about: string; /** The sites found for what is being named. */ sites?: SitesResult }
+export interface FullShortlist extends Shortlist, MayFinish { cost: Cost; about: string; /** The sites found for what is being named. */ sites?: SitesResult; /** As in FullAnswer. */ outage?: Outage }
 /** What a visitor asks for beside the names. `naming` is what was said. `kind` is the same, but empty when sites were chosen by hand: none are looked for then. `finishing`: it was checked a moment ago, and some of it had to wait. */
 interface Wish { places: string[]; kind: string; naming: string; finishing: boolean }
 export type ShortlistLine =
@@ -239,6 +244,12 @@ export const newNamesSaid = (most: number, wait: number): string => (most === 0 
   : `Each visitor may check ${count(most, "new name")} a day, and this would be more. Try again in about ${inWords(wait)}. Names checked today still open, as their answers are saved.`);
 export const paidIn = (answer: { ran: RanRow[] }) => answer.ran.reduce((sum, row) => sum + (row.step === "call" ? row.paid : 0), 0);
 
+/** Whether the router itself is the reason why something of it is missing. */
+const isDown = (of: { places?: PlaceResult[]; sites?: SitesResult; checks?: Answer["checks"]; followUps?: Answer["followUps"] }): boolean => {
+  const { again = {}, ...followUps } = of.followUps ?? { again: {} };
+  return [...Object.values(of.checks ?? {}), ...Object.values(followUps), ...Object.values(again), ...(of.places ?? []), of.sites, ...(of.places ?? []).map((p) => (p.state === "answered" ? p.readBack : null))]
+    .some((r) => r != null && "down" in r && r.down === true);
+};
 const STILL = "Still checking the rest.";
 const earlyLine = (text: string): StreamLine => ({ type: "early", reason: `${text}.`, line: `Avoid. ${text}. ${STILL}` });
 
@@ -308,13 +319,20 @@ export function createApp(options: AppOptions): Server {
     const paid = each.reduce((sum, c) => sum + c.paid, 0);
     return Math.min(all?.left ?? Infinity, own) >= Math.max(1, paid) && checks >= each.filter((c) => !c.saved).length ? { mayFinish: true } : {};
   };
+  /** What to tell when an answer, or what follows on it, is missing something because the router itself did not answer. */
+  const outageOf = async (checker: Checker, isMissing: boolean): Promise<{ outage?: Outage }> => {
+    if (!isMissing) return {};
+    const down = await checker.outage();
+    return { outage: { seconds: down ? Math.ceil(down.leftMs / 1000) : 0 } };
+  };
   /** Why the websites for a kind are not looked for by the app itself. Null when even the most that it may cost is there, beside what is kept for plain names. */
-  const whyNot = async (most: number, visitor: string): Promise<string | null> => {
+  const whyNot = async (checker: Checker, most: number, visitor: string): Promise<string | null> => {
     if (most === 0) return null;
     const [all, own, kept] = await Promise.all([options.credits?.left(true) ?? { left: Infinity, why: null }, limit.left(visitor, true), options.credits?.kept?.(NOT_FOR_STEP)]);
     if (all.left === 0) return all.why;
     if (own === 0) return limit.why(true);
     if (kept) return kept;
+    if (await checker.isPaused()) return ROUTER_DOWN;
     const left = Math.min(all.left, own);
     return left >= most ? null : roomSaid(most, left, own < all.left);
   };
@@ -324,7 +342,7 @@ export function createApp(options: AppOptions): Server {
     if (!leading) return null;
     if (leading.level) return { next: { ...leading, starts: false }, most: 0 };
     const most = checker.mostOnSites(name, leading.known.kind);
-    const why = await soon(whyNot(most, visitor), NO_ANSWER);
+    const why = await soon(whyNot(checker, most, visitor), NO_ANSWER);
     return { next: { ...leading, starts: why === null, ...(why !== null && { why }) }, most };
   };
 
@@ -364,7 +382,8 @@ export function createApp(options: AppOptions): Server {
     const judged = answers.map((answer): Judged => ({
       name: answer.name, verdict: judge(answer, { compared: true }), ran: answer.ran, ...(answer.places && { places: answer.places }), ...(naming && { kind: naming }), ...(answer.sites?.state === "failed" && { unsought: { kind: answer.sites.kind, why: answer.sites.why, ...(answer.sites.notRun && { notRun: true as const }) } }),
     }));
-    return { ...rank(judged, before), cost: price, about: ABOUT, ...(sites && { sites: await sites }), ...(await mayFinish(checker, names, wish, visitor, plans, answers, before)) };
+    const ranked = rank(judged, before);
+    return { ...ranked, cost: price, about: ABOUT, ...(sites && { sites: await sites }), ...(await mayFinish(checker, names, wish, visitor, plans, answers, before)), ...(await outageOf(checker, answers.some(isDown) || (ranked.unchecked != null && isSilent(ranked.unchecked)))) };
   }
 
   return createServer(async (request, response) => {
@@ -382,10 +401,13 @@ export function createApp(options: AppOptions): Server {
       // For the host to see that the server is up, and for a watcher to see that paid lookups rest.
       // Only the store of counts is asked, and never for longer than HEALTH_MS: a slow one must not get a healthy server restarted.
       if (path === "/healthz") {
+        const pause = soon(options.checker?.outage() ?? null, null);
         const { left, why, order }: Allowance = options.checker ? await soon<Allowance>(options.credits?.left() ?? { left: Infinity, why: null }, { left: 0, why: NO_ANSWER }) : { left: 0, why: NO_KEY };
         // What the router said last is only told here. It closes nothing, and checks are still tried.
         const trouble = options.checker?.trouble();
-        const said = [...(left > 0 ? [] : [`resting: ${why}${order ? `. ${order}` : ""}`]), ...(trouble ? [`${trouble.kind}: ${trouble.why}, since ${new Date(trouble.since).toISOString()}`] : [])];
+        const down = await pause;
+        const said = [...(left > 0 ? [] : [`resting: ${why}${order ? `. ${order}` : ""}`]), ...(trouble ? [`${trouble.kind}: ${trouble.why}, since ${new Date(trouble.since).toISOString()}`] : []),
+          ...(down ? [`paused: the router did not answer, since ${new Date(down.since).toISOString()}; ${down.leftMs > 0 ? `one paid call goes first at ${new Date(down.until).toISOString()}` : "the next paid call goes first, and the others follow when it is answered"}`] : [])];
         return sendJson(response, 200, { ok: true, paidLookups: said.join("; ") || "open" });
       }
       if (!["/api/check", "/api/shortlist", "/api/shortlist/cost"].includes(path)) return sendJson(response, 404, { error: "There is nothing at this address." });
@@ -425,7 +447,7 @@ export function createApp(options: AppOptions): Server {
           // The free calls need not wait for the slowest plan. The paid ones begin when all is priced.
           const priced = costs(checker, [name], wish, plans);
           const answer = await runCheck(checker, name, places, line, wish.naming, purseOf(visitor, limit, options.credits, false), wish.finishing, plans, priced, anew);
-          return { ...answer, ...(await mayFinish(checker, [name], wish, visitor, plans, [answer])) };
+          return { ...answer, ...(await mayFinish(checker, [name], wish, visitor, plans, [answer])), ...(await outageOf(checker, isDown(answer) || (answer.verdict.unchecked != null && isSilent(answer.verdict.unchecked)))) };
         };
         if (!streamed) return sendJson(response, 200, await run());
         const mayStep = asked.get("step") === "1" && kind === "" && places.length === 0;
@@ -435,14 +457,15 @@ export function createApp(options: AppOptions): Server {
           const step = mayStep && !answer.mayFinish ? await nextOf(checker, name, answer, visitor) : null;
           if (!step) return { type: "done", answer };
           const { next, most } = step;
-          const done: StreamLine = { type: "done", answer: { ...answer, next } };
+          const done: StreamLine = { type: "done", answer: { ...answer, next, ...(next.why === ROUTER_DOWN && (await outageOf(checker, true))) } };
           if (!next.starts) return done;
           const purse = stepPurse(purseOf(visitor, limit, options.credits, false).sites, most);
           // Who leaves, or asks for something else, has no use for it. A call that is on its way ends, and its answer is kept.
           response.once("close", purse.stop);
           if (response.destroyed) purse.stop();
           line(done);
-          return { type: "step", result: await runStep(checker, name, answer, answer.verdict, next, purse, plans, line) };
+          const result = await runStep(checker, name, answer, answer.verdict, next, purse, plans, line);
+          return { type: "step", result: { ...result, ...(await outageOf(checker, isDown(result))) } };
         });
       }
 

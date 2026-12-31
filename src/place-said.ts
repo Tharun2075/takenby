@@ -4,7 +4,7 @@ import type { CallRow, RanRow, SearchRow } from "./facts.ts";
 export const inWords = (all: string[], last = "and"): string => all.join(", ").replace(/, ([^,]*)$/, ` ${last} $1`);
 
 /** The service was never reached, for a reason of ours or of the router's. So it has not failed. */
-export const notAsked = ({ outcome, attempts }: CallRow): boolean => outcome === "budget" || outcome === "busy" || (outcome === "out_of_credits" && attempts.every((a) => a.outcome === "out_of_credits"));
+export const notAsked = ({ outcome, attempts }: CallRow): boolean => outcome === "budget" || outcome === "busy" || outcome === "paused" || (outcome === "out_of_credits" && attempts.every((a) => a.outcome === "out_of_credits"));
 /** Something came back, and we could not use it. */
 export const cameBack = ({ outcome, attempts }: CallRow): boolean => outcome === "unreadable" && attempts.at(-1)?.outcome === "ok";
 /** What became of a call without a usable answer, as the record has it. */

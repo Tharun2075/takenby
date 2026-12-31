@@ -111,7 +111,7 @@ test("C2 each paid call that ended badly counts for 24 hours; one that was refus
   assert.equal(await left(() => reply(200, { results: [] })), 0);
   assert.equal(await left(() => reply(401, null)), 1);
   assert.equal(await left(() => reply(500, null)), 2, "and its second try");
-  assert.equal(await left(() => new Promise(() => {})), 2, "ended by us");
+  assert.equal(await left(() => new Promise(() => {})), 1, "ended by us; the second one without an answer belongs to the same run");
   assert.equal(await left(() => ({ nonsense: true })), 1);
   assert.equal(await left(() => reply(402, { error: "out_of_credits" })), 0);
   assert.equal(await left(() => reply(200, "no list"), async (v) => { await v.broke(); await v.broke(); }), 1, "an answer that could not be used, once");

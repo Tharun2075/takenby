@@ -480,6 +480,25 @@ Old cases that changed. No advice changed for a recorded name.
 The first version of this rule (branch words-16) also made real software firms weaker: a namesake's trade was laid on them, and "open source
 database", "web browser", "programming language" and "Software Developer Kit" were missing. OP5 to OP7 hold these.
 
+## When the router is down, 31 December 2026: no paid call
+
+The router answered 503 for about a minute. Failures of 24 hours used, and paid calls sent, with a stand-in at the public limits. Eight close the paid part for a day.
+
+| The router is down | Before: failures (sent) | Now |
+| --- | --- | --- |
+| for everything, one name | 8 (0) | 0 (0) |
+| for every call but not the searches | 8 (8) | 0 (0) |
+| only for paid calls | 7 (7) | 1 (2) |
+| after three calls of a check with a kind | 8 (0) | 0 (0) |
+| only for paid calls, three names at once | 8 (8) | 1 (4) |
+| only for paid calls, two visitors in the same second | 8 (8) | 1 (4) |
+| for every call, one name with a kind | 8 (8) | 0 (0) |
+| up after 30 seconds, asked again | 8 (8) | 1 (2) |
+| up after 70 seconds, asked again | 7 (9) | 1 (4) |
+
+A slow service and a router that hangs look the same from here. So a paid call that times out belongs to the same run of failures as the one before it, until one is
+answered. That lets a service that only hangs count once, too; each of its calls still counts for the day.
+
 ## Recorded answers
 
 `tests/fixtures/answers.json` holds real answers, cut down to the fields we read.

@@ -168,7 +168,7 @@ test("TS4 a list that is empty because services were taken out of it is not call
 
   const answers: [string, () => unknown, number[]][] = [
     ["unreadable", () => reply(200, { odd: true }), [1, 2]], ["402", () => reply(402, null), [1, 2]], ["400", () => reply(400, null), [1, 2]], ["empty", () => reply(200, {}), [1, 2]],
-    ["500", () => reply(500, null), [1, 2, 3]], ["429", () => reply(429, null), [1, 2, 3]], ["thrown", () => { throw new Error("made up"); }, [1, 2, 3]],
+    ["500", () => reply(500, null), [1, 2, 3]], ["429", () => reply(429, null), [1, 2, 3]],
   ];
   for (const [what, answer, left] of answers) for (const n of left) {
     const checked = await setup({ credits: creditsFor(n), override: (s: Sent) => (s.route_id.startsWith("tavily:") ? answer() : undefined) }).checker.check(parseName("Zorblat"));

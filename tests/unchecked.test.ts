@@ -128,7 +128,7 @@ async function looksRight(page: Page, base: string, width: number, query: string
   // Each reason is said once.
   const sentences = own.split(/(?<=\.)\s+/).filter((s) => s.length > 20);
   assert.equal(new Set(sentences).size, sentences.length, `${what}: ${own}`);
-  assert.equal(own.match(/refused access|are used up|gave no answer|no key/g)?.length, 1, `${what}: ${own}`);
+  assert.equal(own.match(/refused access|are used up|gave no answer|did not answer|no key/g)?.length, 1, `${what}: ${own}`);
   // The saved result of the first screen stands under it in full.
   assert.deepEqual([seen.hero, seen.label], [[true, true, true, true, true], `Saved result, not live, ${DAY}`], what);
   assert.ok(seen.order[0] < seen.order[1] && seen.order[1] < seen.order[2], `${what}: ${seen.order}`);
@@ -172,14 +172,14 @@ test("UC4 the router takes the connection and never answers: the check ends with
     await get(hanging.base, `/api/shortlist?${THREE}`);
     // On this clock a busy computer costs whole seconds. The exact time is measured below.
     assert.ok(performance.now() - from < 32_000, `${performance.now() - from} ms for three names`);
-    await holds(hanging, { reason: /^The reason: the router gave no answer in time\. Every check goes through Produck’s router\.$/, health: /no answer: the router does not answer, since 2\d{3}-/, logged: /No paid call can run: the router does not answer\. Checks are still tried\./ });
+    await holds(hanging, { reason: /^The reason: Produck, the service we search through, did not answer just now\.$/, health: /no answer: the router does not answer, since 2\d{3}-/, logged: /No paid call can run: the router does not answer\. None is sent for a while\./ });
   });
   // Nothing at all comes back; only the calls hang, with routes that are known; only the paid calls hang.
   for (const mode of ["all", "calls", "paid"] as const) {
     const { done, ms, sent } = await hangs(t, mode);
     assert.ok(ms <= CHECK_MS + 50, `${mode}: ${ms} ms`);
     if (mode !== "paid") {
-      assert.deepEqual([done.verdict.line, done.verdict.reason], [LINE, "The reason: the router gave no answer in time. Every check goes through Produck’s router."], mode);
+      assert.deepEqual([done.verdict.line, done.verdict.reason], [LINE, "The reason: Produck, the service we search through, did not answer just now."], mode);
       if (mode === "all") assert.equal(sent.length, 0, "no paid call is sent when it could not end in time");
       continue;
     }

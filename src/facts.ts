@@ -68,13 +68,15 @@ export interface FactsOf {
 export interface CheckBase { id: CheckId; service: string; ms: number; cached: boolean; savedAt?: string }
 export type CheckResult<Id extends CheckId = CheckId> = CheckBase &
   ({ state: "answered"; facts: FactsOf[Id] } | Failed);
+/** Something is missing because the router itself did not answer. `seconds` until a paid call may be sent again; 0 is now. */
+export interface Outage { seconds: number }
 /**
  * `resting` means that no paid call can be made now: our own limit is reached, or the router's credits are used
  * up. `startsAgain` is then the time at which it goes on, or null when nobody knows.
  */
-export interface Failed { state: "failed"; why: string; /** No service was asked at all. */ notRun?: true; /** It got no turn, or no time was left for it. */ waited?: true; resting?: true; startsAgain?: string | null }
+export interface Failed { state: "failed"; why: string; /** No service was asked at all. */ notRun?: true; /** It got no turn, or no time was left for it. */ waited?: true; resting?: true; startsAgain?: string | null; /** The router itself did not answer, or a paid call was held back because of that. Asked again in a minute it may have an answer. */ down?: true }
 /** The same for a follow-up. */
-type NotRead = { state: "failed"; why: string; waited?: true };
+type NotRead = { state: "failed"; why: string; waited?: true; down?: true };
 
 export interface RepoFacts {
   path: string;
@@ -135,7 +137,7 @@ export type PlaceResult = {
 export interface FoundSite { site: string; times: number }
 /** The sites found for what the visitor is naming. `words` are the example words asked, `of` how many of those searches answered. */
 export type SitesResult = { kind: string; words: string[]; service: string; ms: number; cached: boolean; savedAt?: string; /** From another check, after searches of this one had got no turn. */ afterWaiting?: true } &
-  ({ state: "answered"; of: number; sites: FoundSite[]; /** They came up as well, but are not searched. */ more: number } | Failed);
+  ({ state: "answered"; of: number; sites: FoundSite[]; /** They came up as well, but are not searched. */ more: number; /** One of the searches got no answer, because the router itself did not answer. */ down?: true } | Failed);
 
 /** What a step was for. "variants" uses the domains need a second time. */
 export type Part = NeedId | "variants";

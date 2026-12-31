@@ -78,6 +78,10 @@ export class McpTools implements Tools {
     }
   }
 
+  isConnected(): boolean {
+    return this.#connected;
+  }
+
   async close(): Promise<void> {
     await (await this.#connection)?.close();
   }

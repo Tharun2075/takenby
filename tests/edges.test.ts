@@ -7,7 +7,7 @@ import { Credits, dayCount, EVENT } from "../src/credits.ts";
 import { knownSaid } from "../src/page-lines.ts";
 import type { CallError } from "../src/reliability.ts";
 import { LIMITS } from "../src/settings.ts";
-import { opened, type Sent } from "./helpers.ts";
+import { opened, reply, type Sent } from "./helpers.ts";
 import { invented, USUAL, usual, type WorldOptions } from "./holders.ts";
 
 const open: { close(): void }[] = [];
@@ -132,7 +132,7 @@ test("LE5 one visitor with 45: names typed alone at the usual cost of 10 get the
   // The third has 13 left, which is just enough. When the first two made one call more, it gets none.
   let more = 1;
   const dearer = usual();
-  const extra = await world({ override: (s: Sent) => (/ called /.test(s.body?.query ?? "") && more-- > 0 ? { result: null, error: { status: 500 } } : dearer(s)) });
+  const extra = await world({ override: (s: Sent) => (/ called /.test(s.body?.query ?? "") && more-- > 0 ? reply(500, null) : dearer(s)) });
   for (const name of NAMES.slice(0, 2)) assert.equal((await extra.check(`name=${name}&step=1`)).next?.starts, true);
   assert.equal(extra.paid().length, 2 * USUALLY + 1);
   const third = await extra.check(`name=${NAMES[2]}&step=1`);

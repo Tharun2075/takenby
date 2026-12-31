@@ -449,7 +449,15 @@ saved and costs nothing. Rules in `src/shortlist.ts`:
   the router answers nothing at all. The page shows each step while it runs.
 - **Nothing answered** (`src/unchecked.ts`): the result is that the name could not be checked now, which says nothing about
   it, and the reason once. When the router itself refused, that alone is the reason. `/healthz` reports what the router's last answers
-  were (`src/heard.ts`) and changes nothing.
+  were (`src/heard.ts`).
+- **The router itself is down** (`src/outage.ts`, in the same store): it answers 5xx, cannot be reached, or lets three tries in a row
+  hang. Then no paid call is sent for 60 seconds, in any check and any process: no second try, no spare, no website search. Free
+  calls keep their second try. After that one paid call goes first; the others wait for it, and go when it was answered. When it fails,
+  the pause starts again. An error of one service inside a good answer of the router is not meant.
+- **One outage is one failure**: all paid calls without an answer, from the first until one is answered again, count once in the
+  failures of 24 hours, whoever made them. In the counts of the day, the event and the visitor each still counts.
+- **The page says** that Produck did not answer, that this says nothing about the name, what was checked and what was not, with a
+  button "Try again". In the pause it sends nothing and says in how many seconds. After it, it asks only for what is missing.
 - **The gate** (`src/gate.ts`), in the same store: a paid call takes one of `PAID_AT_ONCE` slots, or waits for one within
   the time of its check. A slot ends by itself after 30 s, so a process that dies keeps none. Each paid call that was
   sent and did not end in a usable answer counts for 24 hours, kept by the hour, so for up to 25. Paid calls rest when
@@ -483,7 +491,7 @@ saved and costs nothing. Rules in `src/shortlist.ts`:
   under, in one step in the store. So it never lowers a number that a person has set since; that may then be a little high.
 - **Of several reasons to rest the one that ends last is told**: the event and the router's credits have no known end,
   then the failures of 24 hours or the day, whichever ends later, then the visitor's share.
-- **`/healthz`** is always a 200. `paidLookups` is `open`, or `resting:` with the reason. The store has 1 second for all
+- **`/healthz`** is always a 200. `paidLookups` is `open`, or `resting:` with the reason, or `paused:` while the router is down, and since when. The store has 1 second for all
   its answers together. Render gives a health check 5 seconds.
 - **Without a key** the server starts, shows what is saved, and answers a new check with 503 and one
   sentence that says how to add a key.
@@ -522,7 +530,7 @@ fills in the form. Other people's code accounts are left out of the saved files.
 - Node 22 runs the TypeScript directly, and the server takes the types out of the
   page script when it starts. There is no build step.
 - `node:http`, no web framework. Direct packages: the MCP SDK, zod and parse5 (all MIT).
-- One retry, only for 429, 5xx, a timeout and network faults. A second try of a paid call
+- One retry, only for 429, 5xx, a timeout and network faults, and none for a paid call while the router itself is down. A second try of a paid call
   counts as one more credit, as the first one may have gone through. A try or a service that never got its turn, or was
   stopped by our own limit, never hides the error of the one before it.
 - The credit price of a route is not published. The limits count each try of an `instant` route as one call and

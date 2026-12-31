@@ -100,6 +100,9 @@ section > h2 + * { margin-top: 8px; }
 .reasons li + li { margin-top: 8px; }
 details.more { margin-top: 0; }
 details.more ul { margin-top: 8px; }
+.again { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; margin-top: 8px; min-height: 44px; }
+/* Its text changes when the button is pressed, and nothing under it moves then. */
+@media (max-width: 700px) { #again-when { flex-basis: 100%; min-height: 4.5em; } }
 .missing { margin-top: 16px; padding: 12px; border: 1px dashed var(--muted); border-radius: var(--radius); }
 
 .word { font-weight: 600; }

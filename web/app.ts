@@ -1,16 +1,16 @@
 import type {
-  AskedAgain, Asking, CallRow, CheckId, CheckResult, DomainFact, FactsOf, Link, MeaningsFollowUp, Part, PlaceResult, RanRow, RepoFollowUp, SameKindFollowUp, SearchRow, SitesResult, VariantsFollowUp,
+  AskedAgain, Asking, CallRow, CheckId, CheckResult, DomainFact, FactsOf, Link, MeaningsFollowUp, Outage, Part, PlaceResult, RanRow, RepoFollowUp, SameKindFollowUp, SearchRow, SitesResult, VariantsFollowUp,
 } from "../src/facts.ts";
 import { finishOnce, joined, joinedList, type MayFinish } from "../src/finish.ts";
 import { articleSaid, comparedSaid, isTitledWithKind, KindError, oneKind, parseKind, sitesSaid } from "../src/kind.ts";
 import { NameError, parseNames, projectName } from "../src/names.ts";
-import { containSaid, KINDS_TO_PRESS, knownSaid, LAST_RESORT, STEP_STOPPED, stepSaid, TITLES, addressParts, anewSaid, basicLine, byWeight, chosenLine, comparedLine, newQuestion, savedFrom, savedSaid, whySwitched, failedSaid, INDEX_ONLY, leftSaid, noCompany, noPage, noProject, notCheckedLine, offeredSaid, passedBefore, passedSaid, routerSaid, sayKind, searchedSaid, servicesSaid, sideLine, siteSaid, triedSaid, webRead, type Weights } from "../src/page-lines.ts";
+import { AGAIN_NOW, againFrom, SITES_FOR_IT, containSaid, ASKING_AGAIN, outageOfNames, outageParts, outageSaid, tooEarly, KINDS_TO_PRESS, knownSaid, LAST_RESORT, STEP_STOPPED, stepSaid, TITLES, addressParts, anewSaid, basicLine, byWeight, chosenLine, comparedLine, newQuestion, savedFrom, savedSaid, whySwitched, failedSaid, INDEX_ONLY, leftSaid, noCompany, noPage, noProject, notCheckedLine, offeredSaid, passedBefore, passedSaid, routerSaid, sayKind, searchedSaid, servicesSaid, sideLine, siteSaid, triedSaid, webRead, type Weights } from "../src/page-lines.ts";
 import { parsePlaces, PlacesError } from "../src/places.ts";
 import { chosenSaid, noRouteSaid } from "../src/place-said.ts";
 import type { Attempt } from "../src/reliability.ts";
 import type { CostLine, FullAnswer, FullShortlist, SavedRecords, SavedRun, ShortlistLine, ShownComparison, StepResult, StreamLine } from "../src/server.ts";
 import type { Cost } from "../src/shortlist.ts";
-import { gapLines, NAMES_ITSELF, onceEach } from "../src/told.ts";
+import { gapLines, NAMES_ITSELF, onceEach, ROUTER_DOWN } from "../src/told.ts";
 import type { Unchecked } from "../src/unchecked.ts";
 import type { Cell, Reason } from "../src/verdict.ts";
 
@@ -204,7 +204,7 @@ function showPlace(result: PlaceResult, name: string): void {
     // Good answers are saved, so this only asks again for what failed.
     again.addEventListener("click", () => form.requestSubmit());
     state.replaceChildren(word(...(result.resting ? RESTING : UNKNOWN)));
-    body.replaceChildren(el("p", {}, `Reason: ${result.why}.`), quiet(result.how), ...(result.resting ? [] : [again]));
+    body.replaceChildren(el("p", {}, `Reason: ${result.why}.`), quiet(result.how), ...(result.resting || result.down ? [] : [again]));
   } else {
     state.replaceChildren(word(...placeState(result, name)));
     body.replaceChildren(
@@ -659,7 +659,7 @@ function showReasons(reasons: Reason[]): void {
 
 function showAnswer(answer: FullAnswer): void {
   const { verdict } = answer;
-  if (verdict.unchecked) return showUnchecked(verdict.unchecked);
+  if (verdict.unchecked) return showUnchecked(verdict.unchecked, answer.outage);
   showStates(answer);
   // Too few to weigh much, so the visitor gets them to look at, right beside the number.
   showVerdict(verdict.shown, verdict.line, verdict.label ? VERDICTS[verdict.label]! : "unknown", verdict.rest, ...(verdict.uses.length > 0 && VERDICTS[verdict.label ?? ""] !== "strong" && verdict.label !== "Crowded"
@@ -667,7 +667,9 @@ function showAnswer(answer: FullAnswer): void {
   ...(verdict.look.length > 0 ? [verdict.look.length === 1 ? " The page: " : " The pages: ", ...verdict.look.flatMap((u, i) => [i > 0 ? " · " : "", link(u.title, u.url)])] : []));
   if (answer.checks.domains.state === "answered") tile("domains").querySelector(".domain-list")!.replaceChildren(...domainNodes(answer.checks.domains.facts.domains, verdict.taken, verdict.cells.domains.state === "clash"));
   arrange(answer);
-  get("not-run").hidden = !verdict.notRun;
+  // The box below says it, with the button.
+  get("not-run").hidden = !verdict.notRun || verdict.notRun.includes(ROUTER_DOWN);
+  if (answer.outage) showOutage(answer.outage, "verdict-rest", outageSaid(), outageParts(answer, answer.next?.why === ROUTER_DOWN ? [SITES_FOR_IT] : []));
   get("not-run").textContent = verdict.notRun;
   showCaution("caution", verdict);
   showReasons(verdict.reasons);
@@ -679,7 +681,7 @@ function showAnswer(answer: FullAnswer): void {
   ];
   const asked = [...Object.values(answer.checks), ...(answer.places ?? []), ...(answer.sites ? [answer.sites] : [])];
   const restingWhys = [...new Set(asked.flatMap((r) => (r.state === "failed" && r.resting && !verdict.notRun?.includes(r.why) ? [r.why] : [])))];
-  const broken = verdict.missing.filter((m) => !resting.includes(TITLES[m.check]));
+  const broken = verdict.missing.filter((m) => !resting.includes(TITLES[m.check]) && !(answer.outage && m.why === ROUTER_DOWN));
   missing.hidden = broken.length + resting.length === 0;
   missing.replaceChildren(
     ...(broken.length ? [
@@ -794,16 +796,56 @@ function showLine(line: StreamLine, name: string, others?: KindSeen[]): void {
   }
 }
 
+/** Asks only for what is still missing. */
+const FINISH = "&finish=1";
+/** Asks again for what is missing on the page. Set by the check or the comparison that stands there. */
+let askAgain: () => Promise<void> = async () => {};
+let againAt = 0;
+let againTimer: ReturnType<typeof setTimeout> | undefined;
+/** The router did not answer for some of it. What is missing, and a button that asks for only that. */
+function showOutage({ seconds }: Outage, under: string, said: string, parts: string): void {
+  get(under).after(get("outage"));
+  get("outage").hidden = false;
+  get("outage-said").textContent = said;
+  get("outage-said").hidden = said === "";
+  get("outage-parts").textContent = parts;
+  get("again").removeAttribute("aria-disabled");
+  againAt = performance.now() + seconds * 1000;
+  clearTimeout(againTimer);
+  get("again-when").textContent = seconds > 0 ? againFrom(new Date(Date.now() + seconds * 1000).toLocaleTimeString("en-GB")) : AGAIN_NOW;
+  if (seconds > 0) againTimer = setTimeout(() => { get("again-when").textContent = AGAIN_NOW; }, seconds * 1000);
+}
+get("again").addEventListener("click", async () => {
+  const pressed = get("again");
+  if (pressed.getAttribute("aria-disabled") === "true") return;
+  const early = Math.ceil((againAt - performance.now()) / 1000);
+  if (early > 0) return void (get("again-when").textContent = tooEarly(early));
+  pressed.setAttribute("aria-disabled", "true");
+  get("again-when").textContent = ASKING_AGAIN;
+  const mine = turn;
+  const had = document.activeElement === pressed;
+  try {
+    await askAgain();
+    // The button is gone, so the result takes its place.
+    if (turn === mine && had && get("outage").hidden) (get("outcome").hidden ? get("why") : get("outcome")).focus({ preventScroll: true });
+  } catch (error) {
+    if (turn !== mine) return;
+    pressed.removeAttribute("aria-disabled");
+    get("again-when").textContent = problemText(error);
+  }
+});
+
 /** Takes away whatever an earlier check or shortlist has left on the page. */
 function clear(): void {
   free.clear();
+  clearTimeout(againTimer);
   get("notice").textContent = "";
   get("checked").textContent = "";
   sitesNow = null;
   placesNow = [];
   ranNow = [];
   get("limits").textContent = LIMITS;
-  for (const id of ["router-line", "rest", "saved", "hero", "saved-about", "cost", "compared", "shortlist", "side-fold", "outcome", "known", "step", "say-kind", "kinds", "list-say-kind", "sites", "sites-before", "chosen-fold", "basic-fold", "free", "missing", "not-fold", "ran"]) get(id).hidden = true;
+  for (const id of ["router-line", "rest", "outage", "saved", "hero", "saved-about", "cost", "compared", "shortlist", "side-fold", "outcome", "known", "step", "say-kind", "kinds", "list-say-kind", "sites", "sites-before", "chosen-fold", "basic-fold", "free", "missing", "not-fold", "ran"]) get(id).hidden = true;
   for (const node of [tiles, placeTiles, ...["known", "order", "side-head", "side-rows", "reasons", "caution", "list-caution", "ran-said", "ran-rows", "free-list"].map((id) => get(id))]) node.replaceChildren();
 }
 
@@ -861,7 +903,8 @@ function cell(name: string, [text, state]: [string, State], detail: string, sour
 }
 
 function showShortlist(shortlist: Omit<FullShortlist, "cost" | "about">, wish: Wish, saved = false): void {
-  const { names, why, notChecked, sites } = shortlist;
+  const { names, why, notChecked, sites, outage } = shortlist;
+  if (outage) showOutage(outage, "why", outageSaid(names.length), outageOfNames(names, sites));
   kindNow = wish.kind;
   kindOfSites = wish.kind;
   const places = sites?.state === "answered" ? sites.sites.map((s) => s.site) : sites ? [] : wish.places;
@@ -881,7 +924,7 @@ function showShortlist(shortlist: Omit<FullShortlist, "cost" | "about">, wish: W
   const heading = get("why");
   if (heading.textContent !== why) setHeading("why", ...withAddresses(why));
   // Names that miss the same checks share one sentence.
-  const idle = Map.groupBy(names.filter((n) => n.notRun), (n) => n.notRun!);
+  const idle = Map.groupBy(names.filter((n) => n.notRun && !(outage && n.notRun.includes(ROUTER_DOWN))), (n) => n.notRun!);
   get("list-not-run").hidden = idle.size === 0;
   get("list-not-run").replaceChildren(...[...idle].map(([text, of]) => el("p", {}, of.length === names.length ? `For all names: ${text}` : `For ${of.map((n) => n.name).join(", ")}: ${text}`)));
   showSayKind("list-say-kind", { kind: wish.kind, places: wish.places.length, saved, resting: names.some((n) => n.missing.some((m) => m.resting)) });
@@ -892,7 +935,7 @@ function showShortlist(shortlist: Omit<FullShortlist, "cost" | "about">, wish: W
     whole(n.name), ...(n.unchecked ? [n.line.slice(n.name.length)] : [": ", ...lineNodes(n.shown, n.line, n.label ? VERDICTS[n.label]! : "unknown")]),
     el("p", { class: "quiet" }, n.rest),
     // What asked nobody stands above for all names, with its reason.
-    ...gapLines(n.missing.filter((m) => !n.unchecked && !n.notRun?.includes(m.why)).map((m) => ({ what: TITLES[m.check].toLowerCase(), why: m.why, then: m.then }))).map((text) => el("p", { class: "quiet" }, NAMES_ITSELF.test(text) ? text : `Could not check ${text}`)),
+    ...gapLines(n.missing.filter((m) => !n.unchecked && !n.notRun?.includes(m.why) && !(outage && m.why === ROUTER_DOWN)).map((m) => ({ what: TITLES[m.check].toLowerCase(), why: m.why, then: m.then }))).map((text) => el("p", { class: "quiet" }, NAMES_ITSELF.test(text) ? text : `Could not check ${text}`)),
   )));
   get("side-head").replaceChildren(el("tr", {}, el("th", { scope: "col" }, "Check"), ...names.map((n) => el("th", { scope: "col" }, whole(n.name)))));
   const row = (title: string, cells: HTMLElement[], by = "") => el("tr", {}, el("th", { scope: "row" }, title, ...(by ? [el("span", { class: "by" }, by)] : [])), ...cells);
@@ -942,7 +985,7 @@ function finish<Line extends { type: string }>(first: MayFinish, mine: number, i
     ask: async () => {
       finishing = own;
       const lines: Line[] = [];
-      await read(`${address}&finish=1`, (line) => { lines.push(line); }, own);
+      await read(`${address}${FINISH}`, (line) => { lines.push(line); }, own);
       return lines;
     },
     show: (lines) => stayingPut(() => show(lines)),
@@ -959,10 +1002,12 @@ function stayingPut(draw: () => void, asOne?: string): void {
   const folds = [...document.querySelectorAll<HTMLDetailsElement>("details[id]")].map((fold) => ({ fold, open: fold.open }));
   const more = document.querySelector<HTMLDetailsElement>("details.more")?.open;
   const focused = document.activeElement;
+  // Then the comparison under it is the saved one, and a live one that takes its place is not folded away.
+  const wasSaved = !get("outcome").hidden && !get("compared").hidden;
   draw();
   // A button that was hidden for a moment has lost it.
   if (focused instanceof HTMLElement && focused.isConnected && document.activeElement !== focused) focused.focus({ preventScroll: true });
-  for (const { fold, open } of folds) fold.open = open;
+  if (!wasSaved || !get("outcome").hidden) for (const { fold, open } of folds) fold.open = open;
   const now = document.querySelector<HTMLDetailsElement>("details.more");
   if (now && more) now.open = true;
   scrollTo({ top: at, behavior: "instant" });
@@ -978,7 +1023,7 @@ function bringUp(id: string): void {
   if (top < 0 || top > innerHeight / 2) get(id).scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 }
 /** Nothing was looked at, so nothing is said about the name. Under it stands what the first screen shows: a saved result, with its label and date. */
-function showUnchecked({ line, reason }: Unchecked): void {
+function showUnchecked({ line, reason }: Unchecked, outage?: Outage): void {
   clear();
   get("outcome").hidden = false;
   get("not-run").hidden = true;
@@ -987,6 +1032,7 @@ function showUnchecked({ line, reason }: Unchecked): void {
   setHeading("verdict", ...withAddresses(line));
   get("verdict-rest").textContent = reason;
   get("outcome").after(get("hero"), get("compared"));
+  if (outage) showOutage(outage, "verdict-rest", "", "Nothing was checked.");
   void showHero(false).catch(() => { get("hero").hidden = true; });
   void showSavedComparison().catch(() => {});
 }
@@ -1057,10 +1103,13 @@ async function compare(names: string[], wish: Wish, notice = ""): Promise<void> 
   button.disabled = true;
   clear();
   get("notice").textContent = notice;
-  get("compared").hidden = false;
-  setFolds(true, "compared", "side-fold");
-  get("shortlist").hidden = false;
-  get("list-not-run").hidden = true;
+  const open = () => {
+    get("compared").hidden = false;
+    setFolds(true, "compared", "side-fold");
+    get("shortlist").hidden = false;
+    get("list-not-run").hidden = true;
+  };
+  open();
   const progress = (done: number) => { for (const id of ["compared-line", "why"]) get(id).textContent = `Checking ${names.length} names, ${done} done`; };
   progress(0);
   bringUp("compared");
@@ -1068,8 +1117,13 @@ async function compare(names: string[], wish: Wish, notice = ""): Promise<void> 
   const mine = turn;
   let first: FullShortlist | null = null;
   const showDone = (shortlist: FullShortlist) => {
-    if (shortlist.unchecked) return showUnchecked(shortlist.unchecked);
-    if (!get("outcome").hidden) clear(); // the first time nothing had answered
+    if (shortlist.unchecked) return showUnchecked(shortlist.unchecked, shortlist.outage);
+    // The first time nothing had answered, and a saved result stood here.
+    if (!get("outcome").hidden) {
+      clear();
+      open();
+    }
+    get("outage").hidden = true;
     const { names: done, sites } = shortlist;
     const rests = [...done.flatMap((n) => [...n.missing, ...(n.places ?? []).flatMap((p) => (p.state === "failed" ? [p] : []))]), ...(sites?.state === "failed" ? [sites] : [])].find((m) => m.resting);
     if (rests) void showRest(rests.startsAgain ?? null);
@@ -1094,6 +1148,18 @@ async function compare(names: string[], wish: Wish, notice = ""): Promise<void> 
     button.disabled = false;
   }
   const before = first as FullShortlist | null; // set while the lines came in
+  let stands = before;
+  askAgain = async () => {
+    const own = (finishing = new AbortController());
+    let now: FullShortlist | null = null;
+    await readStream<ShortlistLine>(`/api/shortlist?${listQuery(names, wish)}${FINISH}`, (line) => {
+      if (line.type === "error") throw new Error(line.error);
+      if (line.type === "done") now = line.shortlist;
+    }, own.signal);
+    if (turn !== mine || !now) return;
+    stands = joinedList(stands!, now);
+    stayingPut(() => showDone(stands!));
+  };
   finish<ShortlistLine>(before ?? {}, mine, before?.unchecked ? "finishing" : "list-finishing", `/api/shortlist?${listQuery(names, wish)}`, (lines) => {
     for (const line of lines) if (line.type === "done") showDone(joinedList(before!, line.shortlist));
   });
@@ -1183,6 +1249,7 @@ function followStep(answer: FullAnswer, step: Step, mine: number, own: AbortCont
     if (turn !== mine || over) return;
     if (line.type === "step") {
       showStepResult(answer, line.result);
+      if (line.result.outage) showOutage(line.result.outage, "step", outageSaid(1, true), outageParts(line.result));
       return end(stepSaid(name, line.result, ranNow));
     }
     if (line.type === "error") return end(STEP_STOPPED);
@@ -1260,6 +1327,20 @@ async function check(name: string, wish: Wish): Promise<void> {
   }
   const last = lines.at(-1);
   if (last?.type !== "done") return;
+  askAgain = async () => {
+    const own = (finishing = new AbortController());
+    const more: StreamLine[] = [];
+    const step = await readAdvice(`${address}${FINISH}`, (line) => { more.push(line); }, own);
+    if (turn !== mine) return;
+    const all = joined(lines, more);
+    stayingPut(() => {
+      reset(wish);
+      for (const line of all) showLine(line, name);
+    });
+    lines.splice(0, lines.length, ...all);
+    const end = all.at(-1);
+    if (end?.type === "done") followStep(end.answer, step, mine, own);
+  };
   followStep(last.answer, step, mine, own);
   // What had to wait is asked for first. The step, if there is one, comes behind that second answer.
   let after: { step: Step; own: AbortController } | null = null;

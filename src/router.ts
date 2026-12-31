@@ -1,12 +1,15 @@
 import type { Credits, PaidCall } from "./credits.ts";
 import type { Faults } from "./faults.ts";
-import { Heard, type Trouble } from "./heard.ts";
+import { type Channel, Heard, type Trouble } from "./heard.ts";
+import { type Down, heldBack, Outage, OUTAGE_MS, type Pass } from "./outage.ts";
 import { type Spender, spenderOf } from "./purse.ts";
 import { type Attempt, CallError, errorFromStatus, outOfCredits, type Policy, reliably, saysOutOfCredits } from "./reliability.ts";
 
 /** Runs one of the router's two tools and gives back its parsed payload. */
 export interface Tools {
   run(tool: "search" | "execute", code: string, signal: AbortSignal): Promise<unknown>;
+  /** Whether a connection stands. Without one a time-out means that the router could not be reached. Left out when it is not known. */
+  isConnected?(): boolean;
 }
 
 export interface RouteCall {
@@ -45,7 +48,7 @@ export interface RouteAnswer {
 export interface RouterOptions {
   tools: Tools;
   faults?: Faults;
-  credits?: Pick<Credits, "begin"> & Partial<Pick<Credits, "broke" | "mayTryAgain">>;
+  credits?: Pick<Credits, "begin"> & Partial<Pick<Credits, "broke" | "mayTryAgain" | "resting" | "outage">>;
   policy?: Partial<Policy>;
   /** For our own log: when the router begins to refuse us or stops answering, once each time. */
   log?: (text: string) => void;
@@ -68,10 +71,28 @@ function unwrap(payload: unknown): unknown {
 export class RouterClient {
   readonly #options: RouterOptions;
   readonly #heard: Heard;
+  readonly #outage: Outage;
 
   constructor(options: RouterOptions) {
     this.#options = options;
     this.#heard = new Heard(options.log);
+    this.#outage = options.credits?.outage ?? new Outage(undefined, undefined, options.log);
+  }
+
+  /** Since when the router itself does not answer, and until when no paid call is sent because of it. */
+  outage(): Promise<Down | null> {
+    return this.#outage.state();
+  }
+  /** Whether no paid call at all may be sent at this moment, because the router did not answer. */
+  isPaused(): Promise<boolean> {
+    return this.#outage.isResting();
+  }
+  /** After each try, whatever it was for. A time-out alone may be one slow service. It is the router's when several tries in a row had no answer. */
+  async #tell(channel: Channel, error: CallError | null, began: number, service?: string): Promise<void> {
+    if (error?.kind === "timeout" && this.#options.tools.isConnected?.() === false) error.unreached = true;
+    this.#heard.tell(channel, error, service);
+    if (error?.kind === "timeout" && this.#heard.trouble()?.kind === "no answer") error.unreached = true;
+    if (error?.down) await this.#outage.begin(error.message, error.kind === "timeout" ? began : undefined);
   }
 
   /** Why no paid call can run, as the last answers told. It is only reported: nothing is asked and nothing is stopped. */
@@ -90,10 +111,12 @@ export class RouterClient {
 
   /** Read-only discovery. `code` is ours. Of what a visitor types only a tested website name can be in it, as a JSON string. */
   async search(code: string, timeoutMs: number): Promise<{ value: unknown; attempts: Attempt[] }> {
+    let began = this.#outage.now;
     return reliably(async (signal) => {
+      began = this.#outage.now;
       const faked = await this.#fault("search");
       return faked ? this.#readAnswer(faked).body : unwrap(await this.#options.tools.run("search", code, signal));
-    }, { ...this.#options.policy, timeoutMs, until: performance.now() + SEARCH_MS, after: async (error) => { if (!this.isFaulted("search")) this.#heard.tell("search", error); } });
+    }, { ...this.#options.policy, timeoutMs, until: performance.now() + SEARCH_MS, after: async (error) => { if (!this.isFaulted("search")) await this.#tell("search", error, began); } });
   }
 
   /** Calls one route. Inner statuses of 400 and up are thrown as CallErrors. */
@@ -105,23 +128,43 @@ export class RouterClient {
     const spender = call.spender ?? spenderOf(this.#options.credits);
     let turn: PaidCall | null = null;
     let useless = false;
-    const tell = (error: CallError | null) => { if (!this.isFaulted(call.service)) this.#heard.tell(call.paid ? "paid" : "free", error, call.service); };
+    let pass: Pass | null = null;
+    let began = this.#outage.now;
+    const tell = async (error: CallError | null) => { if (!this.isFaulted(call.service)) await this.#tell(call.paid ? "paid" : "free", error, began, call.service); };
     // A paid call waits for its turn, is counted before it is made, and tells how it ended, whatever happens to it.
     const paying: Partial<Policy> = call.paid && !this.isFaulted(call.service) ? {
       before: async () => {
-        turn = await spender.begin(Math.max(0, (until() ?? performance.now() + call.timeoutMs) - performance.now() - LEAST_PAID_MS), call.keep);
+        const waitMs = () => Math.max(0, (until() ?? performance.now() + call.timeoutMs) - performance.now() - LEAST_PAID_MS);
+        const mine = await this.#pass(spender, waitMs());
+        try {
+          turn = await spender.begin(waitMs(), call.keep);
+          if (!(await mine.mayGo())) {
+            await turn.end("not_run");
+            throw heldBack((await this.#outage.state())?.until ?? this.#outage.now + OUTAGE_MS);
+          }
+        } catch (error) {
+          await mine.end();
+          throw error;
+        }
+        pass = mine;
         paid++;
       },
       after: async (error) => {
+        // First of all, because giving the place back lets the next one go.
+        await tell(error);
+        // A service that is slow for once and a router that is down look the same from here, until a paid call is answered.
+        const isSilent = error !== null && (error.down || error.kind === "timeout");
+        if (!isSilent) await this.#outage.answered();
         // The router refused it, so nothing was paid.
         if (error?.kind === "out_of_credits") paid--;
-        await turn?.end(!error ? (useless ? "failed" : "ok") : error.kind === "out_of_credits" ? "empty" : error.kind === "auth" ? "refused" : "failed");
-        tell(error);
+        await turn?.end(!error ? (useless ? "failed" : "ok") : error.kind === "out_of_credits" ? "empty" : error.kind === "auth" ? "refused" : isSilent ? "silent" : "failed", error?.kind === "timeout" ? began : undefined);
+        await pass?.end();
       },
-      mayRetry: () => spender.mayTryAgain(),
-    } : { after: async (error) => tell(error) };
+      mayRetry: async () => (await this.#outage.state()) === null && spender.mayTryAgain(),
+    } : { after: tell };
     try {
       const { value, attempts } = await reliably(async (signal) => {
+        began = this.#outage.now;
         const faked = await this.#fault(call.service);
         const answer = this.#readAnswer(faked ?? unwrap(await this.#options.tools.run("execute", code, signal)), call.service);
         // One that comes after its time is over says nothing about the next try.
@@ -138,6 +181,16 @@ export class RouterClient {
     } catch (error) {
       if (error instanceof CallError) error.paid = paid;
       throw error;
+    }
+  }
+
+  /** A limit that rests longer is the reason to tell, so that nobody is asked to try again in a minute for nothing. */
+  async #pass(spender: Spender, waitMs: number): Promise<Pass> {
+    try {
+      return await this.#outage.pass(waitMs);
+    } catch (error) {
+      const rest = await spender.resting?.();
+      throw rest ? Object.assign(new CallError("budget", rest.why), { startsAgain: rest.startsAgain }) : error;
     }
   }
 
@@ -174,7 +227,7 @@ export class RouterClient {
       case "429": return { status: 429, body: null, headers: { "retry-after": "1" } };
       case "empty": return { status: 200, body: null };
       case "slow": return new Promise(() => {});
-      case "closed": throw new CallError("network", "the connection failed");
+      case "closed": throw new CallError("network", "the connection failed", { layer: "inner" });
       default: return undefined;
     }
   }

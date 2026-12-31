@@ -10,7 +10,7 @@ import { parseName } from "../src/names.ts";
 import { CallError } from "../src/reliability.ts";
 import { createApp } from "../src/server.ts";
 import { VisitorLimit, visitorOf } from "../src/visitors.ts";
-import { creditsFor, opened, setup } from "./helpers.ts";
+import { creditsFor, opened, reply, setup } from "./helpers.ts";
 import { ownFolder } from "./temp.ts";
 
 const open: { close(): void }[] = [];
@@ -76,7 +76,7 @@ test("H2 each paid call is counted when it is made, so eight checks at once cann
 });
 
 test("H2 a paid call that is tried again, or moves to a second service, counts too", async () => {
-  const { get, sent } = await start({ visitor: 9, override: (s) => (s.route_id.startsWith("tavily") ? { result: null, error: { status: 500 } } : undefined) });
+  const { get, sent } = await start({ visitor: 9, override: (s) => (s.route_id.startsWith("tavily") ? reply(500, null) : undefined) });
   // companies 1, web 2 tries and 1 at the second service: 4, while 2 were expected.
   assert.deepEqual(restingIn((await get("/api/check?name=One")).body), []);
   assert.equal(sent.filter(isPaid).length, 4);

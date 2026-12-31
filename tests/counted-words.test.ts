@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { MemoryCounts } from "../src/counts.ts";
 import { Gate, GATE, HOLD, HOUR, NOT_FOR_COMPANIES, NOT_FOR_STEP } from "../src/gate.ts";
 import { sitesSaid } from "../src/kind.ts";
-import { containSaid, count, leftSaid } from "../src/page-lines.ts";
+import { containSaid, count, leftSaid, tooEarly } from "../src/page-lines.ts";
 import { stepPurse } from "../src/purse.ts";
 import { newNamesSaid, roomSaid } from "../src/server.ts";
 import { costOf } from "../src/shortlist.ts";
@@ -66,9 +66,11 @@ test("CW7 registered names that contain the word, with 0 and 1 read", () => {
   assert.equal(containSaid(40, 10), "40 registered names contain it; the first 10 were read.");
 });
 
-test("CW8 websites that came up and were not searched, and results", () => {
+test("CW8 websites that came up and were not searched, seconds, and results", () => {
   assert.equal(leftSaid(0), "");
   assert.equal(leftSaid(1), "1 more site came up and was not searched.");
+  assert.match(tooEarly(1), /in 1 second\./);
+  assert.match(tooEarly(34), /in 34 seconds\./);
   assert.deepEqual([count(0, "result"), count(1, "result")], ["0 results", "1 result"]);
   const said = sitesSaid({ kind: "zindle", state: "answered", service: "exa", ms: 1, cached: false, words: ["one", "two"], of: 1, sites: [{ site: "a.example", times: 1 }], more: 1 } as unknown as Parameters<typeof sitesSaid>[0], "Velmora", []).join(" ");
   assert.match(said, /Only 1 of the 2 searches got an answer\./);

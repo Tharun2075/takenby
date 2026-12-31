@@ -14,7 +14,8 @@ import {
   codeProjects, companiesByName, domainPrices, encyclopediaPage, ENDINGS, ENTRY_KINDS, exampleHosts, type KindInput, kindPage, legalRegister, loadedPage, type MeaningsInput, meaningsPage, type MissingInput, missingPage, missingQuestion,
   type PlaceInput, placePages, type ReadBackInput, type Reader, repoDetails, type SameKindInput, sameKindPage, webMentions, NAMES_NONE,
 } from "./readers.ts";
-import { CallError, noTime, outlasting } from "./reliability.ts";
+import { CallError, noTime, outlasting, ROUTER_DOWN } from "./reliability.ts";
+import type { Down } from "./outage.ts";
 import { usualSaid } from "./page-lines.ts";
 import { madeFor } from "./code-project.ts";
 import { projectAt } from "./place-rule.ts";
@@ -221,6 +222,14 @@ export class Checker {
   trouble(): Trouble | null {
     return this.#router.trouble();
   }
+  /** Since when the router itself does not answer, and until when no paid call is sent because of it. */
+  outage(): Promise<Down | null> {
+    return this.#router.outage();
+  }
+  /** Whether no paid call at all may be sent at this moment, because the router did not answer. */
+  isPaused(): Promise<boolean> {
+    return this.#router.isPaused();
+  }
 
   /** For one request, from its price to its end. */
   plans(): Plans {
@@ -298,7 +307,7 @@ export class Checker {
       watching.forEach((look) => look());
       // The spare may have missed the company, so what is asked after a failure is asked here too.
       const inPart = result.state === "answered" && jobs[id].reader.isPart?.(result.facts) === true;
-      if (inPart || (result.state === "failed" && !skip && !result.resting)) asking ??= this.#askAgain({ id, name }, ran, report);
+      if (inPart || (result.state === "failed" && !skip && !result.resting && !result.down)) asking ??= this.#askAgain({ id, name }, ran, report);
       if (asking) {
         const again = await asking;
         (followUps.again ??= {})[id] = again;
@@ -429,10 +438,10 @@ export class Checker {
     const started = performance.now();
     const earlier = finishing ? await this.#soFar(kind, not) : undefined;
     const report: Report = Object.assign((event: CheckEvent) => listen(event), { asked: new Map() as Asked, plans, purse, limit: limit ?? this.#limit() });
-    const done = (words: string[], service: string, cached: boolean, rest: { all: FoundSite[]; of: number } | Failed): SitesResult => {
+    const done = (words: string[], service: string, cached: boolean, rest: { all: FoundSite[]; of: number; down?: true } | Failed): SitesResult => {
       const savedAt = cached ? this.#cache.savedAt(earlier?.sites ? soFarKey(kind, not) : sitesKey(kind)) : undefined;
       const result: SitesResult = { kind, words, service, ms: Math.round(performance.now() - started), cached, ...(savedAt && { savedAt }),
-        ...("all" in rest ? { state: "answered", of: rest.of, sites: rest.all.slice(0, most), more: Math.max(0, rest.all.length - most) } : rest) };
+        ...("all" in rest ? { state: "answered", of: rest.of, sites: rest.all.slice(0, most), more: Math.max(0, rest.all.length - most), ...(rest.down && { down: true as const }) } : rest) };
       report({ type: "sites", result });
       return result;
     };
@@ -476,7 +485,8 @@ export class Checker {
       return outcome;
     }));
     // Kept for the same check only, asked again at once.
-    if (answers.every((a) => a.status === "fulfilled" || waited(a.reason))) {
+    const isDown = answers.some((a) => a.status === "rejected" && a.reason instanceof CallError && a.reason.down);
+    if (answers.every((a) => a.status === "fulfilled" || waited(a.reason) || (a.reason instanceof CallError && a.reason.down))) {
       this.#cache.set(soFarKey(kind, not), { words, answers: answers.map((a) => (a.status === "fulfilled" ? { hosts: a.value.facts, service: a.value.service, routeId: a.value.routeId } : null)) } satisfies SitesSoFar, SO_FAR_HOURS);
     }
     const answered = answers.flatMap((a) => (a.status === "fulfilled" ? [a.value] : []));
@@ -487,7 +497,7 @@ export class Checker {
     if (all.length > 0 && answered.length === words.length) {
       this.#cache.set(sitesKey(kind), { words, service: first.service, routeId: first.routeId, sites: all } satisfies KeptSites, 24);
     }
-    return done(words, [...new Set(answered.map((a) => a.service))].join(" and "), false, { all, of: answered.length });
+    return done(words, [...new Set(answered.map((a) => a.service))].join(" and "), false, { all, of: answered.length, ...(isDown && { down: true as const }) });
   }
 
   /** Starts the router's search for a website before it is needed. It is a search of this run, not a kept one. */
@@ -862,7 +872,7 @@ export class Checker {
         if (route.paid && noMorePaid) continue;
         // The usual service was never asked, so it has not failed: it only has to wait.
         if (route.way.spare && last?.unsent) continue;
-        if (route.way.spare) job.onSpare?.(route.service, route.way.timeoutMs ?? need.timeoutMs);
+        if (route.way.spare && !(await this.#router.isPaused())) job.onSpare?.(route.service, route.way.timeoutMs ?? need.timeoutMs);
       }
       const usualWaits = passed !== undefined && !last;
       let started = performance.now();
@@ -881,7 +891,7 @@ export class Checker {
       };
       const failedWith = (error: CallError, extra = job.freeByTitle === true) => {
         if (error.status === 429 && error.layer === "inner") (extra ? this.#pausedExtras : this.#paused).set(service, this.#now() + (error.retryAfterMs ?? PAUSE_MS));
-        return { outcome: error.kind, status: error.status ?? null, attempts: error.attempts, paid: error.paid, note: error.message };
+        return { outcome: error.kind, status: error.status ?? null, attempts: error.attempts, paid: error.paid, note: error.down ? "the router did not answer" : error.message };
       };
       const read = ({ body, truncated }: Pick<RouteAnswer, "body" | "truncated">, parts = [body]): Facts => {
         if (truncated && !reader.readCut) throw new CallError("unreadable", "the service's answer was cut short", { layer: "inner" });
@@ -945,8 +955,8 @@ export class Checker {
           this.#cache.set(key, { facts: nothing, service, routeId }, job.cacheHours);
           return { facts: nothing, service, routeId, cached: false };
         }
-        if (route.origin === "search" && !error.unsent && !error.noMorePaid) this.#planner.failed(planned.keys);
-        noMorePaid ||= error.noMorePaid || error.heldBack;
+        if (route.origin === "search" && !error.unsent && !error.noMorePaid && !error.down) this.#planner.failed(planned.keys);
+        noMorePaid ||= error.noMorePaid || error.heldBack || error.down;
         // A service that was never asked does not hide what the one before it answered.
         const before = last;
         last = last && !last.unsent && error.unsent ? outlasting(last, error) : error;
@@ -1005,13 +1015,14 @@ const MORE_TRIES = 4;
 /** The second time follows the first within seconds. */
 const SO_FAR_HOURS = 0.25;
 
+const downOf = (error: unknown) => error instanceof CallError && error.down && { down: true as const };
 const waited = (error: unknown) => error instanceof CallError && error.kind === "busy";
-const notRead = (error: unknown) => ({ state: "failed" as const, why: reason(error), ...(waited(error) && { waited: true as const }) });
+const notRead = (error: unknown) => ({ state: "failed" as const, why: reason(error), ...(waited(error) && { waited: true as const }), ...downOf(error) });
 function failed(error: unknown): Failed {
-  return { state: "failed", why: reason(error), ...(error instanceof CallError && (error.noMorePaid || error.kind === "busy") && { notRun: true }), ...(waited(error) && { waited: true }), ...(error instanceof CallError && error.noMorePaid && !error.onlyThis && { resting: true, startsAgain: error.startsAgain }) };
+  return { state: "failed", why: reason(error), ...(error instanceof CallError && (error.noMorePaid || error.kind === "busy") && { notRun: true }), ...(waited(error) && { waited: true }), ...(error instanceof CallError && error.noMorePaid && error.kind !== "paused" && !error.onlyThis && { resting: true, startsAgain: error.startsAgain }), ...downOf(error) };
 }
 
 /** Only our own fixed sentences reach the visitor. */
 function reason(error: unknown): string {
-  return error instanceof CallError ? error.message : "something went wrong on our side";
+  return error instanceof CallError ? (error.down ? ROUTER_DOWN : error.message) : "something went wrong on our side";
 }

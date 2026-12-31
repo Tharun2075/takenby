@@ -14,7 +14,10 @@ export interface Spender {
   /** The call went through, but its answer was of no use. */
   broke(): Promise<void>;
   mayTryAgain(): Promise<boolean>;
+  /** Why none can be made whoever asks, and when that ends. Null when one may. It counts nothing. */
+  resting?(): Promise<Rest | null>;
 }
+interface Rest { why: string; startsAgain: string | null }
 /** `checks` pays for the six checks and their follow-ups, `sites` for all that has to do with websites. */
 export interface Purse { checks: Spender; sites: Spender }
 
@@ -25,12 +28,14 @@ export const spenderOf = (credits: SomeCredits | undefined, larger = false): Spe
   begin: async (waitMs, keep, free) => (await credits?.begin?.(larger, waitMs, keep, free)) ?? { end: async () => {} },
   broke: async () => credits?.broke?.(),
   mayTryAgain: async () => (await credits?.mayTryAgain?.()) ?? true,
+  resting: async () => (await credits?.resting?.(larger)) ?? null,
 });
 
 function forVisitor(visitor: string, limit: VisitorLimit, credits: SomeCredits | undefined, larger: boolean): Spender {
   const all = spenderOf(credits, larger);
   return {
     ...all,
+    resting: async () => (await all.resting!()) ?? ((await limit.left(visitor, larger)) > 0 ? null : { why: limit.why(larger), startsAgain: limit.startsAgain() }),
     async begin(waitMs, keep, free) {
       const wait = await limit.take(visitor, 1, larger);
       if (wait > 0) {
@@ -45,9 +50,9 @@ function forVisitor(visitor: string, limit: VisitorLimit, credits: SomeCredits |
         await limit.add(visitor, -1);
         throw error;
       }
-      return { end: async (how) => {
+      return { end: async (how, sent) => {
         if (how === "not_run" || how === "empty") await limit.add(visitor, -1);
-        await call.end(how);
+        await call.end(how, sent);
       } };
     },
   };
@@ -98,6 +103,7 @@ export function closedPurse(why: string, startsAgain: string | null): Purse {
     },
     async broke() {},
     mayTryAgain: async () => false,
+    resting: async () => ({ why, startsAgain }),
   };
   return { checks: closed, sites: closed };
 }

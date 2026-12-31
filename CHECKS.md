@@ -606,6 +606,12 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
   `/healthz` not open. In the hanging case the check ends within its time, and what the free checks found stays.
 - UC6 With one good answer everything reads as before. UC7 and UC8 `/healthz` says since when we are refused and is open again after the
   next good answer; it asks nobody and changes no count. UC9 Reasons that differ are each said once.
+- OT1 to OT11 (`tests/outage.test.ts`) The router is down, over the real client and a stand-in: for everything, for all but the searches, only
+  for paid calls, halfway through a check, for three names, for two visitors at once, up again after 30 and after 70 seconds. No outage counts for more than
+  one failure, ten pauses in a row neither, a second outage after an answered call is a second one. Two instances or a restart send no burst. Each paid call
+  still counts for the day. An error of one service keeps its second try and its spare.
+- OT12 at 1280, 375 and 320 px and OT13 "Try again" in a real browser: pressed too early it sends nothing, says how long and moves nothing; then the
+  full result comes while what was found stays, for one name, for a comparison, and when nothing at all had answered.
 - TW1 to TW5 (`tests/title-words.test.ts`) A page of a company's own website is quoted by its title, and no text says from it what the
   company makes: line, table row, details, what is said early, saved runs, README and details. The saved runs are judged as by tag
   step-10, and the test lists every sort of firm that is not. A page without a title is not quoted.

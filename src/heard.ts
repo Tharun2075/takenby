@@ -1,6 +1,6 @@
 /**
- * What the router last told us, only for /healthz and for our log. It closes nothing, opens nothing and makes no call:
- * checks are tried whatever stands here. A restart forgets it, and the first searches after a start tell it anew.
+ * What the router last told us, for /healthz and our log. It makes no call. Only when nothing at all comes back does it say so to
+ * the pause (outage.ts): a refusal stops nothing, and checks are tried. A restart forgets it, and the first searches after a start tell it anew.
  */
 import type { CallError } from "./reliability.ts";
 
@@ -63,7 +63,7 @@ export class Heard {
     this.#said = text;
     this.#log(!trouble ? "The router answers again." : trouble.kind === "refused"
       ? `No paid call can run: ${trouble.why}. Look at the key (PRODUCK_API_KEY), the plan and the credits in the Produck dashboard. Checks are still tried.`
-      : `No paid call can run: ${trouble.why}. Checks are still tried.`);
+      : `No paid call can run: ${trouble.why}. None is sent for a while.`);
   }
 
   /** Why no paid call can run, as far as the last answers tell. Null when nothing speaks against it. */
