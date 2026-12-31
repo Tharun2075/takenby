@@ -5,7 +5,7 @@ For developers. The [README](../README.md) says what TakenBy does and shows one 
 Three numbers. The first is from the saved test output, [test-output.txt](test-output.txt), the others from
 [the saved run](../runs/saved-run.json):
 
-- **628** automatic tests, and none fails
+- **630** automatic tests, and none fails
 - **1 of 1** failed searches in the saved run was answered by another service (a refusal that we did
   not cause)
 - **4** paid calls for that whole check, three chosen websites included
@@ -44,9 +44,22 @@ we look for. Lists are read by their shape, a name and a link ([src/items.ts:43]
 is nowhere in our code can be used. `tests/discovery.test.ts` shows it: another search answer gives another
 call, with no change in the code.
 
-A few known routes are kept in the code as a last resort. All six checks have one, and so do their follow-ups, the chosen
-websites, the search for websites and the second reading of a page ([src/needs.ts:82](../src/needs.ts#L82)). It is called
-only when the search gives no route that fits, or when every found one fails or rests, and the page labels it when it is
+The search offers the services, and we call the first one that fits. For some checks only one does.
+
+A few known routes are kept in the code as a last resort, by the name of their service ([src/needs.ts:82](../src/needs.ts#L82)):
+
+| For | Kept in the code |
+| --- | --- |
+| domains and longer .com names | Vercel |
+| company register | GLEIF |
+| encyclopedia | Wikipedia, Exa, Firecrawl |
+| its list of meanings | Wikipedia, Exa |
+| companies | CompanyEnrich, and Exa as the spare |
+| code projects, web mentions, the chosen websites, the search for websites | Exa, Tavily |
+| details of a project | GitHub |
+| second reading of a page | Firecrawl, Exa |
+
+Such a route is called only when the search gives no route that fits, or when every found one fails or rests, and the page labels it when it is
 used. The new question, asked when a check has no answer, has no such route.
 
 For a website, a service that belongs to it by its address comes first. Otherwise the router's ranking decides

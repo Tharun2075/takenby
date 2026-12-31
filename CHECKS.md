@@ -435,6 +435,10 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
 - CS6 The second call is counted before it is made. It is not made when the usual service only had to wait, or without enough time.
 - CS7 The line in the tile claims no choice between the two.
 
+## What the texts say of the search (`tests/last-resort-text.test.ts`)
+- LR1 docs/DETAILS.md names every route that is written down in the code, for each need, and no other.
+- LR2 No text says that the search picks a service: it offers them, and the first one that fits is called.
+
 ## The order of the lines in a tile (`tests/tile-order.test.ts`)
 - TO1 The entry that decides the advice stands first, and a plain word or subject that is no holder stands last.
 - TO2 In every tile the first line is the one that its label speaks of. TO3 What was not weighed keeps its order, and no line is lost.
