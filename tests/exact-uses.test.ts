@@ -142,7 +142,7 @@ test("Z8 the line about what is being named stands there only when it is true an
   assert.match(page, /<p id="verdict-rest" class="after"><\/p>\n\s*<p id="say-kind" class="quiet after" hidden><\/p>/, "right under the advice");
   assert.match(page, /<p id="why"[^>]*><\/p>\n\s*<p id="list-say-kind" class="quiet after" hidden><\/p>/);
   assert.match(script, /showSayKind\("say-kind", \{ kind: kindNow, places: answer\.places\?\.length \?\? 0, saved: form\.hidden !== false,/, "the saved pages have no form");
-  assert.match(script, /"say-kind", "list-say-kind"[^\n]*get\(id\)\.hidden = true/, "and it goes when another check starts");
+  assert.match(script, /"say-kind", "kinds", "list-say-kind"[^\n]*get\(id\)\.hidden = true/, "and it goes when another check starts");
 });
 
 test("Z4 in a comparison a few uses stand between none and crowded, and the first use is named", async () => {

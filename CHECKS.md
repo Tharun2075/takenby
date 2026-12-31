@@ -399,6 +399,12 @@ Each has an id used in the test names. A step is done when its checks pass.
 - W17 When the second result is drawn, what is being read stays at its place on the screen, and the first line is not written
   a second time when it says the same.
 
+## One press for a kind (`tests/kind-buttons.test.ts`)
+- KB1 Under the line about what is being named stand buttons with plain kinds, only such for which a real check found websites.
+- KB2 One press asks for the websites of that kind. Of the six checks nothing is asked or paid again.
+- KB3 They stand there only with that line: not on saved runs, not with a kind or sites, not while paid lookups rest.
+- KB4 They are 44 px high, named for a screen reader, and the page says that it finds no websites for some kinds.
+
 ## The order of the lines in a tile (`tests/tile-order.test.ts`)
 - TO1 The entry that decides the advice stands first, and a plain word or subject that is no holder stands last.
 - TO2 In every tile the first line is the one that its label speaks of. TO3 What was not weighed keeps its order, and no line is lost.

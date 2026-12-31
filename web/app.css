@@ -66,6 +66,9 @@ section > h2 + * { margin-top: 8px; }
 .verdict .address:not(.open) wbr { display: none; } /* it breaks even where nothing else may */
 .verdict .address.open, .verdict.too-long .part { white-space: normal; }
 .after { margin-top: 8px; }
+.kinds { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.kinds p { flex-basis: 100%; }
+#outcome:focus { outline: none; } /* it only takes the place of a button that is gone */
 /* Checks that did not run, said before the result. */
 .not-run { margin-bottom: 12px; padding: 8px 12px; background: var(--tint); border: 1px solid var(--muted); border-radius: var(--radius); }
 /* What is being waited for.The seconds count, so the screen is never still. */

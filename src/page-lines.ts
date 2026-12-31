@@ -236,6 +236,12 @@ export const webRead = ({ mentions, nearNames: near }: FactsOf["web"]): string =
 export const sayKind = ({ kind, places, saved, resting }: { kind: string; places: number; saved: boolean; resting: boolean }): string =>
   (kind || places > 0 || saved || resting ? "" : "Say what you are naming, and we also look for the websites of that kind to check.");
 
+/**
+ * Kinds that take one press, under that line. Only those for which a real check found websites: the first two are the
+ * saved runs, the third is in tests/fixtures/font-visit.json, the last in NOTES.md, ninth session.
+ */
+export const KINDS_TO_PRESS = ["Board game", "Python package", "Font", "Knitting pattern"];
+
 /** The one search that was made while the visitor watched: how long it took and what came of it. */
 export function anewSaid({ anew, searchedAt, old }: Pick<SearchRow, "anew" | "searchedAt" | "old">, clock: (iso: string) => string, moment: (iso: string) => string): string | null {
   if (!anew) return null;

@@ -4,7 +4,7 @@ import type {
 import { finishOnce, joined, joinedList, type MayFinish } from "../src/finish.ts";
 import { articleSaid, comparedSaid, isTitledWithKind, KindError, oneKind, parseKind, sitesSaid } from "../src/kind.ts";
 import { NameError, parseNames, projectName } from "../src/names.ts";
-import { LAST_RESORT, addressParts, anewSaid, basicLine, byWeight, chosenLine, comparedLine, failedSaid, INDEX_ONLY, leftSaid, noCompany, noPage, noProject, notCheckedLine, passedBefore, passedSaid, routerSaid, sayKind, searchedSaid, sideLine, siteSaid, triedSaid, webRead, type Weights } from "../src/page-lines.ts";
+import { KINDS_TO_PRESS, LAST_RESORT, addressParts, anewSaid, basicLine, byWeight, chosenLine, comparedLine, failedSaid, INDEX_ONLY, leftSaid, noCompany, noPage, noProject, notCheckedLine, passedBefore, passedSaid, routerSaid, sayKind, searchedSaid, sideLine, siteSaid, triedSaid, webRead, type Weights } from "../src/page-lines.ts";
 import { parsePlaces, PlacesError } from "../src/places.ts";
 import type { Attempt } from "../src/reliability.ts";
 import type { CostLine, FullAnswer, FullShortlist, SavedRecords, SavedRun, ShortlistLine, ShownComparison, StreamLine } from "../src/server.ts";
@@ -130,8 +130,9 @@ const country = (code: string) => (/^[A-Z]{2}$/.test(code) ? (countries.of(code)
 const nearNames = (n: number) => (n > 0 ? [quiet(n === 1 ? "1 result with another name was left out." : `${n} results with other names were left out.`)] : []);
 const linkRow = (l: Link) => item(link(l.title, l.url));
 
-/** What is being named in the check on the page. */
+/** What is being named in the check on the page, and the name when it is only one. */
 let kindNow = "";
+let nameNow = "";
 const UNWEIGHED: Weights = { first: [], last: [] };
 /** What each tile shows when its check was answered. The weights are there when all is judged. */
 const BODIES: { [Id in CheckId]: (facts: FactsOf[Id], weights: Weights) => Node[] } = {
@@ -507,6 +508,20 @@ function showSayKind(id: string, given: Parameters<typeof sayKind>[0]): void {
   get(id).hidden = text === "";
 }
 
+/** The same name again, now as one of these kinds. What was answered is saved, so only the search for websites is new. */
+get("kinds").prepend(...KINDS_TO_PRESS.map((kind) => {
+  const press = el("button", { type: "button", class: "small" }, kind);
+  press.addEventListener("click", () => {
+    if (button.disabled) return;
+    input.value = nameNow;
+    kindInput.value = kind.toLowerCase();
+    placesInput.value = "";
+    form.requestSubmit();
+    get("outcome").focus({ preventScroll: true }); // the button is gone, and the result stands here
+  });
+  return press;
+}));
+
 /** Once all is judged, each tile says the strongest thing found in it. */
 function showStates({ verdict, checks }: FullAnswer): void {
   for (const id of Object.keys(TITLES) as CheckId[]) {
@@ -595,6 +610,7 @@ function showAnswer(answer: FullAnswer): void {
     ...(resting.length ? [el("p", {}, word("Resting", "unknown"), `: ${resting.join(", ")}.${restingWhys.length > 0 ? ` The reason: ${restingWhys.join("; ")}.` : ""} The free checks still ran, and the advice may change.`)] : []),
   );
   showSayKind("say-kind", { kind: kindNow, places: answer.places?.length ?? 0, saved: form.hidden !== false, resting: resting.length > 0 });
+  get("kinds").hidden = get("say-kind").hidden;
   if (resting.length > 0) {
     const [rests] = asked.filter((r) => r.state === "failed" && r.resting);
     void restNodes((rests?.state === "failed" && rests.startsAgain) || null).then((nodes) => missing.append(...nodes));
@@ -700,7 +716,7 @@ function clear(): void {
   sitesNow = null;
   placesNow = [];
   get("limits").textContent = LIMITS;
-  for (const id of ["router-line", "rest", "saved", "hero", "saved-about", "cost", "compared", "shortlist", "side-fold", "outcome", "say-kind", "list-say-kind", "sites", "sites-before", "chosen-fold", "basic-fold", "free", "missing", "not-fold", "ran"]) get(id).hidden = true;
+  for (const id of ["router-line", "rest", "saved", "hero", "saved-about", "cost", "compared", "shortlist", "side-fold", "outcome", "say-kind", "kinds", "list-say-kind", "sites", "sites-before", "chosen-fold", "basic-fold", "free", "missing", "not-fold", "ran"]) get(id).hidden = true;
   for (const node of [tiles, placeTiles, ...["order", "side-head", "side-rows", "reasons", "caution", "list-caution", "ran-rows", "free-list"].map((id) => get(id))]) node.replaceChildren();
 }
 
@@ -842,7 +858,10 @@ function stayingPut(draw: () => void): void {
   const read = partsShown().filter(({ top }) => top <= innerHeight / 5).sort((a, b) => b.top - a.top);
   const folds = [...document.querySelectorAll<HTMLDetailsElement>("details[id]")].map((fold) => ({ fold, open: fold.open }));
   const more = document.querySelector<HTMLDetailsElement>("details.more")?.open;
+  const focused = document.activeElement;
   draw();
+  // A button that was hidden for a moment has lost it.
+  if (focused instanceof HTMLElement && focused.isConnected && document.activeElement !== focused) focused.focus({ preventScroll: true });
   for (const { fold, open } of folds) fold.open = open;
   const now = document.querySelector<HTMLDetailsElement>("details.more");
   if (now && more) now.open = true;
@@ -1005,6 +1024,7 @@ async function offer(names: string[], wish: Wish): Promise<void> {
 
 async function check(name: string, wish: Wish): Promise<void> {
   button.disabled = true;
+  nameNow = name;
   reset(wish);
   bringUp("outcome");
   const mine = turn;
