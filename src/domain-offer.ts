@@ -87,14 +87,28 @@ const FILLER = set(
   "te het deze dit staat wordt kan van voor op bij met hier naam een uw doe graag bedankt welkom ter aanvraag");
 /** Clear words of an offer when nothing else is left. "§" is the address. */
 const OFFERED = new RegExp(String.raw`(?<![\p{L}\d])(?:${[
-  "(?:for|to) (?:immediate )?(?:sale|purchase|acquisition|lease|rent|let|auction|buy|acquire)", "(?:at|by) auction", "buy|purchase|acquire", "(?:lease|rent|bid) (?:it|this|now|today|here|§)",
+  "(?:for|to) (?:immediate )?(?:sale|purchase|acquisition|lease|rent|let|auction|buy|acquire)", "(?:at|by) auction", "buy|purchase|acquire", "(?:lease|rent|bid) (?:it|this|now|today|here|§)", "lease to own", "or best offer",
   "(?:make|place|submit|send)(?: us| me)?(?: an?| your| the)?(?: best)? (?:offer|bid)", "(?:taking|accepting|considering|open to|all) offers|offers (?:accepted|considered|invited|welcome)", "§ (?:(?:is|may be|might be) )?(?:(?:now|still|currently|also) )?available",
   "zu (?:verkaufen|vermieten|verpachten|mieten)|zum (?:verkauf|kauf)|verkaufe|kaufen|erwerben|mieten|pachten|(?:angebot|gebot) (?:abgeben|machen)", "à (?:vendre|louer)|en vente|vends|acheter|achetez|acquérir|louer|(?:faire|faites) (?:une |votre )?offre|aux enchères",
   "(?:en|a la) venta|se (?:vende|alquila)|vendo|comprar|compre|compra|alquilar|en (?:alquiler|subasta)|(?:hacer|haga|haz) (?:una |su |tu )?oferta", "in (?:vendita|affitto)|vendesi|si vende|acquista(?:re)?|comprare|affittasi|all asta|(?:fai|fare) (?:una |un )?offerta",
   "[àa] venda|vende se|adquirir|alugar|para arrendar|em leilão|(?:faça|fazer) (?:uma |sua )?oferta", "te (?:koop|huur)|kopen|koop (?:nu|deze|§)|huren|ter overname|(?:doe|plaats) (?:een |uw )?bod",
 ].join("|")})(?![\p{L}\d])`, "u");
 /** "Buy now at name.com", "buy and sell": the address is the place where something is sold, and it is not said what. */
-const SOLD_THERE = /(?<!(?:offer|bid|gebot|offre|oferta|offerta|bod) )(?<![\p{L}\d])(?:at|on|from|by|with|via|bei|auf|chez|sur|su|em|bij|op) §|(?<!\p{L})(?:buy|kaufen|acheter|comprar|comprare|kopen)(?: (?:and|or|und|oder|et|ou|y|o|e|en|of))? (?:sell|verkaufen|vendre|vender|vendere|verkopen)(?!\p{L})|(?<!\p{L})sell(?: (?:and|or))? buy(?!\p{L})/u;
+const SOLD_THERE = /(?<!(?:offer|bid|gebot|offre|oferta|offerta|bod) )(?<![\p{L}\d])(?:at|on|from|by|with|via|bei|auf|chez|sur|su|em|bij|op) §|(?<!\p{L})(?:buy|kaufen|acheter|comprar?|comprare|kopen)(?: (?:&|and|or|und|oder|et|ou|y|o|e|en|of))? (?:sell|verkaufen|vendre|vender|venta|venda|vendere|verkopen)(?!\p{L})|(?<!\p{L})sell(?: (?:and|or))? buy(?!\p{L})/u;
+/** Two words of a deal beside the name are a trade as often as an offer: "Buy & Sell", "An- und Verkauf". They say of nothing that it can be had. */
+const GETS = "buy|purchase|rent|lease|kaufen|mieten|acheter|louer|comprar|alquilar|comprare|affittare|alugar|kopen|huren";
+const HAS = "(?:for|to) (?:sale|rent|lease|let)|zu (?:verkaufen|vermieten)|à (?:vendre|louer)|en (?:venta|vente|alquiler)|à venda|in (?:vendita|affitto)|te (?:koop|huur)";
+const TRADED = "sell|sale|an-?|ankauf|kauf|verkauf|verkaufen|vermieten|achat|vente|vendre|location|compra|venta|vender|alquiler|venda|aluguel|acquisto|vendita|vendere|affitto|koop|verkoop|verkopen|huur|verhuur|verhuren";
+const AND = "(?: ?[&+/] ?| (?:and|or|und|oder|et|ou|y|o|e|en|of) )";
+const PAIR = new RegExp(`^(?:(?:${GETS}|${HAS}|${TRADED})${AND}(?:${GETS}|${HAS}|${TRADED})|compra[ -]?venta)$`);
+/** "Buy or lease name.com" and "For sale or lease: name.com" say what can be had. */
+const ITS_PAIR = new RegExp(`^(?:(?:${GETS})${AND}(?:${GETS})|(?:${HAS})${AND}(?:${HAS}|sale|rent|lease|let)):? §$`);
+/** The same offers in languages of which we know only these words, without the address and any signs: of this one domain, of a domain or of many, and of anything. */
+const ONE_SOLD = /^(?:[此本该]域名 ?(?:正在|现|可|待)?(?:出售|转让|售)中?|この ?ドメイン名? ?[をはの]? ?(?:販売中?|売ります)|(?:этот )?домен прода[её]тся|прода[её]тся (?:этот )?домен|(?:ta )?domena (?:jest )?na sprzedaż|satılık (?:alan adı|domain)|(?:bu )?alan adı satılık|(?:denna |dette )?(?:domän(?:en|namn)?|domæne(?:t|navn)?) (?:är |er )?(?:till salu|til salg))$/;
+const DOMAIN_SOLD = /^(?:域名 ?(?:出售|转让)|出售域名|ドメイン名? ?販売|купить домен)$/;
+const ANY_SOLD = /^(?:出售|売ります|прода[её]тся|na sprzedaż|satılık|till salu|til salg)$/;
+/** "This domain", when nothing denies. */
+const THIS_ONE = /^此域名(?!.*[不非])/;
 /** A shop has a sale. */
 const OWN_SALE = /^(?:the |our )?sales?(?: is)?(?: now)?(?: on)?(?: now)?(?: \d{4})?$/;
 const LETS = /(?<!\p{L})(?:leas(?:e|ed|ing)|rent(?:al|ed|ing)?|to let|(?:ver)?mieten|vermietung|(?:ver)?pachten|louer|location|alquil(?:ar|er|a)|affitt(?:o|asi|are)|alug(?:ar|uel|uer)|arrendar|huur|huren|verhuren|verhuur)(?!\p{L})/u;
@@ -108,6 +122,8 @@ const ACT = "(?:inquire|enquire|buy|order|bid) (?:now|today|here)|make (?:an|you
 /** What may follow: a price, and what the visitor is asked to do. */
 const TAIL = String.raw`(?: for \$?\d[\d.,]*)?(?:[.!] (?:${ACT}))?`;
 const DOMAIN = "(?:(?:ultra-?)?premium )?(?:website |web )?domain(?: name)?";
+/** The signs that quote something. */
+const QUOTES = "[\"'“”„‟‘’‚‛«»‹›]";
 /** A question mark and the dots of a cut title stay: what they leave open is not certain. */
 const tidy = (part: string) => part.toLowerCase().replace(/\s+/g, " ").replace(/(?<![.!])(?:!+|\.)$/, "").replace(/^[¿¡]/, "");
 /** However the hyphens are set. */
@@ -124,7 +140,7 @@ function atHome(title: string, host: string, name: string, labels: string[]): At
   const named = `(?:(?:(?:the|die|diese|le|ce|el|este) )?(?:${DOMAIN}|nom de domaine|domaine|dominio) )?${address}(?: ${DOMAIN})?`;
   const thisDomain = `(?:this|the) ${DOMAIN}|diese domain|(?:le|ce) (?:nom de )?domaine|(?:el|este) dominio`;
   const thisPlace = `${thisDomain}|this (?:${site}|name)|diese (?:web ?site|webseite|internetseite|seite)|ce site(?: web)?|este sitio(?: web)?`;
-  const sale = `(?:(?:${IS})?${SALE}|(?:steht |ist )?(?:zu verkaufen|zum verkauf)|(?:est )?(?:à vendre|en vente)|(?:está |esta )?(?:en venta|a la venta))`;
+  const sale = `(?:(?:${IS}(?:listed )?|(?:has been )?listed )?${SALE}|(?:steht |ist )?(?:zu verkaufen|zum verkauf)|(?:est )?(?:à vendre|en vente)|(?:está |esta )?(?:en venta|a la venta))`;
   const free = `(?:${IS})?available`;
   const tail = String.raw`(?: for (?:[$€£] ?)?\d[\d.,]*(?: ?(?:usd|eur|dollars|euros))?)?(?: (?:at|on|via|through|from) [^.!?]+)?(?:[.!] (?:${ACT})| ?(?:\.{3}|…))?`;
   const words = (...all: string[]) => (part: string) => {
@@ -135,11 +151,13 @@ function atHome(title: string, host: string, name: string, labels: string[]): At
     return null;
   };
   const isName = (part: string) => sameName(part, name);
+  const bare = words(address);
+  // Quoted alone, the name is still the name. A whole sentence in quotation marks is somebody's words.
+  const plain = title.replace(/&nbsp;|&#160;/gi, " ").replace(new RegExp(`(?<![\\p{L}\\d])${QUOTES}([^"“”„«»‹›]+?)${QUOTES}(?![\\p{L}\\d])`, "gu"), (quoted, inner: string) => (isName(inner) || bare(inner.toLowerCase()) ? inner : quoted));
   // A name that is such a word itself stays the name.
-  const all = partsOf(title.replace(/&nbsp;|&#160;/gi, " ")).map(tidy);
+  const all = partsOf(plain).map(tidy);
   const parts = all.filter((part) => !isName(part));
   const isMarket = (part: string) => !isName(part) && isMarketName(part);
-  const bare = words(address);
   /** "Zuvaqen Domain Brokers" and "zuvaqen.com at Sedo": what stands beside the name in the same part. */
   const beside = (part: string): string => {
     const tokens = part.split(" ");
@@ -193,7 +211,7 @@ function atHome(title: string, host: string, name: string, labels: string[]): At
     `(?:ist|steht) ${it} (?:noch )?(?:zu verkaufen|zum verkauf|zu haben)`, `(?:est-ce que )?${it} (?:est|est-il|est-elle) (?:à vendre|en vente|disponible)`, `(?:está|esta) ${it} (?:en venta|a la venta|disponible)`];
   /** Enough alone, whatever else stands in the title. */
   const rented = `(?:${IS})?(?:available )?(?:for (?:lease|rent)|up for auction|to (?:let|rent))`;
-  const offers = words(`(?:${named}|${thisPlace}) ${rented}${tail}(?: ?\\?)?`, `(?:lease|rent|bid on) (?:${named}|${thisPlace})`, `${named} ${sale}${tail}(?: ?\\?)?`, `(?:${thisPlace}) ${sale}${tail}(?: ?\\?)?`, ...asked.map((one) => `${one}(?: ?\\?)?(?: (?:${ACT}))?`), `${named} ${free}`, `(?:${thisDomain}) ${free}`,
+  const offers = words(`(?:${named}|${thisPlace}) ${rented}${tail}(?: ?\\?)?`, `(?:${named}|${thisDomain}) (?:can|could|may|might) be yours${tail}`, `(?:lease|rent|bid on) (?:${named}|${thisPlace})`, `${named} ${sale}${tail}(?: ?\\?)?`, `(?:${thisPlace}) ${sale}${tail}(?: ?\\?)?`, ...asked.map((one) => `${one}(?: ?\\?)?(?: (?:${ACT}))?`), `${named} ${free}`, `(?:${thisDomain}) ${free}`,
     `(?:buy|purchase|acquire|make an offer (?:on|for)|(?:inquire|enquire) about) ${named}`, `(?:buy|purchase|acquire|get|own|make an offer (?:on|for)|(?:inquire|enquire) about) this (?:${DOMAIN}|${site}|name)`,
     `(?:diese domain|(?:die )?domain ${address}) kaufen`, `acheter (?:ce (?:nom de )?domaine|(?:le (?:nom de )?domaine )?${address})`, `comprar (?:este dominio|(?:el dominio )?${address})`);
   const parked = words(`(?:${named}|${thisPlace}|${site}|${DOMAIN}) (?:is )?parked(?: free)?(?: (?:at|by|with|on) \\S+)?`, `(?:${named}|${thisDomain}) (?:ist geparkt|est (?:parqué|garé)|está (?:aparcado|estacionado))`,
@@ -218,7 +236,10 @@ function atHome(title: string, host: string, name: string, labels: string[]): At
   const onlyDeal = (): AtHome => {
     const at = parts.flatMap((part) => new RegExp(String.raw`(?<![\p{L}\d@.-])${address}(?![\p{L}\d-])`, "u").exec(part)?.groups?.at ?? [])[0];
     if (!at || parts.some((part) => /^["“'„«]/.test(part) && !bare(part.replace(/["“”'„«»]/g, "").trim()))) return null;
-    const rest = parts.filter((part) => bare(part) || !sellerIn(part)).map(masked).map((part) => part.replace(/ (?:at|on|by|via|with|from|powered by) \S+(?: \S+)?$/, (end) => (sellerIn(end.trim()) ? "" : end)).replace(new RegExp(`(?<![\\p{L}\\d])(?:usd|eur|gbp) ?(?=\\d)|(?<=\\d)k?(?: ?(?:usd|eur|gbp|dollars?|euros?))?(?![\\p{L}\\d])`, "gu"), " "));
+    const rest = parts.filter((part) => bare(part) || !sellerIn(part)).map(masked).map((part) => part.replace(/ (?:at|on|by|via|with|from|powered by) \S+(?: \S+)?$/, (end) => (sellerIn(end.trim()) ? "" : end))
+      // "BIN $1,999", "$2,500 OBO" and "$49/month"
+      .replace(/(?<![\p{L}\d])bin(?= (?:usd |eur )?[$€£] ?\d)/gu, "buy now").replace(/(?<=\d) obo(?!\p{L})/gu, " or best offer")
+      .replace(new RegExp(`(?<![\\p{L}\\d])(?:usd|eur|gbp) ?(?=\\d)|(?<=\\d)k?(?: ?(?:usd|eur|gbp|dollars?|euros?))?(?: ?(?:/|per |a )(?:month|year|mo|yr))?(?![\\p{L}\\d])`, "gu"), " "));
     const words = rest.join(" ").split(/[^\p{L}\p{N}§&]+/u).filter(Boolean);
     const beside = words.filter((word) => word !== "§" && !/^\d+$/.test(word));
     if (!beside.some((word) => TRADE_WORDS.has(word)) || !beside.every((word) => TRADE_WORDS.has(word) || FILLER.has(word))) return null;
@@ -226,12 +247,25 @@ function atHome(title: string, host: string, name: string, labels: string[]): At
     const text = words.join(" ");
     return OFFERED.test(text) && !SOLD_THERE.test(text) ? said(at) : "unclear";
   };
+  /** The same in the languages of ONE_SOLD. "For sale" alone counts only with the address, and with nothing else that says what the site is. */
+  const soldAbroad = (): AtHome => {
+    const rest = parts.filter((part) => !isMarket(part) && !sellerIn(part)).map((part) => masked(part).replace(/[\p{P}\p{S}\s]+/gu, " ").trim()).filter(Boolean);
+    const at = parts.flatMap((part) => new RegExp(address).exec(part)?.groups?.at ?? [])[0];
+    const isAll = (...ways: RegExp[]) => rest.length > 0 && rest.every((part) => ways.some((way) => way.test(part)));
+    if (isAll(ONE_SOLD) || (at && isAll(ONE_SOLD, DOMAIN_SOLD, ANY_SOLD))) return said(at);
+    return isAll(ONE_SOLD, DOMAIN_SOLD) || rest.some((part) => ONE_SOLD.test(part) || THIS_ONE.test(part)) ? "unclear" : null;
+  };
   for (const part of parts) {
     const offer = offers(part);
     if (offer) return said(offer.at);
   }
   // Who sells names under a name of its own is known by it.
   const isKnownSeller = isSeller(host);
+  /** Nothing but such a pair stands beside the name. */
+  const isPair = (part: string) => PAIR.test(beside(part)) && !HAD_ITSELF.test(masked(part));
+  if (!isKnownSeller && parts.some(isPair) && parts.every((part) => bare(part) || isPair(part)) && !ITS_PAIR.test(masked(tidy(plain)))) return "unclear";
+  const foreign = isKnownSeller ? null : soldAbroad();
+  if (foreign) return foreign;
   const deals = new Map(isKnownSeller ? [] : parts.map((part) => [part, dealIn(part)]));
   const had = new Map(isKnownSeller ? [] : parts.map((part) => [part, hadIn(part)]));
   const hasHad = (...ways: string[]) => parts.some((part) => ways.includes(had.get(part) ?? ""));
@@ -262,6 +296,8 @@ function atHome(title: string, host: string, name: string, labels: string[]): At
   /** Nothing else stands there but the name, its domain, sellers and their trade. */
   const isOnlyTrade = traded.every(({ part, seller, isTrade }) => bare(part) || seller || isTrade);
   if (isOnlyTrade && traded.some(({ seller }) => seller === "market")) return said(parts.flatMap((part) => about(part)?.at ?? [])[0]);
+  // "name.com | Atom": a seller's name that is a word too.
+  if (parts.some((part) => bare(part)) && parts.some((part) => WORDS.includes(part)) && parts.every((part) => bare(part) || WORDS.includes(part))) return "unclear";
   const deal = onlyDeal();
   if (deal) return deal;
   // The same words with a question, a denial or something else behind them.

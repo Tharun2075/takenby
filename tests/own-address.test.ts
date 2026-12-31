@@ -5,11 +5,14 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { AnswerCache } from "../src/cache.ts";
-import { readTitle } from "../src/com-page.ts";
+import { readCom, readTitle } from "../src/com-page.ts";
 import { mayOffer, offerOf } from "../src/domain-offer.ts";
 import type { DomainFact } from "../src/facts.ts";
+import { parseName } from "../src/names.ts";
+import { needOf } from "../src/needs.ts";
 import { UNSURE } from "../src/page-lines.ts";
 import { refusedAt } from "../src/place-rule.ts";
+import { missingPage, webMentions } from "../src/readers.ts";
 import type { FullAnswer, StreamLine } from "../src/server.ts";
 import { judge } from "../src/verdict.ts";
 import { browser, found as chromium, pause } from "./browser.ts";
@@ -67,6 +70,22 @@ const TABLE: [now: Reads, knewIt: "2e4abb5" | "3682472" | "both" | "neither", ti
   ]],
   ["unclear", "neither", [
     "Zuvaqen.com - Price", "Zuvaqen.com - Inquire now", "Zuvaqen.com has been sold", "Buy now at zuvaqen.com", "Buy and sell at zuvaqen.com", "Zuvaqen.com - Contact the owner", "Zuvaqen.com - Great offers today", "Zuvaqen.com - Prijs op aanvraag",
+  ]],
+  // Two words of a deal beside the name: a real trade as often as an offer.
+  ["unclear", "neither", [
+    "Zuvaqen.com - Buy & Sell", "Zuvaqen.com – Compra venta", "Zuvaqen.com - Compra y venta", "Zuvaqen.com - Compra e venda", "Zuvaqen.com - Buy or Rent", "Zuvaqen.com - Rent or Buy", "Zuvaqen.com - For Sale & For Rent",
+    "Zuvaqen.com - An- und Verkauf", "Zuvaqen.com - Achat et vente", "Zuvaqen.com - Koop en verkoop", "Zuvaqen.com - Buy + Sell", "Zuvaqen.com - Buy/Sell", "Zuvaqen.com - Buy or lease", "Buy & Sell | Zuvaqen.com", "Buy & sell zuvaqen.com",
+    "Zuvaqen - Buy & Sell", "Zuvaqen – Compra venta", "Zuvaqen | An- und Verkauf", "An- und Verkauf Zuvaqen", "Zuvaqen - Achat et vente", "Zuvaqen - Koop en verkoop", "Zuvaqen - Buy or Rent", "Zuvaqen - For Sale & For Rent",
+  ]],
+  ["for sale", "neither", [
+    "Zuvaqen.com - Buy or lease this domain", "Buy or lease this domain", "Buy or lease zuvaqen.com", "zuvaqen.com is for sale or lease",
+    "“Zuvaqen.com” is for sale", "‘zuvaqen.com’ is for sale", "«zuvaqen.com» is for sale", "»zuvaqen.com« is for sale", "„Zuvaqen.com“ is for sale", "\"zuvaqen.com\" is for sale", "'zuvaqen.com' is for sale | Sedo", "“Zuvaqen” is for sale",
+    "zuvaqen.com has been listed for sale", "zuvaqen.com is listed for sale", "zuvaqen.com could be yours", "Zuvaqen.com - Lease to own from $49/month", "Zuvaqen.com $2,500 OBO", "Zuvaqen.com BIN $1,999",
+    "zuvaqen.com 域名出售", "zuvaqen.com域名出售", "zuvaqen.com 出售", "zuvaqen.com - 域名转让", "此域名出售", "此域名 zuvaqen.com 出售", "zuvaqen.com ドメイン販売", "zuvaqen.com 売ります", "Домен zuvaqen.com продаётся", "zuvaqen.com продается",
+    "Купить домен zuvaqen.com", "Zuvaqen – домен продается", "zuvaqen.com - domena na sprzedaż", "Domena zuvaqen.com na sprzedaż", "zuvaqen.com satılık alan adı", "zuvaqen.com satılık", "zuvaqen.com - till salu", "zuvaqen.com til salg",
+  ]],
+  ["unclear", "neither", [
+    "zuvaqen.com | Epik", "zuvaqen.com | Atom", "Zuvaqen has been listed for sale", "Zuvaqen - 域名出售", "Zuvaqen - Купить домен", "此域名 zuvaqen.com",
   ]],
   // One domain as the thing, and a deal, in any order.
   ["for sale", "neither", [
@@ -131,9 +150,11 @@ const TABLE: [now: Reads, knewIt: "2e4abb5" | "3682472" | "both" | "neither", ti
   ]],
   ["login", "neither", [
     "Password Protected Store – Zuvaqen", "Zuvaqen Login", "Zuvaqen Sign In", "Zuvaqen.com Login", "Zuvaqen: password protected",
+    "Zuvaqen Client Portal Login", "Zuvaqen Customer Login", "Zuvaqen | Customer Login", "Client Portal Login | Zuvaqen",
   ]],
   ["refused", "neither", [
     "Zuvaqen is not available in your country", "zuvaqen.com is not available in your country", "This site is not available in your region",
+    "Sorry, Zuvaqen is not available in your region", "Sorry, this site is not available in your region", "Zuvaqen – Unsupported region",
   ]],
   ["refused", "neither", [
     "Zugriff verweigert", "Accès refusé", "Accès interdit", "Acceso denegado",
@@ -181,6 +202,10 @@ const TABLE: [now: Reads, knewIt: "2e4abb5" | "3682472" | "both" | "neither", ti
 ];
 /** Shops, firms and news with such words in the title. "Zuvaqen: lamps - Sign in" was read as a page to sign in, and is a shop of that name. */
 const STAY = [
+  "Buy & Sell Used Cars | Zuvaqen", "Zuvaqen | Buy & Sell Online", "Zuvaqen: homes for sale", "Zuvaqen.com | Buy & Sell Homes", "Zuvaqen: An- und Verkauf von Gold", "Zuvaqen | Buy, Sell, Trade", "Zuvaqen Sales & Lettings",
+  "Zuvaqen Atom Models", "Zuvaqen | Atom", "zuvaqen.com | Atom feeds", "zuvaqen.com | Dan Miller", "Zuvaqen – Sorry, the band", "Sorry | Zuvaqen", "Zuvaqen Client Portal", "Zuvaqen: Customer login for shops", "Zuvaqen | Unsupported regions of the world",
+  "Zuvaqen - satılık daire", "Zuvaqen – продажа квартир", "zuvaqen.com - satılık daire", "zuvaqen.com - 二手车出售", "Zuvaqen 出售", "Zuvaqen | Купить домен | Хостинг", "zuvaqen.com - 此域名不出售", "zuvaqen.com - Bilar till salu",
+  "“Zuvaqen” lamps for sale", "Zuvaqen could be yours", "Zuvaqen.com BIN lookup", "Zuvaqen.com - from $5/month", "Zuvaqen.com - Sale of the month", "Zuvaqen.com | Rent to Own Furniture",
   "Zuvaqen - Buy now, pay later", "Zuvaqen | Buy shoes online", "Zuvaqen.com - Make great offers to your customers", "Zuvaqen: sale now on", "Zuvaqen - Winter sale", "Zuvaqen Login Systems", "Zuvaqen.com - Buy now, pay later",
   "Zuvaqen.com | Buy shoes online", "Zuvaqen.com: sale now on", "Zuvaqen.com - Winter sale", "Zuvaqen.com Rentals", "Zuvaqen.com is not available for purchase", "Zuvaqen.com | Buy tickets", "Zuvaqen.com - Price comparison", "Zuvaqen.com - Contact us",
   "Zuvaqen.com: huizen te koop", "Zuvaqen.com - Imóveis à venda", "Zuvaqen.com: case in vendita", "Zuvaqen - Password protected notes", "Zuvaqen Password Protected Folders", "Zuvaqen is available in your country", "Zuvaqen Login and access systems",
@@ -312,7 +337,7 @@ test("OA13 a sign of the trade in domains is neither a holder nor a denial, an o
     assert.ok(now === undefined || (now.state !== "free" && now.price === undefined), said);
   };
   for (const [title, isOffer] of [["Zuvaqen - Domain Brokers", false], ["Zuvaqen - Premium domains", false], ["Zuvaqen - Parked", false], ["Zuvaqen | NameBrokers", true], ["Is zuvaqen.com for sale? | HugeDomains", true],
-    ["Zuvaqen Domain Name For Sale", true], ["FOR SALE: Zuvaqen.com", true], ["Zuvaqen for sale", true], ["Zuvaqen.com - For sale by owner", true], ["Zuvaqen - Lease this domain", true], ["Zuvaqen.com - Buy Now", true], ["Zuvaqen.com te koop", true], ["Zuvaqen.com - Price", false], ["Get Zuvaqen.com", false], ["Zuvaqen is available", false], ["Zuvaqen - Expired", false]] as const) {
+    ["Zuvaqen Domain Name For Sale", true], ["FOR SALE: Zuvaqen.com", true], ["Zuvaqen for sale", true], ["Zuvaqen.com - For sale by owner", true], ["Zuvaqen - Lease this domain", true], ["Zuvaqen.com - Buy Now", true], ["Zuvaqen.com te koop", true], ["Zuvaqen.com - Price", false], ["“Zuvaqen.com” has been listed for sale", true], ["zuvaqen.com satılık", true], ["Zuvaqen.com - Buy & Sell", false], ["Zuvaqen - Koop en verkoop", false], ["zuvaqen.com | Atom", false], ["Get Zuvaqen.com", false], ["Zuvaqen is available", false], ["Zuvaqen - Expired", false]] as const) {
     for (const own of ["zuvaqen.com", "zuvaqen.io"]) for (const state of ["free", "held", "unknown", "nothing"] as const) {
       await threeWays({ results: [{ title, url: `https://${own}/` }], state }, (answer, how) => {
         const said = `${title}, ${own}, ${state}, ${how}`;
@@ -354,8 +379,8 @@ test("OA15 the usual title of a parked page is one, at the own address only and 
 });
 
 test("OA16 a domain for lease or rent is told as one that is offered, and not as one for sale, in every place", async () => {
-  const LEASED = ["Zuvaqen - Lease this domain", "Lease zuvaqen.com", "Zuvaqen.com for lease", "For rent: zuvaqen.com", "zuvaqen.com for rent by owner", "Zuvaqen.com - Lease now", "zuvaqen.com - en alquiler", "Zuvaqen.com te huur", "Zuvaqen - Diese Domain mieten"];
-  const SOLD = ["For sale or lease: zuvaqen.com", "Zuvaqen.com - Buy or lease", "Zuvaqen.com - Buy Now", "Zuvaqen.com te koop"];
+  const LEASED = ["Zuvaqen - Lease this domain", "Lease zuvaqen.com", "Zuvaqen.com for lease", "For rent: zuvaqen.com", "zuvaqen.com for rent by owner", "Zuvaqen.com - Lease now", "Zuvaqen.com - Lease to own from $49/month", "zuvaqen.com - en alquiler", "Zuvaqen.com te huur", "Zuvaqen - Diese Domain mieten"];
+  const SOLD = ["For sale or lease: zuvaqen.com", "Buy or lease zuvaqen.com", "Zuvaqen.com - Buy Now", "Zuvaqen.com te koop", "zuvaqen.com 域名出售"];
   for (const title of [...LEASED, ...SOLD]) {
     const isLeased = LEASED.includes(title);
     for (const state of ["free", "held", "unknown", "nothing"] as const) await threeWays({ results: [{ title, url: COM }], state }, (answer, how) => {
@@ -387,10 +412,39 @@ test("OA14 beside such words a real user of the name stays a holder", async () =
 
 test("OA12 what is read of a title at the .com changes nothing in the number of paid calls", async () => {
   // As it was before the wider reading: opened when the search's title says too little, and never when it says enough.
-  for (const [title, paid] of [["Zuvaqen: lamps", 2], ["Zuvaqen | Login", 2], ["zuvaqen.com is for sale", 2], ["Zuvaqen - Make an offer", 2], ["Zuvaqen is for sale", 2], ["zuvaqen.com | 1020: Access denied", 2], ["Zuvaqen.com - Buy Now", 2], ["Zuvaqen.com - Price", 2], ["Zuvaqen Login", 2], ["Password Protected Store – Zuvaqen", 2], ["Zuvaqen is not available in your country", 2], ["Zuvaqen | Error 403", 3], ["Access denied", 3], ["Log in", 3]] as const) {
+  for (const [title, paid] of [["Zuvaqen: lamps", 2], ["Zuvaqen | Login", 2], ["zuvaqen.com is for sale", 2], ["Zuvaqen - Make an offer", 2], ["Zuvaqen is for sale", 2], ["zuvaqen.com | 1020: Access denied", 2], ["Zuvaqen.com - Buy Now", 2], ["Zuvaqen.com - Price", 2], ["Zuvaqen Login", 2], ["Zuvaqen - Buy & Sell", 2], ["zuvaqen.com 域名出售", 2], ["zuvaqen.com | Atom", 2], ["Zuvaqen Client Portal Login", 2], ["Customer Login | Zuvaqen", 2], ["Zuvaqen – Unsupported region", 2], ["Sorry, Zuvaqen is not available in your region", 2], ["Password Protected Store – Zuvaqen", 2], ["Zuvaqen is not available in your country", 2], ["Zuvaqen | Error 403", 3], ["Access denied", 3], ["Log in", 3]] as const) {
     const w = await world({ results: [{ title, url: COM }], state: "held", com: loaded("Garden tools") });
     await w.check("name=Zuvaqen");
     assert.equal(w.paid().length, paid, title);
+  }
+});
+
+test("OA17 a title from a search is cut to the 120 signs of one that we read ourselves, before any rule reads it, and what was cut off is told nowhere", async () => {
+  const lamps = `Zuvaqen: ${"fine lamps made by hand, ".repeat(6)}`;
+  const input = { id: "web", name: parseName("Zuvaqen") } as const;
+  const way = needOf("web").ways[0]!;
+  const read = (title: string, url = COM) => webMentions.read({ results: [{ title, url }] }, input.name, way);
+  for (const end of ["| zuvaqen.com is for sale", "| This domain is for sale", "| Access denied"]) {
+    const title = `${lamps}${end}`;
+    const [facts, com] = [read(title), readCom("zuvaqen.com", "Zuvaqen", { title, url: COM, status: 200 }, { service: "a", cached: false })];
+    assert.ok(com.state === "answered" && com.from === "page" && com.says === "title" && com.title === facts.mentions[0]!.title, "both read the same");
+    assert.deepEqual([[...com.title].length <= 120, facts.site?.title, facts.mentions[0]!.offer, facts.mentions[0]!.refused], [true, "zuvaqen.com", undefined, undefined], end);
+    await threeWays({ results: [{ title, url: COM }], state: "held" }, (answer, how) => {
+      assert.doesNotMatch(JSON.stringify(answer), /for sale|Access denied/, how);
+      assert.equal(answer.verdict.line, "Look closer. zuvaqen.com cannot be registered and has a website.", how);
+    });
+  }
+  // The name itself stands in what was cut off.
+  assert.deepEqual(read(`${"Lamps by hand, ".repeat(12)}Zuvaqen`, "https://lamps.example/").mentions, []);
+  assert.equal(read("zuvaqen.com  is\nfor sale").mentions[0]!.offer?.own, "zuvaqen.com", "a short one is read whole");
+  for (const part of ["a ", "buy ", "- ", "zuvaqen.com - buy now ", "“Zuvaqen” ", "出售 ", "x"]) {
+    const title = part.repeat(10_000 / part.length).slice(0, 10_000);
+    for (const [who, reads] of [["web", () => read(title)], ["a new question", () => missingPage.read({ results: [{ title, url: COM }] }, input, way)], ["opened", () => readCom("zuvaqen.com", "Zuvaqen", { title, url: COM, status: 200 }, { service: "a", cached: false })]] as const) {
+      const from = performance.now();
+      reads();
+      const took = performance.now() - from;
+      assert.ok(took < 50, `${who}, ${JSON.stringify(part)}: ${took.toFixed(0)} ms`);
+    }
   }
 });
 

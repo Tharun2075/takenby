@@ -9,7 +9,7 @@ import { type Item, itemsOf } from "./items.ts";
 import { LISTS_MEANINGS, PAGE_START, readEntries, type Searched, WIKI } from "./entry-search.ts";
 import { byWeight, ENTRY_TAGS, isEncyclopediaPage, isGame, kindOfPage, type Meaning, movedTo, namesHolder, type OrdinaryPage, phraseOf, readItem, readMeanings, readOrdinaryPage, readStart } from "./meanings.ts";
 import { timeOf, withTime } from "./former.ts";
-import { isNearSpelling, isSameCompany, isSameWriting, domainLabel, isOwnHost, longerOf, mentions, type Name, ownHosts, sameName, spellingsOf, titleKey, webLink, withoutHidden, wordsOf } from "./names.ts";
+import { cutTitle, isNearSpelling, isSameCompany, isSameWriting, domainLabel, isOwnHost, longerOf, mentions, type Name, ownHosts, sameName, spellingsOf, titleKey, webLink, withoutHidden, wordsOf } from "./names.ts";
 import { MAY_OFFER, mayOffer, offerOf } from "./domain-offer.ts";
 import { CODE_PLACE, type Said, type Way } from "./needs.ts";
 import { MOST_ASKED } from "./page-lines.ts";
@@ -44,7 +44,7 @@ function parse<T>(schema: z.ZodType<T>, body: unknown): T {
 function listOf(body: unknown): Item[] {
   const items = itemsOf(body);
   if (!items) throw oddShape();
-  return items;
+  return items.map((item) => ({ ...item, title: cutTitle(item.title) }));
 }
 
 // ---- Domains -------------------------------------------------------------

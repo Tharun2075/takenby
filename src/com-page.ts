@@ -5,22 +5,16 @@
 import { isSeller, MAY_OFFER, mayOffer, offerOf, speaksOfDomains } from "./domain-offer.ts";
 import type { Answer, ComPage, Failed, PageAt, PageSays } from "./facts.ts";
 import { partsOf } from "./kind.ts";
-import { mentions, sameName, spellingsOf, webLink, withoutHidden } from "./names.ts";
+import { cutTitle, mentions, sameName, spellingsOf, webLink } from "./names.ts";
 import { hostOf, type Piece } from "./page-lines.ts";
 import { asksCookies, isSignIn, refusedAt, shownInstead, statusSays, titleIs } from "./place-rule.ts";
 import { untitled } from "./sites.ts";
 
 /** The most paid tries for it, the second try and another service included. */
 export const MOST_ON_COM = 2;
-/** So much of a title is quoted. */
-const LONGEST = 120;
 
 /** Text of a page in one line, as text. Quotation marks like ours would let it end the quotation by itself. */
-export function quotable(text: string, most = LONGEST): string {
-  const plain = withoutHidden(text).replace(/[\p{Cc}\s]+/gu, " ").replace(/[“”„‟]/g, '"').trim();
-  const signs = [...plain];
-  return signs.length > most ? `${signs.slice(0, most - 1).join("").trimEnd()}…` : plain;
-}
+export const quotable = (text: string, most?: number): string => cutTitle(text, most).replace(/[“”„‟]/g, '"');
 
 const NOT_READY = /\b(?:coming soon|under construction|launching soon|opening soon)\b|^(?:welcome to (?:nginx|openresty|centos|apache)\b.*|apache2? .*default page.*|iis (?:windows|\d).*|it works!?|(?:web ?site |web ?server(?:'s)? |plesk |cpanel )?default (?:web ?)?(?:page|site)|test page.*|future home of .*|index of \/.*|hello,? world!?|(?:just )?another wordpress site)$/i;
 /** A title that stands on any page. */

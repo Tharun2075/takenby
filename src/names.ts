@@ -19,6 +19,15 @@ const SIGNS = /[+#@$%*]/gu;
 /** Takes out the signs that nobody can see, such as a zero-width space or a soft hyphen. */
 export const withoutHidden = (text: string): string => text.replace(/[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu, "");
 
+/** So much of a title is read and quoted, whoever gave it. So no sentence of ours depends on what nobody sees. */
+const LONGEST_TITLE = 120;
+/** A title in one line, cut to so many signs. */
+export function cutTitle(text: string, most = LONGEST_TITLE): string {
+  const line = withoutHidden(text).replace(/[\p{Cc}\s]+/gu, " ").trim();
+  const signs = [...line];
+  return signs.length > most ? `${signs.slice(0, most - 1).join("").trimEnd()}…` : line;
+}
+
 const plain = (text: string): string =>
   withoutHidden(text).normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[øłßæœđðþıħ]/g, (letter) => SPELLED[letter]!);
 
