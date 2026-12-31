@@ -44,8 +44,6 @@ test("PG3 a stranger can read the line, it is no longer than it was, and it stil
   assert.ok(said.length <= before.length);
   assert.match(said, /In a saved check of/);
   assert.doesNotMatch(said, /offered,|we could try|typed by hand/, "whole sentences");
-  const script = readFileSync(new URL("../web/app.ts", import.meta.url), "utf8");
-  assert.match(script, /routerSaid\(router\)\} `, el\("a", \{ href: "\/saved-run" \}, "See that run"\)/);
 });
 
 test("PG3 without a refusal in the record nothing is said of one, and without a record there is no line", () => {
@@ -62,7 +60,7 @@ test("PG3 without a refusal in the record nothing is said of one, and without a 
 });
 
 test("PG5 the example says of each site what was found there, and never denies a page that is there", () => {
-  const { kinds, router } = savedRecords(comparison, runs.marrow, [["/saved-one-kind", runs.game], ["/saved-other-kind", runs.python]]);
+  const { kinds, router } = savedRecords(comparison, runs.marrow, runs.marrow, [["/saved-one-kind", runs.game], ["/saved-other-kind", runs.python]]);
   assert.deepEqual(router, routerExample(runs.marrow));
   const [game, python] = kinds;
   assert.deepEqual(game!.found.map((s) => [s.site, siteSaid(s), s.url !== null]), [

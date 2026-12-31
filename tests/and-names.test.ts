@@ -140,7 +140,6 @@ test("O59 the reason for companies stands on its own, and a page that could not 
 
 test("O57 the page tells the reasons with that code, and the server serves it", () => {
   const read = (file: string) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
-  assert.match(read("web/app.ts"), /gapLines\(/);
   assert.equal(read("web/app.ts").match(/\btellOnce\(/g)!.length, 3, "for one name and for a comparison");
   assert.doesNotMatch(read("web/app.ts"), /" Look yourself: "/, "the sentence before the links says it already");
   assert.match(read("src/server.ts"), /"\/src\/told\.ts"/);

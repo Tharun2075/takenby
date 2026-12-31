@@ -19,9 +19,7 @@
     <h1>TakenBy</h1>
   </div>
   <p id="for-whom">About to name a product, app or shop?</p>
-  <h2 id="headline" class="verdict">See who already uses your name. Say what you are naming, and we look for the websites to check.</h2>
-  <p class="intro">Then we search those sites for your name and run six basic checks. Sometimes we find no site, and then we say so.</p>
-  <p id="router-line" hidden></p>
+  <h2 id="headline" class="verdict">See who already uses your name.</h2>
   <div class="first">
   <form id="form" novalidate>
     <label for="name">Names you are considering, up to 5</label>
@@ -30,26 +28,30 @@
     <label for="kind">What are you naming? (optional)</label>
     <input id="kind" name="kind" maxlength="40" placeholder="A few words of your own" autocomplete="off" autocapitalize="off" aria-describedby="kind-error">
     <p id="kind-error" class="problem" role="alert"></p>
+    <button id="go">Check</button>
+    <button id="empty" type="button" class="second">Clear</button>
+  </form>
+  <section id="hero" class="plate hero" aria-labelledby="hero-found">
+    <!-- hero -->
+  </section>
+  <div id="below" class="below">
     <details id="by-hand" class="by-hand">
       <summary>or choose the sites yourself</summary>
       <label for="places">Up to 5 websites to search for your name</label>
-      <textarea id="places" name="places" rows="2" placeholder="example.com, example.org" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="places-error"></textarea>
+      <textarea id="places" name="places" form="form" rows="2" placeholder="example.com, example.org" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="places-error"></textarea>
       <p id="places-error" class="problem" role="alert"></p>
     </details>
-    <button id="go">Check</button>
-    <button id="example" type="button" class="second" hidden></button>
-    <p id="limits" class="quiet limits">Paid lookups are limited each day. When they are used up, the free checks still run, and the result says what is missing.</p>
-  </form>
-  <section id="hero" class="plate hero" aria-labelledby="hero-found">
-    <p id="hero-label" class="hero-label"><strong>Saved result, not live</strong></p>
-    <p id="hero-asked"></p>
-    <p id="hero-found" class="verdict"></p>
-    <p id="hero-how"></p>
-    <ul id="hero-sites"></ul>
-    <p id="hero-left" class="quiet" hidden></p>
-    <p id="hero-failed" hidden></p>
-    <p id="hero-other" class="quiet"></p>
-  </section>
+    <p class="intro">Say what you are naming, and we look for the websites to check. Then we search those sites for your name and run six basic checks. Sometimes we find no site, and then we say so.</p>
+    <p id="limits" class="quiet limits">Checking is free for you. We can ask some services only so many times a day. After that the other checks still run, and the result says what is missing.</p>
+    <button id="example" type="button" class="live">Try an example live</button>
+    <div id="samples">
+      <p id="samples-title"><strong>Or open a saved result, not live:</strong></p>
+      <ul class="samples" aria-labelledby="samples-title">
+      <!-- samples -->
+      </ul>
+      <!-- router -->
+    </div>
+  </div>
   </div>
   <p id="notice" class="problem notice" role="alert" tabindex="-1"></p>
   <div id="rest" class="missing" hidden></div>
@@ -58,8 +60,8 @@
     <p id="cost-text" role="status"></p>
     <button id="start" type="button">Compare them</button>
   </section>
-  <details id="compared" hidden>
-    <summary id="compared-line"></summary>
+  <details id="compared">
+    <summary id="compared-line"><!-- compared --></summary>
     <p id="saved" class="saved" hidden></p>
     <section id="shortlist" class="plate" hidden>
       <div id="list-not-run" class="not-run" hidden></div>
@@ -89,6 +91,11 @@
   <section id="outcome" class="plate" tabindex="-1" hidden>
     <p id="not-run" class="not-run" hidden></p>
     <p id="verdict" class="verdict" role="status"></p>
+    <ul id="lines" class="lines-of" hidden>
+      <li id="who"></li>
+      <li id="lacks"></li>
+      <li id="next"></li>
+    </ul>
     <p id="verdict-rest" class="after"></p>
     <div role="status"><p id="known" class="after" hidden></p></div>
     <p id="say-kind" class="quiet after" hidden></p>
@@ -102,8 +109,8 @@
       <ul id="now-steps"></ul>
     </div>
     <p id="checked" class="quiet"></p>
-    <p id="caution" class="caution"></p>
     <ul id="reasons" class="reasons"></ul>
+    <p id="meaning" class="meaning" hidden></p>
     <div id="missing" class="missing" hidden></div>
   </section>
   <section id="sites" hidden>
@@ -115,16 +122,12 @@
     <summary id="chosen-line"></summary>
     <section id="chosen">
       <h2 id="chosen-title">Places that matter to you</h2>
-      <p>Each tile says what Produck's search offered for the site and what was taken. "No page found" does not mean that nobody uses the name there. <a id="saved-link" href="/saved-run">See a saved run where sites answered through their own search and one service refused</a></p>
+      <p>Each tile says what Produck's search offered for the site and what we chose. "No page found" does not mean that nobody uses the name there. <a id="saved-link" href="/saved-run">See a saved run where sites answered through their own search and one service refused</a></p>
       <div id="place-tiles" class="tiles"></div>
     </section>
   </details>
   <details id="basic-fold" open hidden>
     <summary id="basic-line"></summary>
-    <section id="free" hidden>
-      <h2>Domains that can be registered</h2>
-      <ul id="free-list"></ul>
-    </section>
     <div id="tiles" class="tiles"></div>
   </details>
   <details id="ran" hidden>
@@ -140,8 +143,8 @@
     </div>
     </details>
   </details>
-  <details id="not-fold" hidden>
-    <summary id="not-line"></summary>
+  <details id="not-fold">
+    <summary id="not-line"><!-- not checked --></summary>
     <ul id="not-checked-list" class="quiet"></ul>
   </details>
   <details id="ways">

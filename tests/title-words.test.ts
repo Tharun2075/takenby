@@ -16,8 +16,10 @@ const then = JSON.parse(readFileSync(new URL("./step-10-levels.json", import.met
 
 const short = ({ advice, reason, missing, reasons }: Verdict): Short =>
   ({ advice, reason, missing: missing.map(String), reasons: reasons.map(({ level, check, word, text }) => ({ level, check, word, text })) });
-/** The one text that differs. A page without a title, for which our own words stand, is not quoted. */
-const inNewWords = (old: Short): Short => JSON.parse(JSON.stringify(old).replace(/; its own page \\"A page on [\w.-]+\\" points to software/g, "").replace(/its own page (\\".*?\\") points to software/g, "a page of its own website is titled $1"));
+/** One word for one state: what the registrar said, and beside it that a website is there. */
+const inOneWord = (text: string) => text.replaceAll('"word":"Taken"', '"word":"Domain"').replace(/([\w.-]+) is taken: there is a website on it/g, "$1 has a website").replace(/(?<=\w) is taken\b/g, " cannot be registered and has a website").replace(/(?<=\w) are taken\b/g, " cannot be registered and have websites");
+/** The texts that differ. A page without a title, for which our own words stand, is not quoted. */
+const inNewWords = (old: Short): Short => JSON.parse(inOneWord(JSON.stringify(old)).replace(/; its own page \\"A page on [\w.-]+\\" points to software/g, "").replace(/its own page (\\".*?\\") points to software/g, "a page of its own website is titled $1"));
 
 const world = ({ domain, path, title, article, listed }: Firm) => {
   const summary = (description: string, type = "standard") => reply(200, { type, title: "Velmora", description, extract: `Velmora is a ${description.toLowerCase()}.`, content_urls: { desktop: { page: "https://en.wikipedia.org/wiki/Velmora" } } });

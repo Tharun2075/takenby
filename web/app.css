@@ -19,10 +19,23 @@ code { font: 0.8125rem/1.5 var(--mono); }
 
 .brand { display: flex; align-items: center; gap: 12px; }
 .brand img { display: block; }
-.intro { margin-top: 12px; color: var(--muted); font-size: 1.125rem; max-width: 60ch; }
+.intro { color: var(--muted); max-width: 60ch; }
 #for-whom { margin-top: 16px; color: var(--muted); font-weight: 600; }
 #headline { margin-top: 4px; }
-#router-line { margin-top: 8px; max-width: 75ch; }
+#router-line { margin-top: 16px; }
+.below > * + * { margin-top: 12px; }
+/* The one press that asks the services now. The saved results beside it ask nobody. */
+.live { display: inline-block; height: auto; min-height: 44px; padding: 8px 16px; font: inherit; font-weight: 600; text-decoration: none; color: var(--accent); background: transparent; border: 2px solid var(--accent); border-radius: 999px; cursor: pointer; }
+.live::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--accent); }
+.samples { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 8px; margin-top: 8px; }
+.sample { display: block; padding: 8px 12px; font-weight: 600; text-decoration: none; background: var(--tint); border-radius: var(--radius); }
+.sample .quiet { display: block; font-weight: 400; }
+.sample:hover span:first-child { text-decoration: underline; }
+/* The three lines first under the advice. */
+.lines-of { margin-top: 12px; }
+.lines-of li + li { margin-top: 8px; }
+#saved-about .live { display: table; margin-bottom: 8px; }
+.meaning { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
 
 form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
 label { flex-basis: 100%; font-weight: 600; }
@@ -32,7 +45,7 @@ button:disabled, button[aria-disabled="true"] { opacity: 0.6; cursor: default; }
 
 form #name, form #kind { flex-basis: 100%; }
 /* Smaller than the field above it, which wins no attention from here. */
-.by-hand { flex-basis: 100%; margin: 0; font-size: 0.875rem; }
+.by-hand { margin: 0; font-size: 0.875rem; }
 .by-hand summary { padding: 8px 0; font-weight: 400; color: var(--accent); }
 .by-hand label { display: block; margin-bottom: 4px; font-weight: 400; }
 .by-hand textarea { display: block; width: 100%; min-height: 64px; padding: 8px 14px; font: inherit; font-size: 1rem; color: inherit; background: var(--surface); border: 1px solid var(--muted); border-radius: var(--radius); outline-offset: -2px; resize: vertical; field-sizing: content; }
@@ -79,16 +92,19 @@ section > h2 + * { margin-top: 8px; }
 .step { margin-top: 12px; font-size: 0.875rem; min-height: 5em; }
 .step .now { margin-top: 0; min-height: 0; }
 .step .now li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (max-width: 480px) { .step { min-height: 7.75em; } }
+@media (max-width: 480px) { .step { min-height: 9em; } }
 .now p { font-weight: 600; font-variant-numeric: tabular-nums; }
 .now ul { margin-top: 4px; padding-left: 20px; }
 
 /* The first screen: the form, and a finished result beside it. Without the result the form stands alone. */
-.first { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 32px; align-items: start; margin-top: 24px; }
+.first { display: grid; grid-template: "form hero" auto "below hero" 1fr / minmax(0, 6fr) minmax(0, 5fr); gap: 16px 32px; align-items: start; margin-top: 24px; }
+.first > form { grid-area: form; }
+.first > .hero { grid-area: hero; }
+.first > .below { grid-area: below; }
 .first:not(:has(> .hero:not([hidden]))) { display: block; margin-top: 0; }
 .first > * { margin-top: 0; }
 .first:not(:has(> .hero:not([hidden]))) > form { margin-top: 24px; }
-.hero { min-height: 320px; border-color: var(--accent); }
+.hero { border-color: var(--accent); }
 .hero p + p { margin-top: 12px; }
 .hero-label { color: var(--muted); font-size: 0.875rem; }
 .hero .verdict { font-size: 2.25rem; font-weight: 800; letter-spacing: -0.01em; animation: arrive 0.5s ease-out both; }
@@ -111,7 +127,6 @@ details.more ul { margin-top: 8px; }
 .is-free { color: var(--success); }
 .is-unknown { color: var(--muted); }
 .quiet { color: var(--muted); font-size: 0.875rem; }
-form .limits { flex-basis: 100%; margin-top: 4px; }
 #hero-sites { margin-top: 8px; }
 #hero-sites li, #hero-left { margin-top: 4px; }
 
@@ -169,10 +184,8 @@ th, td { padding: 8px 12px 8px 0; text-align: left; vertical-align: top; border-
   main { padding-top: 16px; }
   .brand img { width: 32px; height: 32px; }
   h1 { font-size: 1.5rem; }
-  .intro { margin-top: 8px; font-size: 1rem; line-height: 1.4; }
   .first { display: block; margin-top: 12px; }
-  .first > #hero { margin-top: 24px; }
-  .hero { min-height: 380px; }
+  .first > #hero, .first > .below { margin-top: 16px; }
   .hero .verdict { font-size: 1.625rem; }
   form, .first > form, .first:not(:has(> .hero:not([hidden]))) > form { margin-top: 12px; gap: 4px 8px; }
   form label + input + p + label { margin-top: 4px; }
@@ -183,8 +196,14 @@ th, td { padding: 8px 12px 8px 0; text-align: left; vertical-align: top; border-
   .saved { margin-top: 8px; padding: 8px 12px; font-size: 0.875rem; }
   .saved + .plate { margin-top: 12px; }
   .plate { padding: 28px 16px 16px; }
+  .hero-label { font-size: 0.8125rem; }
   .ran thead { display: none; } /* each cell carries its own heading */
   .ran tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--line); }
   .ran td { display: block; padding: 0; border: 0; }
   .ran td::before { content: attr(data-head) ": "; color: var(--muted); }
+}
+/* The advice of the saved result stays on the first screen of a small phone. */
+@media (max-width: 360px) {
+  #for-whom { font-size: 0.875rem; }
+  .hero-label { font-size: 0.75rem; }
 }

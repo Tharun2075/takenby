@@ -17,7 +17,7 @@ const WATCH = `(() => { window.said = []; window.moved = []; window.told = []; c
   new MutationObserver(() => { const t = $("step-said").textContent; if (t && !$("step").hidden) said.push(t); }).observe($("step-said"), { childList: true });
   const live = $("known").closest("[role=status]"); new MutationObserver((all) => { if (all.some((m) => m.type === "childList" && m.addedNodes.length > 0)) told.push(live.innerText.trim()); }).observe(live, { childList: true, subtree: true });
   window.heads = []; new MutationObserver(() => heads.push($("verdict").innerText)).observe($("verdict"), { childList: true });
-  const tops = () => ["verdict", "known", "kinds", "step", "caution", "reasons", "basic-fold"].map((id) => $(id).getBoundingClientRect().top + scrollY);
+  const tops = () => ["verdict", "known", "kinds", "step", "lines", "reasons", "basic-fold"].map((id) => $(id).getBoundingClientRect().top + scrollY);
   let was = null; const look = () => { if (!$("known").hidden && !/^Checking/.test($("verdict").innerText)) { const now = tops(); if (was) now.forEach((t, i) => { if (Math.abs(t - was[i]) > 1) moved.push([i, was[i], t]); }); was = now; } requestAnimationFrame(look); }; look(); })()`;
 const text = (id: string) => `document.getElementById("${id}").hidden ? "" : document.getElementById("${id}").innerText`;
 
@@ -30,7 +30,7 @@ async function onPage(width: number, options: WorldOptions, work: (page: Page, w
       await page.open(w.base, width);
       await until(`document.readyState === "complete" && !document.getElementById("hero").hidden`);
       await page.js(WATCH);
-      await page.js(`(() => { document.getElementById("name").value = ${JSON.stringify(name)}; document.getElementById("form").requestSubmit(); })()`);
+      await page.js(`(() => { document.getElementById("name").value = ${JSON.stringify(name)}; document.getElementById("kind").value = ""; document.getElementById("form").requestSubmit(); })()`);
     };
     await work(page, w, go, until);
   } finally {
@@ -51,7 +51,7 @@ for (const width of WIDTHS) test(`SP1 at ${width} px the advice stands first, th
   assert.equal(await page.js(`document.getElementById("go").disabled`), false, "another check may start at once");
   await until(`document.getElementById("step-said").textContent !== ""`);
   await pause(100);
-  assert.deepEqual(await page.js("said"), ["The name on 3 sites: no page with exactly this name found; no call failed. The advice stays as it is."]);
+  assert.deepEqual(await page.js("said"), ["We searched chatlist.example, softbarn.example and teamtools.example for Velmora and found no page with exactly this name. That does not mean that nobody uses it there. The advice stays as it is."]);
   assert.deepEqual(await page.js("moved"), []);
   assert.deepEqual(await page.js(`[document.documentElement.scrollWidth <= innerWidth, document.querySelectorAll("#place-tiles .tile").length, document.getElementById("kind").value, sessionStorage.getItem("kinds")]`), [true, 3, "", null], "no kind is put into the visitor's mouth");
   assert.equal(new Set(await page.js(`heads.filter((h) => !/^Checking/.test(h) && !/Still/.test(h))`)).size >= 1, true);
@@ -137,7 +137,9 @@ test("SP8 a step that finds no website or fails says so, and one whose connectio
   await onPage(375, { override: (s) => (/ called /.test(s.body?.query ?? "") ? reply(200, { results: [] }) : undefined) }, async (page, _w, go, until) => {
     await go("Velmora");
     await until(`document.getElementById("step-said").textContent !== ""`);
-    assert.deepEqual(await page.js("said"), ["We found no websites where “team chat software” is listed. The advice stays as it is."]);
+    const said = await page.js("said");
+    assert.equal(said.length, 1);
+    assert.match(said[0], /^We searched the web for “team chat software called \w+”, “team chat software called \w+” and “team chat software called \w+” and found no website that lists such things\. That does not mean that nobody uses Velmora\. The advice stays as it is\.$/);
   });
   await onPage(375, { override: slowly(300) }, async (page, w, go, until) => {
     await go("Velmora");
@@ -154,7 +156,7 @@ for (const width of [375, 320]) for (const reads of ["verdict", "say-kind"]) tes
   await until(`!document.getElementById("step").hidden && !document.getElementById("now").hidden`);
   for (let still = 0, was = -1; still < 5; await pause(30)) { const y = await page.js("scrollY"); still = y === was ? still + 1 : 0; was = y; }
   await page.js(`document.getElementById("${reads}").scrollIntoView({ block: "start", behavior: "instant" })`);
-  const tops = `["known", "say-kind", "step", "caution", "reasons"].map((id) => document.getElementById(id).getBoundingClientRect().top)`;
+  const tops = `["known", "say-kind", "step", "reasons"].map((id) => document.getElementById(id).getBoundingClientRect().top)`;
   const was = await page.js(tops);
   assert.match(await page.js(text("verdict")), /^Look closer/, "the step still runs");
   await until(`document.getElementById("step-said").textContent !== ""`);

@@ -117,7 +117,7 @@ async function looksRight(page: Page, base: string, width: number, query: string
     head: $("verdict").innerText, under: $("verdict-rest").innerText, all: document.querySelector("main").innerText, outcome: $("outcome").innerText,
     order: [$("outcome"), $("hero"), $("compared")].map((n) => n.getBoundingClientRect().top), label: $("hero-label").innerText, saved: $("saved").textContent, folded: !$("compared").open,
     hero: ["hero-asked", "hero-found", "hero-how", "hero-sites", "hero-other"].map((id) => shows(id) && $(id).innerText.length > 10),
-    hidden: ["known", "step", "say-kind", "kinds", "missing", "rest", "now", "basic-fold", "chosen-fold", "sites", "cost", "free", "ran", "not-run"].filter(shows), notice: $("notice").textContent, wide: document.documentElement.scrollWidth <= innerWidth, busy: $("go").disabled }; })()`);
+    hidden: ["known", "step", "say-kind", "kinds", "missing", "rest", "now", "basic-fold", "chosen-fold", "sites", "cost", "lines", "meaning", "ran", "not-run"].filter(shows), notice: $("notice").textContent, wide: document.documentElement.scrollWidth <= innerWidth, busy: $("go").disabled }; })()`);
   assert.equal(seen.head, line, what);
   assert.match(seen.under, reason, what);
   const own = `${seen.outcome} ${seen.notice}`;

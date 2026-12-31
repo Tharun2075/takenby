@@ -186,8 +186,8 @@ test("M8 a clear answer is said clearly, and an unclear one is not", async () =>
   const answer = await setup().checker.check(parseName("Linear"));
   const { reasons } = judge(answer);
   assert.ok(reasons.some((r) => r.text === "linear.com cannot be registered"));
-  assert.doesNotMatch(JSON.stringify(reasons), /not confirmed|linear\.com is taken/);
-  assert.ok(reasons.some((r) => r.text.startsWith("linear.app is taken; ")), "a website answers there");
+  assert.doesNotMatch(JSON.stringify(reasons), /not confirmed|linear\.com cannot be registered and has/);
+  assert.ok(reasons.some((r) => r.text.startsWith("linear.app cannot be registered and has a website; ")), "a website answers there");
   assert.ok(!reasons.some((r) => r.text.includes("linear.in")), ".in is never clear, so it is not asked");
 });
 

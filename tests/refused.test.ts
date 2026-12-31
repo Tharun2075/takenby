@@ -133,12 +133,12 @@ test("RF5 on the page: first who refused, then that all 8 were refused, with the
       await page.open(`${base}/`, 1280);
       const until = async (what: string) => { for (let i = 0; i < 400; i++) { if (await page.js(what)) return; await pause(25); } assert.fail(`never: ${what}`); };
       await until(`document.readyState === "complete" && !document.getElementById("hero").hidden`);
-      await page.js(`(() => { document.getElementById("name").value = ${JSON.stringify(name)}; document.getElementById("form").requestSubmit(); })()`);
-      await until(`!document.getElementById("missing").hidden && !document.getElementById("verdict").innerText.startsWith("Checking")`);
+      await page.js(`(() => { document.getElementById("name").value = ${JSON.stringify(name)}; document.getElementById("kind").value = ""; document.getElementById("form").requestSubmit(); })()`);
+      await until(`document.getElementById("lines").getClientRects().length > 0 && !document.getElementById("verdict").innerText.startsWith("Checking")`);
       await pause(200);
       const shown = (await page.js(`document.querySelector("main").innerText`)) as string;
       // This one stands there always, and says what a limit is.
-      const always = "Paid lookups are limited each day. When they are used up, the free checks still run";
+      const always = "Checking is free for you. We can ask some services only so many times a day. After that the other checks still run";
       assert.ok(shown.includes(always));
       return shown.replace(always, "");
     };
@@ -149,7 +149,7 @@ test("RF5 on the page: first who refused, then that all 8 were refused, with the
     await read("Quillhaven");
     const last = await read("Marl");
     assert.ok(last.includes(REFUSED), last.slice(0, 1500));
-    assert.match(last, /The free checks (?:still ran|keep working)/);
+    assert.match(last, /The other checks (?:still ran|keep working)/);
     assert.doesNotMatch(last, /used up|Take it/);
   } finally {
     await page.close();

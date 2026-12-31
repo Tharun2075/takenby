@@ -8,14 +8,26 @@ import { createApp } from "../src/server.ts";
 import { setup } from "./helpers.ts";
 
 const read = (file: string) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
-const page = read("web/index.html");
+const pageFile = read("web/index.html");
+const page = pageFile;
 const script = read("web/app.ts");
 const styles = read("web/app.css");
+/** As the server sends it: with the saved result in it. */
+const served = async (path: string) => {
+  const server = createApp({ visitorCredits: 0 });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const body = await (await fetch(`http://127.0.0.1:${(server.address() as { port: number }).port}${path}`)).text();
+  server.close();
+  server.closeAllConnections();
+  return body;
+};
+const start = await served("/");
 const text = page.replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
 const at = (what: string) => { const i = page.indexOf(what); assert.ok(i > 0, `${what} is on the page`); return i; };
 /** What stands between the tags of the element with this id. */
-function inside(id: string): string {
-  const start = at(`id="${id}"`);
+function inside(id: string, page = pageFile): string {
+  const start = page.indexOf(`id="${id}"`);
+  assert.ok(start > 0, id);
   const tag = /<(\w+)[^<]*$/.exec(page.slice(0, start))![1]!;
   let depth = 1;
   const each = new RegExp(`<${tag}\\b|</${tag}>`, "g");
@@ -24,18 +36,18 @@ function inside(id: string): string {
   throw new Error(`${id} is not closed`);
 }
 
-test("PG1 the headline says what a visitor gets and what to type, under the line that says who it is for, and claims no more", () => {
-  assert.match(page, /<h2 id="headline" class="verdict">See who already uses your name\. Say what you are naming, and we look for the websites to check\.<\/h2>/);
-  assert.ok(at("About to name a product, app or shop?") < at('id="headline"') && at('id="headline"') < at('class="intro"') && at('class="intro"') < at('id="form"'));
+test("PG1 the headline says what a visitor gets, under the line that says who it is for, and claims no more", () => {
+  assert.match(page, /<h2 id="headline" class="verdict">See who already uses your name\.<\/h2>/);
+  assert.ok(at("About to name a product, app or shop?") < at('id="headline"') && at('id="headline"') < at('id="form"'));
   assert.match(page, /<h1>TakenBy<\/h1>/);
   assert.doesNotMatch(page + script, /any kind|\banything\b|every kind/i);
 });
 
-test("PG2 the line under it goes on from there, and the old hint is gone with what pointed at it", () => {
-  assert.ok(text.includes("we look for the websites to check. Then we search those sites for your name and run six basic checks. Sometimes we find no site, and then we say so."));
+test("PG2 what happens stands under the form, and the old hint is gone with what pointed at it", () => {
+  assert.ok(text.includes("Say what you are naming, and we look for the websites to check. Then we search those sites for your name and run six basic checks. Sometimes we find no site, and then we say so."));
   assert.equal(text.split("About to name a product, app or shop?").length, 2);
   assert.doesNotMatch(page + script, /kind-hint|For people about to name|with the evidence/);
-  for (const [, ids] of page.matchAll(/aria-(?:describedby|labelledby)="([^"]+)"/g)) for (const id of ids!.split(" ")) assert.ok(page.includes(`id="${id}"`), id);
+  for (const [, ids] of page.matchAll(/aria-(?:describedby|labelledby)="([^"]+)"/g)) for (const id of ids!.split(" ")) assert.ok(start.includes(`id="${id}"`), id);
 });
 
 test("PG2 with nothing resting, one name gets exactly six basic checks, and the search for websites is none of them", async () => {
@@ -50,37 +62,33 @@ test("PG2 with nothing resting, one name gets exactly six basic checks, and the 
   assert.deepEqual([...live].filter((p) => !(CHECK_IDS as readonly string[]).includes(p) && !["sites", "places", "readback", "meanings", "repo", "variants"].includes(p)), []);
 });
 
-test("PG3 the line about the search comes after the intro, is hidden until the record is read, and holds no typed name or number", () => {
-  assert.ok(at('class="intro"') < at('id="router-line"') && at('id="router-line"') < at('id="form"'));
-  assert.match(page, /<p id="router-line" hidden><\/p>/);
-  assert.match(script, /routerSaid\(router\)/);
-  assert.match(script, /get\("router-line"\)\.hidden = !router/);
+test("PG3 the line about the search stands under the saved results, and the page itself holds no typed name or number", () => {
+  assert.match(start, /<\/ul>\s*<p id="router-line" class="quiet">Produck’s search finds services[^<]* it offered \d+ services; we could use \d+\.[^<]*<\/p>/);
+  assert.ok(start.indexOf('id="hero"') < start.indexOf('id="router-line"'));
+  assert.doesNotMatch(page, /router-line|it offered/);
 });
 
-test("PG4 the form comes before the example, with the word on limits in it and outside the fold", () => {
-  assert.ok(at('id="name"') < at('id="hero"'));
-  const form = inside("form");
-  assert.match(form, /<p id="limits" class="quiet limits">Paid lookups are limited each day\. When they are used up, the free checks still run, and the result says what is missing\.<\/p>/);
-  assert.ok(form.indexOf('id="limits"') > form.indexOf('id="example"'), "under the buttons");
+test("PG4 the form comes before the example; under both, outside the fold, nobody can think that a visitor pays", () => {
+  assert.ok(at('id="name"') < at('id="hero"') && at('id="hero"') < at('id="limits"'));
+  assert.match(page, /<p id="limits" class="quiet limits">Checking is free for you\. We can ask some services only so many times a day\. After that the other checks still run, and the result says what is missing\.<\/p>/);
   assert.doesNotMatch(inside("by-hand"), /limits/);
-  assert.doesNotMatch(page, /cost us money/);
+  assert.doesNotMatch(page + script, /cost us money|Paid lookups|free checks/);
 });
 
 test("PG5 the example has its parts, and its older sentences are gone", () => {
-  const hero = inside("hero");
+  const hero = inside("hero", start);
   const order = ["hero-label", "hero-asked", "hero-found", "hero-how", "hero-sites", "hero-left", "hero-failed", "hero-other"].map((id) => hero.indexOf(`id="${id}"`));
   assert.ok(order.every((i, n) => i > 0 && (n === 0 || i > order[n - 1]!)), order.join());
   assert.match(hero, /<ul id="hero-sites">/);
-  assert.doesNotMatch(script, /Nobody told TakenBy|That site came up|See the page it found|See that saved run|this one in full/);
-  assert.match(script, /get\("hero-failed"\)\.hidden = !first\.failed/);
-  assert.match(script, /get\("hero-left"\)\.hidden = first\.notSearched === 0/);
+  assert.doesNotMatch(script + start, /Nobody told TakenBy|That site came up|See the page it found|See that saved run|this one in full/);
 });
 
 test("PG7 the comparison is one folded part, with its table folded inside it", () => {
   const compared = inside("compared");
   for (const id of ["saved", "shortlist", "side-fold"]) assert.ok(compared.includes(`id="${id}"`), id);
   assert.match(inside("side-fold"), /id="side"/);
-  assert.match(page, /<details id="compared" hidden>\s*<summary id="compared-line">/);
+  assert.match(page, /<details id="compared">\s*<summary id="compared-line"><!-- compared -->/);
+  assert.match(start, /<summary id="compared-line">Saved comparison of \d+ names: /);
   assert.doesNotMatch(page, /<h2>Side by side/);
   assert.match(script, /`Checking \$\{\w+(?:\.\w+)?\} names, \$\{\w+(?:\.\w+)?\} done`/);
 });
@@ -88,7 +96,7 @@ test("PG7 the comparison is one folded part, with its table folded inside it", (
 test("PG8 PG9 PG10 the folded parts stand in their order, each with a line of its own", () => {
   assert.match(inside("chosen-fold"), /<summary id="chosen-line">[\s\S]*id="chosen"/);
   const basic = inside("basic-fold");
-  assert.ok(basic.includes('id="free"') && basic.includes('id="tiles"') && basic.includes('<summary id="basic-line">'));
+  assert.ok(basic.includes('id="tiles"') && basic.includes('<summary id="basic-line">'));
   assert.match(inside("not-fold"), /<summary id="not-line">[\s\S]*id="not-checked-list"/);
   const order = ["outcome", "sites", "chosen-fold", "basic-fold", "ran", "not-fold", "ways"].map((id) => at(`id="${id}"`));
   assert.deepEqual(order, [...order].sort((a, b) => a - b));
@@ -107,7 +115,7 @@ test("PG11 the last part says which services answer, with the names from the rec
 
 test("PG14 the styles are in the one file, and the page gets the file with its lines", async () => {
   assert.doesNotMatch(page, / style=/);
-  for (const rule of ["#headline", "#router-line", "form .limits", "#hero-sites", "#compared, #not-fold, #ways, #chosen-fold, #basic-fold"]) assert.ok(styles.includes(`${rule} {`), rule);
+  for (const rule of ["#headline", "#router-line", ".below > * + *", "#hero-sites", "#compared, #not-fold, #ways, #chosen-fold, #basic-fold"]) assert.ok(styles.includes(`${rule} {`), rule);
   const server = createApp({ visitorCredits: 0 });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const { port } = server.address() as { port: number };

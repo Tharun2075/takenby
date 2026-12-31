@@ -5,7 +5,7 @@ For developers. The [README](../README.md) says what TakenBy does and shows one 
 Three numbers. The first is from the saved test output, [test-output.txt](test-output.txt), the others from
 [the saved run](../runs/saved-run.json):
 
-- **814** automatic tests, and none fails
+- **823** automatic tests, and none fails
 - **1 of 1** failed searches in the saved run was answered by another service (a refusal that we did
   not cause)
 - **4** paid calls for that whole check, three chosen websites included
@@ -153,7 +153,8 @@ them. A failure that **we caused ourselves** is in a second run, labelled so; se
   ([src/checker.ts:731](../src/checker.ts#L731)). Today that is a web search. What it finds narrows the gap and never
   closes it: the check still counts as missing, and the advice names it.
 - **A time limit for the whole check:** 18.5 seconds. What has no answer by then is named as not checked. The time counts
-  from the moment the routes are known. When the router gives no answer at all, waiting for the routes is part of it.
+  from the moment the routes are known. When the router gives no answer at all, waiting for the routes is part of it. A check of three names can take up to about 37 seconds
+  when a service hangs: two names are checked at a time, and the third waits for its turn. The page itself stops waiting when no line has come for 60 seconds, says so, and keeps what was found.
 - **When nothing at all answers,** nothing was looked at, so nothing is said about the name: "NAME could not be checked now.
   This says nothing about the name." Then the reason, once. There is no advice, no kind to choose and no count, and the saved
   result of the first screen stands under it with its date. A comparison says it once for all names, and in the JSON answer
@@ -270,7 +271,7 @@ about 38 good ones. We tried it on texts it was not made with, 1,054 description
 535 kinds read, we judged 2 and about 9 to be wrong or to say nothing.
 
 **Who is named first.** For a name typed alone, holders stand in this order. The headline names the first one, and the
-others stay in the list ([src/verdict.ts:184](../src/verdict.ts#L184)).
+others stay in the list ([src/verdict.ts:197](../src/verdict.ts#L197)).
 
 1. The encyclopedia's own article under exactly this name, about something made or run that is still there.
 2. The company on the name's .com.

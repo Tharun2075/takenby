@@ -286,7 +286,7 @@ Each has an id used in the test names. A step is done when its checks pass.
 - F2 The large line holds the advice and its one reason. The rest stands under it. Times carry their zone.
 - V1 A website counts once. A longer title, "Name.Cool" or "Name Help" is not the name. Pages about a known holder are
   no other holders.
-- V5 A domain with a known website is "taken", and no doubt is said behind it.
+- V5 One word for one state: a domain with a known website "cannot be registered and has a website", and no doubt is said behind it.
 - V6 With a gap at a chosen or found website the advice is not "Take it".
 
 ## Words of the result (`tests/result-words.test.ts`)
@@ -298,12 +298,12 @@ Each has an id used in the test names. A step is done when its checks pass.
   Without equal checks there is no winner and the order is the typed one.
 
 ## Order and folds of the page (`tests/page-parts.test.ts`, `tests/page-lines.test.ts`)
-- PG1 PG2 The line above the headline says who the page is for, the headline what a visitor gets and what to type, the line
-  under it what then happens: six basic checks, counted in a run with nothing resting, beside the search for websites.
+- PG1 PG2 The line above the headline says who the page is for, the headline what a visitor gets, and the text
+  under the form what then happens: six basic checks, counted in a run with nothing resting, beside the search for websites.
 - PG15 (`tests/none-failed.test.ts`) "No call failed", "none failed" and "no check failed" stand only when every call behind
   the line was answered at the first try, the searches that found the websites included. Every call is made to fail in turn.
-- PG3 The line about the search is worked out from the saved run: a refusal is told only when the record holds one.
-- PG4 The form comes before the example. The word on limits is in the form, outside every fold.
+- PG3 The line about the search is worked out from the saved run: a refusal is told only when the record holds one. It stands under the saved results.
+- PG4 The form comes before the example. The word on limits is outside every fold and lets nobody think that a visitor pays.
 - PG5 The example shows each website, what was left out and what failed, all from the record.
 - PG7 The saved comparison is folded. A visitor's own comparison opens by itself, and its line names what failed.
 - PG8 PG9 Websites and basic checks are folded on saved runs and open on a live check. The closed line names each failure,
@@ -515,7 +515,7 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
 ## A missing answer (`tests/missing.test.ts`)
 - J30 A check that ends without an answer sends the router's search a new goal, for the missing fact. It names no service.
 - J31 What it finds narrows the gap and never closes it. The advice stays careful and names the gap.
-- J32 A website on the .com shows that it is taken, and no website there never reads as free.
+- J32 A website on the .com is told when the registrar is silent, and no website there never reads as free.
 - J33 A service that just failed is not asked again, and at the limit no new question is asked.
 
 ## Saved run and README
@@ -612,6 +612,12 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
   still counts for the day. An error of one service keeps its second try and its spare.
 - OT12 at 1280, 375 and 320 px and OT13 "Try again" in a real browser: pressed too early it sends nothing, says how long and moves nothing; then the
   full result comes while what was found stays, for one name, for a comparison, and when nothing at all had answered.
+- FS1 to FS8 (`tests/first-screen.test.ts`) In a real browser. The form holds the name and the kind of the saved result beside it; Check opens that run
+  with its date and asks nobody, any change makes a normal check, one press empties the form. Four samples open saved results with their date. At 375
+  by 667 and 320 by 568 px the saved advice is on the first screen, and at every width, light and dark, nothing of the page appears late. A result has its
+  three lines first, "taken" is said at no moment, each website stands once with its title as a title, no sentence stands twice, and a missing check is
+  seen without a press. What a word means stands apart from the holders. When no line comes for 60 seconds the page says so and keeps what was found.
+- WT1 (`tests/waiting.test.ts`) Three names before services that never answer take about 37 seconds, the number in DETAILS.md.
 - TW1 to TW5 (`tests/title-words.test.ts`) A page of a company's own website is quoted by its title, and no text says from it what the
   company makes: line, table row, details, what is said early, saved runs, README and details. The saved runs are judged as by tag
   step-10, and the test lists every sort of firm that is not. A page without a title is not quoted.

@@ -84,7 +84,7 @@ test("J2 the company on the name's own .com is never put below a code project", 
 
 test("J2 the leading holder comes first: the main entry, then the company on .com, then the others", async () => {
   const all = await checked((a) => { project(a, "Fast build tool"); company(a); mainEntry(a); heldDomains(a, "com"); listed(a, ["Zuvaqen Cloud", "a hosting company", false]); });
-  assert.deepEqual(words(all), [["encyclopedia", "Clearly in use"], ["companies", "Clearly in use"], ["code", "Clearly in use"], ["domains", "Taken"]], "a longer name helps nobody beside them");
+  assert.deepEqual(words(all), [["encyclopedia", "Clearly in use"], ["companies", "Clearly in use"], ["code", "Clearly in use"], ["domains", "Domain"]], "a longer name helps nobody beside them");
 });
 
 test("J2 a longer name is no reason, and the firm on the .com is named once, with its trade", async () => {
@@ -108,7 +108,7 @@ test("J2 the strongest come first, whatever check they are from, and remarks tha
 test("J3 three known kinds of name read well: a firm, an ordinary word, an invented name", async () => {
   const firm = judge(await checked((a) => { mainEntry(a); company(a); project(a, "A Go wrapper for the Zuvaqen Web API"); heldDomains(a, "com"); }));
   assert.deepEqual([firm.line, firm.rest], ["Avoid. Zuvaqen is already well known: Audio streaming service.", "All 6 checks answered."]);
-  assert.deepEqual(firm.reasons.map((r) => r.word), ["Clearly in use", "Clearly in use", "Taken"], "somebody's helper project is not beside a famous holder");
+  assert.deepEqual(firm.reasons.map((r) => r.word), ["Clearly in use", "Clearly in use", "Domain"], "somebody's helper project is not beside a famous holder");
   const ordinary = judge(await checked((a) => {
     if (a.checks.encyclopedia.state === "answered") a.checks.encyclopedia.facts.entry = { title: "Zuvaqen", url: "https://en.wikipedia.org/wiki/Zuvaqen", kind: "word", description: "Volcanic glass", exact: true };
     company(a, "Zuvaqen", "zuvaqen.shop");

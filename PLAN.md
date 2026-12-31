@@ -292,8 +292,14 @@ search for websites: "…, but 1 of the 3 searches for websites got no answer." 
 told to take a name, and no name is called free; a domain "can be registered". A page that was found and only mentions the
 name, or could not be read again, is named there too, so it is never denied.
 
-A domain is called "taken" when a website is known there: a company record, or a page the web check found on it.
-Only of the others it is said that they "cannot be registered", and only then the page explains the doubt in that.
+Of a domain the page says in one word what the registrar answered, from the first line to the last card: it "can be registered" or it
+"cannot be registered". When a website is known there (a company record, or a page the web check found on it), "and has a website" stands
+beside it. Only without one the page explains the doubt in "cannot be registered".
+
+Under the advice of one name stand three lines first: who holds it, each once with its source; what we could not check; and what to do
+next. They come with the verdict as `lines`. The box says a thing short, the card in full: the reason why a check is missing stands in
+its card. No sentence stands twice. A remark that is only the meaning of a word (`meaning` in the JSON answer) stands under the
+holders, apart from them. A page's title is quoted as a title, and each website of the web check has one line.
 
 Left to the tile of its check, and out of the reasons: a holder with a longer name, a register read only in part, a page
 on a website that does not count, and, beside a strong holder, every remark and every code project that is not strong.
@@ -390,7 +396,7 @@ remarks that name nobody. The page shows five and folds the rest under "N more",
 sources leave open.
 
 Words on the page and in the JSON answer (`word`): "Clearly in use" for a strong clash, "In use" for a clash,
-"Longer name" for a holder whose name only begins with this one, "Taken" or "Domain" before what is said of a domain, and "Cannot be registered" or "Can be registered" in the table, "Not a holder"
+"Longer name" for a holder whose name only begins with this one, "Domain" before what is said of a domain, and "Cannot be registered" or "Can be registered" in the table, "Not a holder"
 for a project made for the name, "Note", "No holder found", "Could not check". They say what was found,
 not how good a company is. The colour only repeats the word.
 
@@ -522,8 +528,11 @@ missing from a verdict is never in a fold. On a live check the results stand ope
 
 The first screen shows `runs/saved-comparison.json`, made by `scripts/save-comparison.ts`, in a closed fold until a
 visitor checks a name. It is labelled "Saved comparison, not live" with its date. The file holds the
-answers as they came; the server puts them in order with the present rules. The example button only
-fills in the form. Other people's code accounts are left out of the saved files.
+answers as they came; the server puts them in order with the present rules. `src/first-screen.ts` writes the saved result, the
+samples and the closed line of the comparison into the page before it is sent, so nothing appears late. The form is filled with the
+name and the kind of that result. Check with both unchanged opens that saved run and asks nobody; any change makes a normal check.
+"Try an example live" and, on a saved run, "Check it live now" are the only buttons there that say live. When no line of an answer has
+come for 60 seconds the page stops waiting, says so, and keeps what was found. Other people's code accounts are left out of the saved files.
 
 ## Decisions
 

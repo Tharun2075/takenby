@@ -9,6 +9,7 @@ import { isTitledWithKind, isUnsure } from "./kind.ts";
 import type { Known, Next } from "./known.ts";
 import type { StepResult } from "./server.ts";
 import type { Shortlist } from "./shortlist.ts";
+import { wholeSite } from "./sites.ts";
 import { ROUTER_DOWN } from "./told.ts";
 
 export const SPOKEN: Record<CheckId, string> = {
@@ -250,7 +251,7 @@ export const sayKind = ({ kind, places, saved, resting, known = false }: { kind:
   (kind || places > 0 || saved || resting ? "" : known ? "Not naming that? Choose another kind." : "Say what you are naming, and we also look for the websites of that kind to check.");
 
 /** A sentence whose sources are links: the text of each link, and where it leads. */
-type Piece = string | { text: string; url: string };
+export type Piece = string | { text: string; url: string };
 const says = ({ source }: Known): Piece => ({ text: new URL(source).hostname.replace(/^www\./, ""), url: source });
 /**
  * Quotes what a source says of a holder, and tells which words of it are searched with. So it is true even when the words
@@ -264,12 +265,17 @@ export function knownSaid(name: string, { known, also, level, starts, why }: Nex
     ...(also ? [" Something else has this name too, and ", says(also), ` says of it: “${also.says}”.`] : []),
   ];
 }
+/** What was asked to find websites, when none came up. */
+const noSites = ({ kind, words, of }: Extract<SitesResult, { state: "answered" }>): string =>
+  `We searched the web for ${spoken(words.map((word) => `“${kind} called ${word}”`))} and found no website that lists such things.${of < words.length ? ` Only ${of} of the ${words.length} searches got an answer.` : ""}`;
 /** What came of it. It is said once, and read aloud. `ran` is the record of the check. */
 export function stepSaid(name: string, { sites, places, changed }: Pick<StepResult, "sites" | "places" | "changed">, ran: RanRow[]): string {
   if (changed) return `${changed.by.text}. This changed the advice from “${changed.from}” to “${changed.to}”.`;
   const stays = "The advice stays as it is.";
   if (sites.state === "failed") return `We could not look for the websites: ${sites.why}. ${stays}`;
-  if (sites.sites.length === 0) return `We found no websites where “${sites.kind}” is listed. ${stays}`;
+  if (sites.sites.length === 0) return `${noSites(sites)} That does not mean that nobody uses ${name}. ${stays}`;
+  // Nothing found and nothing missing: in one line what was searched, and what that does not say.
+  if (places.every((p) => stateOf(p, name, sites.kind) === "none") && sites.of === sites.words.length) return `We searched ${spoken(places.map((p) => p.place))} for ${name} and found no page with exactly this name. That does not mean that nobody uses it there. ${stays}`;
   return `${chosenLine({ places, sites, name, kind: sites.kind, ran })}. ${stays}`;
 }
 export const STEP_STOPPED = "The search for the websites stopped before it was done. The advice stays as it is.";
@@ -530,3 +536,16 @@ export const againFrom = (clock: string): string => `It can work from ${clock}.`
 export const AGAIN_NOW = "It can work now.";
 export const ASKING_AGAIN = "Asking again for what is missing. What was found stays here meanwhile.";
 export const tooEarly = (seconds: number): string => `Not yet: Produck can be asked again in ${seconds} ${seconds === 1 ? "second" : "seconds"}. Nothing was used up.`;
+
+/** One line for each website: its first page, and how many more there are. */
+export function onePerSite<P extends { url: string }>(pages: P[]): { page: P; more: number }[] {
+  return [...Map.groupBy(pages, (p) => wholeSite(new URL(p.url).hostname)).values()].map((all) => ({ page: all[0]!, more: all.length - 1 }));
+}
+/** The line of the fold under a step whose result stands beside the advice already. */
+export const searchedOn = (sites: string[]): string => `Websites searched: ${spoken(sites)}`;
+/** When no line has come for so long, the page waits no longer. The longest check of the server is far shorter. */
+export const SILENT_MS = 60_000;
+export const silentSaid = (hasSome: boolean): string => `Nothing has come from the server for ${SILENT_MS / 1000} seconds, so this page has stopped waiting. ${hasSome ? "What was found until then stays here. " : ""}Press Check to ask again.`;
+/** An ordinary word. It is nobody who holds the name, so the page keeps it apart from those who do. */
+export const MEANING = "What the word means";
+export const hostOf = (url: string): string => (URL.canParse(url) ? new URL(url).hostname.replace(/^www\./, "") : url);

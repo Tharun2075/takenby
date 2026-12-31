@@ -121,6 +121,8 @@ test("F1 the first screen shows a finished saved result: its finding big, how it
     assert.ok(judge(kinds[0]!.done.answer).reasons.some((r) => r.level === "strong" && `${r.text}.` === first!.by!.text && r.source === first!.by!.url));
     assert.ok(first!.by.text.startsWith(first!.by.site) &&first!.by.words.length === 3 && first!.by.times >= 2);
     assert.deepEqual([first!.advice, first!.reason], [judge(kinds[0]!.done.answer).advice, judge(kinds[0]!.done.answer).reason], "read from the record");
+    const start = await (await fetch(`${base}/`)).text();
+    assert.match(start, /<div class="first">\s*<form id="form"[\s\S]*?<\/form>\s*<section id="hero"[\s\S]*?<strong>Saved result, not live<\/strong>, \d+ \w+ 20\d\d<\/p>/);
     for (const { path, sites, recordedAt } of saved.kinds) {
       assert.ok(sites.length > 0 && /^20\d\d-/.test(recordedAt));
       assert.equal((await fetch(base + path)).status, 200);
@@ -131,8 +133,6 @@ test("F1 the first screen shows a finished saved result: its finding big, how it
     server.closeAllConnections();
   }
   const [html, script, styles] = ["web/index.html", "web/app.ts", "web/app.css"].map(read) as [string, string, string];
-  assert.match(html, /<div class="first">\s*<form id="form"[\s\S]*?<\/form>\s*<section id="hero"[\s\S]*?<strong>Saved result, not live<\/strong>/);
-  assert.match(script, /"Saved result, not live"\), `, \$\{dated\(first\.recordedAt\)\}`/);
   for (const typed of [kinds[0]!.run.name, kinds[0]!.run.kind!, ...kinds.flatMap(({ done }) => (done.answer.sites?.state === "answered" ? done.answer.sites.sites.map((s) => s.site) : []))]) {
     assert.ok(!`${html}${script}`.toLowerCase().includes(typed.toLowerCase()), `${typed} comes from the record`);
   }
@@ -142,7 +142,7 @@ test("F1 the first screen shows a finished saved result: its finding big, how it
 
 test("F2 the large line holds only the advice and its reason, times carry their zone, and what helps nobody is gone", () => {
   const [html, script] = ["web/index.html", "web/app.ts"].map(read) as [string, string];
-  assert.match(html, /<p id="verdict" class="verdict" role="status"><\/p>\s*<p id="verdict-rest"/);
+  assert.match(html, /<p id="verdict" class="verdict" role="status"><\/p>\s*<ul id="lines"/);
   assert.match(script, /setHeading\("verdict", \.\.\.lineNodes\(shown, line, state\)\)/);
   assert.equal(script.match(/toLocale(?:Time)?String\("en-GB"[^)]*(?:hour)[^)]*\)/g)?.every((call) => /timeZoneName: "short"/.test(call)), true);
   assert.doesNotMatch(script, /`Checked: |Registered firms|active registered/);

@@ -3,6 +3,7 @@ import { createServer, type Server, type ServerResponse } from "node:http";
 import { stripTypeScriptTypes } from "node:module";
 import type { Checker, Naming } from "./checker.ts";
 import { type Answer, type Asking, CHECK_IDS, type CheckEvent, type Outage, type PlaceResult, type RanRow, type SitesResult } from "./facts.ts";
+import { type Screen, firstScreen } from "./first-screen.ts";
 import { type MayFinish, onlyWaited } from "./finish.ts";
 import { KindError, parseKind } from "./kind.ts";
 import { type Name, NameError, parseName, parseNames } from "./names.ts";
@@ -150,6 +151,8 @@ export const shownComparison = ({ answers, ...run }: SavedComparison): ShownComp
 export interface SavedRecords {
   comparison: { recordedAt: string; names: string[] };
   run: { recordedAt: string; name: string };
+  /** The run in which we made a service fail. */
+  caused: { recordedAt: string; name: string };
   /** One website of that run: what the search offered for it, and what the calls gave. */
   router: RouterExample | null;
   /** Which service answered, over all saved records. */
@@ -164,8 +167,8 @@ export interface SavedRecords {
 /** The runs of one name as two kinds, by the address of their page. */
 const KIND_RUNS = { "/saved-one-kind": "../runs/one-kind.json", "/saved-other-kind": "../runs/other-kind.json" };
 const answerIn = ({ lines }: SavedRun): FullAnswer => (lines.at(-1) as Extract<StreamLine, { type: "done" }>).answer;
-export const savedRecords = (comparison: SavedComparison, run: SavedRun, kinds: [string, SavedRun][]): SavedRecords => ({
-  comparison: { recordedAt: comparison.recordedAt, names: comparison.answers.map((a) => a.name) }, run: { recordedAt: run.recordedAt, name: run.name },
+export const savedRecords = (comparison: SavedComparison, run: SavedRun, caused: SavedRun, kinds: [string, SavedRun][]): SavedRecords => ({
+  comparison: { recordedAt: comparison.recordedAt, names: comparison.answers.map((a) => a.name) }, run: { recordedAt: run.recordedAt, name: run.name }, caused: { recordedAt: caused.recordedAt, name: caused.name },
   router: routerExample(run),
   who: whoAnswered([answerIn(run), ...kinds.map(([, one]) => answerIn(one)), ...comparison.answers]),
   kinds: kinds.map(([path, saved]) => {
@@ -198,6 +201,8 @@ function presentRules(run: SavedRun): SavedRun {
     : line.type === "done" ? { ...line, answer: { ...line.answer, ran: line.answer.ran.map((row) => withAges(row, at)), ...(line.answer.places && { places: line.answer.places.map(told) }), verdict: judge(line.answer) } } : line)) };
 }
 
+/** Where the page for a link with a name in it is kept: no address of its own. */
+const ASKED = "/ asked";
 /** The page's files, read once. The page script is TypeScript with its types taken out here. */
 function loadPage(): Map<string, { type: string; body: string | Buffer }> {
   const bytes = (file: string) => readFileSync(new URL(`../web/${file}`, import.meta.url));
@@ -205,19 +210,24 @@ function loadPage(): Map<string, { type: string; body: string | Buffer }> {
   const script = (file: string) => ({ type: "text/javascript; charset=utf-8", body: stripTypeScriptTypes(text(file)) });
   const asIs = (type: string, ...files: string[]) => files.map((file) => [`/${file}`, { type, body: bytes(file) }] as const);
   const kinds = Object.entries(KIND_RUNS).map(([path, file]): [string, SavedRun] => [path, JSON.parse(text(file)) as SavedRun]);
+  const comparison = JSON.parse(text("../runs/saved-comparison.json")) as SavedComparison;
+  const shown = shownComparison(comparison);
+  const records = savedRecords(comparison, JSON.parse(text("../runs/saved-run.json")), JSON.parse(text("../runs/caused-failure.json")), kinds);
+  const screen = (which: Screen) => ({ type: "text/html; charset=utf-8", body: firstScreen(text("index.html"), which, records, shown) });
   return new Map<string, { type: string; body: string | Buffer }>([
-    ["/", { type: "text/html; charset=utf-8", body: text("index.html") }],
-    ["/saved-run", { type: "text/html; charset=utf-8", body: text("index.html") }],
+    ["/", screen("start")],
+    [ASKED, screen("asked")],
+    ["/saved-run", screen("run")],
     ["/saved-run.json", { type: "application/json; charset=utf-8", body: JSON.stringify(presentRules(JSON.parse(text("../runs/saved-run.json")))) }],
-    ["/caused-failure", { type: "text/html; charset=utf-8", body: text("index.html") }],
+    ["/caused-failure", screen("run")],
     ["/caused-failure.json", { type: "application/json; charset=utf-8", body: JSON.stringify(presentRules(JSON.parse(text("../runs/caused-failure.json")))) }],
-    ["/saved-comparison.json", { type: "application/json; charset=utf-8", body: JSON.stringify(shownComparison(JSON.parse(text("../runs/saved-comparison.json")))) }],
+    ["/saved-comparison.json", { type: "application/json; charset=utf-8", body: JSON.stringify(shown) }],
     ...kinds.flatMap(([path, run]) => [
-      [path, { type: "text/html; charset=utf-8", body: text("index.html") }] as const,
+      [path, screen("run")] as const,
       [`${path}.json`, { type: "application/json; charset=utf-8", body: JSON.stringify(presentRules(run)) }] as const,
     ]),
     // What can be opened when nothing new can be checked, with its date.
-    ["/saved.json", { type: "application/json; charset=utf-8", body: JSON.stringify(savedRecords(JSON.parse(text("../runs/saved-comparison.json")), JSON.parse(text("../runs/saved-run.json")), kinds)) }],
+    ["/saved.json", { type: "application/json; charset=utf-8", body: JSON.stringify(records) }],
     ["/app.js", script("app.ts")],
     // The page reads names and places with the same code as the server, at the addresses app.ts imports.
     ["/src/finish.ts", script("../src/finish.ts")],
@@ -226,6 +236,7 @@ function loadPage(): Map<string, { type: string; body: string | Buffer }> {
     ["/src/kind.ts", script("../src/kind.ts")],
     ["/src/page-lines.ts", script("../src/page-lines.ts")],
     ["/src/places.ts", script("../src/places.ts")],
+    ["/src/sites.ts", script("../src/sites.ts")],
     ["/src/place-said.ts", script("../src/place-said.ts")],
     ...asIs("text/css; charset=utf-8", "app.css", "tokens.css"),
     ...asIs("image/svg+xml", "logo/logo-tile.svg"),
@@ -392,7 +403,7 @@ export function createApp(options: AppOptions): Server {
         return sendJson(response, 405, { error: "Only GET is allowed." }, { allow: "GET, HEAD" });
       }
       const [path = "/", query = ""] = (request.url ?? "/").split("?", 2);
-      const file = page.get(path);
+      const file = page.get(path === "/" && /(?:^|&)(?:names?|kind|places)=/.test(query) ? ASKED : path);
       if (file) {
         const kept = file.type === "font/woff2" ? "public, max-age=86400" : "no-cache";
         response.writeHead(200, { ...HEADERS, "content-type": file.type, "cache-control": kept });

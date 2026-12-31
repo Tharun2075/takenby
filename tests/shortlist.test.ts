@@ -181,7 +181,7 @@ test("L6 too few lookups left: every name gets the free checks alike, and none o
   const { status, text } = await get("/api/shortlist?names=Linear,Zuvaqen,Third");
   assert.equal(status, 200);
   const list = JSON.parse(text);
-  assert.equal(list.cost.text, "Comparing 3 names in full needs 6 limited lookups, and 5 are left for comparisons. So only the free checks run, and the result says what is missing. The first 2 names would fit in full.");
+  assert.equal(list.cost.text, "Comparing 3 names in full needs 6 limited lookups, and 5 are left for comparisons. So only the other checks run, and the result says what is missing. The first 2 names would fit in full.");
   for (const n of list.names) assert.deepEqual(n.missing.filter((m: any) => m.resting).map((m: any) => m.check), ["companies", "web"], n.name);
   assert.equal(sent.filter((s) => /^(exa|tavily|companyenrich|firecrawl):/.test(s.route_id)).length, 0);
   assert.doesNotMatch(costOf([3, 3], 5, null, false).text, /would fit/);
@@ -192,7 +192,7 @@ test("L6 no wording on the page or in the API speaks of paid calls", async () =>
   for (const path of ["/", "/app.js", "/api/shortlist/cost?names=Linear,Zuvaqen", "/api/shortlist?names=Linear,Zuvaqen"]) {
     assert.doesNotMatch((await get(path)).text.replace(/^\s*(\/\*|\*|\/\/).*$/gm, ""), /paid (call|search|one)/i, path);
   }
-  assert.match((await get("/")).text, /the free checks still run/);
+  assert.match((await get("/")).text, /the other checks still run/);
 });
 
 test("L7 the API gives the names in order, each with its cells and the address of its whole answer", async () => {

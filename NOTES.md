@@ -499,6 +499,12 @@ The router answered 503 for about a minute. Failures of 24 hours used, and paid 
 A slow service and a router that hangs look the same from here. So a paid call that times out belongs to the same run of failures as the one before it, until one is
 answered. That lets a service that only hangs count once, too; each of its calls still counts for the day.
 
+## The page in fewer words, 31 December 2026: words and layout, no paid call
+
+The page was looked at before and after in ten states (one name, one with a kind, three names, failures, every saved run) at 1280, 375 and 320 px, light
+and dark. Verdict, level and order are those of the commit before; `tests/step-10-levels.json` still holds them, and only the word for a domain differs.
+Measured before services that never answer: three names 37.3 seconds; when only the paid ones hang 12.5.
+
 ## Recorded answers
 
 `tests/fixtures/answers.json` holds real answers, cut down to the fields we read.

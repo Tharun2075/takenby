@@ -144,7 +144,7 @@ export function costOf(each: number[], left: number, why: string | null, saved: 
   if (paid === 0) {
     return { paid, left, enough, text: saved
       ? `Comparing ${each.length} names asks nothing new: their answers are saved from earlier checks.`
-      : `Comparing ${each.length} names needs free checks only, unless a service fails or a check has to wait, and another service is asked instead.` };
+      : `Comparing ${each.length} names needs none of the lookups that we limit, unless a service fails or a check has to wait, and another service is asked instead.` };
   }
   if (enough) {
     return { paid, left, enough, text: `Comparing ${each.length} names may use ${lookups(paid)}, and more only if a service fails or a check has to wait, and is asked again. ${capital(areLeft(left))} for comparisons.` };
@@ -153,5 +153,5 @@ export function costOf(each: number[], left: number, why: string | null, saved: 
   for (let sum = 0; fit < each.length && sum + each[fit]! <= left; fit++) sum += each[fit]!;
   const instead = fit >= 2 ? ` The first ${fit} names would fit in full.` : "";
   return { paid, left, enough, why: why ?? `comparing these names in full needs ${lookups(paid)}, and ${areLeft(left)}`,
-    text: `Comparing ${each.length} names in full needs ${lookups(paid)}, and ${areLeft(left)} for comparisons. So only the free checks run, and the result says what is missing.${instead}${why ? ` The reason: ${why}.` : ""}` };
+    text: `Comparing ${each.length} names in full needs ${lookups(paid)}, and ${areLeft(left)} for comparisons. So only the other checks run, and the result says what is missing.${instead}${why ? ` The reason: ${why}.` : ""}` };
 }

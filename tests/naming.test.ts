@@ -284,7 +284,7 @@ test("I7 the page tells in three short lines how the sites were found", async ()
   const { lines: listed } = await saidOf({ onSite: at("Zuvaqen | Zindlebarn") });
   assert.equal(listed[2], "Then Zuvaqen was searched on each of them. A page with exactly this name was found on zindlebarn.example. No page with exactly this name was found on zindles.plurble.example.");
   const { lines: none } = await saidOf({ examples: (_k, word) => [`${word}.example`] });
-  assert.equal(none[1], "No site came up for two of the three words, so no site was added.");
+  assert.equal(none[1], "No website came up for two of the three words, so none was searched for Zuvaqen. That does not mean that nobody uses Zuvaqen.");
   const { lines: failed } = await saidOf({ down: ["seeker", "spare", "exa", "tavily"] });
   assert.match(failed.join(" "), /^Sites for “zindle” could not be looked for\. The reason: .*500.*No site was added\.$/);
 });

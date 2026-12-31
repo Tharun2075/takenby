@@ -44,7 +44,7 @@ test("CW4 the price of a comparison, with 0 and 1 left", () => {
   assert.match(costOf([1, 0], 1, null, false).text, /may use 1 limited lookup, .* 1 is left for comparisons\.$/);
   assert.match(costOf([1, 0], 0, null, false).text, /needs 1 limited lookup, and none is left for comparisons\./);
   assert.equal(costOf([1, 1], 1, null, false).why, "comparing these names in full needs 2 limited lookups, and 1 is left");
-  assert.match(costOf([0, 0], 0, null, false).text, /needs free checks only/);
+  assert.match(costOf([0, 0], 0, null, false).text, /needs none of the lookups that we limit/);
 });
 
 test("CW5 a search that may make one lookup", async () => {

@@ -4,15 +4,16 @@ import type {
 import { finishOnce, joined, joinedList, type MayFinish } from "../src/finish.ts";
 import { articleSaid, comparedSaid, isTitledWithKind, KindError, oneKind, parseKind, sitesSaid } from "../src/kind.ts";
 import { NameError, parseNames, projectName } from "../src/names.ts";
-import { AGAIN_NOW, againFrom, SITES_FOR_IT, containSaid, ASKING_AGAIN, outageOfNames, outageParts, outageSaid, tooEarly, KINDS_TO_PRESS, knownSaid, LAST_RESORT, STEP_STOPPED, stepSaid, TITLES, addressParts, anewSaid, basicLine, byWeight, chosenLine, comparedLine, newQuestion, savedFrom, savedSaid, whySwitched, failedSaid, INDEX_ONLY, leftSaid, noCompany, noPage, noProject, notCheckedLine, offeredSaid, passedBefore, passedSaid, routerSaid, sayKind, searchedSaid, servicesSaid, sideLine, siteSaid, triedSaid, webRead, type Weights } from "../src/page-lines.ts";
+import { AGAIN_NOW, againFrom, hostOf, MEANING, type Piece, onePerSite, searchedOn, SILENT_MS, silentSaid, SITES_FOR_IT, containSaid, ASKING_AGAIN, outageOfNames, outageParts, outageSaid, tooEarly, KINDS_TO_PRESS, knownSaid, LAST_RESORT, STEP_STOPPED, stepSaid, TITLES, addressParts, anewSaid, basicLine, byWeight, chosenLine, comparedLine, newQuestion, savedFrom, savedSaid, whySwitched, INDEX_ONLY, noCompany, noPage, noProject, notCheckedLine, offeredSaid, passedBefore, passedSaid, sayKind, searchedSaid, servicesSaid, sideLine, webRead, type Weights } from "../src/page-lines.ts";
 import { parsePlaces, PlacesError } from "../src/places.ts";
 import { chosenSaid, noRouteSaid } from "../src/place-said.ts";
 import type { Attempt } from "../src/reliability.ts";
 import type { CostLine, FullAnswer, FullShortlist, SavedRecords, SavedRun, ShortlistLine, ShownComparison, StepResult, StreamLine } from "../src/server.ts";
 import type { Cost } from "../src/shortlist.ts";
-import { gapLines, NAMES_ITSELF, onceEach, ROUTER_DOWN } from "../src/told.ts";
+import { onceEach, ROUTER_DOWN } from "../src/told.ts";
+import { untitled } from "../src/sites.ts";
 import type { Unchecked } from "../src/unchecked.ts";
-import type { Cell, Reason } from "../src/verdict.ts";
+import type { Cell, Reason, Verdict } from "../src/verdict.ts";
 
 /** A state is always a word; its colour only repeats the word. */
 type State = "strong" | "weak" | "free" | "unknown" | "plain";
@@ -117,7 +118,7 @@ function price(d: DomainFact): string {
 }
 const domainRow = (d: DomainFact, taken: string[] = []) => item(link(d.domain, d.url), ": ", ...(
   d.state === "free" ? [word("can be registered", "free"), price(d)]
-  : d.state === "held" ? [word(taken.includes(d.domain) ? "taken" : "cannot be registered", "weak")]
+  : d.state === "held" ? [word("cannot be registered", "weak"), taken.includes(d.domain) ? ", has a website" : ""]
   : [word("could not check", "unknown")]));
 /** `taken`: a website is known there. That is known only when the other checks have answered. */
 const domainNodes = (domains: DomainFact[], taken: string[] = [], heldFirst = false): Node[] => [
@@ -127,7 +128,8 @@ const domainNodes = (domains: DomainFact[], taken: string[] = [], heldFirst = fa
 const countries = new Intl.DisplayNames("en", { type: "region", fallback: "code" });
 const country = (code: string) => (/^[A-Z]{2}$/.test(code) ? (countries.of(code) ?? code) : code);
 const nearNames = (n: number) => (n > 0 ? [quiet(n === 1 ? "1 result without exactly this name was left out." : `${n} results without exactly this name were left out.`)] : []);
-const linkRow = (l: Link) => item(link(l.title, l.url));
+/** The website, and the title of its page as a title: it is what the page calls itself, and no finding of ours. */
+const titled = (l: Link): (Node | string)[] => [link(hostOf(l.url), l.url), [untitled(new URL(l.url)), hostOf(l.url)].includes(l.title) ? "" : `, a page titled “${l.title}”`];
 
 /** What is being named in the check on the page, and the name when it is only one. */
 let kindNow = "";
@@ -144,7 +146,7 @@ const BODIES: { [Id in CheckId]: (facts: FactsOf[Id], weights: Weights) => Node[
   ],
   encyclopedia: ({ entry, meanings }) => meanings && !entry ? [el("p", {}, "A search of the encyclopedia found no entry under the bare name, and these with an addition.")]
     : entry
-    ? [el("p", { class: "article", "data-url": entry.url }, entry.near ? "Similar spelling, not this name: " : "", link(entry.title, entry.url), entry.kind === "common" ? entry.description && `: ${entry.description}` : articleSaid(entry.description, kindNow)), ...(entry.kind === "common" ? [quiet("A common word with several meanings.")] : [])]
+    ? [el("p", { class: "article", "data-url": entry.url }, entry.near ? "Similar spelling, not this name: " : entry.kind === "word" || entry.kind === "common" ? "As a word: " : "", link(entry.title, entry.url), entry.kind === "common" ? entry.description && `: ${entry.description}` : articleSaid(entry.description, kindNow)), ...(entry.kind === "common" ? [quiet("A common word with several meanings.")] : [])]
     : [el("p", {}, "No entry with this title.")],
   companies: (facts, weights) => [
     ...(facts.companies.length ? list(byWeight(facts.companies, (c) => c.url, weights), (c) => (c.url ? item(`${c.name}, `, link(c.domain, c.url)) : item(`${c.name}, no website of its own given`))) : [el("p", {}, noCompany(facts))]), ...nearNames(facts.nearNames),
@@ -155,8 +157,8 @@ const BODIES: { [Id in CheckId]: (facts: FactsOf[Id], weights: Weights) => Node[
     ...nearNames(facts.nearNames),
   ],
   web: (facts, weights) => [
-    ...(facts.site ? [el("p", {}, "Website: ", link(facts.site.title, facts.site.url))] : []),
-    ...(facts.mentions.length ? list(byWeight(facts.mentions, (m) => m.url, weights), linkRow) : [el("p", {}, noPage(facts))]), ...(webRead(facts) ? [quiet(webRead(facts))] : []), ...nearNames(facts.nearNames),
+    ...(facts.site ? [el("p", {}, "Website: ", ...titled(facts.site))] : []),
+    ...(facts.mentions.length ? list(onePerSite([...(facts.site ? [facts.site] : []), ...byWeight(facts.mentions, (m) => m.url, weights)]).filter(({ page }) => page !== facts.site), ({ page, more }) => item(...titled(page), more > 0 ? `, and ${more} more ${more === 1 ? "page" : "pages"} there` : "")) : [el("p", {}, noPage(facts))]), ...(webRead(facts) ? [quiet(webRead(facts))] : []), ...nearNames(facts.nearNames),
   ],
 };
 
@@ -208,7 +210,7 @@ function showPlace(result: PlaceResult, name: string): void {
   } else {
     state.replaceChildren(word(...placeState(result, name)));
     body.replaceChildren(
-      ...(result.page ? [el("p", {}, link(result.page.title, result.page.url)), el("p", {}, placeWeight(result, name))] : []),
+      ...(result.page ? [el("p", {}, link("A page", result.page.url), ` titled “${result.page.title}”`), el("p", {}, placeWeight(result, name))] : []),
       quiet(result.how),
     );
   }
@@ -273,7 +275,7 @@ function showNotChecked(texts: string[]): void {
 }
 
 const LIMITS = get("limits").textContent;
-const hintResting = () => { get("limits").textContent = "Looking for new websites rests for now. Websites found for the same words in the last day are still used, and the free checks keep working."; };
+const hintResting = () => { get("limits").textContent = "Looking for new websites rests for now. Websites found for the same words in the last day are still used, and the other checks keep working."; };
 
 /** The verdict was said before the last answer. */
 let early = false;
@@ -510,7 +512,7 @@ const refusalOf = ({ error, startsAgain, unchecked }: { error?: string; startsAg
 /** When it goes on, in the visitor's own time, and what can be opened until then. */
 async function restNodes(startsAgain: string | null): Promise<Node[]> {
   const time = startsAgain && new Date(startsAgain).toLocaleString("en-GB", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZoneName: "short" });
-  const nodes = [el("p", {}, `The free checks keep working. ${time ? `Full live checks start again on ${time}, your time.` : "We do not know when full live checks start again."}`)];
+  const nodes = [el("p", {}, `The other checks keep working. ${time ? `Full live checks start again on ${time}, your time.` : "We do not know when full live checks start again."}`)];
   const response = await fetch("/saved.json").catch(() => null);
   if (!response?.ok) return nodes;
   const { comparison, run } = (await response.json()) as SavedRecords;
@@ -524,10 +526,20 @@ async function showRest(startsAgain: string | null): Promise<void> {
   get("rest").hidden = false;
 }
 
-/** Stands beside every verdict. */
+const piecesOf = (pieces: Piece[]): (Node | string)[] => pieces.map((piece) => (typeof piece === "string" ? piece : link(piece.text, piece.url)));
+/** The three lines first under the advice: who holds the name, what could not be checked, and what to do now. */
+function showThree({ lines, trademarks }: Verdict): void {
+  get("lines").hidden = false;
+  const line = (id: string, title: string, ...rest: (Node | string)[]) => get(id).replaceChildren(el("strong", {}, `${title}:`), " ", ...rest);
+  line("who", "Who holds it", ...piecesOf(lines.who));
+  line("lacks", "What we could not check", lines.lacks);
+  line("next", "What to do next", `${lines.next} `, ...trademarkLinks(trademarks));
+}
+const trademarkLinks = (trademarks: Verdict["trademarks"]): (Node | string)[] =>
+  [...trademarks.flatMap((t, i) => [i === 0 ? "" : i === trademarks.length - 1 ? " and " : ", ", link(t.title, t.url)]), ".", ...trademarks.flatMap((t) => (t.note ? [` ${t.note}`] : []))];
+/** Stands beside every comparison. */
 function showCaution(id: string, { caution, trademarks }: Pick<FullAnswer["verdict"], "caution" | "trademarks">): void {
-  const links = trademarks.flatMap((t, i) => [i === 0 ? "" : i === trademarks.length - 1 ? " and " : ", ", link(t.title, t.url)]);
-  get(id).replaceChildren(`${caution} Search trademarks yourself: `, ...links, ".", ...trademarks.flatMap((t) => (t.note ? [` ${t.note}`] : [])));
+  get(id).replaceChildren(`${caution} Search trademarks yourself: `, ...trademarkLinks(trademarks));
 }
 
 /** Drawn together with the result, so nothing moves later. */
@@ -648,7 +660,13 @@ function arrange({ verdict: { tiles: weights, cells }, checks }: FullAnswer): vo
 }
 
 /** The strongest five in sight. The rest, and what the sources leave open, are in the fold. */
-function showReasons(reasons: Reason[]): void {
+function showReasons(all: Reason[], line: string): void {
+  // The headline is one of them already, and who holds the name stands under it with the source.
+  const isAbove = (r: Reason) => line.toLowerCase().includes(r.text.toLowerCase());
+  const reasons = all.filter((r) => !r.meaning && !isAbove(r));
+  const meaning = all.find((r) => r.meaning);
+  get("meaning").hidden = !meaning;
+  if (meaning) get("meaning").replaceChildren(el("strong", {}, `${MEANING}:`), isAbove(meaning) ? " it is said above, and it is no holder of the name. " : ` ${meaning.text}. That is no holder of the name. `, link("Source", meaning.source));
   const row = (r: Reason) => item(word(r.word, COLOURS[r.level]), `: ${r.text}. `, r.source && link("Source", r.source));
   const more = reasons.slice(MOST_SHOWN);
   const asides = [...new Set(reasons.flatMap((r) => (r.aside ? [r.aside] : [])))];
@@ -657,22 +675,24 @@ function showReasons(reasons: Reason[]): void {
     el("ul", {}, ...more.map(row), ...asides.map((text) => el("li", { class: "quiet" }, text)))))] : []));
 }
 
+/** What else was found, and the pages that only a person can judge. */
+const foundSaid = ({ lines, look }: Verdict): (Node | string)[] => [lines.found, ...(look.length > 0 ? [look.length === 1 ? " Open it: " : " Open them: ", ...look.flatMap((l, i) => [i > 0 ? "; " : "", ...titled(l)]), "."] : [])];
+/** Short: the reason stands in full in the card of each check. */
+const withoutWhy = (text: string, whys: string[]): string => whys.reduce((rest, why) => rest.replace(` The reason: ${why}.`, ""), text);
+
 function showAnswer(answer: FullAnswer): void {
   const { verdict } = answer;
   if (verdict.unchecked) return showUnchecked(verdict.unchecked, answer.outage);
   showStates(answer);
-  // Too few to weigh much, so the visitor gets them to look at, right beside the number.
-  showVerdict(verdict.shown, verdict.line, verdict.label ? VERDICTS[verdict.label]! : "unknown", verdict.rest, ...(verdict.uses.length > 0 && VERDICTS[verdict.label ?? ""] !== "strong" && verdict.label !== "Crowded"
-    ? [" See for yourself: ", ...verdict.uses.flatMap((u, i) => [i > 0 ? " · " : "", link(u.title, u.url)])] : []),
-  ...(verdict.look.length > 0 ? [verdict.look.length === 1 ? " The page: " : " The pages: ", ...verdict.look.flatMap((u, i) => [i > 0 ? " · " : "", link(u.title, u.url)])] : []));
+  showVerdict(verdict.shown, verdict.line, verdict.label ? VERDICTS[verdict.label]! : "unknown", ...foundSaid(verdict));
+  showThree(verdict);
   if (answer.checks.domains.state === "answered") tile("domains").querySelector(".domain-list")!.replaceChildren(...domainNodes(answer.checks.domains.facts.domains, verdict.taken, verdict.cells.domains.state === "clash"));
   arrange(answer);
   // The box below says it, with the button.
   get("not-run").hidden = !verdict.notRun || verdict.notRun.includes(ROUTER_DOWN);
   if (answer.outage) showOutage(answer.outage, "verdict-rest", outageSaid(), outageParts(answer, answer.next?.why === ROUTER_DOWN ? [SITES_FOR_IT] : []));
-  get("not-run").textContent = verdict.notRun;
-  showCaution("caution", verdict);
-  showReasons(verdict.reasons);
+  get("not-run").textContent = withoutWhy(verdict.notRun ?? "", verdict.missing.map((m) => m.why).concat(whysAt(answer.places), answer.sites?.state === "failed" ? [answer.sites.why] : []));
+  showReasons(verdict.reasons, verdict.line);
   const missing = get("missing");
   const resting = [
     ...Object.values(answer.checks).filter((c) => c.state === "failed" && c.resting).map((c) => TITLES[c.id]),
@@ -680,16 +700,8 @@ function showAnswer(answer: FullAnswer): void {
     ...(answer.sites?.state === "failed" && answer.sites.resting ? [`Sites for “${answer.sites.kind}”`] : []),
   ];
   const asked = [...Object.values(answer.checks), ...(answer.places ?? []), ...(answer.sites ? [answer.sites] : [])];
-  const restingWhys = [...new Set(asked.flatMap((r) => (r.state === "failed" && r.resting && !verdict.notRun?.includes(r.why) ? [r.why] : [])))];
-  const broken = verdict.missing.filter((m) => !resting.includes(TITLES[m.check]) && !(answer.outage && m.why === ROUTER_DOWN));
-  missing.hidden = broken.length + resting.length === 0;
-  missing.replaceChildren(
-    ...(broken.length ? [
-      el("p", {}, word("Could not check", "unknown"), ", so the verdict may change:"),
-      el("ul", {}, ...gapLines(broken.map((m) => ({ what: TITLES[m.check], why: m.why, then: m.then }))).map((text) => item(text))),
-    ] : []),
-    ...(resting.length ? [el("p", {}, word("Resting", "unknown"), `: ${resting.join(", ")}.${restingWhys.length > 0 ? ` The reason: ${restingWhys.join("; ")}.` : ""} The free checks still ran, and the advice may change.`)] : []),
-  );
+  missing.hidden = resting.length === 0;
+  missing.replaceChildren(...(resting.length && !verdict.notRun ? [el("p", {}, word("Resting", "unknown"), `: ${resting.join(", ")}. The other checks still ran, and the advice may change.`)] : []));
   const { next } = answer;
   // It is read aloud when it comes, so the same text is not put there a second time.
   const pieces = next ? knownSaid(answer.name, next) : [];
@@ -705,8 +717,7 @@ function showAnswer(answer: FullAnswer): void {
   get("basic-line").textContent = basicLine(answer);
   if (answer.places?.length) get("chosen-line").textContent = chosenLine(answer);
   showNotChecked(verdict.notChecked);
-  get("free").hidden = free.size === 0 || verdict.reasons.some((r) => r.level === "strong");
-  get("free-list").replaceChildren(...[...free.values()].map((d) => domainRow(d)));
+  showLonger(verdict.reasons.some((r) => r.level === "strong"));
   const all = Object.values(answer.checks);
   get("checked").textContent = all.every((c) => c.cached) ? savedFrom(all.flatMap((c) => c.savedAt ?? []), moment) : "";
   tellOnce([
@@ -715,6 +726,11 @@ function showAnswer(answer: FullAnswer): void {
   ]);
 }
 
+/** The longer names that can be registered, in the card of the domains and nowhere else. Never beside a strong holder. */
+function showLonger(isHeld: boolean): void {
+  document.getElementById("free")?.remove();
+  if (free.size > 0 && !isHeld) tile("domains").querySelector(".domain-list")!.after(el("div", { id: "free" }, el("h4", {}, "Longer names that can be registered"), el("ul", { id: "free-list" }, ...[...free.values()].map((d) => domainRow(d)))));
+}
 const whysAt = (places: PlaceResult[] = []) => places.flatMap((p) => (p.state === "failed" ? [p.why] : p.readBack?.state === "failed" ? [p.readBack.why] : []));
 /** Goes over the page from top to bottom. The first place that gives a reason keeps it. */
 function tellOnce(whys: string[]): void {
@@ -777,7 +793,6 @@ function showLine(line: StreamLine, name: string, others?: KindSeen[]): void {
     }
     case "check":
       showCheck(line.result);
-      if (line.result.id === "domains" && line.result.state === "answered") keepFree((line.result.facts as FactsOf["domains"]).domains);
       break;
     case "meanings": return showMeanings(line.result);
     case "sameKind": return showSameKind(line.result);
@@ -845,8 +860,8 @@ function clear(): void {
   placesNow = [];
   ranNow = [];
   get("limits").textContent = LIMITS;
-  for (const id of ["router-line", "rest", "outage", "saved", "hero", "saved-about", "cost", "compared", "shortlist", "side-fold", "outcome", "known", "step", "say-kind", "kinds", "list-say-kind", "sites", "sites-before", "chosen-fold", "basic-fold", "free", "missing", "not-fold", "ran"]) get(id).hidden = true;
-  for (const node of [tiles, placeTiles, ...["known", "order", "side-head", "side-rows", "reasons", "caution", "list-caution", "ran-said", "ran-rows", "free-list"].map((id) => get(id))]) node.replaceChildren();
+  for (const id of ["samples", "rest", "outage", "saved", "hero", "saved-about", "cost", "compared", "shortlist", "side-fold", "outcome", "lines", "meaning", "known", "step", "say-kind", "kinds", "list-say-kind", "sites", "sites-before", "chosen-fold", "basic-fold", "missing", "not-fold", "ran"]) get(id).hidden = true;
+  for (const node of [tiles, placeTiles, ...["known", "order", "side-head", "side-rows", "reasons", "list-caution", "ran-said", "ran-rows"].map((id) => get(id))]) node.replaceChildren();
 }
 
 function reset({ places, kind }: Wish): void {
@@ -878,6 +893,26 @@ function setFolds(open: boolean, ...ids: string[]): void {
 
 /** Hands over each line of a streamed answer as it arrives. */
 async function readStream<Line extends { type: string }>(address: string, show: (line: Line) => void, signal: AbortSignal | null = null): Promise<void> {
+  const silent = new AbortController();
+  let any = false;
+  let quiet: ReturnType<typeof setTimeout> | undefined;
+  const wait = () => {
+    clearTimeout(quiet);
+    quiet = setTimeout(() => silent.abort(new Silent(silentSaid(any))), SILENT_MS);
+  };
+  wait();
+  try {
+    await readLines(address, (line: Line) => { any = true; wait(); show(line); }, AbortSignal.any([silent.signal, ...(signal ? [signal] : [])]));
+  } catch (error) {
+    // A browser may tell of the broken connection first.
+    throw silent.signal.aborted ? silent.signal.reason : error;
+  } finally {
+    clearTimeout(quiet);
+  }
+}
+/** The connection stands, and nothing comes through it. */
+class Silent extends Error {}
+async function readLines<Line extends { type: string }>(address: string, show: (line: Line) => void, signal: AbortSignal): Promise<void> {
   const response = await fetch(address, { headers: { accept: "application/x-ndjson" }, signal });
   if (!response.ok || !response.body) throw refusalOf((await response.json()) as Parameters<typeof refusalOf>[0]);
   let finished = false;
@@ -924,7 +959,7 @@ function showShortlist(shortlist: Omit<FullShortlist, "cost" | "about">, wish: W
   const heading = get("why");
   if (heading.textContent !== why) setHeading("why", ...withAddresses(why));
   // Names that miss the same checks share one sentence.
-  const idle = Map.groupBy(names.filter((n) => n.notRun && !(outage && n.notRun.includes(ROUTER_DOWN))), (n) => n.notRun!);
+  const idle = Map.groupBy(names.filter((n) => n.notRun && !(outage && n.notRun.includes(ROUTER_DOWN))), (n) => withoutWhy(n.notRun!, n.missing.map((m) => m.why).concat(whysAt(n.places), sites?.state === "failed" ? [sites.why] : [])));
   get("list-not-run").hidden = idle.size === 0;
   get("list-not-run").replaceChildren(...[...idle].map(([text, of]) => el("p", {}, of.length === names.length ? `For all names: ${text}` : `For ${of.map((n) => n.name).join(", ")}: ${text}`)));
   showSayKind("list-say-kind", { kind: wish.kind, places: wish.places.length, saved, resting: names.some((n) => n.missing.some((m) => m.resting)) });
@@ -934,8 +969,6 @@ function showShortlist(shortlist: Omit<FullShortlist, "cost" | "about">, wish: W
   get("order").replaceChildren(...names.map((n) => item(
     whole(n.name), ...(n.unchecked ? [n.line.slice(n.name.length)] : [": ", ...lineNodes(n.shown, n.line, n.label ? VERDICTS[n.label]! : "unknown")]),
     el("p", { class: "quiet" }, n.rest),
-    // What asked nobody stands above for all names, with its reason.
-    ...gapLines(n.missing.filter((m) => !n.unchecked && !n.notRun?.includes(m.why) && !(outage && m.why === ROUTER_DOWN)).map((m) => ({ what: TITLES[m.check].toLowerCase(), why: m.why, then: m.then }))).map((text) => el("p", { class: "quiet" }, NAMES_ITSELF.test(text) ? text : `Could not check ${text}`)),
   )));
   get("side-head").replaceChildren(el("tr", {}, el("th", { scope: "col" }, "Check"), ...names.map((n) => el("th", { scope: "col" }, whole(n.name)))));
   const row = (title: string, cells: HTMLElement[], by = "") => el("tr", {}, el("th", { scope: "row" }, title, ...(by ? [el("span", { class: "by" }, by)] : [])), ...cells);
@@ -949,9 +982,9 @@ function showShortlist(shortlist: Omit<FullShortlist, "cost" | "about">, wish: W
     ...places.map((place) => row(place, names.map((n) => {
       const found = n.places!.find((p) => p.place === place)!;
       if (found.state === "failed") return cell(n.name, UNKNOWN, found.why, null);
-      return cell(n.name, placeState(found, n.name), found.page?.title ?? "", found.page?.url ?? null);
+      return cell(n.name, placeState(found, n.name), found.page ? `a page titled “${found.page.title}”` : "", found.page?.url ?? null);
     }))),
-    ...(Object.keys(TITLES) as CheckId[]).map((id) => row(TITLES[id], names.map((n) => cell(n.name, cellWord(n.cells[id]), n.cells[id].text, n.cells[id].source)), answeredBy(id))),
+    ...(Object.keys(TITLES) as CheckId[]).map((id) => row(TITLES[id], names.map((n) => cell(n.name, cellWord(n.cells[id]), [n.cells[id].text, n.missing.find((m) => m.check === id)?.then].filter(Boolean).join(". "), n.cells[id].source)), answeredBy(id))),
   );
   get("side-fold").hidden = false;
   showNotChecked([...notChecked, ...(places.length ? [INDEX_ONLY] : [])]);
@@ -1033,7 +1066,8 @@ function showUnchecked({ line, reason }: Unchecked, outage?: Outage): void {
   get("verdict-rest").textContent = reason;
   get("outcome").after(get("hero"), get("compared"));
   if (outage) showOutage(outage, "verdict-rest", "", "Nothing was checked.");
-  void showHero(false).catch(() => { get("hero").hidden = true; });
+  get("hero").hidden = false;
+  fit(get("hero-found"));
   void showSavedComparison().catch(() => {});
 }
 /** Says why nothing was checked. The saved comparison stands under it, labelled. */
@@ -1063,31 +1097,6 @@ async function showSavedComparison(): Promise<void> {
 }
 
 const savedRecords = async () => (await (await fetch("/saved.json")).json()) as SavedRecords;
-/** The first thing a stranger sees: what one real run found, on sites that nobody had named, and what failed in it. All of it is read from the records. */
-async function showHero(alsoRouter = true): Promise<void> {
-  const mine = turn;
-  const { kinds, router } = await savedRecords();
-  if (turn !== mine) return;
-  get("router-line").hidden = !router || !alsoRouter;
-  if (router) get("router-line").replaceChildren(`${routerSaid(router)} `, el("a", { href: "/saved-run" }, "See that run"));
-  const first = kinds.find((k) => k.by);
-  get("hero").hidden = !first;
-  if (!first?.by) return;
-  get("hero-label").replaceChildren(el("strong", {}, "Saved result, not live"), `, ${dated(first.recordedAt)}`);
-  get("hero-asked").replaceChildren(`“${first.name}” for ${oneKind(first.kind)}: `, word(`${first.shown}.`, "strong"));
-  setHeading("hero-found", ...withAddresses(first.by.text));
-  get("hero-how").textContent = triedSaid(first.kind, first.by.words);
-  get("hero-sites").replaceChildren(...first.found.map((s) => item(s.url ? link(s.site, s.url) : s.site, `: ${siteSaid(s)}`)));
-  get("hero-left").hidden = first.notSearched === 0;
-  get("hero-left").textContent = leftSaid(first.notSearched);
-  get("hero-failed").hidden = !first.failed;
-  if (first.failed) {
-    const [lead, rest] = failedSaid(first.failed);
-    get("hero-failed").replaceChildren(el("strong", {}, lead), ` ${rest}`);
-  }
-  get("hero-other").replaceChildren(el("a", { href: first.path }, "See this run in full"), ".", ...kinds.filter((k) => k !== first).flatMap((k) =>
-    [` The same name as ${oneKind(k.kind).slice(0, -k.kind.length)}`, el("a", { href: k.path }, `“${k.kind}”`), " led to other sites."]));
-}
 /** The services behind the checks, as they answered in the saved records. */
 async function showWho(): Promise<void> {
   const { who } = await savedRecords();
@@ -1142,7 +1151,8 @@ async function compare(names: string[], wish: Wish, notice = ""): Promise<void> 
     });
   } catch (error) {
     button.disabled = false;
-    await refuse(error);
+    if (error instanceof Silent && get("order").childElementCount > 0) setHeading("why", document.createTextNode(problemText(error)));
+    else await refuse(error);
   } finally {
     stopClock();
     button.disabled = false;
@@ -1262,7 +1272,7 @@ function followStep(answer: FullAnswer, step: Step, mine: number, own: AbortCont
 }
 /** Only when the advice is another one now, the top is drawn anew. The step says so itself, and once, so the heading is not read aloud a second time. */
 function showStepResult(answer: FullAnswer, { verdict, places, sites, changed }: StepResult): void {
-  if (places.length > 0) get("chosen-line").textContent = chosenLine({ places, sites, name: answer.name, kind: sites.kind, ran: ranNow });
+  if (places.length > 0) get("chosen-line").textContent = searchedOn(places.map((p) => p.place));
   if (!changed) return;
   get("verdict").setAttribute("aria-live", "off");
   // The text under the advice is being read, so it moves by one line at most. The room of a longer advice is kept, what the
@@ -1274,9 +1284,10 @@ function showStepResult(answer: FullAnswer, { verdict, places, sites, changed }:
   const fresh = verdict.reasons.filter((r) => !before.some((old) => old.text === r.text));
   const kept = Math.max(0, MOST_SHOWN - fresh.length);
   stayingPut(() => {
-    showVerdict(verdict.shown, verdict.line, VERDICTS[verdict.label ?? ""] ?? "unknown", ...(verdict.rest.startsWith(answer.verdict.rest) ? [...get("verdict-rest").childNodes] as Node[] : [verdict.rest]));
-    showReasons([...before.slice(0, kept), ...fresh, ...before.slice(kept)]);
-    if (verdict.reasons.some((r) => r.level === "strong")) get("free").hidden = true;
+    showVerdict(verdict.shown, verdict.line, VERDICTS[verdict.label ?? ""] ?? "unknown", ...foundSaid(verdict));
+    showThree(verdict);
+    showReasons([...before.slice(0, kept), ...fresh, ...before.slice(kept)], verdict.line);
+    if (verdict.reasons.some((r) => r.level === "strong")) showLonger(true);
   });
   const { top, bottom } = below.getBoundingClientRect();
   const more = Math.abs(top - was) - parseFloat(getComputedStyle(below).lineHeight);
@@ -1317,7 +1328,11 @@ async function check(name: string, wish: Wish): Promise<void> {
       return await told;
     }
     letGo(() => {
-      setHeading("verdict", ...withAddresses(problemText(error)));
+      const waiting = [...document.querySelectorAll('.tile[data-state="waiting"] h3')].map((title) => title.textContent);
+      const said = `${problemText(error)}${waiting.length > 0 ? ` Not checked: ${waiting.join(", ")}.` : ""}`;
+      // An advice that was already sure stays.
+      if (early) get("verdict-rest").textContent = said;
+      else setHeading("verdict", ...withAddresses(said));
       for (const node of document.querySelectorAll('.tile[data-state="waiting"]')) node.remove();
       if (placeTiles.childElementCount === 0) get("chosen-fold").hidden = true;
     });
@@ -1374,6 +1389,9 @@ function read<T>(field: HTMLInputElement | HTMLTextAreaElement, parse: (text: st
   }
 }
 
+/** Whether the visitor has changed the form since the page came. */
+let touched = false;
+for (const field of [input, kindInput, placesInput]) field.addEventListener("input", () => { touched = true; });
 form.addEventListener("submit", (event) => {
   event.preventDefault();
   if (button.disabled) return;
@@ -1382,6 +1400,9 @@ form.addEventListener("submit", (event) => {
   const names = read(input, parseNames)?.map((name) => name.display);
   if (!places || kind === null || !names) return;
   const wish = { places, kind };
+  // Nothing in the form was touched, so the result that stands beside it is opened. That asks nobody.
+  if (form.dataset.saved && !touched && input.value === input.defaultValue && kindInput.value === kindInput.defaultValue && places.length === 0) return location.assign(form.dataset.saved);
+  touched = true;
   newTurn();
   const [only] = names;
   if (names.length === 1) {
@@ -1393,21 +1414,30 @@ form.addEventListener("submit", (event) => {
   }
 });
 
-/** A visitor's first check with one click: the name and the words of a saved run, typed into the form and checked like any other. */
-async function offerExample(): Promise<void> {
+/** The example that the form is filled with, checked live. Another one when the visitor has written something else. */
+get("example").addEventListener("click", async () => {
+  if (button.disabled) return;
   const [example] = (await savedRecords()).kinds;
-  if (!example) return;
-  get("example").textContent = "Try an example live";
-  get("example").title = `${example.name}, as “${example.kind}”`;
-  get("example").hidden = false;
-  get("example").addEventListener("click", () => {
-    if (button.disabled) return;
-    input.value = example.name;
-    kindInput.value = example.kind;
-    placesInput.value = "";
-    form.requestSubmit();
-  });
-}
+  if (!example || button.disabled) return;
+  touched = true;
+  input.value = example.name;
+  kindInput.value = example.kind;
+  placesInput.value = "";
+  form.requestSubmit();
+});
+get("empty").addEventListener("click", () => {
+  touched = true;
+  for (const field of [input, kindInput, placesInput]) {
+    field.value = "";
+    field.removeAttribute("aria-invalid");
+    get(`${field.id}-error`).textContent = "";
+  }
+  input.focus();
+});
+/** The saved comparison stands folded on the first screen. */
+const openCompared = () => { if (location.hash === "#compared" && !get("compared").hidden) setFolds(true, "compared", "side-fold"); };
+addEventListener("hashchange", openCompared);
+document.querySelector('.sample[href="/#compared"]')?.addEventListener("click", () => setFolds(true, "compared", "side-fold"));
 
 /** Shows a run from a file, through the same code as a live one, and always says so. */
 async function showSavedRun(): Promise<void> {
@@ -1424,9 +1454,9 @@ async function showSavedRun(): Promise<void> {
     reset({ places: run.places, kind: run.kind ?? "" });
     setFolds(false, "chosen-fold", "basic-fold");
     saved.hidden = false;
-    saved.replaceChildren(el("strong", {}, "Saved run, not live."), ` ${dated(run.recordedAt)}. `, el("a", { href: "/" }, "Check a name live"));
+    saved.replaceChildren(el("strong", {}, "Saved run, not live."), ` ${dated(run.recordedAt)}. `, el("a", { href: "/" }, "Check another name"));
     get("saved-about").hidden = false;
-    get("saved-about").replaceChildren(`A real check of the name ${run.name}${run.kind ? ` as “${run.kind}”` : ""}, with ${run.paidCalls} limited lookups. `, ...(run.kind
+    get("saved-about").replaceChildren(el("a", { class: "live", id: "live", href: `/?${query(run.name, { places: run.places, kind: run.kind ?? "" })}` }, "Check it live now"), `A real check of the name ${run.name}${run.kind ? ` as “${run.kind}”` : ""}, with ${run.paidCalls} limited lookups. `, ...(run.kind
       ? ["Nothing in it was made to fail. ", ...(run.lines.every((l) => l.type !== "check" || l.result.cached) ? ["Its six checks were saved from an earlier check of the name; the sites were looked for and searched in this run. "] : []), ...others.map((k) => el("a", { href: k.path }, `See the same name as “${k.kind}”`))]
       : run.failureSwitch ? [`We made ${run.failureSwitch.split(":")[0]} fail on purpose, to show the switch to another service. Everything else is what the services answered.`]
       : ["Nothing in it was made to fail: a service that refused did so by itself, and the next one took over. ", el("a", { href: "/caused-failure" }, "See a run where we made a service fail on purpose")]));
@@ -1439,16 +1469,15 @@ async function showSavedRun(): Promise<void> {
 void showWho().catch(() => {}); // without them the sentences stand without names
 if (["/saved-run", "/caused-failure", "/saved-one-kind", "/saved-other-kind"].includes(location.pathname)) void showSavedRun();
 else {
-  void offerExample().catch(() => {});
   const asked = new URLSearchParams(location.search);
-  input.value = asked.get("names")?.replaceAll(",", ", ") ?? asked.get("name") ?? "";
-  kindInput.value = asked.get("kind") ?? "";
-  placesInput.value = asked.get("places") ?? "";
-  if (placesInput.value) get<HTMLDetailsElement>("by-hand").open = true;
-  if (input.value) form.requestSubmit();
-  else {
-    // Without them the form still works.
-    void showHero().catch(() => { get("hero").hidden = true; });
-    void showSavedComparison().catch(() => {});
+  if (["name", "names", "kind", "places"].some((key) => asked.has(key))) {
+    touched = true;
+    input.value = asked.get("names")?.replaceAll(",", ", ") ?? asked.get("name") ?? "";
+    kindInput.value = asked.get("kind") ?? "";
+    placesInput.value = asked.get("places") ?? "";
+    if (placesInput.value) get<HTMLDetailsElement>("by-hand").open = true;
   }
+  if (touched && input.value) form.requestSubmit();
+  // Without it the form still works.
+  else void showSavedComparison().then(openCompared).catch(() => { get("compared").hidden = true; });
 }

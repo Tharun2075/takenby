@@ -47,12 +47,12 @@ test("J31 what it finds narrows the gap and never closes it: the advice stays ca
   assert.equal(found.advice, "Look closer");
 });
 
-test("J32 when the registrar does not answer, a website on the .com still shows that it is taken", async () => {
+test("J32 when the registrar does not answer, a website on the .com still shows that it is in use", async () => {
   const taken = judge(await without("vercel", [{ title: "Welcome", url: "https://www.zuvaqen.com/" }]).checker.check(NAME));
-  assert.ok(taken.reasons.some((r) => r.text === "zuvaqen.com is taken: there is a website on it"));
+  assert.ok(taken.reasons.some((r) => r.text === "zuvaqen.com has a website"));
   const none = judge(await without("vercel", [{ title: "Zuvaqen", url: "https://other.example/zuvaqen" }]).checker.check(NAME));
   assert.equal(none.advice, "Look closer");
-  assert.ok(!none.reasons.some((r) => /is taken|is free/.test(r.text)), "no page there never reads as free");
+  assert.ok(!none.reasons.some((r) => /has a website|is free/.test(r.text)), "no page there never reads as free");
 });
 
 test("J33 a service that just failed is not asked the new question, and at the limit no new question is asked", async () => {

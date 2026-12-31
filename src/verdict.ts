@@ -6,7 +6,7 @@ import { isSameKind, isWhere, kindRead, type Known, type Leading, startOf } from
 import { ENDS_PHRASE, isGame, kindOf } from "./meanings.ts";
 import { domainLabel, projectName, sameName, spellingsOf } from "./names.ts";
 import { CODE_PLACE } from "./needs.ts";
-import { codeCut, companiesCut, newQuestion, type Gap, LEFT_OUT, NOT_CONFIRMED, SPOKEN, type Weights } from "./page-lines.ts";
+import { codeCut, companiesCut, hostOf, newQuestion, type Gap, LEFT_OUT, NOT_CONFIRMED, type Piece, SPOKEN, type Weights } from "./page-lines.ts";
 import { countsForVerdict, projectAt, titleIs } from "./place-rule.ts";
 import { isOnPlace } from "./places.ts";
 import { untitled, wholeSite } from "./sites.ts";
@@ -20,14 +20,15 @@ export interface Reason {
   word: string;
   text: string;
   source: string;
+  /** It says what the word means, and names nobody who holds it. The page keeps it apart from the holders. */
+  meaning?: true;
   /** What the source leaves open. Nobody can act on it, so the page keeps it in the fold. */
   aside?: string;
 }
 const WORDS: Record<Reason["level"], string> = { strong: "Clearly in use", clash: "In use", note: "Note" };
-/** Before "x.com cannot be registered". In a table cell the words themselves stand alone. */
+/** Before "x.com cannot be registered". In a table cell the words themselves stand alone. One word for one state: the registrar never says "taken". */
 const DOMAIN = "Domain";
 const CANNOT = "Cannot be registered";
-const TAKEN = "Taken";
 const LONGER_NAME = "Longer name";
 const NOT_A_HOLDER = "Not a holder";
 /** What one check comes down to, for its tile and for the shortlist. */
@@ -67,7 +68,9 @@ export interface Verdict {
   notRun: string | null;
   /** How much was answered, what is missing, and the sites without a page. */
   rest: string;
-  /** Domains on which a website is known to answer, so they are surely taken. */
+  /** The three lines under the advice, and what else there is to say. */
+  lines: Lines;
+  /** Domains that cannot be registered and on which a website is known. */
   taken: string[];
   /** The exact uses that are remarks and no clash, each with its link. */
   uses: Link[];
@@ -92,6 +95,16 @@ export interface Verdict {
   notChecked: string[];
 }
 
+export interface Lines {
+  /** Who has the name, each once, with its source. */
+  who: Piece[];
+  /** What is missing in this check, and what is never looked at. */
+  lacks: string;
+  /** What a person does now. The trademark searches stand behind it. */
+  next: string;
+  /** `rest` without what is missing. */
+  found: string;
+}
 export const CAUTION = "Similar names and trademark registers were not checked.";
 /** Each one was opened in a browser on 30 December 2026. */
 export const TRADEMARK_SEARCHES: (Link & { note?: string })[] = [
@@ -197,15 +210,15 @@ function weigh(answer: Answer, { compared = false }: JudgeOptions = {}): { verdi
   const { checks, followUps } = answer;
   // A kind or websites given by the visitor lead by other rules, and so does a comparison.
   const alone = !compared && (answer.known !== undefined || (!answer.kind && !answer.places && !answer.sites));
-  const found: (Reason & { place: number; lead: number; tileOnly: boolean; raised?: boolean; holds?: Holds })[] = [];
+  const found: (Reason & { place: number; lead: number; tileOnly: boolean; raised?: boolean; holds?: Holds; who?: string })[] = [];
   /**
    * `holder` is false for remarks that name nobody. `lead` is -2 for an entry that says the name is what the visitor is naming, -1 for a page on a site found for the visitor, 0 for the main entry, 1 for the company on the name's .com.
    * `tileOnly`: it helps nobody to decide, so it stands in the tile of its check and not among the reasons.
    */
-  interface More { holder?: boolean; word?: string; aside?: string | undefined; lead?: number; tileOnly?: boolean; holds?: Holds }
-  const add = (level: Reason["level"], check: Reason["check"], text: string, source: string, { holder = true, word, aside, lead = 2, tileOnly = false, holds }: More = {}) => {
+  interface More { /** What the holder is called, where its source does not say it. */ who?: string; holder?: boolean; word?: string; meaning?: true; aside?: string | undefined; lead?: number; tileOnly?: boolean; holds?: Holds }
+  const add = (level: Reason["level"], check: Reason["check"], text: string, source: string, { holder = true, word, aside, lead = 2, tileOnly = false, holds, who, meaning }: More = {}) => {
     const place = check === "domains" ? HOLDERS.length : holder && HOLDERS.includes(check) ? HOLDERS.indexOf(check) : HOLDERS.length + 1;
-    found.push({ level, check, word: word ?? WORDS[level], text, source, ...(aside && { aside }), place, lead, tileOnly, ...(holds && { holds }) });
+    found.push({ level, check, word: word ?? WORDS[level], text, source, ...(meaning && { meaning }), ...(aside && { aside }), place, lead, tileOnly, ...(holds && { holds }), ...(who && { who }) });
   };
   const uses: Link[] = [];
   /** A remark that names somebody or something with exactly this name. */
@@ -246,14 +259,13 @@ function weigh(answer: Answer, { compared = false }: JudgeOptions = {}): { verdi
     || (facts("web")?.site && isOnPlace(new URL(facts("web")!.site!.url).hostname, d.domain)))).map((d) => d.domain);
   if (domains) {
     const coms = comsOf(domains);
-    const wordFor = (all: DomainFact[]) => (all.every((d) => taken.includes(d.domain)) ? TAKEN : DOMAIN);
     const held = coms.filter((d) => d.state === "held");
-    if (held.length > 0) add("clash", "domains", heldText(held, taken), held[0]!.url, { word: wordFor(held) });
+    if (held.length > 0) add("clash", "domains", heldText(held, taken), held[0]!.url, { word: DOMAIN });
     const silent = coms.find((d) => d.state === "unknown");
     if (coms.length === 0 || silent) partly.domains = `the registrar's answer about ${silent?.domain ?? ".com"} says nothing`;
     const others = domains.filter((d) => !coms.includes(d) && d.state === "held");
     // An ending counts once, in however many spellings it was asked for.
-    if (others.length > 0) add(new Set(others.map((d) => d.domain.split(".").pop())).size >= ENDINGS_FOR_CLASH ? "clash" : "note", "domains", heldText(others, taken), others[0]!.url, { word: wordFor(others) });
+    if (others.length > 0) add(new Set(others.map((d) => d.domain.split(".").pop())).size >= ENDINGS_FOR_CLASH ? "clash" : "note", "domains", heldText(others, taken), others[0]!.url, { word: DOMAIN });
   }
 
   const legal = facts("legal");
@@ -264,7 +276,7 @@ function weigh(answer: Answer, { compared = false }: JudgeOptions = {}): { verdi
       const more = (active.length || legal.entities.length) - 1;
       const text = `${shown.name}${shown.country && `, ${countryName(shown.country)},`} is a registered company${shown.active ? "" : ", but no longer an active one"}${more ? `, and so ${more === 1 ? "is 1 more" : `are ${more} more`} with this name` : ""}`;
       const aside = "The register does not say what a company does.";
-      if (shown.active) add("clash", "legal", text, shown.url, { aside });
+      if (shown.active) add("clash", "legal", text, shown.url, { aside, who: shown.name });
       else addUse("legal", text, shown.url, shown.name, { aside });
     }
     if (legal.total > legal.read) {
@@ -310,7 +322,7 @@ function weigh(answer: Answer, { compared = false }: JudgeOptions = {}): { verdi
     if (entry.exact) add("strong", "encyclopedia", `${entry.title} is already well known: ${entry.description || "an encyclopedia has an article about it"}`, entry.url, { lead: 0, ...(article && { holds: article }) });
     else add("clash", "encyclopedia", `In the encyclopedia this name leads to ${entry.title}: ${entry.description}`, entry.url);
   } else if (entry?.kind === "common") {
-    addUse("encyclopedia", "A common word with several meanings, so it is hard to own", entry.url, `${entry.title}, a word with several meanings`, { holder: false });
+    addUse("encyclopedia", "A common word with several meanings, so it is hard to own", entry.url, `${entry.title}, a word with several meanings`, { holder: false, meaning: true });
   } else if (entry && entry.kind !== "word") {
     const text = wanted && entry.exact && entry.description ? `The encyclopedia has “${entry.title}”${articleSaid(entry.description, wanted, hasOwnPage(answer))}`
       : `${entry.exact ? "" : "The name leads to: "}${entry.title} is in the encyclopedia${entry.description && `: ${entry.description}`}`;
@@ -320,7 +332,7 @@ function weigh(answer: Answer, { compared = false }: JudgeOptions = {}): { verdi
     else addUse("encyclopedia", text, entry.url, entry.title);
   } else if (entry) {
     const about = entry.description && `: ${entry.description}`;
-    if (entry.exact) addUse("encyclopedia", `Already a word or subject${about}`, entry.url, entry.title, { holder: false });
+    if (entry.exact) addUse("encyclopedia", `Already a word or subject${about}`, entry.url, entry.title, { holder: false, meaning: true });
     else add("note", "encyclopedia", `Leads to the subject ${entry.title}${about}`, entry.url, { holder: false });
   }
   /** The page titled "Name (kind)", with the visitor's own words. Its own words decide, not its title. */
@@ -530,7 +542,7 @@ function weigh(answer: Answer, { compared = false }: JudgeOptions = {}): { verdi
     const host = wholeSite(new URL(url).hostname);
     if (id === "domains") {
       taken.push(host);
-      add("clash", "domains", `${host} is taken: there is a website on it`, url, { word: TAKEN });
+      add("clash", "domains", `${host} has a website`, url, { word: DOMAIN });
     } else if (!found.some((r) => samePage(r.source, url))) addUse(id, `The page "${title}" has this name`, url, title, { aside: unsigned });
   }
 
@@ -547,7 +559,7 @@ function weigh(answer: Answer, { compared = false }: JudgeOptions = {}): { verdi
   // Only a page on a website found for the kind stands before the rungs. Of what is no strong holder, the article alone moves up.
   const rungOf = ({ lead, holds, level }: (typeof found)[number]) => (lead < 0 ? -1 : level === "strong" ? RUNGS.indexOf(holds?.rung ?? "found by search") : holds && holds === article ? 0 : 1);
   const sorted = [...found].sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level) || (alone ? rungOf(a) - rungOf(b) : 0) || (a.level === "strong" ? a.lead - b.lead : 0) || a.place - b.place);
-  const plain = ({ place: _place, lead: _lead, tileOnly: _tileOnly, raised: _raised, holds: _holds, ...reason }: (typeof found)[number]): Reason => reason;
+  const plain = ({ place: _place, lead: _lead, tileOnly: _tileOnly, raised: _raised, holds: _holds, who: _who, ...reason }: (typeof found)[number]): Reason => reason;
   const reasons = sorted.filter((r) => !r.tileOnly).map(plain);
   const missing = CHECK_IDS.flatMap((id) => {
     const result = checks[id];
@@ -636,6 +648,24 @@ function weigh(answer: Answer, { compared = false }: JudgeOptions = {}): { verdi
     ...withKind.filter((text) => !inReason(text)).map((text) => `${text}.`),
     ...unsure.filter((text) => !inReason(text)),
   ].join(" ");
+  // In full it stands under the websites.
+  const kept = [answered, ...(without.length > 0 ? [`Not found on ${spoken(without)}.`] : []), ...withKind.filter((text) => !inReason(text)).map((text) => `${text}.`), ...unsure.filter((text) => !inReason(text))];
+  const holders = sorted.filter((r) => r.level !== "note" && r.check !== "domains");
+  const isHolding = (u: Link) => found.some((r) => r.source === u.url && !r.meaning && r.word !== NOT_A_HOLDER);
+  const lines: Lines = {
+    who: whoSaid(holders, uses.filter(isHolding).map((u) => (found.some((r) => r.source === u.url && r.check === "web") && u.title !== untitled(new URL(u.url)) ? { ...u, title: `${hostOf(u.url)}, titled “${u.title}”` } : u)), !denied || unsure.length > 0 ? "Not clear yet. Open the page that was found and see for yourself." : gaps.length + missing.length > 0 ? "Nobody with exactly this name was found in the checks that answered." : "Nobody with exactly this name was found."),
+    lacks: [
+      ...(open ? [`${capital(open)}, ${settled ? "which can only add to this" : "so this may change"}.`] : []),
+      ...(unread.length > 0 ? [`${spoken(unread)} could not be checked.`] : []),
+      ...(unsought ? [`Websites for “${unsought}” could not be looked for.`] : []),
+      ...(lostSearches ? [`${lostSearches}.`] : []),
+      ...unopenedSaid(places), CAUTION,
+    ].join(" "),
+    next: advice === "Avoid" ? "Look for another name. If you want to keep this one, search trademarks yourself first:"
+      : holders.length + uses.filter(isHolding).length > 0 || !denied || unsure.length > 0 ? "Open the sources and see how close they are to what you make. Then search trademarks yourself:"
+      : gaps.length + missing.length > 0 ? "Check again later for what is missing, and search trademarks yourself:" : "Search trademarks yourself before you decide:",
+    found: kept.join(" "),
+  };
   const look = places.flatMap((p) => (p.state === "answered" && p.page && (isUnopened(p) || isUnsure(p)) ? [p.page] : []));
   const cells = Object.fromEntries(CHECK_IDS.map((id) => [id, { ...cellOf(id, answer, sorted.map(plain), missing, taken), ...answeredBy(id, answer) }])) as Verdict["cells"];
   // Remarks that name nobody have the last place, and so have projects that are only made for the name.
@@ -650,13 +680,13 @@ function weigh(answer: Answer, { compared = false }: JudgeOptions = {}): { verdi
   })) as Verdict["tiles"];
   const doubtful = domains?.some((d) => d.state === "held" && !taken.includes(d.domain));
   const verdict: Verdict = {
-    label, advice, shown, notRun, reason: `${reason}.`, line: noPage && but ? `${NO_PAGE}, but ${but}.` : `${shown}. ${reason}.`, rest, taken, uses, look, caution: CAUTION, trademarks: TRADEMARK_SEARCHES, restsOn, of: CHECK_IDS.length, reasons, missing, settled, cells, tiles,
+    label, advice, shown, notRun, reason: `${reason}.`, line: noPage && but ? `${NO_PAGE}, but ${but}.` : `${shown}. ${reason}.`, rest, lines, taken, uses, look, caution: CAUTION, trademarks: TRADEMARK_SEARCHES, restsOn, of: CHECK_IDS.length, reasons, missing, settled, cells, tiles,
     notChecked: doubtful ? [...NOT_CHECKED, NOT_CONFIRMED] : NOT_CHECKED,
   };
   const whys = unansweredWhys(answer);
   if (whys) {
     const unchecked = uncheckedSaid([answer.name], whys);
-    return { verdict: { ...verdict, ...unchecked, unchecked, label: null, advice: null, shown: NOTHING_ASKED, notRun: null, rest: unchecked.reason, restsOn: null }, leading: null };
+    return { verdict: { ...verdict, ...unchecked, unchecked, label: null, advice: null, shown: NOTHING_ASKED, notRun: null, rest: unchecked.reason, lines: { who: [], lacks: "", next: "", found: "" }, restsOn: null }, leading: null };
   }
   // Without these three answers a holder that stands higher may be hidden. Only over the article nobody stands.
   const isSure = sorted[0]?.holds?.rung === "article" || !(["encyclopedia", "companies", "code"] as const).some(isMissing);
@@ -686,13 +716,28 @@ export function hasOwnPage({ checks, followUps }: Pick<Answer, "checks" | "follo
   const page = followUps.sameKind?.state === "answered" ? followUps.sameKind.page : null;
   return page?.says != null && !page.past && !page.unclear && encyclopedia.state === "answered" && !samePage(page.url, encyclopedia.facts.entry?.url);
 }
+const NOUN: Record<Reason["check"], string> = { encyclopedia: "encyclopedia", companies: "company", legal: "registered company", code: "code project", web: "website", places: "page", domains: "domain" };
+const MOST_NAMED = 4;
+/** What a source is called in one or two words: the entry, the project or the website. */
+function labelOf({ check, source, who }: { check: Reason["check"]; source: string; who?: string }): string {
+  if (who || !URL.canParse(source)) return who ?? source;
+  const path = decodeURIComponent(new URL(source).pathname);
+  return check === "encyclopedia" && path.startsWith("/wiki/") ? path.slice(6).replaceAll("_", " ") : check === "code" && /^\/[^/]+\/[^/]+$/.test(path) ? path.slice(1) : hostOf(source);
+}
+/** Each holder once, however many checks found it, with what it is. In full it stands in the list below and in the cards. */
+function whoSaid(holders: { check: Reason["check"]; source: string; who?: string }[], uses: Link[], nobody: string): Piece[] {
+  if (holders.length === 0) return uses.length === 0 ? [nobody] : ["Only small uses: ", ...uses.slice(0, MOST_NAMED).flatMap((u, i): Piece[] => [...(i > 0 ? [", "] : []), { text: u.title, url: u.url }]), ...(uses.length > MOST_NAMED ? [` and ${uses.length - MOST_NAMED} more`] : []), "."];
+  const all = [...Map.groupBy(holders, labelOf)];
+  return [...all.slice(0, MOST_NAMED).flatMap(([text, of], i): Piece[] => [...(i > 0 ? [", "] : []), { text, url: of[0]!.source }, ` (${[...new Set(of.map((r) => NOUN[r.check]))].join(", ")})`]),
+    ...(all.length > MOST_NAMED ? [` and ${all.length - MOST_NAMED} more`] : []), "."];
+}
 /** One for each spelling of the name; most names have one. */
 const comsOf = (domains: DomainFact[]): DomainFact[] => domains.filter((d) => d.domain.endsWith(".com"));
-/** "a.com is taken; b.com and c.com cannot be registered". A domain is called taken only when a website is known there. */
+/** "a.com cannot be registered and has a website; b.com and c.com cannot be registered". */
 function heldText(held: DomainFact[], taken: string[]): string {
   const sure = held.filter((d) => taken.includes(d.domain)).map((d) => d.domain);
   const others = held.filter((d) => !taken.includes(d.domain)).map((d) => d.domain);
-  return [...(sure.length > 0 ? [`${spoken(sure)} ${sure.length === 1 ? "is" : "are"} taken`] : []), ...(others.length > 0 ? [`${spoken(others)} cannot be registered`] : [])].join("; ");
+  return [...(sure.length > 0 ? [`${spoken(sure)} cannot be registered and ${sure.length === 1 ? "has a website" : "have websites"}`] : []), ...(others.length > 0 ? [`${spoken(others)} cannot be registered`] : [])].join("; ");
 }
 const COUNTRIES = new Intl.DisplayNames("en", { type: "region", fallback: "code" });
 /** "SE" is Sweden. Anything that is no such code stays as it is. */
