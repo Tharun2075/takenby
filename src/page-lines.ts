@@ -214,6 +214,15 @@ export const noCompany = ({ nearNames: n }: FactsOf["companies"]): string => (n 
 export const sayKind = ({ kind, places, saved, resting }: { kind: string; places: number; saved: boolean; resting: boolean }): string =>
   (kind || places > 0 || saved || resting ? "" : "Say what you are naming, and we also look for the websites of that kind to check.");
 
+/** When the router's search was asked for what. Two searches made at different times are two sentences, each with its own time. */
+export function searchedSaid(row: Pick<SearchRow, "source" | "old" | "searchedAt" | "asked" | "beside">, clock: (iso: string) => string, moment: (iso: string) => string): string[] {
+  const said = ({ source, old, searchedAt, asked, failed }: NonNullable<SearchRow["beside"]>) => {
+    const when = source === "live" ? "in this run" : old ? `on ${moment(searchedAt)} (used for at most 6 hours)` : failed ? `at ${clock(searchedAt)}` : `at ${clock(searchedAt)} (kept for 10 minutes)`;
+    return `Asked the router's search ${when} for ${asked.map((goal) => `“${goal}”`).join(" and ")}${failed ? ", without an answer" : ""}`;
+  };
+  return [said(row), ...(row.beside ? [said(row.beside)] : [])];
+}
+
 /** A saved record keeps the reason as it was written. We put this one more exactly since, and the page shows that. */
 const todays = (why: string) => (why === "needs an account we have not connected" ? "this route of theirs needs an account; others of the same service may not" : why);
 /** The reasons of src/planner.ts, as sentences about one route and about several. */

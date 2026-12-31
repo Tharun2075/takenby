@@ -10,6 +10,7 @@ import { Credits } from "../src/credits.ts";
 import type { Answer, SearchRow } from "../src/facts.ts";
 import { parseName } from "../src/names.ts";
 import { needOf } from "../src/needs.ts";
+import { searchedSaid } from "../src/page-lines.ts";
 import { Planner, searchScript } from "../src/planner.ts";
 import { RouterClient } from "../src/router.ts";
 import { createApp } from "../src/server.ts";
@@ -184,6 +185,80 @@ test("S19 when one of two searches behind a plan must be waited for, both are ma
   assert.equal(q.state.searches.length, 4, "the general search was made again beside that of the website");
 });
 
+test("S18 a route that fails while a newer search is under way stays in doubt when that search ends", async () => {
+  for (const status of [401, 500]) {
+    let down = false;
+    const q = quiet(recordedSearch, (s) => (down && s.route_id.startsWith("tavily") ? reply(status, null) : answerTo(s)));
+    await q.check();
+    q.pass(11 * MINUTE);
+    const letGo = q.hold();
+    down = true;
+    await q.check(); // uses the old plan while the search for a newer one runs
+    letGo();
+    await settle();
+    assert.equal((await q.planner.plan("web")).old, false, "the newer one is there");
+    q.pass(11 * MINUTE);
+    const [web, legal] = [await q.planner.plan("web"), await q.planner.plan("legal")];
+    assert.deepEqual([web.reused, web.old, legal.reused, legal.old], [false, false, true, true], `${status}: searched again before it is used`);
+  }
+});
+
+test("S18 a doubt from before a search is gone when that search has found routes", async () => {
+  const q = quiet();
+  const { keys } = await q.planner.plan("web");
+  q.planner.failed(keys);
+  q.pass(11 * MINUTE);
+  assert.equal((await q.planner.plan("web")).reused, false);
+  q.pass(11 * MINUTE);
+  assert.equal((await q.planner.plan("web")).old, true);
+});
+
+test("S19 a plan that rests on two searches gives each its own time", async () => {
+  const at = (ms: number) => new Date(START + ms).toISOString();
+  const site = "etsy.com";
+  const words = needOf("places", site).shared!.words;
+  const q = quiet();
+  assert.equal((await q.planner.plan("places", site)).beside, undefined, "made together: one time for both");
+  q.pass(5 * HOUR);
+  const other = await q.planner.plan("places", "producthunt.com"); // looks for the shared one again in the background
+  await settle();
+  q.pass(MINUTE);
+  const again = await q.planner.plan("places", site);
+  assert.deepEqual([again.old, again.plan.searchedAt], [true, at(0)]);
+  assert.deepEqual(again.beside, { words, searchedAt: at(5 * HOUR), reused: true, old: false, failed: false });
+
+  // Every route of another website fails, those of the shared search too, and then both searches fail.
+  q.planner.failed(other.keys);
+  q.pass(11 * MINUTE);
+  q.state.search = broken;
+  await settle();
+  q.planner.failed(other.keys);
+  const now = await q.planner.plan("places", site);
+  assert.deepEqual([now.reused, now.old, now.beside], [false, false, undefined], "both were searched in this run");
+  q.pass(5000);
+  const next = await q.planner.plan("places", site);
+  assert.deepEqual([next.reused, next.old, next.plan.searchedAt], [true, true, new Date(Date.parse(next.plan.searchedAt)).toISOString()], "never as kept for 10 minutes");
+  assert.ok(Date.parse(next.plan.searchedAt) < START + 5 * HOUR + 12 * MINUTE);
+  assert.deepEqual([next.beside!.old, next.beside!.failed], [false, true]);
+});
+
+test("S19 the page says when each of the two was made, and one sentence when they were made together", async () => {
+  const q = quiet();
+  const row = async () => searchRows(await q.check(["etsy.com"])).find((r) => r.place === "etsy.com")!;
+  const [clock, moment] = [(iso: string) => iso.slice(11, 16), (iso: string) => iso.slice(0, 16)];
+  const [own, shared] = [needOf("places", "etsy.com").words, needOf("places", "etsy.com").shared!.words].map((all) => all.map((w) => `“${w}”`).join(" and "));
+  assert.deepEqual(searchedSaid(await row(), clock, moment), [`Asked the router's search in this run for ${own} and ${shared}`]);
+  q.pass(5 * HOUR);
+  await q.check(["producthunt.com"]);
+  await settle();
+  q.pass(MINUTE);
+  assert.deepEqual(searchedSaid(await row(), clock, moment), [
+    `Asked the router's search on 2026-12-30T12:00 (used for at most 6 hours) for ${own}`, `Asked the router's search at 17:00 (kept for 10 minutes) for ${shared}`,
+  ]);
+  const failed = { asked: ["x"], source: "kept" as const, searchedAt: "2026-12-30T17:00:00Z", failed: true as const };
+  assert.equal(searchedSaid({ source: "live", searchedAt: "", asked: ["a"], beside: failed }, clock, moment)[1], "Asked the router's search at 17:00 for “x”, without an answer");
+});
+
 /** A server whose plans are not there yet. `slow` tells how long the router's search takes for a question. */
 async function cold(slow: (script: string) => Promise<void>, checkMs = 20_000, answer: (sent: Sent) => unknown = answerTo) {
   const credits = new Credits(opened(new MemoryCounts()), { daily: 100, event: 100 });
@@ -296,4 +371,20 @@ test("S20 a name whose answers are saved waits for no plan", async () => {
   const checker = new Checker({ router, planner: new Planner(router), cache });
   assert.equal(await checker.isSaved(NAME), true);
   assert.equal(await checker.isSaved(parseName("Tavoriq")), false);
+});
+
+test("S20 over HTTP with searches of 3 seconds the first line comes within half a second, for a check and for a comparison", async () => {
+  await Promise.all(["/api/check?name=Zuvaqen", "/api/check?name=Zuvaqen&kind=zindle", "/api/shortlist?names=Zuvaqen,Tavoriq", "/api/shortlist/cost?names=Zuvaqen,Tavoriq"].map(async (path) => {
+    const c = await cold(() => later(3000));
+    const started = performance.now();
+    const response = await fetch(`${c.base}${path}`, { headers: { accept: "application/x-ndjson" } });
+    const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
+    const { value } = await reader.read();
+    const took = performance.now() - started;
+    const { type, part, service } = JSON.parse(value!.split("\n")[0]!);
+    assert.deepEqual([type, part, service], ["asking", "plans", null], path);
+    assert.ok(took < 500, `${path}: ${took} ms`);
+    assert.equal(c.log.filter((r) => PAID.test(r)).length, 0);
+    await reader.cancel();
+  }));
 });

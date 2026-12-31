@@ -5,7 +5,7 @@ For developers. The [README](../README.md) says what TakenBy does and shows one 
 Three numbers. The first is from the saved test output, [test-output.txt](test-output.txt), the others from
 [the saved run](../runs/saved-run.json):
 
-- **568** automatic tests, and none fails
+- **573** automatic tests, and none fails
 - **1 of 1** failed searches in the saved run was answered by another service (a refusal that we did
   not cause)
 - **4** paid calls for that whole check, three chosen websites included
@@ -46,10 +46,11 @@ call, with no change in the code.
 
 For a website, a service that belongs to it by its address comes first. Otherwise the router's ranking decides
 ([src/planner.ts:199](../src/planner.ts#L199)). Routes written in the code are tried last, when the found ones fail, and are
-shown as such ([src/planner.ts:371](../src/planner.ts#L371)). The searches run when the server starts
+shown as such ([src/planner.ts:380](../src/planner.ts#L380)). The searches run when the server starts
 ([src/checker.ts:454](../src/checker.ts#L454)) and are kept for 10 minutes. After a quiet
 time an older plan, of up to 6 hours, is used at once, and a new search runs for the next visitor. The page then names the
-day and time of the old one. A plan with a route that failed or was refused is not used beyond the 10 minutes.
+day and time of the old one. A plan for a website comes from two searches, and each is shown with its own time. Once a
+route of a plan has failed or refused us, no later check uses that plan when it is older than 10 minutes.
 While a check has to wait for its plans, "Now:" says so. The free calls begin as soon as their own plan is there. The
 paid ones wait until everything is priced. A comparison waits for all its plans, as its price is shown first.
 

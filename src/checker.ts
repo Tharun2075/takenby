@@ -1,14 +1,14 @@
 import type { AnswerCache } from "./cache.ts";
 import {
   type Answer, type AskedAgain, type CallRow, CHECK_IDS, type CheckEvent, type CheckId, type CheckResult, type DomainFact, type FactsOf,
-  type Failed, type FoundSite, type Link, type MeaningsFacts, type MeaningsFollowUp, type Part, type PlaceFact, type PlaceResult, type RanRow, type ReadBack, type ReadBackFacts, type RepoFacts, type RepoFollowUp, type SameKindFacts, type SameKindFollowUp, type SitesResult, type VariantsFollowUp,
+  type Failed, type FoundSite, type Link, type MeaningsFacts, type MeaningsFollowUp, type Part, type PlaceFact, type PlaceResult, type RanRow, type ReadBack, type ReadBackFacts, type RepoFacts, type RepoFollowUp, type SameKindFacts, type SameKindFollowUp, type SearchRow, type SitesResult, type VariantsFollowUp,
 } from "./facts.ts";
 import { WIKI } from "./entry-search.ts";
 import { saysItIs, titleKinds, whatPageSays } from "./kind.ts";
 import { inTitleCase, lostInDomain, mentions, type Name, sameName, spellingsOf, titleKey } from "./names.ts";
 import { anyWords, commonSites, EXAMPLE_WORDS, MOST_FOUND, wholeSite, WORDS_ASKED } from "./sites.ts";
 import { argsFor, CODE_PLACE, missingFact, NEED_IDS, needOf, type NeedId } from "./needs.ts";
-import type { PlannedRoute, Planner, Plans } from "./planner.ts";
+import type { Planned, PlannedRoute, Planner, Plans } from "./planner.ts";
 import type { Purse } from "./purse.ts";
 import {
   codeProjects, companiesByName, domainPrices, encyclopediaPage, ENDINGS, ENTRY_KINDS, exampleHosts, type KindInput, kindPage, legalRegister, loadedPage, type MeaningsInput, meaningsPage, type MissingInput, missingPage, missingQuestion,
@@ -696,7 +696,7 @@ export class Checker {
     const { plan } = planned;
     const reused = planned.reused && !(job.need === "places" && this.#early.delete(place!));
     if (!job.sameSearch) report({ type: "ran", row: {
-      step: "search", part, place, ...(job.missing && { again: true as const }), source: reused ? "kept" : "live", ...(planned.old && { old: true as const }), searchedAt: plan.searchedAt, asked: plan.words, servicesFound: plan.services,
+      step: "search", part, place, ...(job.missing && { again: true as const }), source: reused ? "kept" : "live", ...(planned.old && { old: true as const }), searchedAt: plan.searchedAt, ...besideOf(planned), servicesFound: plan.services,
       picked: plan.routes.map(({ service, routeId, why, detail, way, origin }) => ({ service, routeId, why, detail, ...(way.own && { own: true as const }), ...(origin === "pinned" && { pinned: true as const }) })), passedOver: plan.skipped,
       pinnedBecause: plan.pinnedBecause ?? null, ms: reused ? 0 : plan.ms, attempts: reused ? [] : plan.attempts,
     } });
@@ -824,6 +824,12 @@ export class Checker {
   }
 }
 
+/** What was asked for a plan, and apart from it what was asked at another time. */
+function besideOf({ plan, beside }: Planned): { asked: string[]; beside?: NonNullable<SearchRow["beside"]> } {
+  if (!beside) return { asked: plan.words };
+  const { words, searchedAt, reused, old, failed } = beside;
+  return { asked: plan.words.slice(0, -words.length), beside: { asked: words, source: reused ? "kept" : "live", searchedAt, ...(old && { old: true as const }), ...(failed && { failed: true as const }) } };
+}
 /** Waits no longer than the check has time. The work goes on, and its result is kept for the next check. */
 async function inTime<T>(work: Promise<T>, until: number): Promise<T> {
   let timer: NodeJS.Timeout | undefined;

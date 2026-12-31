@@ -142,6 +142,8 @@ export interface SearchRow {
   searchedAt: string;
   /** The goal, in the words sent to the router's search. */
   asked: string[];
+  /** Another search stands behind the plan too, made at another time. Its words are not in `asked`. */
+  beside?: { asked: string[]; source: "live" | "kept"; searchedAt: string; old?: true; /** It found nothing that could be read. */ failed?: true };
   /** In the router's order, the best match first. */
   servicesFound: string[];
   /** In the order they are tried. */

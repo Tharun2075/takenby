@@ -228,6 +228,8 @@ interface Kept {
   until: number;
   /** One of its routes failed or was refused, or none fits: it is not used beyond `until`. */
   doubtful: boolean;
+  /** How often one failed. A search clears only the doubt there was when it began. */
+  failures: number;
   running: Promise<Searched> | null;
   /** It waits for its turn in the background. */
   queued: boolean;
@@ -235,8 +237,11 @@ interface Kept {
   notBefore: number;
 }
 interface Found { searched: Searched; reused: boolean; old: boolean }
-/** `reused`: not searched for this caller. `old`: older than 10 minutes. `keys` name the searches behind it, for `failed`. */
-export interface Planned { plan: Plan; reused: boolean; old: boolean; keys: string[] }
+/**
+ * `reused`: not searched for this caller. `old`: older than 10 minutes. `keys` name the searches behind it, for `failed`.
+ * `beside`: a plan of a website rests on a second search. When that was not made together with the first, it has its own time.
+ */
+export interface Planned { plan: Plan; reused: boolean; old: boolean; keys: string[]; beside?: { words: string[]; searchedAt: string; reused: boolean; old: boolean; failed: boolean } }
 /** The plans of one request. What it was priced with is what it uses, also when a newer search ends meanwhile. */
 export type Plans = Pick<Planner, "plan" | "planMissing">;
 
@@ -256,7 +261,7 @@ export class Planner {
     const seen = new Map<string, Promise<Planned>>();
     const once = (key: string, work: () => Promise<Planned>) => {
       const had = seen.get(key);
-      if (had) return had.then((p) => ({ ...p, reused: true }));
+      if (had) return had.then((p) => ({ ...p, reused: true, ...(p.beside && { beside: { ...p.beside, reused: true } }) }));
       const first = work();
       seen.set(key, first);
       return first;
@@ -273,15 +278,16 @@ export class Planner {
     const mayBeOld = keys.every((key) => this.#isUsable(key));
     const [first, shared] = await Promise.all([this.#searchOnce(need, own, mayBeOld, place), need.shared && this.#searchOnce(need.shared, id, mayBeOld)]);
     const { searched, reused } = first;
-    const old = first.old || shared?.old === true;
     const plan = this.#planFrom(need, shared ? together(searched, shared.searched, shared.reused) : searched, place);
-    if (old && shared && shared.searched.searchedAt < plan.searchedAt) plan.searchedAt = shared.searched.searchedAt;
+    const second = (iso: string) => iso.slice(0, 19); // the page shows no more than that
+    const apart = shared && (shared.reused !== reused || (reused && second(shared.searched.searchedAt) !== second(searched.searchedAt)));
     const kept = this.#searches.get(own);
-    if (plan.pinnedBecause && kept) {
+    // An older answer that stayed in place of this one is not touched.
+    if (plan.pinnedBecause && kept?.last === searched) {
       kept.doubtful = true;
       if (!reused) kept.until = this.#now() + FAILED_MS;
     }
-    return { plan, reused, old, keys };
+    return { plan, reused, old: first.old, keys, ...(apart && { beside: { words: need.shared!.words, searchedAt: shared.searched.searchedAt, reused: shared.reused, old: shared.old, failed: !shared.searched.facts } }) };
   }
 
   /** The same for a fact that a check could not get: a new goal, and never a written-down route. */
@@ -296,7 +302,9 @@ export class Planner {
   failed(keys: string[]): void {
     for (const key of keys) {
       const kept = this.#searches.get(key);
-      if (kept) kept.doubtful = true;
+      if (!kept) continue;
+      kept.doubtful = true;
+      kept.failures++;
     }
   }
 
@@ -315,7 +323,7 @@ export class Planner {
     // The one used last stands last, and goes last when there are too many.
     this.#searches.delete(key);
     this.#searches.set(key, kept);
-    if (kept.last && kept.until > now) return { searched: kept.last, reused: true, old: false };
+    if (kept.last && kept.until > now) return { searched: kept.last, reused: true, old: kept.at + PLAN_MS <= now };
     if (mayBeOld && kept.last && this.#isGoodOld(kept)) {
       if (!kept.running && !kept.queued && now >= kept.notBefore) this.#later(kept, need, place);
       return { searched: kept.last, reused: true, old: true };
@@ -329,7 +337,7 @@ export class Planner {
     for (const [old, kept] of this.#searches) {
       if (!kept.running && !kept.queued && (this.#searches.size >= MOST_KEPT || (kept.until <= this.#now() && !this.#isGoodOld(kept)))) this.#searches.delete(old);
     }
-    const kept: Kept = { last: null, at: 0, until: 0, doubtful: false, running: null, queued: false, notBefore: 0 };
+    const kept: Kept = { last: null, at: 0, until: 0, doubtful: false, failures: 0, running: null, queued: false, notBefore: 0 };
     this.#searches.set(key, kept);
     return kept;
   }
@@ -337,12 +345,13 @@ export class Planner {
   /** Searches, and keeps what came. A good old answer is not given up for a failure. */
   #renew(kept: Kept, need: Need, place: string | undefined): Promise<Searched> {
     const at = this.#now();
+    const { failures } = kept;
     const fits = (s: Searched | null) => s?.facts != null && choose(need, s.facts, place).routes.length > 0;
     const running = this.#search(need).then((searched) => {
       kept.running = null;
       const now = this.#now();
       if (this.#isGoodOld(kept) && (!searched.facts || (fits(kept.last) && !fits(searched)))) kept.notBefore = now + PLAN_MS;
-      else Object.assign(kept, { last: searched, at, until: searched.facts ? at + PLAN_MS : now + FAILED_MS, doubtful: false });
+      else Object.assign(kept, { last: searched, at, until: searched.facts ? at + PLAN_MS : now + FAILED_MS, doubtful: kept.failures !== failures });
       return searched;
     });
     kept.running = running;

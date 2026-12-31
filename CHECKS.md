@@ -35,9 +35,11 @@ Each has an id used in the test names. A step is done when its checks pass.
 - S15 After 11 quiet minutes nobody waits for a search, and the plan names its own time. After 7 hours it is searched again first.
 - S16 Two visitors at once cause one search in the background, and no more than two run side by side.
 - S17 One that fails there leaves the old plan in use and is not repeated for 10 minutes.
-- S18 A failed search, and a route that failed or was refused, keep the rule of 10 minutes.
+- S18 A failed search, and a route that failed or was refused, keep the rule of 10 minutes, also when a newer search was
+  under way at that moment.
 - S19 A request uses the plans it was priced with. "Searched in this run" is true of every search behind a plan.
-- S20 While a check waits for its plans, one line with the seconds says so. Its free calls begin when their own plan is
+  When a plan rests on two searches made at different times, each is said with its own time.
+- S20 While a check waits for its plans, one line with the seconds says so, within half a second. Its free calls begin when their own plan is
   there, its paid ones when everything is priced, in the order in which they came up. A comparison is priced first and
   shows the same line (all `tests/old-plans.test.ts`).
 

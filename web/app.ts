@@ -4,7 +4,7 @@ import type {
 import { finishOnce, joined, joinedList, type MayFinish } from "../src/finish.ts";
 import { articleSaid, comparedSaid, isTitledWithKind, KindError, oneKind, parseKind, sitesSaid } from "../src/kind.ts";
 import { NameError, parseNames, projectName } from "../src/names.ts";
-import { addressParts, basicLine, chosenLine, comparedLine, failedSaid, INDEX_ONLY, leftSaid, noCompany, noPage, noProject, notCheckedLine, passedBefore, passedSaid, routerSaid, sayKind, sideLine, siteSaid, triedSaid } from "../src/page-lines.ts";
+import { addressParts, basicLine, chosenLine, comparedLine, failedSaid, INDEX_ONLY, leftSaid, noCompany, noPage, noProject, notCheckedLine, passedBefore, passedSaid, routerSaid, sayKind, sideLine, siteSaid, triedSaid, searchedSaid } from "../src/page-lines.ts";
 import { parsePlaces, PlacesError } from "../src/places.ts";
 import type { Attempt } from "../src/reliability.ts";
 import type { CostLine, FullAnswer, FullShortlist, SavedRecords, SavedRun, ShortlistLine, ShownComparison, StreamLine } from "../src/server.ts";
@@ -393,10 +393,7 @@ function tryLines(attempts: Attempt[]): Node[] {
 
 /** What was asked, what came back in which order, and why one of them was chosen. */
 function searchLines(row: SearchRow): Node[] {
-  const goals = row.asked.map((goal) => `“${goal}”`).join(" and ");
-  const when = row.source === "live" ? "Asked the router's search in this run for"
-    : row.old ? `Asked the router's search on ${moment(row.searchedAt)} (used for at most 6 hours) for` : `Asked the router's search at ${clock(row.searchedAt)} (kept for 10 minutes) for`;
-  const lines: Node[] = [item(`${when} ${goals}`)];
+  const lines: Node[] = searchedSaid(row, clock, moment).map((text) => item(text));
   if (row.attempts.some((a) => a.outcome !== "ok")) lines.push(...tryLines(row.attempts));
   if (row.pinnedBecause) lines.push(item(`No route came from the search (${row.pinnedBecause})`));
   else lines.push(item(`It returned, best first: ${row.servicesFound.join(", ")}`));
