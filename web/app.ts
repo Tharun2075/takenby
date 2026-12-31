@@ -119,11 +119,11 @@ function price(d: DomainFact): string {
 /** `offered`: a page offers the domain, or may mean it, or says that it is parked. Then it is not told as free, whatever the registrar says. */
 type DomainShown = DomainFact & { offered?: string | undefined };
 const domainRow = (d: DomainShown, taken: string[] = []) => item(link(d.domain, d.url), ": ", ...(
-  d.state === "unsure" ? [word(UNSURE, "weak")]
-  : d.offered && d.state !== "held" ? [word(d.offered, "weak")]
+  d.offered && d.state !== "held" ? [word(d.offered, "weak"), taken.includes(d.domain) ? ", has a website" : ""]
+  : d.state === "unsure" ? [word(UNSURE, "weak")]
   : d.state === "free" ? [word("can be registered", "free"), price(d)]
   : d.state === "held" ? [word("cannot be registered", "weak"), taken.includes(d.domain) ? ", has a website" : ""]
-  : [word("could not check", "unknown")]));
+  : [word("could not check", "unknown"), taken.includes(d.domain) ? ", has a website" : ""]));
 /** `taken`: a website is known there. That is known only when the other checks have answered. */
 const domainNodes = (domains: DomainShown[], taken: string[] = [], heldFirst = false): Node[] => [
   el("ul", {}, ...domains.filter((d) => !d.domain.endsWith(".in")).sort((a, b) => (heldFirst ? Number(b.state === "held") - Number(a.state === "held") : 0)).map((d) => domainRow(d, taken)), item(".in: ", word("not checked", "unknown"))),
@@ -226,8 +226,14 @@ let answerNow: FullAnswer | null = null;
 let domainsNow: DomainFact[] = [];
 function showDomains(domains: DomainFact[], verdict?: Verdict): void {
   domainsNow = domains;
-  tile("domains").querySelector(".domain-list")?.replaceChildren(...domainNodes(domains.map((d) => ({ ...d, offered: verdict?.offered?.[d.domain] })), verdict?.taken, verdict?.cells.domains.state === "clash"));
+  tile("domains").querySelector(".domain-list")?.replaceChildren(...domainNodes(domains.map((d) => ({ ...d, offered: verdict?.offered?.[d.domain] ?? d.offered })), verdict?.taken, verdict?.cells.domains.state === "clash"));
   if (verdict) tile("domains").querySelector(".state")!.replaceChildren(word(...cellWord(verdict.cells.domains)));
+}
+/** The registrar gave no answer at all, but a website was seen at the .com. */
+function showSiteSeen({ checks: { domains }, verdict }: FullAnswer): void {
+  const said = verdict.cells.domains.text.split("; ")[0]!;
+  tile("domains").querySelector(".site-seen")?.remove();
+  if (domains.state === "failed" && / a website$/.test(said)) tile("domains").querySelector(".body")!.prepend(el("p", { class: "site-seen" }, `${said}.`));
 }
 /** After the page at the .com or the question about the kind: what the other parts say of "none found" must be true beside it. */
 function showBeside(late: Late, verdict: Verdict): void {
@@ -235,6 +241,7 @@ function showBeside(late: Late, verdict: Verdict): void {
   answerNow = { ...answerNow, followUps: { ...answerNow.followUps, ...late }, verdict };
   const { checks: { web, domains }, followUps, places = [], name } = answerNow;
   if (domains.state === "answered") showDomains(domainsNow, verdict);
+  showSiteSeen(answerNow);
   if (web.state === "answered") {
     tile("web").querySelector(".state")!.replaceChildren(word(...cellWord(verdict.cells.web)));
     const none = tile("web").querySelector(".no-page");

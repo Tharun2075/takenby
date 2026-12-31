@@ -55,12 +55,15 @@ export function spellingsOf(display: string): string[] {
   const joined = fold(display.replace(/^[\s&]+|[\s&]+$/g, "").replace(/&+/g, " and "));
   return [...new Set([joined, bare])].filter((label) => label !== "" && label.length <= LONGEST_LABEL);
 }
+/** The host's domain is one of these spellings, however its hyphens are set: zuva-qen.com is an address of "Zuva-Qen" too. */
+export const hasLabel = (host: string, labels: string[]): boolean => labels.includes(domainLabel(host).replaceAll("-", ""));
+export const isOwnHost = (host: string, display: string): boolean => hasLabel(host, spellingsOf(display));
 /** Longer .com names, for when the .com itself is gone. */
 export const longerOf = (label: string): string[] => [`get${label}`, `try${label}`, `${label}hq`, `${label}app`];
 /** The hosts whose domain is the name, or one of the longer names. */
 export function ownHosts(urls: URL[], display: string): string[] {
   const labels = spellingsOf(display).flatMap((label) => [label, ...longerOf(label)]);
-  return [...new Set(urls.map((url) => url.hostname))].filter((host) => labels.includes(domainLabel(host)));
+  return [...new Set(urls.map((url) => url.hostname))].filter((host) => hasLabel(host, labels));
 }
 /** The same name with "and" for "&", as others may write it. */
 export const withAnd = (display: string): string => display.replace(/\s*&+\s*/g, " and ");

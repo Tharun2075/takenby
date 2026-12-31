@@ -9,8 +9,8 @@ import { type Item, itemsOf } from "./items.ts";
 import { LISTS_MEANINGS, PAGE_START, readEntries, type Searched, WIKI } from "./entry-search.ts";
 import { byWeight, ENTRY_TAGS, isEncyclopediaPage, isGame, kindOfPage, type Meaning, movedTo, namesHolder, type OrdinaryPage, phraseOf, readItem, readMeanings, readOrdinaryPage, readStart } from "./meanings.ts";
 import { timeOf, withTime } from "./former.ts";
-import { isNearSpelling, isSameCompany, isSameWriting, domainLabel, mentions, type Name, ownHosts, sameName, spellingsOf, titleKey, webLink, withoutHidden, wordsOf } from "./names.ts";
-import { offerOf } from "./domain-offer.ts";
+import { isNearSpelling, isSameCompany, isSameWriting, domainLabel, isOwnHost, longerOf, mentions, type Name, ownHosts, sameName, spellingsOf, titleKey, webLink, withoutHidden, wordsOf } from "./names.ts";
+import { MAY_OFFER, mayOffer, offerOf } from "./domain-offer.ts";
 import { CODE_PLACE, type Said, type Way } from "./needs.ts";
 import { MOST_ASKED } from "./page-lines.ts";
 import { isNameWithKind, partsOf, saysItIs, saysOneOf, whatPageSays } from "./kind.ts";
@@ -449,6 +449,18 @@ function readable(part: string): string {
   }
 }
 
+/** What a page at an address of the name shows in place of a page, or that it may be an offer. */
+const notShown = (page: { title: string; url: URL }, name: Name): string | null =>
+  (!isOwnHost(page.url.hostname, name.display) ? null : mayOffer(page, name.display, spellingsOf(name.display)) ? MAY_OFFER : refusedWhy(page.title, name.display, page.url.hostname));
+/** What a search has met besides its answer: pages at addresses of the name, and offers of its domains. A longer name that is offered is as good as seen. */
+function besides(items: { title: string; url: URL }[], name: Name, met = items): { seen?: string[]; offers?: Found[] } {
+  const labels = spellingsOf(name.display);
+  const longer = labels.flatMap(longerOf).flatMap((label) => items.flatMap((item) => { const offer = offerOf(item, label, [label]); return offer?.named ?? offer?.own ?? []; }));
+  const seen = [...new Set([...ownHosts(met.map((i) => i.url), name.display), ...longer])];
+  const offers = items.flatMap((item): Found[] => { const offer = offerOf(item, name.display, labels); return offer ? [{ title: titleOf(item.title, item.url), url: item.url.href, offer }] : []; });
+  return { ...(seen.length > 0 && { seen }), ...(offers.length > 0 && { offers }) };
+}
+
 /** So many results from a single website mean that it was not the web that was searched. */
 const ENOUGH_RESULTS = 5;
 
@@ -459,28 +471,29 @@ export const webMentions: Reader<Name, FactsOf["web"]> = {
     if (items.length >= ENOUGH_RESULTS && new Set(items.map((i) => new URL(i.url).hostname)).size === 1) throw somethingElse();
     const facts: FactsOf["web"] = { site: null, entry: null, mentions: [], nearNames: 0 };
     const labels = spellingsOf(name.display);
-    const left: URL[] = [];
+    const left: { title: string; url: URL }[] = [];
     for (const item of items) {
       const url = new URL(item.url);
       const title = titleOf(item.title, url);
       const offer = offerOf({ title: item.title, url }, name.display, labels);
       // Not a part of it, such as a customer's page or the help pages.
-      const isSite = labels.some((label) => domainLabel(url.hostname) === label && url.hostname.replace(/^www\./, "").startsWith(`${label}.`));
-      const refused = isSite ? refusedWhy(item.title, name.display, url.hostname) : null;
+      const isSite = isOwnHost(url.hostname, name.display) && url.hostname.replace(/^www\./, "").split(".")[0] === domainLabel(url.hostname);
+      // Also at a part of it: a page to sign in there is a page.
+      const refused = offer ? null : notShown({ title: item.title, url }, name);
       const link: Found = { title, url: url.href, ...(offer && { offer }), ...(refused && { refused }) };
       // A copy of the encyclopedia at another host has the same addresses and titles.
       const page = readable(url.pathname).match(/^\/wiki\/(.+) \(([^()]+)\)$/);
       const isEntry = page !== null && (/(^|\.)wikipedia\.org$/.test(url.hostname) || title.startsWith(`${page[1]} (${page[2]})`));
       if (isSite && !offer && !refused) facts.site ??= { title: url.hostname.replace(/^www\./, ""), url: `${url.origin}/` };
       if (isEntry && sameName(page[1]!, name.display) && namesHolder(page[2]!)) facts.entry ??= link;
-      if (isSite || offer || mentions(title, name.display) || projectAt(url, name.display)) facts.mentions.push(link);
+      if (isSite || offer || refused || mentions(title, name.display) || projectAt(url, name.display)) facts.mentions.push(link);
       else {
         facts.nearNames++;
-        left.push(url);
+        left.push({ title: item.title, url });
       }
     }
-    const seen = ownHosts(left, name.display);
-    return { ...facts, ...(seen.length > 0 && { seen }) };
+    const { seen } = besides(items.map((i) => ({ title: i.title, url: new URL(i.url) })), name, left);
+    return { ...facts, ...(seen && { seen }) };
   },
 };
 
@@ -496,21 +509,23 @@ const dotCom = (name: Name) => `${spellingsOf(name.display)[0] ?? ""}.com`;
 export const missingQuestion = ({ id, name }: MissingInput): string => (id === "domains" ? `pages on ${dotCom(name)}` : ASK_WEB[id](`"${name.display.replaceAll('"', "")}"`));
 
 /** Only a page on the name's own address, or one titled with exactly the name, is an answer. */
-export const missingPage: Reader<MissingInput, { page: Found | null; seen?: string[] }> = {
+export const missingPage: Reader<MissingInput, { page: Found | null; seen?: string[]; offers?: Found[] }> = {
   say: (input) => ({ text: input.id === "domains" ? input.name.display : missingQuestion(input), count: 10, sites: [dotCom(input.name)] }),
   read: (body, { id, name }) => {
     const items = id === "domains" ? onlyOn(dotCom(name), listOf(body)) : listOf(body).map((item) => ({ ...item, url: new URL(item.url) }));
     const labels = spellingsOf(name.display);
     const pages = items.flatMap(({ title, url }): Found[] => {
-      const refused = labels.includes(domainLabel(url.hostname)) ? refusedWhy(title, name.display, url.hostname) : null;
-      if (!refused && id !== "domains" && !titleIs(title, name.display) && !(id === "code" && projectAt(url, name.display) !== null)) return [];
       const offer = offerOf({ title, url }, name.display, labels);
+      const refused = offer ? null : notShown({ title, url }, name);
+      if (!refused && id !== "domains" && !titleIs(title, name.display) && !(id === "code" && projectAt(url, name.display) !== null)) return [];
       return [{ title: titleOf(title, url), url: url.href, ...(offer && { offer }), ...(refused && { refused }) }];
     });
     // A page that only offers the domain, or that nobody was shown, is told when there is no other.
     const page = pages.find((p) => !p.offer && !p.refused) ?? pages.find((p) => p.offer) ?? pages[0] ?? null;
-    const seen = ownHosts(items.map((i) => i.url), name.display).filter((host) => page === null || host !== new URL(page.url).hostname);
-    return { page, ...(seen.length > 0 && { seen }) };
+    const { seen = [], offers = [] } = besides(items, name);
+    // What stands in the page itself is not told twice.
+    const [more, others] = [seen.filter((host) => page === null || host !== new URL(page.url).hostname), offers.filter((o) => o.url !== page?.url)];
+    return { page, ...(more.length > 0 && { seen: more }), ...(others.length > 0 && { offers: others }) };
   },
 };
 
@@ -542,6 +557,8 @@ export const placePages: Reader<PlaceInput, PlaceFact> = {
     const items = onlyOn(place, listOf(body));
     // What the site adds to the titles of its other pages says nothing about this one.
     const usual = kind === undefined ? [] : items.map((i) => partsOf(i.title)).filter(([first = ""]) => !sameName(first, name.display)).flatMap((parts) => parts.slice(1));
+    const { seen, offers } = besides(items, name);
+    const met = offers && { offers };
     let exact: PlaceFact | null = null;
     let mentioned: PlaceFact | null = null;
     /** "Name Kind" tells more than any other page that only mentions the name. */
@@ -552,10 +569,10 @@ export const placePages: Reader<PlaceInput, PlaceFact> = {
       const titled = kind === undefined ? undefined : whatPageSays([title], url, { name: name.display, kind, place, usual, text });
       const fact = { page: { title: titleOf(title, url), url: url.href }, own, ...(titled && { titled }) };
       // The site's address may be a number, so a title of nothing but the name is enough.
-      if (titled?.exact && mayHold(url, kind)) return { ...fact, exact: true };
+      if (titled?.exact && mayHold(url, kind)) return { ...fact, exact: true, ...met };
       const quoted = kind !== undefined && isNameWithKind(title, name.display, kind, place, text);
       if (!quoted && isExactPage(title, url, name, place, kind)) {
-        if (!titled) return { ...fact, exact: true };
+        if (!titled) return { ...fact, exact: true, ...met };
         exact ??= { ...fact, exact: true };
       }
       // "Name by Maker" may be the name or a longer one. The page's own heading tells, so the page is read again.
@@ -567,8 +584,8 @@ export const placePages: Reader<PlaceInput, PlaceFact> = {
         if (quoted) withKind ??= only;
       }
     }
-    const seen = ownHosts(items.map((i) => i.url), name.display);
-    return exact ?? withKind ?? mentioned ?? { page: null, exact: false, own, ...(seen.length > 0 && { seen }) };
+    const best = exact ?? withKind ?? mentioned;
+    return { ...(best ?? { page: null, exact: false, own, ...(seen && { seen }) }), ...met };
   },
 };
 
@@ -580,7 +597,7 @@ export interface KindFound extends Link { site: string; exact: boolean; past?: t
 export const kindQuestion = ({ name, kind }: KindQuestion): string => `"${name.display.replaceAll('"', "")}" ${kind}`;
 
 /** Only a page whose title is exactly this name, and that says itself that it is one of the kind. A list, a search or an article is no holder. */
-export const kindPages: Reader<KindQuestion, { found: KindFound[]; results: number; seen?: string[] }> = {
+export const kindPages: Reader<KindQuestion, { found: KindFound[]; results: number; seen?: string[]; offers?: Found[] }> = {
   say: (input) => ({ text: kindQuestion(input), count: MOST_ASKED }),
   read: (body, { name, kind }) => {
     const items = listOf(body).map((item) => ({ ...item, url: new URL(item.url), site: wholeSite(new URL(item.url).hostname) }));
@@ -593,10 +610,9 @@ export const kindPages: Reader<KindQuestion, { found: KindFound[]; results: numb
       if ((!exact && !titleIs(title, name.display)) || !saysOneOf(title, context)) return [];
       return [{ title, url: url.href, site, exact, ...(timeOf(text, name.display) !== null && timeOf(text, name.display) !== "living" && { past: true as const }) }];
     });
-    const seen = ownHosts(items.map((i) => i.url), name.display);
     // One website is told once, by the page that says it most plainly.
     const best = [...found].sort((a, b) => Number(a.past ?? false) - Number(b.past ?? false) || Number(b.exact) - Number(a.exact));
-    return { found: best.filter((page, i) => best.findIndex((other) => other.site === page.site) === i), results: items.length, ...(seen.length > 0 && { seen }) };
+    return { found: best.filter((page, i) => best.findIndex((other) => other.site === page.site) === i), results: items.length, ...besides(items, name) };
   },
 };
 

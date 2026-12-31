@@ -45,9 +45,9 @@
   "src/heard.ts:45": "tell(channel: Channel",
   "src/outage.ts:14": "export const OUTAGE_MS",
   "src/checker.ts:437": "async comPage(",
-  "src/com-page.ts:45": "export function readTitle(",
+  "src/com-page.ts:34": "export function readTitle(",
   "src/checker.ts:478": "async askKind(",
   "src/needs.ts:248": "export function kindNeed(",
-  "src/domain-offer.ts:32": "export function offerOf(",
+  "src/domain-offer.ts:169": "export function offerOf(",
   "src/place-rule.ts:78": "/** What a site shows in place of a page"
 }

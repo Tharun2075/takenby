@@ -498,8 +498,8 @@ export class Checker {
       if (isGone()) return done(unasked(kind, question, "question", stopped()));
       own = { need: search.need, plan };
     }
-    const job: Job<KindQuestion, { found: KindFound[]; results: number; seen?: string[] }> = { need: "web", part: "kind", about: question, cacheKey: kindKey(name, kind), cacheHours: 24, input: { name, kind }, reader: kindPages, sameSearch: true, own };
-    let outcome: Outcome<{ found: KindFound[]; results: number; seen?: string[] }>;
+    const job: Job<KindQuestion, { found: KindFound[]; results: number; seen?: string[]; offers?: Found[] }> = { need: "web", part: "kind", about: question, cacheKey: kindKey(name, kind), cacheHours: 24, input: { name, kind }, reader: kindPages, sameSearch: true, own };
+    let outcome: Outcome<{ found: KindFound[]; results: number; seen?: string[]; offers?: Found[] }>;
     const asked = performance.now();
     try {
       outcome = await this.#run(job, report);
@@ -508,7 +508,7 @@ export class Checker {
       const late = error instanceof CallError && !error.down && (error.kind === "timeout" || (error.kind === "busy" && !calls.every(notAsked)));
       return done(unasked(kind, question, "question", { ...failed(error), ...(calls.every(notAsked) && { notRun: true as const }) }, { late, service: calls.findLast((r) => !notAsked(r))?.service ?? "" }));
     }
-    const { facts: { found, results, seen }, service, cached, savedAt } = outcome;
+    const { facts: { found, results, seen, offers }, service, cached, savedAt } = outcome;
     const open = isGone() ? undefined : this.#toOpen(found, kind, before, isAvoid);
     const pages: KindPage[] = [];
     for (const { title, url, site, exact, past } of found) {
@@ -523,7 +523,7 @@ export class Checker {
       }
       else pages.push(look(isAvoid ? "we did not open it, as the advice is “Avoid” already" : !this.#placesCount ? "no page is opened again here" : isGone() ? stopped().why : "we did not open it, as only one page is opened"));
     }
-    return done({ kind, question, state: "answered", service, ms: Math.round(performance.now() - asked), cached, ...(savedAt && { savedAt }), results, pages, ...(seen && { seen }), said: pagesSaid(kind, pages, results) });
+    return done({ kind, question, state: "answered", service, ms: Math.round(performance.now() - asked), cached, ...(savedAt && { savedAt }), results, pages, ...(seen && { seen }), ...(offers && { offers }), said: pagesSaid(kind, pages, results) });
   }
   /** The plan of the new search, waited for until it has had its time. Its row is told once, also when it gave nothing. */
   async #kindPlan(search: KindSearch, askedBefore: string[], until: number, report: Report): Promise<Plan> {
@@ -881,13 +881,13 @@ export class Checker {
     const ended = ran.filter((r): r is CallRow => r.step === "call" && r.part === id && r.outcome !== "ok");
     const not = ended.map((r) => r.service);
     const lately = ran.flatMap((r) => (r.step === "call" && r.part === id && r.outcome === "ok" ? [r.service] : [])).concat(beside?.spare ?? []);
-    const job: Job<MissingInput, { page: Found | null; seen?: string[] }> = {
+    const job: Job<MissingInput, { page: Found | null; seen?: string[]; offers?: Found[] }> = {
       need: id, about: question, cacheKey: `missing ${name.key}`, cacheHours: 24, input, reader: missingPage, missing: { id, not, ended, lately, plan: beside?.plan },
     };
     const asked = { question, ...(beside && { beside: true as const }) };
     try {
       const { facts, service } = await this.#run(job, report);
-      return { ...asked, state: "answered", service, page: facts.page, ...(facts.seen && { seen: facts.seen }) };
+      return { ...asked, state: "answered", service, page: facts.page, ...(facts.seen && { seen: facts.seen }), ...(facts.offers && { offers: facts.offers }) };
     } catch (error) {
       const unasked = error instanceof CallError && (error.unsent || error.attempts.every((a) => a.outcome === "out_of_credits"));
       return { ...asked, state: "failed", why: reason(error), ...(unasked && { notAsked: true as const }) };

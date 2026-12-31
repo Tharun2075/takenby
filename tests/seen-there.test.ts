@@ -61,9 +61,11 @@ test("ST1 whatever page was seen at a domain, a registrar who says that it is fr
   }
 });
 
-test("ST2 an offer elsewhere of a domain at which no page was seen leaves the registrar's answer of every other domain", async () => {
+test("ST2 an offer elsewhere of a domain at which no page was seen is not told as free either, and every other domain keeps the registrar's answer", async () => {
   const { answer } = await run({ results: [{ title: "Zuvaqen.com is for sale", url: "https://zuvaqen.io/" }] });
-  assert.deepEqual([stateOf(answer, "zuvaqen.io")!.state, stateOf(answer, "zuvaqen.com")!.state], ["unsure", "free"]);
+  assert.deepEqual([stateOf(answer, "zuvaqen.io")!.state, stateOf(answer, "zuvaqen.com")!.state], ["unsure", "unsure"]);
+  assert.deepEqual(stateOf(answer, "zuvaqen.com"), { domain: "zuvaqen.com", state: "unsure", offered: "offered for sale", url: stateOf(answer, "zuvaqen.com")!.url }, "no price");
+  assert.deepEqual([stateOf(answer, "zuvaqen.dev")!.state, stateOf(answer, "zuvaqen.dev")!.price], ["free", 10]);
   assert.deepEqual(answer.verdict.offered, { "zuvaqen.com": "offered for sale" });
 });
 
@@ -135,7 +137,7 @@ test("ST7 a search result at the name's own address whose title shows a refusal 
 });
 
 test("ST8 a page whose title only contains such words stays what it is, and so does a refusal on another site", async () => {
-  for (const title of ["Access Denied: the film", "Moment - a watch", "Captcha - a board game", "Forbidden (musical)", "Zuvaqen - Log in", "Zuvaqen: Access denied", "Security checklist", "Cookie settings: how to"]) {
+  for (const title of ["Access Denied: the film", "Moment - a watch", "Captcha - a board game", "Forbidden (musical)", "Security checklist", "Cookie settings: how to"]) {
     assert.equal(refusedWhy(title, "Zuvaqen", "zuvaqen.com"), null, title);
     for (const own of ["zuvaqen.com", "zuvaqen.io"]) assert.equal((await run({ results: [{ title, url: `https://${own}/` }] })).answer.verdict.line, `Look closer. The website ${own} has this name.`, title);
   }

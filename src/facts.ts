@@ -12,8 +12,10 @@ export type CheckId = (typeof CHECK_IDS)[number];
 
 export interface DomainFact {
   domain: string;
-  /** "held" means the registrar will not register it; "unknown" means its answer says nothing; "unsure" means it says free, but a page was seen there (seen-there.ts). */
+  /** "held" means the registrar will not register it; "unknown" means its answer says nothing; "unsure" means it says free, but a page was seen there, or offers it (seen-there.ts). */
   state: "free" | "held" | "unknown" | "unsure";
+  /** What a page elsewhere says of it. */
+  offered?: string;
   price?: number;
   renewal?: number;
   /** The price is for this many years. */
@@ -25,9 +27,9 @@ export interface Link { title: string; url: string }
 /** The page only offers a domain (domain-offer.ts): `own` is the name's own address at which it stands, `named` the domain it speaks of when that is another. */
 export interface Offer { own?: string; named?: string; /** It says only that the domain is parked. */ parked?: true }
 /** A page that a search found. */
-export type Found = Link & { offer?: Offer; /** It stands at the name's own address, and its title shows only a refusal. This is what the site did. */ refused?: string };
+export type Found = Link & { offer?: Offer; /** It stands at an address of the name, and its title shows only a refusal, or may be an offer. This is why it was not confirmed. */ refused?: string };
 /** Addresses with the name in their domain at which a search met a page that says nothing else of the name. */
-interface SeenAt { seen?: string[] }
+interface SeenAt { seen?: string[]; /** Pages that offer a domain of the name, whatever else the search was asked for. */ offers?: Found[] }
 
 export interface FactsOf {
   /** `spelled` says which spellings were checked, when a domain cannot hold the name as typed. */
@@ -122,7 +124,7 @@ export type VariantsFollowUp = { state: "answered"; tried: string[]; free: Domai
 /** The page at an address, as a service read it: its status, its title, and where it led to. `copy`: from a search service, which did not open it for us. */
 export interface PageAt { status: number; title: string; url: string; copy?: true; /** Its first heading, or the start of its text. */ start?: string }
 /** What the title and the status say of a page. Only "title" may name somebody. */
-export type PageSays = "title" | "no title" | "empty title" | "for sale" | "parked" | "not ready" | "no page" | "refused" | "not working" | "maintenance" | "error" | "login" | "robot check" | "cookies";
+export type PageSays = "title" | "no title" | "empty title" | "for sale" | "unclear" | "parked" | "not ready" | "no page" | "refused" | "not working" | "maintenance" | "error" | "login" | "robot check" | "cookies";
 /**
  * Who is at the name's own .com, when that cannot be registered: a company or a page that a check has found there, or how the
  * page calls itself. `said` is all that is claimed. `holder`: the title has exactly this name. It never changes the advice.
@@ -156,6 +158,7 @@ export interface PlaceFact {
   /** Only for a site found for what the visitor is naming: what the page's titles say in that light. */
   titled?: TitleSays;
   seen?: string[];
+  offers?: Found[];
 }
 /** What came back when the found page was read again. `titles` only for a found site. */
 export type ReadBackFacts = { works: true; titles?: string[] } | { works: false; why: string; /** The site did not show us the page, so nothing is known about it. */ unread?: true };

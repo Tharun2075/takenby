@@ -1,0 +1,380 @@
+/**
+ * A page at the name's own address that offers the domain, or that the site showed in place of itself, is never a holder of the name; and
+ * the card, the headline, the JSON answer and the saved answer never tell of a domain what a page of the same check denies.
+ */
+import assert from "node:assert/strict";
+import { after, test } from "node:test";
+import { AnswerCache } from "../src/cache.ts";
+import { readTitle } from "../src/com-page.ts";
+import { mayOffer, offerOf } from "../src/domain-offer.ts";
+import type { DomainFact } from "../src/facts.ts";
+import { UNSURE } from "../src/page-lines.ts";
+import { refusedAt } from "../src/place-rule.ts";
+import type { FullAnswer, StreamLine } from "../src/server.ts";
+import { judge } from "../src/verdict.ts";
+import { browser, found as chromium, pause } from "./browser.ts";
+import { reply, type Sent } from "./helpers.ts";
+import { invented } from "./holders.ts";
+
+const COM = "https://zuvaqen.com/";
+type Reads = "for sale" | "parked" | "unclear" | "login" | "refused" | "not working" | "no page" | "maintenance" | "error" | "robot check" | "cookies";
+/** [what the title is now, which side knew it as an offer or a refusal before the two were put together, the titles]. No row may be lost. */
+const TABLE: [now: Reads, knewIt: "2e4abb5" | "3682472" | "both" | "neither", titles: string[]][] = [
+  ["for sale", "both", [
+    "zuvaqen.com is for sale", "Zuvaqen.com is for sale | HugeDomains", "zuvaqen.com is for sale - Dan.com", "This domain is for sale | Anything", "Zuvaqen - This domain is for sale | HugeDomains",
+    "Buy zuvaqen.com | This domain name is for sale · Sedo", "The domain name zuvaqen.com may be for sale. Inquire now! | A Market", "zuvaqen.com is for sale | More at zuvaqen.io?", "Buy this domain | Sedo",
+    "Zuvaqen.io is for sale", "zuvaqen.com for sale", "This domain is for sale!", "Zuvaqen.com domain name is for sale", "This domain may be for sale",
+  ]],
+  ["for sale", "2e4abb5", [
+    "Zuvaqen - Premium domain broker service", "Zuvaqen | Premium Domain Broker Service", "Zuvaqen | Domain broker", "Zuvaqen.com | Name broker", "Zuvaqen - Premium domain", "Zuvaqen.com - Premium Domain",
+    "Zuvaqen - Premium domain name for sale", "zuvaqen.com for sale? | HugeDomains", "zuvaqen.com is for sale? | HugeDomains", "zuvaqen.com is for sale... | HugeDomains", "zuvaqen.com is for sale...",
+    "Zuvaqen.com is for sale, says its founder", "News: zuvaqen.com is for sale", "Domain for sale", "Zuvaqen - Domain for sale", "Domain for sale | Zuvaqen", "Domain for sale: Zuvaqen", "Domain name for sale | Zuvaqen",
+    "Domain for sale | Sedo", "Buy zuvaqen.com", "Buy zuvaqen.com | Dan.com", "Zuvaqen - Domain name for sale", "Zuvaqen - Domain Name For Sale | DAN.COM", "Zuvaqen - Domain name for sale | Sedo",
+    "Aftermarket.com | Zuvaqen.com is for sale", "Afternic | zuvaqen.com is for sale", "Zuvaqen Lamps | zuvaqen.com is for sale", "News | This domain is for sale | X", "Zuvaqen.io is for sale | HugeDomains",
+    "Zuvaqen.io | This domain is for sale | X", "zuvaqen.com is for sale, says its founder", "This domain name is available", "Zuvaqen, a premium domain for sale", "Domain name available", "Domain available",
+    "Zuvaqen.com may be available", "zuvaqen.com is available", "Get this domain", "Own this domain", "Make an offer", "Zuvaqen - Make an offer", "Zuvaqen - Make an offer on this domain", "Inquire about this domain",
+    "Enquire about zuvaqen.com", "zuvaqen.com - Ultra-Premium Domain for Sale", "Domain zuvaqen.com steht zum Verkauf", "Domain steht zum Verkauf", "Die Domain zuvaqen.com ist zu verkaufen", "Domaine à vendre", "Dominio en venta",
+  ]],
+  ["for sale", "neither", [
+    "Buy Zuvaqen | Dan.com", "This website is for sale!", "This site is for sale", "This web site may be for sale", "This website is for sale | Zuvaqen", "Zuvaqen - This website is for sale", "This name is for sale",
+    "Diese Domain steht zum Verkauf", "zuvaqen.com zu verkaufen", "Diese Website steht zum Verkauf", "Le nom de domaine zuvaqen.com est à vendre", "Ce site est à vendre", "El dominio zuvaqen.com está en venta",
+    "Este sitio está en venta",
+  ]],
+  ["parked", "both", [
+    "zuvaqen.com - parked", "Zuvaqen.com is parked", "Parked domain", "Domain parking page",
+  ]],
+  ["parked", "2e4abb5", [
+    "Zuvaqen - Domain parking", "Zuvaqen - Parked domain", "Domain parked", "Parking page", "Zuvaqen.com | parking page", "Parked at Loopia", "Registered at Namecheap.com", "This domain has been registered", "Web parking",
+    "Website is parked", "Parked free, courtesy of a registrar", "Parked free, courtesy of GoDaddy.com", "zuvaqen.com - Parked Free, courtesy of GoDaddy.com",
+  ]],
+  ["parked", "3682472", [
+    "Parked",
+  ]],
+  ["parked", "neither", [
+    "Domain zuvaqen.com ist geparkt", "Diese Domain ist geparkt", "Zuvaqen registered at Namecheap.com", "This domain is registered at Dynadot.com", "zuvaqen.com is parked free, courtesy of GoDaddy.com",
+    "Zuvaqen is parked free, courtesy of GoDaddy.com",
+  ]],
+  ["unclear", "2e4abb5", [
+    "zuvaqen.com is for sale?", "zuvaqen.com is for sale? Beware of fraud", "zuvaqen.com is for sale. Beware of fraud", "zuvaqen.com is for sale! Not true", "Zuvaqen.com is for sale for $2 million after a bad year",
+    "Zuvaqen: Domain for Sale (a novel)", "zuvaqen.com is for sale. Beware of fraud | Lamps", "Kestrel, a premium domain for sale",
+  ]],
+  ["unclear", "neither", [
+    "Zuvaqen is for sale", "Zuvaqen for sale",
+  ]],
+  ["login", "both", [
+    "Log in", "Sign in | Zuvaqen", "Sign in to Zuvaqen", "Login - Zuvaqen", "Zuvaqen Account | Sign in",
+  ]],
+  ["login", "2e4abb5", [
+    "Zuvaqen | Login", "Zuvaqen - Log in", "Zuvaqen - Sign in", "Zuvaqen: Login", "Zuvaqen | Sign in or create an account",
+  ]],
+  ["login", "neither", [
+    "Anmelden", "Zuvaqen | Anmelden", "Einloggen", "Connexion", "Se connecter", "Iniciar sesión",
+  ]],
+  ["refused", "both", [
+    "Access denied", "403 Forbidden", "Forbidden", "Error 403", "Error 403 (Forbidden)", "Access denied | zuvaqen.com used Cloudflare to restrict access",
+  ]],
+  ["refused", "2e4abb5", [
+    "Denied", "403", "Error 403 (Forbidden)!!1", "Zuvaqen | Access denied", "Zuvaqen: Access denied", "Zuvaqen - 403 Forbidden", "Zuvaqen | Error 403", "zuvaqen.com | 1020: Access denied",
+  ]],
+  ["refused", "neither", [
+    "Zugriff verweigert", "Accès refusé", "Accès interdit", "Acceso denegado",
+  ]],
+  ["not working", "both", [
+    "502 Bad Gateway", "503 Service Unavailable", "503 Service Temporarily Unavailable", "Service Unavailable", "500 Internal Server Error", "Internal Server Error", "504 Gateway Time-out", "Error 503",
+  ]],
+  ["not working", "2e4abb5", [
+    "zuvaqen.com | 522: Connection timed out", "Zuvaqen | 522: Connection timed out", "522: Connection timed out", "zuvaqen.com | 521: Web server is down", "zuvaqen.com | 520: Web server is returning an unknown error",
+    "zuvaqen.com | 525: SSL handshake failed", "503", "Site temporarily unavailable", "Zuvaqen | Service Unavailable",
+  ]],
+  ["not working", "neither", [
+    "Error 1015", "Connection timed out", "This site can’t be reached", "Dienst nicht verfügbar", "Service indisponible", "Servicio no disponible",
+  ]],
+  ["no page", "2e4abb5", [
+    "404 Not Found", "404", "Error 404", "Page not found", "Zuvaqen | Page not found", "Zuvaqen - 404 Not Found", "Page not found | Zuvaqen", "404 - Page not found", "Not found",
+  ]],
+  ["no page", "neither", [
+    "Seite nicht gefunden", "Page introuvable", "Página no encontrada", "Fehler 404", "Erreur 404",
+  ]],
+  ["maintenance", "2e4abb5", [
+    "Maintenance", "Site under maintenance", "Zuvaqen | Down for maintenance", "Zuvaqen is currently undergoing scheduled maintenance",
+  ]],
+  ["maintenance", "neither", [
+    "Wartungsarbeiten", "Wartungsmodus", "En maintenance", "Site en maintenance", "En mantenimiento",
+  ]],
+  ["error", "2e4abb5", [
+    "Account Suspended", "Zuvaqen | Account Suspended", "Website suspended", "Website expired", "Domain expired", "Error",
+  ]],
+  ["error", "neither", [
+    "This account has been suspended", "Konto gesperrt", "Compte suspendu", "Cuenta suspendida",
+  ]],
+  ["robot check", "both", [
+    "Just a moment...", "Attention Required! | Cloudflare", "Are you a robot?", "Please wait...", "Please confirm that you are human", "Client Challenge",
+  ]],
+  ["robot check", "2e4abb5", [
+    "Zuvaqen | Just a moment...", "Robot or human?", "Zuvaqen | Robot or human?",
+  ]],
+  ["cookies", "3682472", [
+    "We value your privacy", "Cookie consent", "This website uses cookies",
+  ]],
+  ["cookies", "neither", [
+    "Zuvaqen | We value your privacy",
+  ]],
+];
+/** Shops, firms and news with such words in the title. "Zuvaqen: lamps - Sign in" was read as a page to sign in, and is a shop of that name. */
+const STAY = [
+  "Zuvaqen - Domain Brokers", "Zuvaqen: domain broker services for buyers", "Zuvaqen - Domain broker in London", "Zuvaqen | NameBrokers", "Zuvaqen Insurance Brokers", "Zuvaqen - Broker service for freight",
+  "Zuvaqen Domain Registration and Hosting", "Zuvaqen - Domain names for sale", "Zuvaqen: Buy and sell domain names", "Zuvaqen - Domain monitoring", "Zuvaqen | Public Domain Books", "Zuvaqen - Homes for sale",
+  "Zuvaqen.com - For sale by owner", "Zuvaqen.com for sale by owner", "Zuvaqen | Estate Sales", "Zuvaqen - Point of Sale software", "Zuvaqen Summer Sale", "Zuvaqen - Used cars for sale", "Zuvaqen - Parked",
+  "Zuvaqen - Parked car finder", "Zuvaqen: domain-driven design tools", "Zuvaqen - The domain expert", "Zuvaqen - Premium domains", "Every lamp on zuvaqen.com is for sale", "Every lamp of Zuvaqen for sale",
+  "Is zuvaqen.com for sale? No", "Is zuvaqen.com for sale?", "Zuvaqen lamps | for sale", "zuvaqen.com is not for sale", "The domain zuvaqen.com is not for sale", "zuvaqen.com is no longer for sale", "“zuvaqen.com is for sale”",
+  "Zuvaqen.com is for sale after ten years", "Buy Zuvaqen", "Buy Zuvaqen lamps", "zuvaqen.com is parked outside", "Every lamp on zuvaqen.com is for sale | Lamps", "Is zuvaqen.com for sale? | HugeDomains",
+  "zuvaqen.com is not for sale | Lamps", "Zuvaqen Homes: this website is for sale by owners of homes", "Zuvaqen | Make an offer | Vintage guitars", "Make an offer | Zuvaqen Guitars", "Zuvaqen: Häuser zu verkaufen",
+  "Zuvaqen - maisons à vendre", "Zuvaqen: casas en venta", "Zuvaqen Parking: free parking in town", "Zuvaqen - Free parking for shops", "Tidepool: Domain expertise for biology", "Zuvaqen: Domain expertise for biology",
+  "Zuvaqen", "Zuvaqen: garden tools", "Zuvaqen - Domain names, hosting and email", "Zuvaqen - Buy domain names", "Zuvaqen: buy premium domain names", "Zuvaqen Realty: homes for sale", "Zuvaqen Auctions | Make an offer",
+  "Offers | Zuvaqen", "Zuvaqen Marketplace: websites for sale", "Zuvaqen: buy and sell websites", "Zuvaqen Captcha", "Zuvaqen 404", "Zuvaqen Login systems", "Login systems by Zuvaqen", "Zuvaqen Boat Maintenance",
+  "Moment - a watch", "Security checklist", "404 Media", "500px", "Error Bars by Zuvaqen", "The Forbidden City", "Zuvaqen: 404 errors explained", "Zuvaqen: how to fix error 522",
+  "Zuvaqen Timeouts | Connection timed out explained", "Zuvaqen: lamps - Sign in",
+];
+/** What the search's side says of a title, in the words of the .com page. */
+function searched(title: string, name = "Zuvaqen", host = "zuvaqen.com"): Reads | null {
+  const [page, labels] = [{ title, url: new URL(`https://${host}/`) }, [name.toLowerCase()]];
+  const offer = offerOf(page, name, labels);
+  if (offer) return offer.parked ? "parked" : "for sale";
+  if (mayOffer(page, name, labels)) return "unclear";
+  const instead = refusedAt(title, name, host);
+  return instead && ({ failing: "not working", suspended: "error" } as Record<string, Reads>)[instead.kind] || (instead?.kind as Reads | undefined) || null;
+}
+const opened = (title: string, name = "Zuvaqen", domain = "zuvaqen.com", url = `https://${domain}/`) => readTitle({ title, url, status: 200 }, domain, name);
+
+const open: { close(): void }[] = [];
+after(() => open.forEach((w) => w.close()));
+const ROOMY = { limits: { daily: 1000, event: 1000, visitor: 1000 }, gate: { atOnce: 5, balance: 100_000 } };
+type State = "free" | "held" | "unknown" | "nothing";
+interface World { name?: string; query?: string; results?: object[]; state?: State; com?: unknown; more?: (s: Sent) => unknown }
+const loaded = (title: string, url = COM, status = 200) => reply(200, { success: true, data: { markdown: "", metadata: { statusCode: status, title, url } } });
+const isCom = (s: Sent) => /^https:\/\/[\w-]+\.com\/$/.test(s.body?.url ?? "");
+const isWeb = (s: Sent) => /company, product or app$/.test(s.body?.query ?? "");
+const isKind = (s: Sent) => /^"[^"]+" (?!company, product or app$)./.test(s.body?.query ?? "") && !s.body?.includeDomains && !s.body?.include_domains;
+/** `state` is what the registrar says of zuvaqen.com. Every other domain is free. */
+const registrar = (s: Sent, state: State) => (state === "nothing" ? reply(500, null) : reply(200, { results: (s.body.domains as string[]).flatMap((domain) =>
+  (domain !== "zuvaqen.com" || state === "free" ? [{ domain, available: true, price: 10, renewalPrice: 12, years: 1, premium: false }] : state === "held" ? [{ domain, available: false }] : [])) }));
+async function world({ results = [], state = "free", com = reply(500, null), more }: World, cache?: AnswerCache) {
+  const w = await invented({ ...ROOMY, ...(cache && { cache }), override: (s) => more?.(s) ?? (isCom(s) ? com : isWeb(s) ? reply(200, { results }) : s.route_id.startsWith("vercel") ? registrar(s, state) : undefined) });
+  open.push(w);
+  return w;
+}
+/** What stands on the page when the stream has ended. */
+function atEnd(lines: StreamLine[]): FullAnswer {
+  let answer = lines.flatMap((l) => (l.type === "done" ? [l.answer] : []))[0] as FullAnswer;
+  for (const line of lines.slice(lines.findIndex((l) => l.type === "done"))) {
+    if (line.type === "domains") {
+      const { checks: { domains }, followUps: { variants } } = answer;
+      answer = { ...answer, checks: { ...answer.checks, domains: domains.state === "answered" ? { ...domains, facts: { ...domains.facts, domains: line.domains } } : domains },
+        followUps: { ...answer.followUps, variants: variants?.state === "answered" ? { ...variants, free: line.longer } : variants }, ...(line.verdict && { verdict: line.verdict }) };
+    }
+    if (line.type === "com") answer = { ...answer, verdict: line.verdict, followUps: { ...answer.followUps, com: line.result } };
+    if (line.type === "kind") answer = { ...answer, verdict: line.verdict, followUps: { ...answer.followUps, kindAsked: line.result } };
+  }
+  return answer;
+}
+const domainsIn = (answer: FullAnswer): DomainFact[] => (answer.checks.domains.state === "answered" ? answer.checks.domains.facts.domains : []);
+const at = (answer: FullAnswer, domain = "zuvaqen.com") => domainsIn(answer).find((d) => d.domain === domain);
+const texts = (answer: FullAnswer) => answer.verdict.reasons.map((r) => r.text);
+const whoOf = (answer: FullAnswer) => answer.verdict.lines.who.map((piece) => (typeof piece === "string" ? piece : piece.text)).join("");
+const NONE = /no page with exactly this name (?:was )?found(?! on |, apart from| by this search)|nobody with exactly this name|no exact page found(?!, apart from)/i;
+/** The same check streamed, not streamed and from the saved answers. Whatever it is, the parts of one answer agree. */
+async function threeWays(given: World, look: (answer: FullAnswer, how: string) => void): Promise<number> {
+  const query = `name=${encodeURIComponent(given.name ?? "Zuvaqen")}${given.query ?? ""}`;
+  const json = async (w: Awaited<ReturnType<typeof world>>) => (await (await fetch(`${w.base}/api/check?${query}`, { headers: { "x-visitor": "203.0.113.9" } })).json()) as FullAnswer;
+  const first = await world(given, new AnswerCache());
+  const streamed = atEnd((await first.check(query)).lines);
+  const paid = first.paid().length;
+  const ways: [string, FullAnswer][] = [["streamed", streamed], ["not streamed", await json(await world(given))], ["saved", atEnd((await first.check(query)).lines)], ["saved, not streamed", await json(first)]];
+  for (const [how, answer] of ways) {
+    const { verdict } = answer;
+    for (const d of domainsIn(answer)) {
+      assert.equal(d.price !== undefined, d.state === "free", `${how}: ${d.domain}, a price only for one that can be registered`);
+      if (verdict.offered?.[d.domain] || d.offered) assert.notEqual(d.state, "free", `${how}: ${d.domain} is offered`);
+      if (d.state !== "free") assert.doesNotMatch(JSON.stringify(verdict), new RegExp(`(?<![\\w.-])${d.domain.replace(".", "\\.")}(?: and [\\w.]+)? can be registered`), how);
+      if (d.state === "unsure" && d.offered) assert.equal(verdict.offered?.[d.domain], d.offered, `${how}: the list and the card say the same`);
+    }
+    assert.doesNotMatch(JSON.stringify([verdict, answer.followUps.com]), /name is (?:still )?(?:free|available|unused)/i, how);
+    assert.deepEqual([verdict.line, verdict.advice, texts(answer), at(answer)], [streamed.verdict.line, streamed.verdict.advice, texts(streamed), at(streamed)], how);
+    assert.equal(judge(answer).line, verdict.line, `${how}: judged again it is the same`);
+    look(answer, how);
+  }
+  return paid;
+}
+const APART = { title: "Zuvaqen.com is for sale | HugeDomains", url: "https://www.hugedomains.com/domain_profile.cfm?d=zuvaqen&e=com" };
+const UNNAMED = { title: "Zuvaqen - Domain name for sale | Sedo", url: "https://sedo.com/offer/4711" };
+const SHOP = { title: "Zuvaqen: lamps", url: COM };
+const WHICH = "not certain: a page offers a domain of this name for sale";
+
+test("OA1 every title that one of the two sides knew as an offer or a refusal is one at the own address, found by a search or opened by us", () => {
+  for (const [now, , titles] of TABLE) for (const title of titles) assert.deepEqual([searched(title), opened(title)], [now, now], title);
+  assert.ok(TABLE.flatMap(([, knewIt, titles]) => (knewIt === "neither" ? [] : titles)).length >= 160, "none was taken out");
+});
+
+test("OA2 a shop, a firm or news with such words in the title stays what it is, in both places", () => {
+  for (const title of STAY) assert.deepEqual([searched(title), opened(title)], [null, "title"], title);
+  // A name that is itself such a word.
+  for (const [name, title] of [["Forbidden", "Forbidden"], ["Not Found", "Not Found"], ["Timed Out", "Timed Out"], ["Suspended", "Suspended - a game"], ["Parked", "Parked"], ["Parked", "Parked - Parking for shops"], ["Make an Offer", "Make an offer"], ["Access Denied", "Access Denied | Band"]] as const) {
+    const label = name.toLowerCase().replaceAll(" ", "");
+    assert.deepEqual([searched(title, name, `${label}.com`), opened(title, name, `${label}.com`)], [null, "title"], name);
+  }
+});
+
+test("OA12 what is read of a title at the .com changes nothing in the number of paid calls", async () => {
+  // As it was before the wider reading: opened when the search's title says too little, and never when it says enough.
+  for (const [title, paid] of [["Zuvaqen: lamps", 2], ["Zuvaqen | Login", 2], ["zuvaqen.com is for sale", 2], ["Zuvaqen - Make an offer", 2], ["Zuvaqen is for sale", 2], ["zuvaqen.com | 1020: Access denied", 2], ["Zuvaqen | Error 403", 3], ["Access denied", 3], ["Log in", 3]] as const) {
+    const w = await world({ results: [{ title, url: COM }], state: "held", com: loaded("Garden tools") });
+    await w.check("name=Zuvaqen");
+    assert.equal(w.paid().length, paid, title);
+  }
+});
+
+test("OA3 the wide reading is that of the first page at the own address only, and where the address led to says it too", () => {
+  for (const title of ["Domain for sale", "Buy zuvaqen.com", "Zuvaqen - Make an offer", "This website is for sale!", "Zuvaqen - Premium domain broker service"]) {
+    for (const url of ["https://news.example/zuvaqen", `${COM}blog/1`, "https://shop.zuvaqen.com/"]) assert.equal(offerOf({ title, url: new URL(url) }, "Zuvaqen", ["zuvaqen"]), null, `${title} ${url}`);
+    for (const url of [COM, "http://ww25.zuvaqen.com/", `${COM}lander`]) assert.deepEqual(offerOf({ title, url: new URL(url) }, "Zuvaqen", ["zuvaqen"]), { own: "zuvaqen.com" }, `${title} ${url}`);
+  }
+  for (const title of ["zuvaqen.com", "Zuvaqen", "Home"]) assert.equal(opened(title, "Zuvaqen", "zuvaqen.com", "https://www.dan.com/buy-domain/zuvaqen.com"), "for sale", title);
+  // Of a host that only sounds like a market, a title that says who is there is believed.
+  assert.deepEqual(["zuvaqen.com", "Zuvaqen: lamps"].map((title) => opened(title, "Zuvaqen", "zuvaqen.com", "https://bestdomains.example/zuvaqen")), ["for sale", "title"]);
+  assert.equal(opened("zuvaqen.com", "Zuvaqen", "zuvaqen.com", "https://lamps.example/"), "empty title", "not a market");
+});
+
+test("OA4 such a page is told as found and not confirmed, or as an offer, and never as who has the name: found by a search and opened by us", async () => {
+  const AT_COM: [title: string, line: string, com: RegExp][] = [
+    ["Aftermarket.com | Zuvaqen.com is for sale", "zuvaqen.com opens a page that offers the domain for sale", /looks like an offer to sell/], ["Zuvaqen is parked free, courtesy of GoDaddy.com", "zuvaqen.com opens a page that says that the domain is parked", /looks like a parked page/],
+    ["Zuvaqen is for sale", "A page was found on zuvaqen.com, but it was not confirmed, because its title may be an offer to sell the domain", /may be an offer to sell the domain, so we did not see who is there/],
+    ["Zuvaqen | Login", "A page was found on zuvaqen.com, but it was not confirmed, because the site asked us to sign in", /looks like a login page, so we did not see what is behind it/],
+    ["Zuvaqen | 522: Connection timed out", "A page was found on zuvaqen.com, but it was not confirmed, because the site showed us an error", /did not work when we asked, so we did not see who is there/],
+  ];
+  for (const [title, says, comSays] of AT_COM) {
+    const paid = await threeWays({ results: [{ title, url: COM }], state: "held", com: loaded(title) }, ({ verdict, followUps }, how) => {
+      assert.ok(verdict.reasons.some((r) => r.text === says), `${title}, ${how}: ${verdict.reasons.map((r) => r.text)}`);
+      assert.match(followUps.com!.said, comSays, `${title}, ${how}`);
+      assert.doesNotMatch(JSON.stringify(verdict), /has a website|website zuvaqen\.com has/, `${title}, ${how}`);
+    });
+    const plain = await threeWays({ results: [{ title: "Zuvaqen: lamps", url: COM }], state: "held" }, ({ verdict }, how) => assert.match(verdict.line, /zuvaqen\.com cannot be registered and has a website/, how));
+    assert.ok(paid <= plain + 1, `${title}: the page is opened once at most`);
+    // Only we have opened it.
+    await threeWays({ state: "held", com: loaded(title) }, (answer, how) => {
+      assert.match(answer.followUps.com!.said, comSays, `${title}, ${how}`);
+      assert.ok(!("holder" in answer.followUps.com!), `${title}, ${how}`);
+      assert.doesNotMatch(whoOf(answer), /this name in its title/, `${title}, ${how}`);
+    });
+  }
+  await threeWays({ state: "held", com: loaded("Zuvaqen Insurance Brokers") }, (answer, how) => assert.match(whoOf(answer), /zuvaqen\.com: the page there has this name in its title/, how));
+});
+
+test("OA5 an offer of the domain on a market's page is told of it, also when the address has the name and the ending apart", async () => {
+  for (const [state, now] of [["free", "unsure"], ["held", "held"], ["unknown", "unknown"], ["nothing", undefined]] as const) {
+    await threeWays({ results: [APART], state }, (answer, how) => {
+      assert.ok(texts(answer).includes("A page on hugedomains.com says that the domain zuvaqen.com is for sale"), `${state}, ${how}`);
+      assert.equal(at(answer)?.state, now, `${state}, ${how}`);
+      assert.match(whoOf(answer), /We name no holder/, `${state}, ${how}`);
+      if (state === "free") assert.deepEqual([answer.verdict.cells.domains.text, at(answer)!.offered], ["zuvaqen.com is offered for sale", "offered for sale"], how);
+    });
+  }
+  for (const [end, page] of [["?domain=zuvaqen&tld=io", "Zuvaqen.io is for sale"], ["/zuvaqen/io", "Zuvaqen.io for sale"], ["/zuvaqen-io", "Zuvaqen.io is for sale"]]) assert.deepEqual(offerOf({ title: page!, url: new URL(`https://market.example/${end!.replace(/^\//, "")}`) }, "Zuvaqen", ["zuvaqen"]), { named: "zuvaqen.io" }, end);
+  // Another ending says nothing of the .com, and news of a sale is no offer.
+  await threeWays({ results: [{ title: "Zuvaqen.io is for sale | HugeDomains", url: "https://www.hugedomains.com/domain_profile.cfm?d=zuvaqen&e=io" }] }, (answer, how) => assert.deepEqual([at(answer)!.state, at(answer, "zuvaqen.io")!.state], ["free", "unsure"], how));
+  await threeWays({ results: [{ title: "Zuvaqen.com is for sale", url: "https://news.example/2026/zuvaqen" }] }, (answer, how) => assert.deepEqual([at(answer)!.state, answer.verdict.offered], ["free", undefined], how));
+  // A longer name that is offered is not listed as one that can be registered.
+  await threeWays({ results: [{ title: "GetZuvaqen.com is for sale | HugeDomains", url: "https://www.hugedomains.com/domain_profile.cfm?d=getzuvaqen&e=com" }], state: "held" }, ({ followUps: { variants } }, how) => assert.ok(variants?.state === "answered" && variants.free.length > 0 && !variants.free.some((d) => d.domain === "getzuvaqen.com"), how));
+});
+
+test("OA6 an offer that does not say of which ending is told as that: not certain, and no price", async () => {
+  await threeWays({ results: [UNNAMED] }, (answer, how) => {
+    assert.deepEqual([at(answer)!.state, at(answer)!.offered, answer.verdict.cells.domains.text], ["unsure", WHICH, WHICH], how);
+    assert.ok(texts(answer).includes("A page on sedo.com says that a domain of this name is for sale"), how);
+    assert.equal(at(answer, "zuvaqen.dev")!.state, "free", how);
+  });
+});
+
+test("OA7 an offer that only the question for a check without an answer has found, or the one about the kind, counts the same", async () => {
+  for (const [down, asks] of [[/gleif/, /registered company/], [/companyenrich|thecompanies|crustdata|people/, /official website/]] as const) {
+    const more = (results: object[]) => (s: Sent) => (down.test(s.route_id) ? reply(500, null) : asks.test(s.body?.query ?? "") ? reply(200, { results }) : undefined);
+    const paid: number[] = [];
+    for (const results of [[{ title: "Zuvaqen", url: "https://notes.example/zuvaqen" }, APART], [APART]]) {
+      paid.push(await threeWays({ more: more(results) }, (answer, how) => {
+        assert.deepEqual([at(answer)!.state, at(answer)!.offered, answer.verdict.cells.domains.text], ["unsure", "offered for sale", "zuvaqen.com is offered for sale"], `${asks} ${how}`);
+        assert.ok(texts(answer).includes("A page on hugedomains.com says that the domain zuvaqen.com is for sale"), `${asks} ${how}`);
+      }));
+    }
+    paid.push(await threeWays({ more: more([]) }, (answer, how) => assert.equal(at(answer)!.state, "free", `${asks} ${how}`)));
+    assert.equal(new Set(paid).size, 1, "no paid call more");
+  }
+  await threeWays({ query: "&kind=board%20game", more: (s) => (isKind(s) ? reply(200, { results: [APART] }) : undefined) }, (answer, how) => {
+    assert.deepEqual([at(answer)!.state, at(answer)!.offered], ["unsure", "offered for sale"], how);
+    assert.notEqual(answer.verdict.advice, "Take it", how);
+  });
+});
+
+test("OA8 where a site was seen the card speaks of the site, also when the registrar says nothing and an offer stands elsewhere", async () => {
+  for (const offer of [UNNAMED, APART]) for (const state of ["held", "unknown", "nothing", "free"] as const) {
+    await threeWays({ results: [SHOP, offer], state }, (answer, how) => {
+      const { verdict } = answer;
+      const said = `${offer.url}, ${state}, ${how}`;
+      assert.equal(verdict.offered?.["zuvaqen.com"], undefined, said);
+      if (state === "free") assert.equal(verdict.cells.domains.text, `zuvaqen.com is ${UNSURE}`, said);
+      else assert.match(verdict.cells.domains.text, /^zuvaqen\.com (?:cannot be registered and )?has a website/, said);
+      if (state !== "free") assert.ok(verdict.taken.includes("zuvaqen.com"), said);
+    });
+  }
+  // With no site there the offer is told.
+  await threeWays({ results: [UNNAMED], state: "unknown" }, ({ verdict }, how) => assert.deepEqual([verdict.offered, verdict.taken], [{ "zuvaqen.com": WHICH }, []], how));
+});
+
+test("OA9 a page to sign in at a part of the site was found: the headline does not deny it", async () => {
+  for (const [title, state] of [["Zuvaqen - Sign in", "free"], ["Sign in", "free"], ["Zuvaqen - Sign in", "held"]] as const) {
+    await threeWays({ results: [{ title, url: "https://app.zuvaqen.com/" }], state }, ({ verdict }, how) => {
+      assert.doesNotMatch([verdict.line, verdict.rest, verdict.reason].join("\n"), NONE, `${title}, ${how}`);
+      assert.match(verdict.line, /a page was found on app\.zuvaqen\.com, but it was not confirmed/i, `${title}, ${how}`);
+      assert.equal(verdict.advice, "Look closer", how);
+    });
+  }
+  await threeWays({ results: [{ title: "Zuvaqen: lamps", url: "https://app.zuvaqen.com/" }] }, (answer, how) => {
+    assert.doesNotMatch(answer.verdict.line, NONE, how);
+    assert.match(whoOf(answer), /app\.zuvaqen\.com/, how);
+  });
+  // Beside the site itself it adds nothing, and a page there of somebody else has not the name.
+  await threeWays({ results: [{ title: "Zuvaqen - Sign in", url: "https://app.zuvaqen.com/" }, SHOP] }, ({ verdict }, how) => assert.equal(verdict.line, "Look closer. The website zuvaqen.com has this name.", how));
+  await threeWays({ results: [{ title: "Mirabel", url: "https://shop.zuvaqen.com/" }] }, ({ verdict }, how) => assert.match(verdict.line, NONE, how));
+});
+
+test("OA10 a page at the address with the hyphen of the name was seen at the name's own address", async () => {
+  for (const [title, url, line] of [["Garden tools", "https://zuva-qen.com/", /The website zuva-qen\.com has this name/], ["zuva-qen.com is for sale", "https://zuva-qen.com/", /zuva-qen\.com opens a page that offers the domain for sale/],
+    ["Access denied", "https://www.zuva-qen.com/", /A page was found on zuva-qen\.com, but it was not confirmed/], ["Mirabel", "https://shop.zuva-qen.com/", /./]] as const) {
+    for (const name of ["Zuva-Qen", "Zuvaqen"]) await threeWays({ name, results: [{ title, url }] }, (answer, how) => {
+      assert.match(answer.verdict.line, line, `${name}, ${title}, ${how}`);
+      assert.equal(answer.verdict.advice, "Look closer", `${name}, ${title}, ${how}`);
+      if (title === "Mirabel") assert.ok(texts(answer).includes("A page was seen on shop.zuva-qen.com, an address of this name"), how);
+    });
+  }
+  for (const results of [[], [{ title: "Garden tools", url: "https://zuva-qens.com/" }]]) await threeWays({ name: "Zuva-Qen", results }, ({ verdict }, how) => assert.equal(verdict.advice, "Take it", how));
+});
+
+test("OA11 on the page the card says it too, with no price", { skip: chromium ? false : "no Chromium is installed here" }, async () => {
+  const page = await browser();
+  const shown = async (given: World, id: string) => {
+    const w = await world(given);
+    await page.open(`${w.base}/?name=Zuvaqen`, 375);
+    for (let i = 0; i < 400 && !(await page.js(`document.getElementById("lines")?.getClientRects().length > 0 && location.origin === "${w.base}"`)); i++) await pause(25);
+    return { row: await page.js(`document.querySelector('[data-check="domains"] ${id}')?.textContent`) as string, all: await page.js(`document.querySelector("main").innerText`) as string };
+  };
+  try {
+    const first = ".domain-list li";
+    const offered = await shown({ results: [APART] }, first);
+    assert.equal(offered.row, "zuvaqen.com: offered for sale");
+    assert.doesNotMatch(offered.all, /zuvaqen\.com:? can be registered/);
+    assert.equal((await shown({ results: [SHOP, UNNAMED], state: "unknown" }, first)).row, "zuvaqen.com: could not check, has a website");
+    assert.equal((await shown({ results: [SHOP, UNNAMED], state: "nothing" }, ".site-seen")).row, "zuvaqen.com has a website.");
+    assert.doesNotMatch((await shown({ results: [{ title: "Zuvaqen - Sign in", url: "https://app.zuvaqen.com/" }] }, first)).all, NONE);
+    assert.match((await shown({}, first)).row, /^zuvaqen\.com: can be registered/);
+  } finally {
+    await page.close();
+  }
+});

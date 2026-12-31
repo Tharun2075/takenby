@@ -2,12 +2,12 @@
  * Who is at the name's own .com. It quotes how the page there calls itself, or what a check of ours has found there already,
  * and claims no more: a title proves neither an owner nor a company. So nothing here changes the advice or the headline.
  */
-import { offerOf } from "./domain-offer.ts";
+import { isSeller, MAY_OFFER, mayOffer, offerOf, speaksOfDomains } from "./domain-offer.ts";
 import type { Answer, ComPage, Failed, PageAt, PageSays } from "./facts.ts";
 import { partsOf } from "./kind.ts";
 import { mentions, sameName, spellingsOf, webLink, withoutHidden } from "./names.ts";
 import { hostOf, type Piece } from "./page-lines.ts";
-import { asksCookies, isSignIn, shownInstead, statusSays } from "./place-rule.ts";
+import { asksCookies, isSignIn, refusedAt, shownInstead, statusSays, titleIs } from "./place-rule.ts";
 import { untitled } from "./sites.ts";
 
 /** The most paid tries for it, the second try and another service included. */
@@ -22,18 +22,7 @@ export function quotable(text: string, most = LONGEST): string {
   return signs.length > most ? `${signs.slice(0, most - 1).join("").trimEnd()}…` : plain;
 }
 
-/** Where names are offered for sale, or stand until somebody uses them. */
-const SELLERS = ["sedo.com", "sedoparking.com", "dan.com", "afternic.com", "hugedomains.com", "godaddy.com", "undeveloped.com", "brandbucket.com", "squadhelp.com", "atom.com", "buydomains.com",
-  "domainmarket.com", "efty.com", "above.com", "bodis.com", "parkingcrew.net", "namecheap.com", "porkbun.com", "dynadot.com", "uniregistry.com", "domainnamesales.com", "spaceship.com",
-  "namebrokers.com", "domainnames.com", "domainagents.com", "snapnames.com", "namejet.com", "dropcatch.com", "saw.com", "mediaoptions.com", "gritbrokerage.com", "brandpa.com", "brandroot.com", "novanym.com", "flippa.com",
-  "epik.com", "name.com", "namesilo.com", "sav.com", "parklogic.com", "networksolutions.com"];
 const NOT_READY = /\b(?:coming soon|under construction|launching soon|opening soon)\b|^(?:welcome to (?:nginx|openresty|centos|apache)\b.*|apache2? .*default page.*|iis (?:windows|\d).*|it works!?|(?:web ?site |web ?server(?:'s)? |plesk |cpanel )?default (?:web ?)?(?:page|site)|test page.*|future home of .*|index of \/.*|hello,? world!?|(?:just )?another wordpress site)$/i;
-/** Titles of an error page. A refusal, and a page that did not work just then, are read by the rule for every page that is opened. */
-const [NO_PAGE, MAINTENANCE, BROKEN] = [
-  /^(?:(?:(?:http |error )*4(?:04|10)[:,]? ?)?(?:the )?(?:page|site|website|file)? ?(?:was |is )?not found|(?:http |error )*4(?:04|10))$/i,
-  /^(?:(?:the |our |this )?(?:web ?)?(?:site |page )?(?:is )?(?:currently )?(?:down for |under(?:going)? |in )?(?:scheduled )?maintenance(?: mode)?)$/i,
-  /^(?:error|(?:account|website|site|domain) (?:is |has been )?(?:suspended|expired|disabled)|(?:http |error )*4\d\d)$/i,
-];
 /** A title that stands on any page. */
 const EMPTY = /^(?:home(?: ?page)?|index|welcome!?|untitled(?: (?:document|page|site))?|web ?site|web ?page|document|page|main|start|new tab|loading\.*|\W*)$/i;
 const ADDRESS = /^(?:https?:\/\/)?(?:[\w-]+\.)+[a-z]{2,}\/?$/i;
@@ -44,34 +33,41 @@ const ADDRESS = /^(?:https?:\/\/)?(?:[\w-]+\.)+[a-z]{2,}\/?$/i;
  */
 export function readTitle({ title, url, status, start = "" }: Pick<PageAt, "title" | "url" | "status" | "start">, domain: string, name: string): PageSays {
   const page = { title, heading: start.split("\n")[0]! };
-  const instead = shownInstead(page, name);
+  const instead = shownInstead(page, name, domain);
   if (instead?.kind === "robot check") return "robot check";
   const failed = statusSays(status);
   if (failed) return failed;
   const host = hostOf(url);
-  if (!isSameHost(host, domain) && SELLERS.some((seller) => host === seller || host.endsWith(`.${seller}`))) return "for sale";
+  // Where the address led to says it too, whatever the title is. Of a host that we do not know, only when the title says nothing.
+  if (!isSameHost(host, domain) && (isSeller(host) || (speaksOfDomains(host) && saysNothing(title, name)))) return "for sale";
   // Wherever it led, it is the first page of this address.
-  const offer = offerOf({ title, url: new URL(`https://${domain}/`) }, name, spellingsOf(name));
+  const [there, labels] = [{ title, url: new URL(`https://${domain}/`) }, spellingsOf(name)];
+  const offer = offerOf(there, name, labels);
   if (offer) return offer.parked ? "parked" : "for sale";
-  if (instead) return ({ login: "login", refused: "refused", failing: "not working" } as const)[instead.kind];
+  if (mayOffer(there, name, labels)) return "unclear";
+  if (instead) return SAYS[instead.kind];
   if (isSignIn(url, name)) return "login";
   if (asksCookies(page, domain)) return "cookies";
   return title === "" ? "no title" : titleSays(title, name);
 }
+const SAYS = { "robot check": "robot check", login: "login", refused: "refused", failing: "not working", "no page": "no page", maintenance: "maintenance", suspended: "error", error: "error", cookies: "cookies" } as const;
 /** What is left to say of a title, also of one that a search gave: no page, no content yet, or nothing of who is there. */
 function titleSays(title: string, name: string): PageSays {
   // The name may be such a word itself.
   const parts = partsOf(title).filter((part) => !sameName(part, name));
-  const has = (what: RegExp) => parts.some((part) => what.test(part.replace(/[\s.!]+$/, "")));
+  const kindOf = (part: string) => shownInstead({ title: part, heading: "" }, "")?.kind;
   // "Name is down for maintenance"
-  if (parts.some((part) => part.toLowerCase().startsWith(`${name.toLowerCase()} is `) && MAINTENANCE.test(part.slice(name.length + 1).replace(/[\s.!]+$/, "")))) return "maintenance";
-  for (const [words, says] of [[NO_PAGE, "no page"], [MAINTENANCE, "maintenance"], [BROKEN, "error"], [NOT_READY, "not ready"]] as const) if (has(words)) return says;
-  return ADDRESS.test(title) || (EMPTY.test(title) && !sameName(title, name)) ? "empty title" : "title";
+  if (parts.some((part) => part.toLowerCase().startsWith(`${name.toLowerCase()} is `) && kindOf(part.slice(name.length + 1)) === "maintenance")) return "maintenance";
+  for (const kind of ["no page", "maintenance", "suspended", "error"] as const) if (parts.some((part) => kindOf(part) === kind)) return SAYS[kind];
+  if (parts.some((part) => NOT_READY.test(part.replace(/[\s.!]+$/, "")))) return "not ready";
+  return saysNothing(title, name) ? "empty title" : "title";
 }
+const saysNothing = (title: string, name: string): boolean => title === "" || ADDRESS.test(title) || (EMPTY.test(title) && !sameName(title, name));
 /** Nothing is known then, and nobody is denied. */
 const UNSEEN = "so we did not see who is there.";
 const LOOKS: Record<Exclude<PageSays, "title" | "no title">, string> = {
   "for sale": "That looks like an offer to sell the domain, so it shows nobody who uses the name.",
+  unclear: `That may be an offer to sell the domain, ${UNSEEN}`,
   parked: "That looks like a parked page, so it shows nobody who uses the name.",
   "not ready": "That looks like a page without content yet, so it shows nobody who uses the name.",
   "no page": "That says that there is no page, so it shows nobody who uses the name.",
@@ -96,6 +92,10 @@ export const heldCom = ({ checks: { domains } }: Pick<Answer, "checks">): string
 export const otherComs = ({ name, checks: { domains } }: Pick<Answer, "name" | "checks">): string[] =>
   (domains.state === "answered" ? domains.facts.domains.map((d) => d.domain).filter((d) => d.endsWith(".com")) : spellingsOf(name).map((label) => `${label}.com`));
 
+/** "Error 403" says less than words do, so the page is opened. "1020: Access denied" is what a guard in front of the site says to everybody like us. */
+const ONLY_NUMBER = /\berror 4\d\d\b/i;
+const GUARD_NUMBER = /(?:^|[|·•] *)1\d{3}: /;
+
 /** What the companies check or the web check has found at exactly this address, so that nobody is asked. */
 export function knownCom({ name, checks: { companies, web } }: Pick<Answer, "name" | "checks">, domain: string): ComPage | null {
   const company = companies.state === "answered" ? companies.facts.companies.find((c) => c.domain !== "" && isSameHost(c.domain, domain)) : undefined;
@@ -104,17 +104,18 @@ export function knownCom({ name, checks: { companies, web } }: Pick<Answer, "nam
     return { domain, state: "answered", from: "companies", service: companies.service, company: called, url: webLink(company.url)?.href ?? `https://${domain}/`, said: `The companies service lists ${called} with this domain, ${domain}.` };
   }
   if (web.state !== "answered") return null;
-  // One that refused the search too is opened. A question about cookies stands on a page that the search did see, so that costs no call.
-  const isCookies = (m: { title: string }) => asksCookies({ title: m.title, heading: "" }, domain);
-  const there = web.facts.mentions.filter((m) => (!m.refused || isCookies(m)) && isSameHost(new URL(m.url).hostname, domain) && m.title !== untitled(new URL(m.url)));
+  const there = web.facts.mentions.filter((m) => isSameHost(new URL(m.url).hostname, domain) && m.title !== untitled(new URL(m.url)));
   // The first page of the website tells more than a page below it.
   const pages = [...there].sort((a, b) => Number(new URL(a.url).pathname !== "/") - Number(new URL(b.url).pathname !== "/")).map((m) => {
-    const title = quotable(m.title);
-    return { url: m.url, title, says: m.offer ? (m.offer.parked ? "parked" as const : "for sale" as const) : m.refused ? "cookies" as const : titleSays(title, name) };
+    const [title, instead] = [quotable(m.title), m.refused === undefined ? null : refusedAt(m.title, name, domain)];
+    // A page that refused the search too is opened, unless its title says enough already.
+    const isEnough = instead !== null && (instead.kind === "cookies" || ("enough" in instead && instead.enough === true) || GUARD_NUMBER.test(m.title) || (titleIs(m.title, name) && !ONLY_NUMBER.test(m.title) && ["robot check", "refused", "failing", "login"].includes(instead.kind)));
+    return { url: m.url, title, says: m.offer ? (m.offer.parked ? "parked" as const : "for sale" as const) : m.refused === MAY_OFFER ? "unclear" as const : instead ? SAYS[instead.kind] : titleSays(title, name), isEnough };
   });
   // A title that says nothing of who is there is no answer yet.
-  const page = pages.find(({ says }) => says === "title" || says === "for sale" || says === "parked") ?? pages.find(({ says }) => says === "cookies");
-  if (!page) return null;
+  const said = pages.find(({ says }) => says === "title" || says === "for sale" || says === "parked") ?? pages.find(({ says, isEnough }) => says === "unclear" || isEnough);
+  const { isEnough: _, ...page } = said ?? { isEnough: false, url: "", title: "", says: "no title" as const };
+  if (!said) return null;
   const { pathname } = new URL(page.url);
   const at = pathname === "/" ? domain : `the page ${quotable(`${domain}${pathname}`, 80)}`;
   return { domain, state: "answered", from: "web", service: web.service, ...page, ...holds(page, name), said: [`The web search lists ${at} with the title “${page.title}”.`, ...looksOf(page.says)].join(" ") };
@@ -140,7 +141,7 @@ export function readCom(domain: string, name: string, page: PageAt, by: { servic
 
 /** We saw a page there. Not when it refused us, did not work, or was not there. */
 export const wasShown = (com: ComPage | undefined): com is Extract<ComPage, { from: "page" }> =>
-  com?.state === "answered" && com.from === "page" && ["title", "no title", "empty title", "for sale", "parked", "not ready"].includes(com.says);
+  com?.state === "answered" && com.from === "page" && ["title", "no title", "empty title", "for sale", "unclear", "parked", "not ready"].includes(com.says);
 /** A search has found a page below an address whose first page is not there. Then only the first page is denied. */
 export function besideFound(com: ComPage, { checks: { web } }: Pick<Answer, "checks">): ComPage {
   if (com.state !== "answered" || com.from !== "page" || com.says !== "no page" || web.state !== "answered" || !web.facts.mentions.some((m) => isSameHost(new URL(m.url).hostname, com.domain))) return com;

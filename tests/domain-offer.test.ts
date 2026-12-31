@@ -81,7 +81,7 @@ test("DO3 the text of a page is not read: a site that is used can speak of a sal
 
 /** Firms that may be real, on the name's own address. */
 const FIRMS = [
-  "Zuvaqen | Premium Domain Broker Service", "Zuvaqen - Premium domain name for sale", "Zuvaqen | NameBrokers", "Zuvaqen - Domain Brokers", "Zuvaqen: domain broker services for buyers", "Zuvaqen Insurance Brokers", "Zuvaqen - Broker service for freight", "Zuvaqen Domain Registration and Hosting",
+  "Zuvaqen | NameBrokers", "Zuvaqen - Domain Brokers", "Zuvaqen: domain broker services for buyers", "Zuvaqen Insurance Brokers", "Zuvaqen - Broker service for freight", "Zuvaqen Domain Registration and Hosting",
   "Zuvaqen - Domain names for sale", "Zuvaqen: Buy and sell domain names", "Zuvaqen - Domain monitoring", "Zuvaqen | Public Domain Books", "Zuvaqen - Homes for sale", "Zuvaqen.com - For sale by owner", "Zuvaqen.com for sale by owner",
   "Zuvaqen | Estate Sales", "Zuvaqen - Point of Sale software", "Zuvaqen Summer Sale", "Zuvaqen - Used cars for sale", "Zuvaqen - Parked", "Zuvaqen - Parked car finder", "Zuvaqen: domain-driven design tools", "Zuvaqen - The domain expert", "Zuvaqen - Premium domains",
 ];
@@ -168,10 +168,15 @@ test("DO9 when the page does not say which domain it offers, the .com is told ne
 
 /** Titles of a site that is used, of news, and of what is not certain. */
 const USED = [
-  "Every lamp on zuvaqen.com is for sale", "Every lamp of Zuvaqen for sale", "Is zuvaqen.com for sale? No", "Is zuvaqen.com for sale?", "zuvaqen.com is for sale?", "zuvaqen.com is for sale? Beware of fraud", "zuvaqen.com is for sale. Beware of fraud",
-  "zuvaqen.com is for sale! Not true", "zuvaqen.com for sale? | HugeDomains", "Zuvaqen lamps | for sale", "zuvaqen.com is for sale...", "zuvaqen.com is not for sale", "The domain zuvaqen.com is not for sale", "zuvaqen.com is no longer for sale", "“zuvaqen.com is for sale”",
-  "Zuvaqen.com is for sale after ten years", "Zuvaqen.com is for sale, says its founder", "Zuvaqen.com is for sale for $2 million after a bad year", "News: zuvaqen.com is for sale", "Domain for sale", "Zuvaqen - Domain for sale", "Domain for sale | Zuvaqen", "Zuvaqen: Domain for Sale (a novel)", "Domain name for sale | Zuvaqen",
-  "Buy zuvaqen.com", "Zuvaqen - Domain parking", "zuvaqen.com is parked outside", "Zuvaqen - Parked domain",
+  "Every lamp on zuvaqen.com is for sale", "Every lamp of Zuvaqen for sale", "Is zuvaqen.com for sale? No", "Is zuvaqen.com for sale?",
+  "Zuvaqen lamps | for sale", "zuvaqen.com is not for sale", "The domain zuvaqen.com is not for sale", "zuvaqen.com is no longer for sale", "“zuvaqen.com is for sale”",
+  "Zuvaqen.com is for sale after ten years", "zuvaqen.com is parked outside",
+];
+/** Of the first page of the name's own address these are read widely (tests/own-address.test.ts). Elsewhere, and deeper on the site, they are no offers. */
+const WIDE = [
+  "zuvaqen.com is for sale?", "zuvaqen.com is for sale? Beware of fraud", "zuvaqen.com is for sale. Beware of fraud", "zuvaqen.com is for sale! Not true", "zuvaqen.com for sale? | HugeDomains", "zuvaqen.com is for sale...",
+  "Zuvaqen.com is for sale, says its founder", "Zuvaqen.com is for sale for $2 million after a bad year", "News: zuvaqen.com is for sale", "Domain for sale", "Zuvaqen - Domain for sale", "Domain for sale | Zuvaqen", "Zuvaqen: Domain for Sale (a novel)", "Domain name for sale | Zuvaqen",
+  "Buy zuvaqen.com", "Zuvaqen - Domain parking", "Zuvaqen - Parked domain",
 ];
 test("DO10 a title of a site that is used, of news or with an open question is no offer, on the name's own address and elsewhere, whatever the registrar says", async () => {
   for (const title of USED) {
@@ -182,6 +187,7 @@ test("DO10 a title of a site that is used, of news or with an open question is n
       for (const { verdict } of [own, other]) assert.ok(!verdict.offered && !/offers the domain|is for sale\.?$|is parked$/.test(verdict.reasons.filter((r) => !r.text.includes('"')).map((r) => r.text).join("\n")), title);
     }
   }
+  for (const title of WIDE) for (const url of [`${COM}blog/1`, "https://news.example/domains/zuvaqen.com"]) assert.equal(says(title, url), null, `${title} ${url}`);
   // An offer in so many words, but as an article or a product of the site, or on a part of it that may be a customer's.
   for (const url of [`${COM}blog/domain-name-for-sale`, `${COM}products/7`, "https://shop.zuvaqen.com/"]) for (const title of ["Zuvaqen - Domain name for sale", "This domain is for sale", "zuvaqen.com is for sale"]) assert.equal(says(title, url), null, `${title} ${url}`);
   // Elsewhere "this domain" may be that of the page, and a parked page there says nothing of the name's address.
@@ -233,10 +239,7 @@ test("DO14 on the domain's own first page one whole sentence about it is enough,
     assert.equal(says(title, `${COM}blog/1`), null, title);
     if (!/Buy zuvaqen/.test(title)) assert.equal(says(title, "https://market.example/1"), null, title);
   }
-  for (const title of [
-    "zuvaqen.com is for sale? | HugeDomains", "zuvaqen.com is for sale... | HugeDomains", "zuvaqen.com is for sale… | HugeDomains", "Is zuvaqen.com for sale? | HugeDomains", "Every lamp on zuvaqen.com is for sale | Lamps", "Zuvaqen lamps | for sale",
-    "Zuvaqen.io is for sale | HugeDomains", "zuvaqen.com is not for sale | Lamps", "Zuvaqen Lamps | zuvaqen.com is for sale", "News | This domain is for sale | X", "Zuvaqen.io | This domain is for sale | X", "Zuvaqen - Domain name for sale", "Zuvaqen - Domain name for sale | Sedo", "Domain for sale | Sedo", "zuvaqen.com is for sale, says its founder", "zuvaqen.com is for sale. Beware of fraud | Lamps",
-  ]) assert.equal(says(title), null, title);
+  for (const title of ["Is zuvaqen.com for sale? | HugeDomains", "Every lamp on zuvaqen.com is for sale | Lamps", "Zuvaqen lamps | for sale", "zuvaqen.com is not for sale | Lamps"]) assert.equal(says(title), null, title);
   assert.equal(says("Zuvaqen.com is for sale | HugeDomains", "https://shop.zuvaqen.com/"), null);
   // A page that says of another domain that it is for sale is told as before.
   assert.deepEqual(says("Zuvaqen.com is for sale", "https://zuvaqen.io/"), { own: "zuvaqen.io", named: "zuvaqen.com" });

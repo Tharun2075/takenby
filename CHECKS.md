@@ -603,7 +603,7 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
 - ND4 ND5 ND6 ND8 The same for a page worth a look whose title is exactly this name, with and without the .com beside it. A title that says more than the name changes nothing.
 - ND7 A website where our search found nothing, and another question found a page after all, does not say that there is none.
 - ND9 In a real browser no sentence of the whole visible page denies such a page, live and from the saved answer (skipped where no Chromium is installed).
-- CP22 CP23 Of a page at the .com that refused us, or did not work just then, we say that we did not see who is there; only 404 and 410 say that there is no page. A market's address is an offer, a title only when it says so of this domain, and firms' titles stay, also a broker's.
+- CP22 CP23 Of a page at the .com that refused us, or did not work just then, we say that we did not see who is there; only 404 and 410 say that there is no page. A market's address is an offer, and so is a title that offers the domain, read widely at the name's own address; the titles of real firms stay.
 - CP21 An offer and a refusal are read by one rule, whether the web search, a found website or the page at the .com shows them.
 - CS1 to CS6 (`tests/com-seen.test.ts`) The line of the .com, the card of the domains and the headline never deny one another: the registrar saying free, held, unknown and nothing, each with a page of
   the name, one without it, an offer, a parked page, a refusal, an error, a 404 and no answer; streamed, not streamed, saved and in a real browser, also when the web search has met the page too. A .com
@@ -662,10 +662,16 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
   check in place of an entry of the encyclopedia, and a code search that ran out of time, do not say that there is none.
 - DO1 to DO14 (`tests/domain-offer.test.ts`) A page that only offers a domain of the name, on the name's own address or elsewhere, is told as that. It counts as no
   use, the advice is "Look closer", and nothing says that the name or the address is free, also when the registrar said so: in the advice, the tiles, a
-  comparison and a real browser. 24 titles of firms with broker, domain, sale or parked in them are no offers and keep the words they had.
-  Neither are 28 titles of a site that is used, of news or with an open question, on the name's own address and elsewhere, with the .com taken, not taken and not
+  comparison and a real browser. 22 titles of firms with broker, domain, sale or parked in them are no offers and keep the words they had.
+  Neither are 11 titles of a site that is used, on the name's own address and elsewhere, and 17 more that count only on the first page of the name's own address, with the .com taken, not taken and not
   known, nor anything that only the text of a page says. When it is not said which domain is offered, the .com is told neither as offered nor as free. Only the domain that is
   named is told as offered, and not when a website was seen there.
+- OA1 to OA3 (`tests/own-address.test.ts`) One table of the titles that either of two earlier versions knew as an offer or a refusal at the name's own address: each is one still, found by a search or opened by us. Shops, firms and news
+  with such words, and names that are such words, stay. The wide reading is that of the first page there only; an address that leads to a market is an offer.
+- OA4 to OA10 Streamed, not streamed and saved, the parts of an answer agree: offers and pages in doubt at the .com name nobody; an offer on a market's page, also with name and ending apart in its address or found only by
+  a replacing question or the one about the kind, takes "free" and the price from the domain; one that names no ending is not certain; a website seen there goes before an offer and before a silent registrar; a sign-in page at a part of the site is
+  not denied by the headline; an address with a hyphen is the name's own.
+- OA11 The same in a real browser (skipped where no Chromium is installed). OA12 The number of paid calls is as it was.
 - ST1 to ST10 (`tests/seen-there.test.ts`) A domain at whose own address a page was seen is never told as one that can be registered: eight kinds of page, .com
   and .io, with the registrar saying free, held and nothing, in the verdict, the whole JSON answer, the lines sent while it runs, the longer names, a comparison, a
   saved run and a real browser. A search result at the name's own address whose title shows only a refusal is no holder and no use. No check makes more paid calls.

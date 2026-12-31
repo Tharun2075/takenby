@@ -361,14 +361,16 @@ counted; a page on a chosen place that passed the rule above; 5 or more separate
 titled exactly so, while no holder is known; 3 or more of .dev .io .app .ai that cannot be registered.
 
 A page that only offers a domain of the name, or says that it is parked, shows nobody who uses the name (`src/domain-offer.ts`). It is a
-remark and no use, and it is read only from the title, every part of which must be understood; on the name's own address only from its first page, where one whole
-sentence about that very domain is enough, whatever stands behind a separator. The text of
-a page is not read. The advice is "Look closer". A domain is told as offered or parked only when the page names it, or speaks of its own address, and no website was seen there. When it
-is not said which one is meant, each .com is told as not certain. Nothing says that a domain so told can be registered, whatever the registrar said.
+remark and no use, and it is read only from the title and the address, never from the text of the page. On the first page of the name's own address the title is read widely: a whole
+sentence about "this domain" or "this website" is enough, whatever stands beside it, and words such as "make an offer" count when nothing but the name, the address or a market stands beside them. A title there that may be an offer and
+may be something else makes the page one that was found and not confirmed. Elsewhere every part must be understood, but for the page of a known market. The advice is "Look closer". A domain is told as offered or parked only when the page names it, in its title or in its address ("?d=name&e=com" too), or speaks of its own address, and no website was seen there. All pages of the check count, whichever question found them (`src/seen-there.ts`). When it
+is not said which one is meant, each .com is told as not certain. Nothing says that a domain so told can be registered, whatever the registrar said, and it has no price, on the page and in the JSON answer.
+When a website was seen there, the card speaks of the website, also when the registrar gave no answer.
 
 A domain at whose own address a page was seen, of whatever kind, is never told as one that can be registered (`src/seen-there.ts`). When the
 registrar says that it is free, it is told as not certain, without a price: in the cards, the advice, the longer names and the JSON answer. A
-search result at the name's own address whose title shows only a refusal was not seen by the search either: it was found and not confirmed.
+search result at the name's own address, or at a part of it, whose title shows only a refusal, an error or a sign-in page was not seen by the search either: it was found and not confirmed.
+However the hyphens are set, it is the name's own address: zuva-qen.com for "Zuvaqen" too. The advice is never "Take it" when a page was seen at one.
 The page that we open at the .com ourselves follows the same rule, and so do the address it led to and the pages of the question about the kind. A .com that answers 404 or 410, or does not
 answer, was not seen. When such a page changes what was told of a domain, a line `domains` goes before its own line.
 
