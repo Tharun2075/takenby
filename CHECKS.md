@@ -434,6 +434,8 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
 - CS5 A refusal or an answer of another shape is a failure, never "none".
 - CS6 The second call is counted before it is made. It is not made when the usual service only had to wait, or without enough time.
 - CS7 The line in the tile claims no choice between the two.
+- CS8 When the spare found nothing exact, the web is asked too, as after a failure: once, within the same count and limits, and rather by another service. With the exact name it is not asked.
+- CS9 Beside the code of step-7d (`67c36dc`) the visitor never sees less for Everdell, Basecamp, Tidepool, Alphabet, Marrow and Spotify.
 
 ## What the texts say of the search (`tests/last-resort-text.test.ts`)
 - LR1 docs/DETAILS.md names every route that is written down in the code, for each need, and no other.

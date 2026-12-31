@@ -439,7 +439,7 @@ function showTrail(row: RanRow): void {
   const trail = (row.part === "places" || row.part === "readback" ? placeTile(row.place!) : tile(TILE_OF[row.part])).querySelector(".trail")!;
   const followUp = FOLLOW_UPS[row.part];
   if (followUp && !trail.querySelector(`[data-part="${row.part}"]`)) trail.append(el("li", { "data-part": row.part, class: "follow-up" }, followUp));
-  if (row.step === "search" && row.again) trail.append(el("li", { class: "follow-up" }, "New question, because the check has no answer"));
+  if (row.step === "search" && row.again) trail.append(el("li", { class: "follow-up" }, "New question, because the check has no whole answer"));
   trail.append(...(row.step === "search" ? searchLines(row) : callLines(row)));
 }
 /** One plain line in the tile of a check: which service was taken and why. A website's tile has it from the server. */

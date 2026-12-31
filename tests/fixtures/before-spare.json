@@ -1,0 +1,75 @@
+{
+ "about": "What the code of step-7d (67c36dc) said when the usual company service refused, with the answers that tests/company-spare.test.ts gives. Made up, but for the refusal's shape.",
+ "Everdell": {
+  "advice": "Look closer",
+  "line": "Look closer. Domains and companies could not be checked in full. Only one small use was found: the page \"Everdell\" has this name.",
+  "missing": [
+   "domains",
+   "companies"
+  ],
+  "companies": [
+   "The page \"Everdell\" has this name | https://everdell.example/",
+   "Everdell | https://everdell.example/"
+  ]
+ },
+ "Basecamp": {
+  "advice": "Look closer",
+  "line": "Look closer. Domains and companies could not be checked in full. Only one small use was found: the page \"Basecamp\" has this name.",
+  "missing": [
+   "domains",
+   "companies"
+  ],
+  "companies": [
+   "The page \"Basecamp\" has this name | https://basecamp.example/",
+   "Basecamp | https://basecamp.example/"
+  ]
+ },
+ "Tidepool": {
+  "advice": "Look closer",
+  "line": "Look closer. Domains and companies could not be checked in full. Only one small use was found: the page \"Tidepool\" has this name.",
+  "missing": [
+   "domains",
+   "companies"
+  ],
+  "companies": [
+   "The page \"Tidepool\" has this name | https://tidepool.example/",
+   "Tidepool | https://tidepool.example/"
+  ]
+ },
+ "Alphabet": {
+  "advice": "Look closer",
+  "line": "Look closer. Domains and companies could not be checked in full. Only one small use was found: the page \"Alphabet\" has this name.",
+  "missing": [
+   "domains",
+   "companies"
+  ],
+  "companies": [
+   "The page \"Alphabet\" has this name | https://alphabet.example/",
+   "Alphabet | https://alphabet.example/"
+  ]
+ },
+ "Marrow": {
+  "advice": "Look closer",
+  "line": "Look closer. Domains and companies could not be checked in full. Only one small use was found: the page \"Marrow\" has this name.",
+  "missing": [
+   "domains",
+   "companies"
+  ],
+  "companies": [
+   "The page \"Marrow\" has this name | https://marrow.example/",
+   "Marrow | https://marrow.example/"
+  ]
+ },
+ "Spotify": {
+  "advice": "Look closer",
+  "line": "Look closer. Domains and companies could not be checked in full. Only one small use was found: the page \"Spotify\" has this name.",
+  "missing": [
+   "domains",
+   "companies"
+  ],
+  "companies": [
+   "The page \"Spotify\" has this name | https://spotify.example/",
+   "Spotify | https://spotify.example/"
+  ]
+ }
+}

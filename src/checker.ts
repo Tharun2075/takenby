@@ -40,7 +40,7 @@ interface Job<Input, Facts> {
   /** Only a free route that gives one page by its title. When its service has asked us to wait, it is not asked at all. */
   freeByTitle?: true;
   /** A new question for the fact that this check could not get, not to be put to the services that failed. */
-  missing?: { id: CheckId; not: string[] };
+  missing?: { id: CheckId; not: string[]; lately: string[] };
   /** A cut answer is not asked for again at once: a CutShort is thrown, and given back here when the time has come. */
   cut?: "later" | FirstPart;
 }
@@ -252,7 +252,9 @@ export class Checker {
       report({ type: "check", result: result as CheckResult });
       open.delete(id);
       watching.forEach((look) => look());
-      if (result.state === "failed" && !skip && !result.resting) {
+      // The spare may have missed the company, so what is asked after a failure is asked here too.
+      const inPart = result.state === "answered" && jobs[id].reader.isPart?.(result.facts) === true;
+      if (inPart || (result.state === "failed" && !skip && !result.resting)) {
         const again = await this.#askAgain({ id, name }, ran, report);
         (followUps.again ??= {})[id] = again;
         report({ type: "again", check: id, result: again });
@@ -645,8 +647,9 @@ export class Checker {
     const { id, name } = input;
     const question = missingQuestion(input);
     const not = ran.flatMap((r) => (r.step === "call" && r.part === id && r.outcome !== "ok" ? [r.service] : []));
+    const lately = ran.flatMap((r) => (r.step === "call" && r.part === id && r.outcome === "ok" ? [r.service] : []));
     const job: Job<MissingInput, { page: Link | null }> = {
-      need: id, about: question, cacheKey: `missing ${name.key}`, cacheHours: 24, input, reader: missingPage, missing: { id, not },
+      need: id, about: question, cacheKey: `missing ${name.key}`, cacheHours: 24, input, reader: missingPage, missing: { id, not, lately },
     };
     try {
       const { facts, service } = await this.#run(job, report);
@@ -758,6 +761,8 @@ export class Checker {
     let switchedFrom: string | undefined;
     let waiting = typeof job.cut === "object" ? job.cut : undefined;
     const left = plan.routes.filter((r) => r.routeId !== waiting?.route.routeId &&!job.missing?.not.includes(r.service) && (!job.freeByTitle || (!r.paid && r.way.byTitle)));
+    // Another service sees more than the one that has just answered in part.
+    if (job.missing) left.sort((a, b) => Number(job.missing!.lately.includes(a.service)) - Number(job.missing!.lately.includes(b.service)));
     if (job.missing && left.length === 0) throw new CallError("bad_request", "the search found no other service that is open to us");
     if (job.freeByTitle && left.every((r) => this.#pausedUntil(r.service) ?? this.#pausedUntil(r.service, this.#pausedExtras))) throw new CallError("bad_request", left.length > 0 ? `${left[0]!.service} has asked us to wait` : "no free service for it is open to us");
     while (waiting || left.length > 0) {

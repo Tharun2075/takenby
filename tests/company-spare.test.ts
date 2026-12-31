@@ -142,7 +142,8 @@ test("CS6 the second call is counted before it is made, and its failure is held 
     return paid;
   };
   const usual = await left({ override: () => undefined });
-  assert.equal(await left(failing("Tidepool")), usual + 1);
+  // The spare, and as it knows no company of this name the question to the web.
+  assert.equal(await left(failing("Tidepool")), usual + 2);
   // Nothing may be paid for any more after the first call: the spare is not sent, and the check says why the first failed.
   const { answer, sent } = await check("Zuvaqen", { ...failing("Tidepool"), credits: creditsFor(1), cache: new AnswerCache() });
   assert.ok(sent.filter(isSpare).length + sent.filter(isFirst).length <= 1);
@@ -172,4 +173,61 @@ test("CS7 the line claims no choice between the two, and says when the spare is 
   assert.equal(chosenSaid([row({}), call("companyenrich")]), "Produck's search offered 2 services, we took companyenrich. exa, offered too, is only our spare for when that fails. Searched during this check.");
   assert.match(chosenSaid([row({ pinned: true }), call("companyenrich", "auth"), call("exa")]), /so we asked our spare, exa, which is written in our code\.$/);
   for (const over of [{}, { pinned: true }]) assert.doesNotMatch(chosenSaid([row(over), call("companyenrich")]), /first one|chose|next/);
+});
+
+/** A web search about companies of this name finds a page with exactly this name. Made up. */
+const onWeb = (name: string) => (s: Sent) => (/company official website$/.test(s.body?.query ?? "") ? reply(200, { results: [{ title: name, url: `https://${name.toLowerCase()}.example/` }] }) : undefined);
+const near = (name: string) => ({ results: [{ title: `${name} Fitness`, url: "https://fitness.example/", entities: [{ type: "company", properties: { name: `${name} Fitness` } }] }] });
+const withWeb = (name: string, spare: () => unknown = () => reply(200, recorded[name] ?? near(name))) => ({ override: (s: Sent) => failing(name, undefined, spare).override(s) ?? onWeb(name)(s) });
+const asksWeb = (sent: Sent[]) => sent.filter((s) => /company official website$/.test(s.body?.query ?? ""));
+
+test("CS8 the spare finds nothing exact: the web is asked as after a failure, its page is shown, and the check stays in part", async () => {
+  const { answer, sent, verdict, line } = await check("Everdell", withWeb("Everdell"));
+  assert.deepEqual(asksWeb(sent).map((s) => s.route_id), ["tavily:post:/search"], "once, and not the service that has just answered in part");
+  const again = answer.followUps.again!.companies!;
+  assert.ok(again.state === "answered" && again.page?.url === "https://everdell.example/");
+  assert.ok(verdict.uses.some((u) => u.url === "https://everdell.example/"));
+  const gap = verdict.missing.find((m) => m.check === "companies")!;
+  assert.match(`${gap.why} ${gap.then}`, /may miss some So we asked a new question, "Everdell" company official website: tavily found "Everdell", which does not replace this check/);
+  assert.equal(answer.checks.companies.state, "answered");
+  assert.match(line, /Asked anew, the search gave tavily\. Its answer does not replace this check\.$/);
+});
+
+test("CS8 with the exact name the web is not asked, and when both fail it is asked once as before", async () => {
+  for (const name of ["Tidepool", "Alphabet"]) {
+    const { answer, sent } = await check(name, withWeb(name));
+    assert.deepEqual([asksWeb(sent).length, answer.followUps.again], [0, undefined], name);
+  }
+  const { answer, sent } = await check("Everdell", withWeb("Everdell", () => reply(500, null)));
+  assert.equal(asksWeb(sent).length, 1);
+  assert.equal(answer.checks.companies.state, "failed");
+  assert.ok(answer.followUps.again!.companies!.state === "answered");
+});
+
+test("CS8 the question about the web goes through the same count: at the limit it is not asked, and that is said", async () => {
+  const cache = new AnswerCache();
+  const all = setup({ ...withWeb("Everdell"), credits: creditsFor(60) });
+  await all.checker.check(parseName("Everdell"));
+  const paid = all.sent.filter((s) => /^(?:exa|tavily|firecrawl|companyenrich):/.test(s.route_id));
+  const before = paid.findIndex((s) => asksWeb([s]).length > 0);
+  assert.equal(before, paid.length - 1, "it is the last paid call here");
+  const { answer, sent, verdict } = await check("Everdell", { ...withWeb("Everdell"), credits: creditsFor(before), cache });
+  assert.equal(asksWeb(sent).length, 0);
+  const again = answer.followUps.again!.companies!;
+  assert.ok(again.state === "failed" && /used up/.test(again.why), JSON.stringify(again));
+  assert.match(verdict.missing.find((m) => m.check === "companies")!.then!, /used up/);
+});
+
+test("CS9 beside the code of step-7d the visitor never sees less when the usual service refuses", async () => {
+  const { about: _, ...before } = JSON.parse(readFileSync(new URL("fixtures/before-spare.json", import.meta.url), "utf8")) as { about: string } & Record<string, { advice: string; missing: string[]; companies: string[] }>;
+  assert.deepEqual(Object.keys(before), ["Everdell", "Basecamp", "Tidepool", "Alphabet", "Marrow", "Spotify"]);
+  for (const [name, then] of Object.entries(before)) {
+    const { answer, verdict } = await check(name, withWeb(name));
+    assert.equal(verdict.advice, then.advice, name);
+    assert.ok(verdict.missing.every((m) => then.missing.includes(m.check)), `${name}: nothing more is missing`);
+    const shown = [...verdict.reasons.map((r) => `${r.text} | ${r.source}`), ...verdict.uses.map((u) => `${u.title} | ${u.url}`)];
+    const { companies } = answer.checks;
+    // The page that was found is still there, or there is a company of exactly this name in its place.
+    assert.ok(then.companies.every((line) => shown.includes(line)) || (companies.state === "answered" && companies.facts.companies.length > 0), name);
+  }
 });

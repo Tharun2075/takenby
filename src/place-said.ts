@@ -81,7 +81,7 @@ export function chosenSaid(rows: RanRow[], site = false): string {
     said.push(`It failed (${one.note}${one.caused ? "; we caused it" : ""})${andSo(more)}${next ? next.service === spare?.service ? `, so we asked our spare, ${next.service}, ${ofSpare}` : `, so ${next.service} answered${limited(next.service) && `, with ${limited(next.service)}`}` : ""}.`);
   }
   const later = again < 0 ? undefined : rows.slice(again).find((r): r is CallRow => r.step === "call" && answered(r));
-  if (later) said.push(`Asked anew, the search gave ${later.service}, which answered.`);
+  if (later) said.push(`Asked anew, the search gave ${later.service}. Its answer does not replace this check.`);
   return said.join(" ");
 }
 const NOT_SENT = new Set<string>(["budget", "busy"]);
