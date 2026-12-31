@@ -533,6 +533,12 @@ Counted with a stand-in: 11 paid calls with the usual step (10 before) and 12 wi
 What it costs elsewhere: a visitor gets the step for 2 names a day in place of 3, and all together 6 a day in place of 7 and 36 in the event in place of 40; with each page at the .com opened 2, 6 and 33.
 Old code against new, on every name that the stand-in knows, in five ways, on comparisons and on every saved file: only checks with a kind and those with a step differ, and only by this part.
 
+## Real pages at a .com, 31 December 2026: no paid call
+
+40 real .com pages were opened by hand, outside the app and free, and read by the code for the page at the .com. Two readings were wrong. linear.com led to another host that answered 403 to our robot, and we
+said that it "shows nobody who uses the name"; now we say that it refused us and that we did not see who is there. tidepool.com ("Tidepool - Premium domain broker service") and zephyr.com, which leads to
+namebrokers.com, only offer the domain, and stood under "Who holds it"; now they are told as offers. Titles of real firms, such as "Azul | The Java Platform for the Modern Cloud Enterprise", stay as they were.
+
 ## Recorded answers
 
 `tests/fixtures/answers.json` holds real answers, cut down to the fields we read.

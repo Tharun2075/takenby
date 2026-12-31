@@ -603,6 +603,7 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
 - ND4 ND5 ND6 ND8 The same for a page worth a look whose title is exactly this name, with and without the .com beside it. A title that says more than the name changes nothing.
 - ND7 A website where our search found nothing, and another question found a page after all, does not say that there is none.
 - ND9 In a real browser no sentence of the whole visible page denies such a page, live and from the saved answer (skipped where no Chromium is installed).
+- CP22 CP23 Of a page at the .com that refused us, or did not work just then, we say that we did not see who is there; only 404 and 410 say that there is no page. A broker's title and a market's address are an offer, and real firms' titles stay.
 - CP21 An offer and a refusal are read by one rule, whether the web search, a found website or the page at the .com shows them.
 - CP10 to CP14 and CP20 The money: 3 calls, 12 with the usual step, 2 at most for the page; it comes after the step and takes nothing from it; each limit, the count, the failures and the places, with nothing sent; the numbers in the details.
 - CP15 to CP18 Services that never answer, an outage, a second visitor at the same time and later, one who leaves, and a name with two spellings.

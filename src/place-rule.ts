@@ -96,10 +96,15 @@ export const isSignIn = (address: string, name: string): boolean => {
   return url !== null && (/^(?:log-?in|sign-?in|accounts|auth|sso)\./i.test(url.hostname) || /\/sessions?\/new\/?$/i.test(url.pathname)
     || url.pathname.split("/").some((part) => SIGN_IN.test(part) && !sameName(part, name)));
 };
-/** Why nothing is known of the page that was asked for, or null when we saw one. 404 and 410 say that it is gone. */
+/** What a status says of a page, or null when we saw one. Only 404 and 410 say that there is none. */
+export function statusSays(status: number): "no page" | "refused" | "not working" | "error" | null {
+  return status >= 200 && status <= 299 ? null : status === 404 || status === 410 ? "no page" : [401, 403, 407, 429, 451].includes(status) ? "refused" : status >= 500 ? "not working" : "error";
+}
+/** Why nothing is known of the page that was asked for, or null when we saw one, or when it is gone. */
 function unreadWhy({ status, title, heading }: { status: number; title: string; heading: string }, name: string): string | null {
-  if (status === 404 || status === 410) return null;
-  if (status < 200 || status > 299) return `the site ${status >= 400 && status < 500 ? "refused to" : "did not"} show us the page (${status})`;
+  const says = statusSays(status);
+  if (says === "no page") return null;
+  if (says) return `the site ${says === "refused" ? "refused to" : "did not"} show us the page (${status})`;
   if (!title.trim() && !heading.trim()) return "the page came back empty";
   // The name itself may be such a word: a game called Forbidden.
   const shown = isJustAMoment(title) ? [title] : titleIs(title, name) ? [] : [title, heading].filter((text) => !titleIs(text, name));

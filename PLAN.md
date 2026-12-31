@@ -252,8 +252,7 @@ A single name whose .com cannot be registered. `src/com-page.ts` holds the rules
 - **Order:** advice, step, page. A check that the page may finish has it only in the second answer.
 - **Purse:** the one of the step with 2 calls at most, counted as larger work. It starts only when 2 are left beside the part for plain names.
 - **Time:** the time of the check from the request on, or that of the step when one ran before it.
-- **Rule for the title:** one line of text, 120 signs at most, no hidden signs, no quotation marks like ours. It names nobody when the status is an
-  error, when it led to a seller of domains, or when a part of it looks like a page for sale, parked, without content, an error, a login or a check
+- **Rule for the title:** one line of text, 120 signs at most, no hidden signs, no quotation marks like ours. It names nobody when the status is not 2xx, when it led to a seller of domains, or when a part of it looks like a page for sale, parked, without content, an error, a login or a check
   for robots. It never enters the level or the reasons, and in the headline only as "apart from the one at the .com", so that nothing there denies it.
 
 ## Names with "&", and reasons

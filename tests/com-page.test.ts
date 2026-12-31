@@ -112,8 +112,8 @@ test("CP5 the sentence quotes and claims no owner and no company; another host i
     [said(""), "kestrel.com opens a page without a title."],
     [said("", { url: "https://example.com/" }), "kestrel.com leads to example.com, a page without a title."],
     [said("Kestrel | Boots", { copy: true }), "The search service firecrawl has a copy of kestrel.com, a page titled “Kestrel | Boots”."],
-    [said("npm", { status: 404 }), "kestrel.com answers with an error (404), so it shows nobody who uses the name."],
-    [said("Kestrel", { status: 503, url: "https://example.com/" }), "kestrel.com leads to example.com, which answers with an error (503), so it shows nobody who uses the name."],
+    [said("npm", { status: 404 }), "kestrel.com answers that there is no page (404), so it shows nobody who uses the name."],
+    [said("Kestrel", { status: 503, url: "https://example.com/" }), "kestrel.com leads to example.com, which did not work when we asked (503), so we did not see who is there."],
   ] as const) {
     assert.equal(com.said, text);
     assert.doesNotMatch(com.said, /owned by|the company|belongs to/i);
@@ -126,15 +126,19 @@ test("CP6 a page for sale, parked, empty, with an error, a login or a check for 
     "for sale": ["kestrel.com is for sale", "Kestrel.com domain name is for sale", "This domain is for sale!", "Domain for sale: Kestrel", "Buy kestrel.com", "The domain name kestrel.com may be for sale", "Buy this domain", "Domain kestrel.com steht zum Verkauf", "kestrel.com is available"],
     parked: ["kestrel.com - parked domain", "Domain parked", "Parked at Loopia", "Kestrel.com | parking page", "Registered at Namecheap.com", "This domain has been registered"],
     "not ready": ["Coming soon", "Kestrel - Coming Soon", "Welcome to nginx!", "Apache2 Ubuntu Default Page: It works", "IIS Windows Server", "Website under construction", "Index of /", "Hello world!", "Future home of something quite cool"],
-    error: ["404 Not Found", "403 Forbidden", "Error", "Page not found", "502 Bad Gateway", "Access Denied", "Service Unavailable", "Error 404", "404", "Kestrel | Page not found", "Account Suspended", "Site under maintenance"],
+    "no page": ["404 Not Found", "Page not found", "Error 404", "404", "Kestrel | Page not found"],
+    refused: ["403 Forbidden", "Forbidden", "Access Denied", "Access denied | Kestrel", "403", "Error 401", "Denied"],
+    "not working": ["502 Bad Gateway", "Service Unavailable", "503", "Site temporarily unavailable"],
+    maintenance: ["Site under maintenance", "Kestrel | Down for maintenance", "Maintenance mode", "Kestrel is currently undergoing scheduled maintenance."],
+    error: ["Error", "Account Suspended"],
     login: ["Log in", "Sign in to Kestrel", "Kestrel | Login", "Login - Kestrel"],
     "robot check": ["Just a moment...", "Attention Required! | Cloudflare", "Verifying you are human", "Are you a robot?", "Vercel Security Checkpoint", "Robot or human?", "Please wait..."],
     "empty title": ["kestrel.com", "www.kestrel.com", "https://kestrel.com/", "Home", "Untitled Document", "Index", "..."],
     "no title": [""],
-    title: ["Kestrel", "Kestrel: garden tools", "404 Media", "500px", "Kestrel Homes: houses for sale", "Error Bars by Kestrel", "Parkside Hotel", "Domain names from Kestrel", "Kestrel, coming to a town near you", "The Forbidden City"],
+    title: ["Kestrel", "Kestrel: garden tools", "404 Media", "500px", "Kestrel Homes: houses for sale", "Error Bars by Kestrel", "Parkside Hotel", "Kestrel Boat Maintenance", "Domain names from Kestrel", "Kestrel, coming to a town near you", "The Forbidden City"],
   })) for (const title of titles) assert.equal(read(title), says, title);
   // The status and the place it led to say it too, whatever the title is.
-  assert.equal(read("Kestrel", { status: 500 }), "error");
+  assert.equal(read("Kestrel", { status: 500 }), "not working");
   assert.equal(read("Just a moment...", { status: 403 }), "robot check");
   assert.equal(read("Kestrel", { url: "https://www.hugedomains.com/domain_profile.cfm?d=kestrel.com" }), "for sale");
   // A word that stands on any page may be the name itself, and a seller has a .com of its own.
@@ -147,6 +151,44 @@ test("CP6 a page for sale, parked, empty, with an error, a login or a check for 
   }
 });
 
+test("CP22 a page that refused us or did not work shows nobody and denies nobody, and only 404 and 410 say that there is none", async () => {
+  const by = { service: "firecrawl", cached: false };
+  const said = (status: number, title = "Kestrel", url = "https://kestrel.com/") => readCom("kestrel.com", "Kestrel", { status, url, title }, by);
+  const UNSEEN = "so we did not see who is there.";
+  for (const [statuses, text] of [
+    [[401, 403, 407, 429, 451], (s: number) => `refused to show us the page (${s}), ${UNSEEN}`], [[500, 502, 503, 504, 520], (s: number) => `did not work when we asked (${s}), ${UNSEEN}`],
+    [[402, 400, 405, 418, 302, 304], (s: number) => `answers with the status ${s}, ${UNSEEN}`], [[404, 410], (s: number) => `answers that there is no page (${s}), so it shows nobody who uses the name.`],
+  ] as const) for (const status of statuses) {
+    assert.equal(said(status).said, `kestrel.com ${text(status)}`);
+    assert.equal(said(status, "x", "https://npmjs.com/").said, `kestrel.com leads to npmjs.com, which ${text(status)}`);
+    const com = said(status);
+    assert.ok(com.state === "answered" && com.from === "page" && !com.holder, `${status}`);
+  }
+  for (const title of ["Access denied", "Forbidden", "503 Service Unavailable", "Down for maintenance", "Error"]) {
+    assert.match(said(200, title).said, /, so we did not see who is there\.$/, title);
+    assert.doesNotMatch(said(200, title).said, /nobody/, title);
+  }
+  assert.match(said(200, "Access denied").said, /That is a refusal/);
+  // Nothing else of the result changes by it, and one that comes from the saved page says the same.
+  const w = await world({ override: (s) => (isCom(s) ? page("Zuvaqen", { status: 403 }) : undefined) });
+  const [first, second] = [await w.check("name=Zuvaqen"), await w.check("name=Zuvaqen")];
+  assert.deepEqual(comIn(first.lines)!.verdict, first.answer.verdict);
+  assert.deepEqual([comIn(first.lines)!.result.said, second.answer.followUps.com!.said], Array(2).fill(`zuvaqen.com refused to show us the page (403), ${UNSEEN}`));
+});
+test("CP23 a broker's page is an offer, by its title or by where the address leads, and a real firm's title stays", () => {
+  const read = (name: string, title: string, url = `https://${name.toLowerCase()}.com/`) => readCom(`${name.toLowerCase()}.com`, name, { status: 200, url, title }, { service: "firecrawl", cached: false });
+  const holds = (com: ReturnType<typeof read>) => com.state === "answered" && com.from === "page" && [com.says, com.holder ?? false];
+  for (const title of ["Tidepool - Premium domain broker service", "Tidepool | Domain Broker", "Tidepool.com - Premium Domain", "Make an offer", "Tidepool - Make an offer on this domain", "Inquire about this domain", "Enquire about tidepool.com", "This domain may be for sale", "Tidepool.com | Name broker"]) assert.deepEqual(holds(read("Tidepool", title)), ["for sale", false], title);
+  for (const host of ["namebrokers.com", "www.domainnames.com", "sedo.com", "shop.saw.com"]) assert.deepEqual(holds(read("Zephyr", "Zephyr | NameBrokers", `https://${host}/zephyr`)), ["for sale", false], host);
+  assert.deepEqual(holds(read("Zephyr", "Zephyr", "https://seesaw.com/")), ["title", true], "a longer address is another one");
+  assert.deepEqual(holds(read("Willow", "willow.com - Ultra-Premium Domain for Sale")), ["for sale", false]);
+  for (const [name, title] of [["Azul", "Azul | The Java Platform for the Modern Cloud Enterprise"], ["Catan", "Welcome to the World of CATAN | Home | CATAN"], ["Marrow", "Marrow - The Gold standard for NEET-PG and NExT"], ["Kestrel", "Worldwide Shipping and Liner Agencies | Kestrel Group"],
+    ["BitGo", "Digital Asset Bank & Infrastructure for Institutions | BitGo"], ["Ember", "Ember Mug 3 & Tumbler 2 | Temperature-Control Drinkware – Ember®"], ["Tidepool", "Tidepool Insurance Brokers"], ["Tidepool", "Tidepool - Domain broker in London"], ["Tidepool", "Tidepool | Make an offer | Vintage guitars"],
+    ["Tidepool", "Tidepool: Domain expertise for biology"], ["Tidepool", "Tidepool | NameBrokers"]] as const) {
+    assert.deepEqual(holds(read(name, title)), ["title", true], title);
+    assert.equal(read(name, title).said, `${name.toLowerCase()}.com opens a page titled “${title}”.`);
+  }
+});
 test("CP21 an offer and a refusal are read by one rule, whoever has found the page", () => {
   const labels = spellingsOf("Kestrel");
   const says = (title: string, name = "Kestrel", over: { url?: string; start?: string } = {}) => readTitle({ title, status: 200, url: `https://${name.toLowerCase()}.com/`, ...over }, `${name.toLowerCase()}.com`, name);

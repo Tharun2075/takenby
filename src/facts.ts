@@ -119,7 +119,7 @@ export type VariantsFollowUp = { state: "answered"; tried: string[]; free: Domai
 /** The page at an address, as a service read it: its status, its title, and where it led to. `copy`: from a search service, which did not open it for us. */
 export interface PageAt { status: number; title: string; url: string; copy?: true; /** Its first heading, or the start of its text. */ start?: string }
 /** What the title and the status say of a page. Only "title" may name somebody. */
-export type PageSays = "title" | "no title" | "empty title" | "for sale" | "parked" | "not ready" | "error" | "login" | "robot check";
+export type PageSays = "title" | "no title" | "empty title" | "for sale" | "parked" | "not ready" | "no page" | "refused" | "not working" | "maintenance" | "error" | "login" | "robot check";
 /**
  * Who is at the name's own .com, when that cannot be registered: a company or a page that a check has found there, or how the
  * page calls itself. `said` is all that is claimed. `holder`: the title has exactly this name. It never changes the advice.

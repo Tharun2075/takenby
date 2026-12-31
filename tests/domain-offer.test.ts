@@ -31,6 +31,7 @@ const OFFERS: [string, string, string][] = [
   ["The domain name zuvaqen.com may be for sale. Inquire now!", "https://www.zuvaqen.com/lander", "zuvaqen.com opens a page that offers the domain for sale"],
   ["Buy zuvaqen.com | This domain is for sale", "https://ww1.zuvaqen.com/", "zuvaqen.com opens a page that offers the domain for sale"],
   ["Zuvaqen.com is for sale", "https://zuvaqen.io/", "zuvaqen.io opens a page that offers the domain zuvaqen.com for sale"],
+  ["Zuvaqen | Domain broker", COM, "zuvaqen.com opens a page that offers the domain for sale"],
   ["zuvaqen.com - parked", COM, "zuvaqen.com opens a page that says that the domain is parked"],
   ["Zuvaqen.com is for sale | HugeDomains", "https://www.hugedomains.com/domain_profile.cfm?d=zuvaqen.com", "A page on hugedomains.com says that the domain zuvaqen.com is for sale"],
   ["Zuvaqen - Premium domain name for sale", "https://names.example/zuvaqen", "A page on names.example says that a domain of this name is for sale"],

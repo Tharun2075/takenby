@@ -39,6 +39,9 @@ export function offerOf({ title, url, text = "" }: { title: string; url: URL; te
   const here = new RegExp(`^(?:(?:the|this|a) )?${DOMAIN} ${FOR_SALE}${TAIL}$|^(?:buy|purchase) this domain(?: name)?$${own ? "|^premium domain broker service$" : ""}`);
   if ((own || first || sameName(parts[0] ?? "", name)) && parts.some((part) => here.test(part))) return offer(first);
   if (!own) return null;
+  // A broker's words, which a firm may have in its title too. So nothing else may stand there but the name and the address.
+  const broker = new RegExp(`^(?:(?:(?:premium )?domain(?: name)?|name) broker(?: services?)?|premium domain(?: name)?|make an offer(?: (?:on|for) (?:this domain(?: name)?|${address.replace("?<at>", "?:")}))?|(?:inquire|enquire) about (?:this domain(?: name)?|${address.replace("?<at>", "?:")}))$`);
+  if (parts.some((part) => broker.test(part)) && parts.every((part) => broker.test(part) || sameName(part, name) || atIn(address, part))) return { own };
   // Only at the name's own address: other languages, and what a registrar puts there.
   const elsewhere = new RegExp(`^(?:die )?(?:domain|domaine|dominio)(?: ${address})?(?: .*)? (?:zu verkaufen|zum verkauf|à vendre|en venta)$|^(?:${address.replace("?<at>", "?:")}|(?:(?:the|this) )?${DOMAIN}) (?:(?:is|may be|might be) )?available$|^(?:get|own) this domain(?: name)?$`);
   if (parts.some((part) => elsewhere.test(part))) return { own };

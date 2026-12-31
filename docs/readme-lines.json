@@ -45,7 +45,7 @@
   "src/heard.ts:45": "tell(channel: Channel",
   "src/outage.ts:14": "export const OUTAGE_MS",
   "src/checker.ts:437": "async comPage(",
-  "src/com-page.ts:39": "export function readTitle(",
+  "src/com-page.ts:46": "export function readTitle(",
   "src/checker.ts:478": "async askKind(",
   "src/needs.ts:248": "export function kindNeed(",
   "src/domain-offer.ts:19": "export function offerOf(",
