@@ -54,7 +54,7 @@ test("TS1 when: each sentence on time is true for a search or an answer that is 
     ["the same, in the fold", goals({ searchedAt: at(-3) }), /^Used a search of the router that another check had just begun, for “x”$/, /in this run/],
     ["kept, in the fold", goals({ source: "kept", searchedAt: at(-300) }), /at 09:55 \(kept for 10 minutes\)/, /in this run/],
     ["a saved answer, and a page read again beside it", howFound("a.example", [
-      { ...search({ part: "places" }), place: "a.example" }, call("a", "ok", "", { part: "places", place: "a.example", source: "saved" }), { ...broke("b"), part: "readback", place: "a.example" },
+      call("a", "ok", "", { part: "places", place: "a.example", source: "saved" }), { ...broke("b"), part: "readback", place: "a.example" },
     ]), /nothing was searched or called for it now\. .*b was asked to read the page again/, /called now/],
     ["an answer on its way for another visitor", chosenSaid([search(), call("a", "ok", "", { source: "shared" })]), /already on its way to a, so its answer is used here\.$/],
     ["it came to nothing there", chosenSaid([search(), call("", "timeout", "another check was already asking the same question", { source: "shared", attempts: [] }), call("b")]), /already on its way to a service, and it got no answer, so b answered\.$/, /its answer is used/],
@@ -215,16 +215,16 @@ test("TS5 a check that was finished by a second request is one check: its own an
   holds([
     ["the page reading got no turn, then it was read", read.how, /^Produck's search offered 3 services, we took a, .* Searched during this check\.$/, /saved answer|nothing was searched|was not asked/i],
     ["the same, in What ran", read.ran, /a answered for a\.example\./, /earlier answer is saved/],
-    ["the page was read for another check meanwhile", readElsewhere.how, /we took a, .*f was not asked, because .*, so what f read for another check is used\.$/, /A saved answer|f read it/],
+    ["the page was read for another check meanwhile", readElsewhere.how, /we took a, .* Searched during this check\.$/, /A saved answer|f read it|not asked/],
     ["the website got no turn, then it was asked", asked.how, /we took a, .* Searched during this check\.$/, /not asked|saved|before this check/],
-    ["the website was asked by another check meanwhile", elsewhere.how, /Searched during this check\. It was not asked, because .*, so a saved answer from a is used\.$/, /nothing was searched/],
-    ["the same, in What ran", elsewhere.ran, /not asked again for a\.example, as its earlier answer is saved/],
+    ["the website was asked by another check meanwhile", elsewhere.how, /^A saved answer from a, at most a day old, so a was not called for it now\.$/, /nothing was searched|because/],
+    ["the same, in What ran", elsewhere.ran, /not asked again for a\.example, as its earlier answer is saved/, /because/],
     ["the same, in the steps", savedSaid(saved("a", onPlace), [siteSearch]), /^Saved answer from a, at most a day old\. It was not called for it in this run$/, /Nothing was searched/],
     ["saved, and nothing was searched", savedSaid(saved("a", onPlace), [search()]), /Nothing was searched or called for it in this run$/],
     ["another check was asking when this one asked again", shared.how, /^The same question was already on its way to a, so its answer is used here\.$/, /saved|not asked/],
     ["it was saved before the first request", before.how, /^A saved answer from a, at most a day old, so nothing was searched or called for it now\.$/],
     ["a check got no turn, then it was asked", web.web, /we took a, .* Searched during this check\.$/, /not asked|before this check/],
-    ["a check was answered for another visitor meanwhile", webElsewhere.web, /It was not asked, because .*, so a saved answer from a is used\.$/, /nothing was searched/],
+    ["a check was answered for another visitor meanwhile", webElsewhere.web, /^A saved answer from a, at most a day old, so a was not called for it now\.$/, /nothing was searched|because/],
   ]);
   assert.ok(background.rows.every((r) => r.step === "call" || !r.underWay), "a search since the first request began is one of this check, not of another one");
 

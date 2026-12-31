@@ -2,8 +2,8 @@
  * A check that had to wait may be asked once more by the page, without a press. The server decides with `onlyWaited`
  * whether anything else than waiting stands behind a gap. The page runs `finishOnce`. It is loaded by both.
  */
-import type { Answer, CheckResult, PlaceResult, RanRow, SitesResult } from "./facts.ts";
-import { howFound, withAges } from "./place-said.ts";
+import type { Answer, CallRow, CheckResult, PlaceResult, RanRow, SearchRow, SitesResult } from "./facts.ts";
+import { howFound, notAsked, withAges } from "./place-said.ts";
 import type { FullShortlist, StreamLine } from "./server.ts";
 
 export const FINISHING = "Finishing the checks that had to wait.";
@@ -64,20 +64,43 @@ const samePlace = (now: PlaceResult, then: PlaceResult | undefined): PlaceResult
   return then?.state === "answered" && now.cached && read(now) === read(then) ? { ...place, how: then.how } : place;
 };
 
+/** A check asks its new question only when it got no answer, and each of those calls names it. Two other parts ask several questions from the start. */
+const isNewQuestion = (row: RanRow): boolean => (row.step === "search" ? row.again === true : row.about !== undefined && row.part !== "meanings" && row.part !== "sites");
+const sameWork = (a: RanRow, b: RanRow) => a.part === b.part && a.place === b.place && isNewQuestion(a) === isNewQuestion(b);
+const sameQuestion = (a: CallRow, b: CallRow) => a.part === b.part && a.place === b.place && a.about === b.about;
+/**
+ * The record of one check out of those of two requests. What got no turn the first time and was taken up again is told
+ * once, by what became of it. A call that was sent always stays.
+ */
+export function oneRecord(first: RanRow[], second: RanRow[]): RanRow[] {
+  const [had, now] = [first, second].map((rows) => rows.filter((r): r is CallRow => r.step === "call")) as [CallRow[], CallRow[]];
+  const answered = (r: CallRow) => r.outcome === "ok" || r.outcome === "not_found";
+  // An answer of the first request that was used again is not told a second time.
+  const isSame = (r: CallRow) => r.source === "saved" && had.some((h) => answered(h) && sameQuestion(h, r));
+  const takenUp = now.filter((r) => !isSame(r));
+  /** The second request came back to the check itself, so its new question was put again or was no longer needed. */
+  const cameBack = (r: RanRow) => isNewQuestion(r) && now.some((n) => n.part === r.part && n.place === r.place);
+  const calls = had.filter((r) => !notAsked(r) || !(takenUp.some((n) => sameQuestion(n, r)) || cameBack(r)));
+  // A search goes with its calls, when it was not needed any more or another one stood behind the second request.
+  const stays = (s: SearchRow) => calls.some((r) => sameWork(r, s))
+    || !(cameBack(s) || second.some((n) => n.step === "search" && sameWork(n, s) && n.searchedAt !== s.searchedAt));
+  const kept = first.filter((r) => (r.step === "call" ? calls.includes(r) : stays(r)));
+  const wasSent = (r: CallRow) => notAsked(r) && had.some((h) => !notAsked(h) && h.service === r.service && sameQuestion(h, r));
+  const isTold = (r: RanRow) => (r.step === "call" ? isSame(r) || wasSent(r) : r.source === "kept" && kept.some((k) => k.step === "search" && sameWork(k, r)));
+  return [...kept, ...second.filter((r) => !isTold(r))];
+}
+
 /** The lines of both times as those of one check: the second result, and the record of every call that was made for it. */
 export function joined(first: StreamLine[], second: StreamLine[]): StreamLine[] {
   const answerIn = (lines: StreamLine[]) => lines.flatMap((line) => (line.type === "done" ? [line.answer] : [])).at(-1);
   const [then, now] = [answerIn(first), answerIn(second)];
   if (!then || !now) return second;
   // For the visitor both times are one check, so what the first time searched or was answered belongs to it.
-  const calls = first.filter((line) => line.type === "ran");
-  const searches = calls.flatMap(({ row }) => (row.step === "search" ? [row, ...(row.beside ? [row.beside] : [])] : []));
+  const ranIn = (lines: StreamLine[]) => lines.flatMap((line) => (line.type === "ran" ? [line.row] : []));
+  const searches = ranIn(first).flatMap((row) => (row.step === "search" ? [row, ...(row.beside ? [row.beside] : [])] : []));
   /** When the first time began: a kept search tells it by its age. Without one it is the first search that was made in it. */
   const began = Math.min(...searches.flatMap((s) => (s.ageMs !== undefined ? [Date.parse(s.searchedAt) + s.ageMs] : s.underWay ? [] : [Date.parse(s.searchedAt)])));
-  const had = (row: RanRow, step: RanRow["step"]) => calls.some(({ row: r }) => r.step === step && r.part === row.part && r.place === row.place && (r.step === "search" || row.step === "search" || row.part !== "sites" || r.about === row.about) && (r.step === "search" || r.outcome === "ok" || r.outcome === "not_found"));
-  const told = (row: RanRow) => (row.source === "saved" && had(row, "call")) || (row.source === "kept" && had(row, "search"));
-  const ran = [...calls, ...second.flatMap((line) => (line.type === "ran" && !told(line.row) ? [Number.isFinite(began) ? { ...line, row: withAges(line.row, began) } : line] : []))];
-  const rows = ran.map((line) => line.row);
+  const rows = oneRecord(ranIn(first), ranIn(second).map((row) => (Number.isFinite(began) ? withAges(row, began) : row)));
   const place = (p: PlaceResult) => samePlace({ ...p, how: howFound(p.place, rows) || p.how }, then.places?.find((other) => other.place === p.place));
   const check = (result: CheckResult) => asFirst(result, then.checks[result.id]);
   const sites = (result: SitesResult) => sitesOfBoth(result, then.sites);
@@ -85,7 +108,7 @@ export function joined(first: StreamLine[], second: StreamLine[]): StreamLine[] 
   return [
     ...second.flatMap((line): StreamLine[] => (line.type === "ran" || line.type === "done" ? [] : line.type === "check" ? [{ ...line, result: check(line.result) }]
       : line.type === "place" ? [{ ...line, result: place(line.result) }] : line.type === "sites" ? [{ ...line, result: sites(line.result) }] : [line])),
-    ...ran,
+    ...rows.map((row): StreamLine => ({ type: "ran", row })),
     { type: "done", answer: { ...now, checks, ...(now.places && { places: now.places.map(place) }), ...(now.sites && { sites: sites(now.sites) }) } },
   ];
 }

@@ -356,8 +356,11 @@ export function servicesSaid(ran: RanRow[]): string[] {
       ...(before.length > 0 ? [`was not asked again for ${forAll(before)}, as its earlier answer is saved`] : []),
       ...[...Map.groupBy(all.filter((r) => !answered(r)), (r) => `${notAsked(r) ? "was not asked" : cameBack(r) ? "answered" : "failed"}|${r.note}|${r.caused ?? ""}`)].map(([, rows]) => {
         const [first] = rows as [CallRow];
-        const next = once(rows.flatMap((r) => calls.find((c) => c.switchedFrom === service && c.part === r.part && c.place === r.place && answered(c))?.service ?? []));
-        return `${notAsked(first) ? "was not asked" : cameBack(first) ? "answered" : "failed"} for ${forAll(rows)}${first.note ? `, ${cameBack(first) ? "but" : "because"} ${first.note}` : ""}${first.caused ? ", which we caused on purpose" : ""}${next.length > 0 ? `; ${spoken(next)} answered instead` : ""}`;
+        // Another service is named only for the questions that it answered.
+        const nextFor = (r: CallRow) => calls.find((c) => c.switchedFrom === service && c.part === r.part && c.place === r.place && c.about === r.about && answered(c))?.service ?? "";
+        const by = Map.groupBy(rows, nextFor);
+        const next = [...by].flatMap(([other, those]) => (other ? [`${other} answered instead${by.size > 1 ? ` for ${forAll(those)}` : ""}`] : []));
+        return `${notAsked(first) ? "was not asked" : cameBack(first) ? "answered" : "failed"} for ${forAll(rows)}${first.note ? `, ${cameBack(first) ? "but" : "because"} ${first.note}` : ""}${first.caused ? ", which we caused on purpose" : ""}${next.length > 0 ? `; ${spoken(next)}` : ""}`;
       }),
     ];
     return `${service} ${said.join("; it ")}.`;

@@ -743,7 +743,7 @@ export class Checker {
     if (kept && !this.#router.isFaulted(kept.service)) {
       const { facts, service, routeId } = kept;
       report({ type: "ran", row: {
-        step: "call", part, place, source: "saved", service, routeId, outcome: "ok", status: null, ms: 0, attempts: [], paid: 0, note: "saved from an earlier check, at most a day old",
+        step: "call", part, place, ...(job.about && { about: job.about }), source: "saved", service, routeId, outcome: "ok", status: null, ms: 0, attempts: [], paid: 0, note: "saved from an earlier check, at most a day old",
       } });
       return { facts, service, routeId, cached: true, savedAt: this.#cache.savedAt(key) };
     }

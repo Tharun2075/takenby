@@ -21,13 +21,13 @@ const endsSaid = ([one, ...more]: CallRow[]): string => {
 
 /** Only a failure to read the page again is said here; the page's weight says the rest. */
 function howReadAgain(place: string, ran: RanRow[]): string {
-  const calls = lastRound(ran.filter((r): r is CallRow => r.step === "call" && r.part === "readback" && r.place === place));
+  const calls = ran.filter((r): r is CallRow => r.step === "call" && r.part === "readback" && r.place === place);
   const answered = calls.find((c) => c.outcome === "ok");
   const [one, ...more] = calls.filter((c) => c.outcome !== "ok");
   if (!one) return "";
   const asked = !one.service ? "another check was reading the page again. It got no answer"
     : notAsked(one) ? `the page was to be read again, but ${one.service} ${endsSaid([one, ...more])}` : `${one.service} was asked to read the page again. It ${endsSaid([one, ...more])}`;
-  return ` To see whether the link works, ${asked}${answered ? answered.source === "saved" ? `, so what ${answered.service} read for another check is used.` : `, so ${answered.service} read it.` : ". So we do not know whether the link works."}`;
+  return ` To see whether the link works, ${asked}${answered ? `, so ${answered.service} read it.` : ". So we do not know whether the link works."}`;
 }
 
 /** Read from the record of this run, so it says only what happened in it. */
@@ -80,23 +80,16 @@ export function noneLeftSaid({ routes, pinnedBecause }: { routes: { service: str
   const never = found.flatMap((service) => { const last = ended.findLast((r) => r.service === service); return last && notAsked(last) ? [last] : []; });
   return never.length > 0 ? `the search found ${never.map((r) => `${r.service}, which ${endSaid(r)}`).join(", and ")}` : `the search found only ${inWords(found)}, which we had asked already`;
 }
-/** Of a check that the page finished by itself: what got no turn the first time is not told when the services were asked after all. */
-function lastRound(calls: CallRow[]): CallRow[] {
-  const from = calls.findLastIndex((c, i) => c.source !== "saved" && !notAsked(c) && calls.slice(0, i).some((b) => b.service === c.service && notAsked(b)));
-  return calls.filter((c, i) => i >= from || !notAsked(c));
-}
 /** `rows` is what ran for one check or one website, without its follow-ups. Empty until a service was chosen. */
 export function chosenSaid(rows: RanRow[], site = false): string {
-  const again = rows.findIndex((r) => r.step === "search" && r.again);
   // The new question may run beside the check, so its calls are known by the question they name.
-  const named = rows.some((r, i) => i > again && r.step === "call" && r.about !== undefined);
-  const isNew = (r: RanRow, i: number) => again >= 0 && i >= again && (i === again || !named || (r.step === "call" && r.about !== undefined));
-  const before = rows.filter((r, i) => !isNew(r, i));
-  const calls = lastRound(before.filter((r): r is CallRow => r.step === "call"));
+  const isNew = (r: RanRow) => (r.step === "search" ? r.again === true : r.about !== undefined);
+  const before = rows.filter((r) => !isNew(r));
+  const calls = before.filter((r): r is CallRow => r.step === "call");
   const search = before.find((r): r is SearchRow => r.step === "search");
   const [first] = calls;
   if (!first) return "";
-  if (first.source === "saved") return `A saved answer from ${first.service}, at most a day old, so nothing was searched or called for it now.`;
+  if (first.source === "saved") return `A saved answer from ${first.service}, at most a day old, so ${search ? `${first.service} was not called` : "nothing was searched or called"} for it now.`;
   if (!search || first.source === "shared") {
     const next = calls.find((c) => c !== first && answered(c));
     return `The same question was already on its way to ${first.service || "a service"}, ${answered(first) ? "so its answer is used here" : `and it got no answer${next ? `, so ${next.service} answered` : ""}`}.`;
@@ -124,11 +117,11 @@ export function chosenSaid(rows: RanRow[], site = false): string {
   }
   if (search.servicesFound.length > 0 || !search.pinnedBecause) said[0] += searchedWhen(search);
   const good = calls.filter(answered);
-  const ended = calls.filter((c) => !answered(c) && !good.some((g) => g.service === c.service && g.source !== "saved"));
+  const ended = calls.filter((c) => !answered(c) && !good.some((g) => g.service === c.service));
   const [one] = ended;
   if (one) {
     const next = good.find((g) => g !== one);
-    said.push(`It ${endsSaid(ended)}${next ? next.source === "saved" ? `, so a saved answer from ${next.service} is used` : next.service === spare?.service ? `, so we asked our spare, ${next.service}, ${ofSpare}` : `, so ${next.service} answered${limited(next.service) && `, with ${limited(next.service)}`}` : ""}.`);
+    said.push(`It ${endsSaid(ended)}${next ? next.service === spare?.service ? `, so we asked our spare, ${next.service}, ${ofSpare}` : `, so ${next.service} answered${limited(next.service) && `, with ${limited(next.service)}`}` : ""}.`);
   }
   const later = rows.filter(isNew).find((r): r is CallRow => r.step === "call" && answered(r));
   if (later) said.push(`Asked anew, the search gave ${later.service}. Its answer does not replace this check.`);

@@ -50,7 +50,7 @@ test("CH2 only one that fits, a written-down route, one left alone, one not call
   assert.match(chosenSaid([search(), call("tavily", { outcome: "busy", status: null, note: "too many checks were running at once" })]), /It was not asked, because too many checks were running at once\.$/);
   assert.match(chosenSaid([search(), failed("tavily"), call("exa", { switchedFrom: "tavily" })]), /It failed \(the service had an error \(500\)\), so exa answered\.$/);
   assert.match(chosenSaid([search(), failed("tavily"), failed("exa")]), /It failed \(.*\), and so did exa \(.*\)\.$/);
-  assert.match(chosenSaid([search(), failed("tavily"), search({ again: true }), call("other")]), /Asked anew, the search gave other\. Its answer does not replace this check\.$/);
+  assert.match(chosenSaid([search(), failed("tavily"), search({ again: true }), call("other", { about: "a new question" })]), /Asked anew, the search gave other\. Its answer does not replace this check\.$/);
 });
 
 test("CH3 two searches keep a time each, and an answer that was there claims no search", () => {
