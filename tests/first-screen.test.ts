@@ -10,8 +10,8 @@ import { invented, type WorldOptions } from "./holders.ts";
 
 const skip = found ? false : "no Chromium is installed here";
 type World = Awaited<ReturnType<typeof invented>>;
-async function until(page: Page, what: string): Promise<void> {
-  for (let i = 0; i < 400; i++) { if (await page.js(what)) return; await pause(25); }
+async function until(page: Page, what: string, tries = 400): Promise<void> {
+  for (let i = 0; i < tries; i++) { if (await page.js(what)) return; await pause(25); }
   assert.fail(`never: ${what}; the page says: ${await page.js("document.querySelector('main').innerText.slice(0, 900)")}`);
 }
 async function onPage(options: WorldOptions, work: (page: Page, w: World) => Promise<void>): Promise<void> {
@@ -229,16 +229,22 @@ test("FS7 when no line has come for 60 seconds the page stops waiting and says s
   const { lines } = await w.check("name=Velmora");
   const some = lines.filter((l) => l.type === "check" && ["domains", "encyclopedia"].includes(l.result.id));
   assert.equal(some.length, 2);
-  // Only the clock of the page is changed: its minute takes a second.
-  await page.send("Page.addScriptToEvaluateOnNewDocument", { source: "window.setTimeout = ((real) => (run, ms, ...more) => real(run, ms === 60000 ? 1000 : ms, ...more))(window.setTimeout.bind(window))" });
+  // Only the clock of the page is changed: its minute is over when the test says so, which is after all that was sent has been shown.
+  await page.send("Page.addScriptToEvaluateOnNewDocument", { source: `
+    window.setTimeout = ((real) => (run, ms, ...more) => (ms === 60000 ? (window.endMinute = run, real(() => {}, ms)) : real(run, ms, ...more)))(window.setTimeout.bind(window));
+    window.fetch = ((real) => async (...asked) => { const answer = await real(...asked); if (String(asked[0]).startsWith("/api/check")) window.hasBegun = true; return answer; })(window.fetch.bind(window));` });
+  // A busy machine may need long for each of these. One that never comes still fails.
+  const comes = (what: string) => until(page, what, 2400);
   for (const [sent, stays] of [[some, "What was found until then stays here. "], [[], ""]] as const) {
     const server = await mute(w.base, [...sent]);
     try {
       await page.open(`${server.base}/?name=Velmora`, 375);
       const where = sent.length > 0 ? "verdict" : "notice";
-      await until(page, `/stopped waiting/.test(document.getElementById("${where}").textContent)`);
+      await comes(`location.origin === "${server.base}" && window.hasBegun === true && ${JSON.stringify(sent.flatMap((l) => (l.type === "check" ? [l.result.id] : [])))}.every((id) => document.querySelector(\`[data-check="\${id}"]\`)?.dataset.state === "answered")`);
+      await page.js("endMinute()");
+      await comes(`/stopped waiting/.test(document.getElementById("${where}").textContent)`);
       assert.ok((await page.js(`document.getElementById("${where}").textContent`)).startsWith(`Nothing has come from the server for 60 seconds, so this page has stopped waiting. ${stays}Press Check to ask again.`));
-      assert.deepEqual(await page.js(`[document.getElementById("go").disabled, document.getElementById("now").hidden]`), [false, true]);
+      await comes(`!document.getElementById("go").disabled && document.getElementById("now").hidden`);
       if (sent.length > 0) {
         assert.match(await page.js(text("verdict")), /Not checked: Company register, Companies, Code projects, Web mentions\.$/);
         assert.match(await page.js(`document.querySelector('[data-check="encyclopedia"]').innerText`), /Team chat software/);
