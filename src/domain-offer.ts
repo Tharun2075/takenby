@@ -40,6 +40,32 @@ const TRADE = new RegExp(`^(?:${[
   "domain-?(?:handel|händler|börse|makler|broker|vermittlung|verkauf|parking)(?: .*)?", "premium-?domains?(?: .*)?", "geparkt", "courtiers? (?:en|de) (?:noms? de )?domaines?(?: .*)?", "(?:(?:vente|achat) (?:et (?:vente|achat) )?de )?noms? de domaines?(?: (?:premium|à vendre|en vente).*)?", "(?:page|site|domaine) (?:parquée?|garée?)",
   "(?:corredor(?:es)?|agentes?|brokers?) de (?:nombres de )?dominios?(?: .*)?", "dominios? premium(?: .*)?", "(?:(?:compra(?:venta)?|venta)(?: y venta)? de )?dominios(?: en venta)?", "(?:dominio|página|sitio) (?:aparcad[oa]|estacionad[oa])",
 ].join("|")})$`);
+/** The domain itself, as the thing that is spoken of: one domain, and no "domain broker", "domain-driven" or "public domain". */
+const THING = new RegExp(`(?<=^|[\\s("'])(?<!(?:public|eminent|protein|binding|time|frequency) )(?:(?<name>nom de domaine|domain ?name)|domain|(?<estate>domaine)|dominio)(?<next>$|(?=[\\s.!?)…]))`);
+const DEAL = "sales?|sell|selling|buy|buying|purchase|purchasing|acquire|lease|leased|leasing|rent|rented|renting|rental|auction|auctioned|bid|available|offers?|offered";
+const DEALS = new RegExp(`(?<![\\p{L}\\d-])(?:${DEAL}|(?:ver)?kaufen|verkauf|verkauft|(?:ver)?mieten|vermietung|pachten|auktion|versteigert|versteigerung|verfügbar|angebot|vendre|vente|acheter|louer|location|enchères?|disponible|offre|venta|vender|comprar|alquilar|alquiler|subasta|oferta)(?![\\p{L}\\d-])`, "u");
+/** What stands behind "domain" when it is not a word for something else, such as a domain registration. "§" is the name or its address. */
+const GOES_ON = /^(?:§|is|are|may|might|can|could|has|was|will|for|to|on|at|by|from|in|with|now|here|today|up|via|through|available|address|sale|lease|rent|auction|offers?|ends?|price|steht|ist|wird|kann|zu|zum|jetzt|mieten|kaufen|pachten|verfügbar|est|à|en|peut|disponible|está|esta|a|se|puede|[-–—|/&]?\d.*|[$€£].*)$/;
+/** One domain of many, so somebody sells domains there. */
+const ANY_OF = /(?:^|\s)(?:a|an|any|your|another|some|every|each|eine|ihre|deine|un|une|votre|su|tu)(?: \S+)? $/;
+const DENIED = /(?<!\p{L})(?:not|never|no longer|isn['’]t|nicht|keine?|pas|plus|no (?:está|esta|es))(?!\p{L})/u;
+const TEACHES = /(?:^|\s)(?:how|why|what|when|guide|tips|explained|learn)(?:\s|$)/;
+/** What may follow a whole sentence of an offer: what the visitor is asked to do. */
+const INVITES = /^(?:please |click |to )?(?:inquire|enquire|contact|buy|bid|order|make|get|click|call|see|learn|view|lease|rent|own|price|offers?|now|today|here|\d|[$€£])/;
+/** That a thing can be had, with nothing said of what: "for sale or lease", "zu verkaufen". Whose words these are, only the rest of the title tells. */
+const TO_HAVE = "(?:(?:now|currently|also) )?(?:for|to|up for|available for|available to) (?:sale|rent|lease|let|purchase|auction)(?:(?: or | and | & |/)(?:for )?(?:sale|rent|lease|let))*(?: now)?|(?:jetzt )?(?:zu (?:verkaufen|vermieten|mieten|verpachten)|zum verkauf)|à (?:vendre|louer)|en vente|en (?:venta|alquiler)|a la venta";
+const PRICE = "(?: (?:for|at|only|from|just|-|–))*(?: ?(?:usd|eur|[$€£]) ?)?\\d[\\d.,]*k?(?: ?(?:usd|eur|dollars|euros|[$€£]))?(?: ?(?:/|per |a )(?:month|year|mo|yr))?";
+const HAD = `(?:${TO_HAVE})(?:${PRICE})?`;
+const ONLY_HAD = new RegExp(`^(?:${HAD})$`);
+/** The thing is the name or its address, and nothing else is said. */
+const HAD_ITSELF = new RegExp(`^(?:§ (?:(?:is|may be|might be|ist|steht|est|está|esta) )?(?:${HAD})(?: ?\\?)?|(?:(?:${TO_HAVE})|selling|se (?:vende|alquila)) (?:the )?§(?:${PRICE})?)$`);
+/** The owner of a house writes this as well. */
+const BY_OWNER = /(?:^| )by (?:the )?owner$/;
+const ASIDE = new RegExp(`^(?:${PRICE}|(?:please )?(?:contact|inquire|enquire|call|email|click|buy|bid|order)(?: (?:us|now|here|today|for (?:the )?price|the owner))*)$`);
+/** Said of the name or of its address, this tells nothing of who uses it: the name may be a thing that can be had. */
+const STATUS = /^(?:(?:is|has|may be|might be) (?:(?:now|still|currently|also|again|been) )?)?(?:available|expired)$|^(?:(?:ist |wieder )*(?:verfügbar|abgelaufen)|(?:est )?(?:disponible|expiré)|(?:está |ha )?(?:disponible|expirado|caducado))$/;
+/** The usual title of a page that a seller of domains shows until somebody uses the address. */
+const FILLED = /^(?:§ )?(?:(?:resources (?:and|&) information|information (?:and|&) resources)(?: (?:on|about|for) §)?|informationen zum thema(?: §)?|ressources et informations?(?: (?:concernant|sur) §)?|(?:recursos e información|información y recursos)(?: (?:de|sobre) §)?|the leading § site on the net)$/;
 /** A part of a title that is the name of a market. It counts only beside words of an offer. */
 const isMarketName = (part: string): boolean => isSeller(part.replace(/^www\./, "")) || SELLERS.some((seller) => fold(part) === fold(domainLabel(seller))) || /^(?:\S+ )?\S*(?:domains?|domain ?names?|aftermarket|name ?brokers?)(?:\.[a-z]{2,})?$/.test(part);
 
@@ -77,7 +103,7 @@ function atHome(title: string, host: string, name: string, labels: string[]): At
   };
   const isName = (part: string) => sameName(part, name);
   // A name that is such a word itself stays the name.
-  const all = partsOf(title).map(tidy);
+  const all = partsOf(title.replace(/&nbsp;|&#160;/gi, " ")).map(tidy);
   const parts = all.filter((part) => !isName(part));
   const isMarket = (part: string) => !isName(part) && isMarketName(part);
   const bare = words(address);
@@ -92,12 +118,49 @@ function atHome(title: string, host: string, name: string, labels: string[]): At
     return part;
   };
 
+  /** The part with "§" for the name and for its address. */
+  const masked = (part: string): string => {
+    const tokens = part.replace(new RegExp(address, "g"), "§").split(" ");
+    for (let i = 0; i < tokens.length; i++) for (let n = Math.min(6, tokens.length - i); n > 0; n--) if (isName(tokens.slice(i, i + n).join(" "))) tokens.splice(i, n, "§");
+    return tokens.join(" ");
+  };
+  /** What a part says of the domain itself and of a deal, in any order. "lone": not of which domain. */
+  const dealIn = (part: string): "offer" | "lone" | "doubt" | null => {
+    const text = masked(part);
+    const thing = THING.exec(text);
+    if (!thing || /^["“'„«]/.test(part) || DENIED.test(text)) return null;
+    const [before, behind] = [text.slice(0, thing.index), text.slice(thing.index + thing[0].length).trimStart()];
+    if (!DEALS.test(`${before} ${behind}`)) return /(?:^|\s)(?:expired|abgelaufen|expiré|expirado|caducado)$/.test(behind) && text.includes("§") ? "doubt" : null;
+    const [next = "", then = ""] = behind.split(" ").map((word) => word.replace(/[.!?…)]+$/, ""));
+    if (!/^[.!?…)]/.test(behind) && next !== "" && !GOES_ON.test(next)) return null;
+    // "Domain auction platform", "buy your domain here", "buy a domain at Name": somebody sells domains.
+    const isTrade = next === "offers" || (/^(?:sale|lease|rent|auction|offer)$/.test(next) && then !== "" && !GOES_ON.test(then));
+    if (ANY_OF.test(before)) return TEACHES.test(text) ? null : "doubt";
+    if (isTrade || TEACHES.test(text) || /(?:^|\s)(?:at|from|with|by|on|via) §$/.test(text) || /[.!?…]\s+(.+)$/.exec(text)?.[1]?.match(INVITES) === null) return "doubt";
+    // "Domaine" is an estate in French too.
+    if (thing.groups?.estate && !/(?:^|\s)ce $/.test(before)) return "doubt";
+    return text.includes("§") || /(?:^|\s)(?:this|the|that|our|diese|die|ce|le|este|el)(?: \S+)? $/.test(before) ? "offer" : "lone";
+  };
+  /** Whether the thing to be had is the address, the name, or not said in this part. */
+  const hadIn = (part: string): "address" | "name" | "unsaid" | "by owner" | null => {
+    if (/^["“'„«]/.test(part)) return null;
+    const isByOwner = BY_OWNER.test(part);
+    const text = masked(part.replace(BY_OWNER, ""));
+    if (ONLY_HAD.test(text)) return isByOwner ? "by owner" : "unsaid";
+    if (!HAD_ITSELF.test(text)) return null;
+    const isOfAddress = new RegExp(address).test(part);
+    return isByOwner && !(isOfAddress && /sale/.test(part)) ? "by owner" : isOfAddress ? "address" : "name";
+  };
+  /** "Get name.com" may be said of a shop as well. */
+  const isGot = (part: string) => /^(?:get|own|grab|secure|claim|reserve|register) (?:the )?(?:domain )?§(?: (?:now|today|here))?$/.test(masked(part)) && new RegExp(address).test(part);
+
   const it = `(?:${named}|${thisPlace})`;
   /** A title that asks is there to sell it. */
   const asked = [`(?:is|are) ${it} (?:(?:still|now|currently|really|also) )?(?:${SALE}|available|to buy)`, `(?:(?:do you |would you )?(?:want|like|wish) to|(?:are you )?(?:interested|looking)(?: in| to)?|how to) (?:(?:buy|own|purchase|acquire|get)(?:ing)? )?${it}`,
     `(?:ist|steht) ${it} (?:noch )?(?:zu verkaufen|zum verkauf|zu haben)`, `(?:est-ce que )?${it} (?:est|est-il|est-elle) (?:à vendre|en vente|disponible)`, `(?:está|esta) ${it} (?:en venta|a la venta|disponible)`];
   /** Enough alone, whatever else stands in the title. */
-  const offers = words(`${named} ${sale}${tail}(?: ?\\?)?`, `(?:${thisPlace}) ${sale}${tail}(?: ?\\?)?`, ...asked.map((one) => `${one}(?: ?\\?)?(?: (?:${ACT}))?`), `${named} ${free}`, `(?:${thisDomain}) ${free}`,
+  const rented = `(?:${IS})?(?:available )?(?:for (?:lease|rent)|up for auction|to (?:let|rent))`;
+  const offers = words(`(?:${named}|${thisPlace}) ${rented}${tail}(?: ?\\?)?`, `(?:lease|rent|bid on) (?:${named}|${thisPlace})`, `${named} ${sale}${tail}(?: ?\\?)?`, `(?:${thisPlace}) ${sale}${tail}(?: ?\\?)?`, ...asked.map((one) => `${one}(?: ?\\?)?(?: (?:${ACT}))?`), `${named} ${free}`, `(?:${thisDomain}) ${free}`,
     `(?:buy|purchase|acquire|make an offer (?:on|for)|(?:inquire|enquire) about) ${named}`, `(?:buy|purchase|acquire|get|own|make an offer (?:on|for)|(?:inquire|enquire) about) this (?:${DOMAIN}|${site}|name)`,
     `(?:diese domain|(?:die )?domain ${address}) kaufen`, `acheter (?:ce (?:nom de )?domaine|(?:le (?:nom de )?domaine )?${address})`, `comprar (?:este dominio|(?:el dominio )?${address})`);
   const parked = words(`(?:${named}|${thisPlace}|${site}|${DOMAIN}) (?:is )?parked(?: free)?(?: (?:at|by|with|on) \\S+)?`, `(?:${named}|${thisDomain}) (?:ist geparkt|est (?:parqué|garé)|está (?:aparcado|estacionado))`,
@@ -120,18 +183,33 @@ function atHome(title: string, host: string, name: string, labels: string[]): At
     const offer = offers(part);
     if (offer) return said(offer.at);
   }
-  const hasMarket = parts.some(isMarket);
-  const isOther = (part: string) => !bare(part) && !isMarket(part) && ![speaks, mayParked, trades].some((of) => of(part)) && !ofName(part);
-  const isAll = !parts.some(isOther);
-  if (isAll && parts.some((part) => speaks(part) || trades(part) || (hasMarket && ofName(part)))) return said(parts.flatMap((part) => bare(part)?.at ?? [])[0]);
-  // "name.com - parked" at name.io says nothing of the page itself.
-  if (parts.some((part) => { const at = bare(part)?.at ?? parked(part)?.at; return at && at !== host; })) return null;
-  if (parts.some((part) => parked(part) || isParkedName(part))) return { own: host, parked: true };
-  if (isAll && parts.some((part) => mayParked(part))) return { own: host, parked: true };
-  // "Name - Parked" may be anything.
-  if (parts.includes("parked") && all.every((part) => part === "parked" || bare(part) || isMarket(part))) return { own: host, parked: true };
   // Who sells names under a name of its own is known by it.
-  if (isSeller(host)) return null;
+  const isKnownSeller = isSeller(host);
+  const deals = new Map(isKnownSeller ? [] : parts.map((part) => [part, dealIn(part)]));
+  const had = new Map(isKnownSeller ? [] : parts.map((part) => [part, hadIn(part)]));
+  const hasHad = (...ways: string[]) => parts.some((part) => ways.includes(had.get(part) ?? ""));
+  const itself = parts.find((part) => had.get(part) === "address");
+  if (itself) return said(new RegExp(address).exec(itself)?.groups?.at);
+  // "For sale: the domain Name"
+  const isSaidApart = parts.some((part) => had.get(part) === "unsaid" || part === "available");
+  const dealt = parts.find((part) => deals.get(part) === "offer" || (isSaidApart && !isKnownSeller && dealIn(`${part} for sale`) === "offer"));
+  if (dealt) return said(new RegExp(address).exec(dealt)?.groups?.at);
+  const hasMarket = parts.some(isMarket);
+  const isOther = (part: string) => !bare(part) && !isMarket(part) && ![speaks, mayParked, trades].some((of) => of(part)) && !ofName(part) && !deals.get(part) && !had.get(part) && !ASIDE.test(part) && !STATUS.test(beside(part));
+  const isAll = !parts.some(isOther);
+  if (isAll && parts.some((part) => deals.get(part) === "lone" || speaks(part) || trades(part) || (hasMarket && ofName(part)))) return said(parts.flatMap((part) => bare(part)?.at ?? [])[0]);
+  // "For sale: Name" and "name.com | For sale", with nothing else that could be the thing.
+  if (isAll && !hasHad("by owner") && (hasHad("name") || (hasHad("unsaid") && parts.length + Number(all.length > parts.length) > 1))) return said(parts.flatMap((part) => bare(part)?.at ?? [])[0]);
+  // "name.com - parked" at name.io does not say that this page is parked, nor who is there.
+  const isOfOther = parts.some((part) => { const at = bare(part)?.at ?? parked(part)?.at; return at && at !== host; });
+  const parkedHere: AtHome = isOfOther ? "unclear" : { own: host, parked: true };
+  const isFilled = !isKnownSeller && parts.some((part) => FILLED.test(masked(part)));
+  if (isFilled && (hasMarket || parts.some((part) => bare(part)))) return parkedHere;
+  if (parts.some((part) => parked(part) || isParkedName(part))) return parkedHere;
+  if (isAll && parts.some((part) => mayParked(part))) return parkedHere;
+  // "Name - Parked" may be anything.
+  if (parts.includes("parked") && all.every((part) => part === "parked" || bare(part) || isMarket(part))) return parkedHere;
+  if (isKnownSeller) return null;
   const about = words(named);
   const traded = parts.map((part) => ({ part, rest: about(part) ? "" : beside(part) })).map(({ part, rest }) => ({ part, seller: rest ? sellerIn(rest) : null, isTrade: (rest !== "" && TRADE.test(rest)) || (rest === "" && !bare(part)) }));
   /** Nothing else stands there but the name, its domain, sellers and their trade. */
@@ -144,7 +222,12 @@ function atHome(title: string, host: string, name: string, labels: string[]): At
   // "Parked" is a word for cars too, a host sells domains as well, and a seller can be named for another reason. Beside anything else these say nothing.
   const isWeak = (part: string) => /^(?:parked|geparkt|domains?|domain ?names?)$/.test(beside(part));
   const isSign = traded.some(({ part, seller, isTrade }) => (seller || isWeak(part) ? isOnlyTrade : isTrade));
-  return isOpen || isSign || parts.some((part) => speaks(part) || mayParked(part) || ofName(part) === "sale") ? "unclear" : null;
+  // "Name | Expired" says too little, and beside anything else it speaks of that.
+  const isLittle = parts.some((part) => STATUS.test(beside(part))) && !parts.some((part) => isOther(part));
+  // What is for sale cannot be told: nothing is named, or the address and something else, or a house of its owner.
+  const isUnsaid = hasHad("name") || (hasHad("unsaid", "by owner") && (isAll || parts.some((part) => bare(part)))) || (isAll && parts.some((part) => ofName(part) === "buy"))
+    || parts.some((part) => new RegExp(`^§ (?:is )?(?:${TO_HAVE})[.!?…]`).test(masked(part)));
+  return isOpen || isSign || isFilled || isLittle || isUnsaid || parts.some((part) => deals.get(part) || isGot(part)) || parts.some((part) => speaks(part) || mayParked(part) || ofName(part) === "sale") ? "unclear" : null;
 }
 
 /** The domain of the name that an address speaks of: "/zuvaqen.com", "?d=zuvaqen&e=com", "/zuvaqen/com" or "/zuvaqen-com". */

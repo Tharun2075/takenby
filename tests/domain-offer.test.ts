@@ -82,7 +82,7 @@ test("DO3 the text of a page is not read: a site that is used can speak of a sal
 /** Firms that may be real, on the name's own address. */
 const FIRMS = [
   "Zuvaqen Insurance Brokers", "Zuvaqen - Broker service for freight", "Zuvaqen Domain Registration and Hosting",
-  "Zuvaqen - Domain monitoring", "Zuvaqen | Public Domain Books", "Zuvaqen - Homes for sale", "Zuvaqen.com - For sale by owner", "Zuvaqen.com for sale by owner",
+  "Zuvaqen - Domain monitoring", "Zuvaqen | Public Domain Books", "Zuvaqen - Homes for sale", 
   "Zuvaqen | Estate Sales", "Zuvaqen - Point of Sale software", "Zuvaqen Summer Sale", "Zuvaqen - Used cars for sale", "Zuvaqen - Parked car finder", "Zuvaqen: domain-driven design tools", "Zuvaqen - The domain expert", 
 ];
 test("DO4 a firm with broker, domain, sale or parked in its title is no offer, and keeps the words it had", async () => {
@@ -174,7 +174,7 @@ const USED = [
 ];
 /** Of the first page of the name's own address these are read widely (tests/own-address.test.ts). Elsewhere, and deeper on the site, they are no offers. */
 const WIDE = [
-  "Is zuvaqen.com for sale? No", "Is zuvaqen.com for sale?", "Zuvaqen | NameBrokers", "Zuvaqen - Domain Brokers", "Zuvaqen - Premium domains", "Zuvaqen - Parked",
+  "Is zuvaqen.com for sale? No", "Is zuvaqen.com for sale?", "Zuvaqen | NameBrokers", "Zuvaqen - Domain Brokers", "Zuvaqen - Premium domains", "Zuvaqen - Parked", "Zuvaqen.com for sale by owner", "For sale: Zuvaqen.com",
   "zuvaqen.com is for sale?", "zuvaqen.com is for sale? Beware of fraud", "zuvaqen.com is for sale. Beware of fraud", "zuvaqen.com is for sale! Not true", "zuvaqen.com for sale? | HugeDomains", "zuvaqen.com is for sale...",
   "Zuvaqen.com is for sale, says its founder", "Zuvaqen.com is for sale for $2 million after a bad year", "News: zuvaqen.com is for sale", "Domain for sale", "Zuvaqen - Domain for sale", "Domain for sale | Zuvaqen", "Zuvaqen: Domain for Sale (a novel)", "Domain name for sale | Zuvaqen",
   "Buy zuvaqen.com", "Zuvaqen - Domain parking", "Zuvaqen - Parked domain",

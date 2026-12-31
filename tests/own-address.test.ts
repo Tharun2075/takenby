@@ -45,6 +45,38 @@ const TABLE: [now: Reads, knewIt: "2e4abb5" | "3682472" | "both" | "neither", ti
     "Diese Domain steht zum Verkauf", "zuvaqen.com zu verkaufen", "Diese Website steht zum Verkauf", "Le nom de domaine zuvaqen.com est à vendre", "Ce site est à vendre", "El dominio zuvaqen.com está en venta",
     "Este sitio está en venta",
   ]],
+  // The address or the name itself is for sale, lease or rent, and nothing else is.
+  ["for sale", "neither", [
+    "FOR SALE: Zuvaqen.com", "For Sale - Zuvaqen.com", "zuvaqen.com - Domain Name for Sale by Owner", "For sale: Zuvaqen", "Zuvaqen for sale", "Zuvaqen is for sale", "Zuvaqen | For sale", "ZUVAQEN.COM | FOR SALE",
+    "For rent: zuvaqen.com", "zuvaqen.com - To let", "zuvaqen.com to rent", "For sale zuvaqen.com", "For sale or lease: zuvaqen.com", "zuvaqen.com now for sale", "Zuvaqen.com for sale by owner", "For sale: www.zuvaqen.com",
+    "For Sale: Zuvaqen.com - $5,000", "For sale: zuvaqen.com | Contact us", "For sale: Zuvaqen.com | Make an offer", "Zuvaqen for lease", "Zuvaqen - for rent", "For lease: Zuvaqen", "zuvaqen.com | Zu verkaufen",
+    "Zu verkaufen: zuvaqen.com", "zuvaqen.com - À vendre", "À louer : zuvaqen.com", "Se vende zuvaqen.com", "zuvaqen.com - en alquiler", "Zuvaqen for sale?", "For sale: zuvaqen.com | Sedo",
+  ]],
+  // For sale is something, and nothing says what.
+  ["unclear", "neither", [
+    "For sale", "Zuvaqen.com - For sale by owner", "Zuvaqen - For sale by owner", "zuvaqen.com for rent by owner", "Zuvaqen for sale | Lamps", "zuvaqen.com | For sale | Vintage guitars", "Buy Zuvaqen",
+    "Zuvaqen is for sale. Beware of fraud", "Zuvaqen for sale at the best price",
+  ]],
+  // One domain as the thing, and a deal, in any order.
+  ["for sale", "neither", [
+    "Zuvaqen Domain Name For Sale", "The domain Zuvaqen may be for sale", "Zuvaqen - Lease this domain", "Lease this domain name", "Zuvaqen | Rent this domain", "For sale: the domain Zuvaqen", "Zuvaqen domain | Available",
+    "Domain Zuvaqen - zu verkaufen", "Zuvaqen - Domain auction", "Zuvaqen - Domain for lease", "Zuvaqen | Domain available for rent", "Bid on this domain | Zuvaqen",
+    "Zuvaqen: this great brandable domain could be yours. Buy now", "Zuvaqen - Make us an offer for this domain", "The Zuvaqen domain name is available", "Zuvaqen domain is up for auction", "Zuvaqen.com for lease",
+    "Lease zuvaqen.com", "zuvaqen.com is available for rent", "Is the domain Zuvaqen for sale?", "Zuvaqen - Diese Domain mieten", "Zuvaqen - Domain zu verkaufen", "Zuvaqen | Louer ce nom de domaine",
+    "Zuvaqen - Alquilar este dominio", "Domain sale | Zuvaqen", "Offers for the domain Zuvaqen", "Zuvaqen Domain Name For Sale | Fine lamps", "The domain name Zuvaqen is offered by its owner",
+    "Domain Zuvaqen for sale (USD 5,000)",
+  ]],
+  ["parked", "neither", [
+    "zuvaqen.com - zuvaqen Resources and Information.", "zuvaqen.com -\u00a0zuvaqen Resources and Information.", "zuvaqen.com -&nbsp;zuvaqen Resources and Information.", "zuvaqen.com - Resources and Information",
+    "zuvaqen.com | Resources & Information", "zuvaqen.com - Informationen zum Thema zuvaqen.", "zuvaqen.com - Ressources et information concernant zuvaqen", "zuvaqen.com - Recursos e información de zuvaqen",
+  ]],
+  // Too little to say who is there.
+  ["unclear", "neither", [
+    "Get Zuvaqen.com", "Get zuvaqen.com today", "Own zuvaqen.com", "Zuvaqen is available", "Zuvaqen is available!", "Zuvaqen available", "Zuvaqen - Available", "Zuvaqen may be available", "Zuvaqen is now available",
+    "Zuvaqen - Expired", "Zuvaqen expired", "Expired", "zuvaqen.com has expired", "The domain zuvaqen.com has expired", "Zuvaqen ist verfügbar", "Zuvaqen - abgelaufen", "Buy a domain at Zuvaqen",
+    "Zuvaqen: buy your domain name here", "Zuvaqen - Domain auctions", "Zuvaqen - Domain auction platform", "The domain Zuvaqen is for sale. Beware of fraud", "Zuvaqen Resources and Information", "Zuvaqen - Domaine à louer",
+    "Zuvaqen - Lease a domain",
+  ]],
   ["parked", "both", [
     "zuvaqen.com - parked", "Zuvaqen.com is parked", "Parked domain", "Domain parking page",
   ]],
@@ -69,7 +101,7 @@ const TABLE: [now: Reads, knewIt: "2e4abb5" | "3682472" | "both" | "neither", ti
     "Zuvaqen Parked", "Zuvaqen - geparkt", "Zuvaqen - Domain names for sale", "Zuvaqen: Buy and sell domain names", "Zuvaqen - Buy domain names", "Zuvaqen: buy premium domain names", "Zuvaqen - Domain marketplace", "Zuvaqen | GoDaddy",
     "Zuvaqen | BestDomains", "Zuvaqen Domains", "Domain brokers", "Zuvaqen - Domain investor", "Zuvaqen - Brandable domain names", "Zuvaqen | Domainhandel", "Zuvaqen | Courtier en noms de domaine", "Zuvaqen - Dominios premium",
     "Is zuvaqen.com for sale? No", "zuvaqen.com domain name", "Zuvaqen | Fine names | Premium domains",
-    "Zuvaqen is for sale", "Zuvaqen for sale",
+    
   ]],
   ["login", "both", [
     "Log in", "Sign in | Zuvaqen", "Sign in to Zuvaqen", "Login - Zuvaqen", "Zuvaqen Account | Sign in",
@@ -132,15 +164,26 @@ const TABLE: [now: Reads, knewIt: "2e4abb5" | "3682472" | "both" | "neither", ti
 ];
 /** Shops, firms and news with such words in the title. "Zuvaqen: lamps - Sign in" was read as a page to sign in, and is a shop of that name. */
 const STAY = [
+  "Zuvaqen.com - Cars for sale", "Zuvaqen.com: homes for rent", "Zuvaqen: boats for lease", "Zuvaqen.com cars for sale", "For sale: Zuvaqen lamps", "Zuvaqen lamps for sale", "Cars for sale | zuvaqen.com",
+  "Cars for sale - Zuvaqen", "For sale: vintage guitars | Zuvaqen", "For rent: villas by zuvaqen.com", "Zuvaqen.com for sale signs", "Zuvaqen - Business for sale", "Zuvaqen.com - Sale", "Zuvaqen.com Summer Sale",
+  "Zuvaqen is not for sale", "Zuvaqen - Wohnungen zu vermieten", "Zuvaqen.com - Appartements à louer", "Zuvaqen.com: pisos en alquiler", "Homes for sale by owner - Zuvaqen", "Zuvaqen.com | Houses for sale and rent",
+  "“Zuvaqen.com for sale”",
+  "Zuvaqen: real estate for sale", "Zuvaqen Resources", "Zuvaqen - Lease a car", "Zuvaqen - Get the app", "Zuvaqen is available on iOS and Android", "Zuvaqen - Domain registration and hosting", "Welcome to zuvaqen.com",
+  "Get Zuvaqen", "Get Zuvaqen for Windows", "Zuvaqen | Now available on Steam", "Zuvaqen - Available in stores", "Zuvaqen: resources and information for patients", "Zuvaqen - Resources", "Zuvaqen Information",
+  "zuvaqen.com - Information for teachers", "Zuvaqen - Expired food tracker", "Zuvaqen: expired medicine", "Zuvaqen - Public domain books for sale", "Zuvaqen: domain model available", "Zuvaqen | Domain experts | Available",
+  "Zuvaqen - Our domain is lamps", "Zuvaqen: lamps | For sale", "Zuvaqen - domain knowledge for sale teams", "Zuvaqen: Domain hosting offers", "Zuvaqen: time domain analysis", "Zuvaqen Auctions", "Zuvaqen Leasing",
+  "Zuvaqen - Rent a car", "Zuvaqen | Villas for rent", "Zuvaqen Offers", "Zuvaqen - Sale", "Zuvaqen: frequency domain filters for sale", "Domaine de Zuvaqen | Vente de vins", "Domaine Zuvaqen - location de salles",
+  "Le Domaine de Zuvaqen à vendre en Provence", "Zuvaqen: how to buy a domain", "Zuvaqen - Domain experts available", "Get your lamps at zuvaqen.com", "Zuvaqen: your domain of knowledge",
+  "Zuvaqen - Protein domain database available", "Zuvaqen | Available rooms", "Shop zuvaqen.com", "Zuvaqen: domain name generator", "Zuvaqen - Sign up for our offer",
   "Zuvaqen | Fine lamps", "Zuvaqen Park", "Zuvaqen - Parking garages", "Zuvaqen: car for sale listings", "Zuvaqen Premium", "Zuvaqen | Insurance brokers", "Zuvaqen - domain-driven design tools",
   "Zuvaqen Parking", "Zuvaqen - Parked cars app", "Zuvaqen | Dan", "Zuvaqen - Atom package", "Zuvaqen | Network Solutions", "Zuvaqen - Media Options", "Zuvaqen Premium Coffee", "Zuvaqen | Public domain", "Zuvaqen: protein domains",
   "Zuvaqen | Real estate brokers", "Zuvaqen: message broker", "Zuvaqen Marketplace", "Zuvaqen - Subdomains explained", "Zuvaqen: a Sedo alternative", "Zuvaqen | Fine lamps | Parked", "Zuvaqen | Domaine de la Loire", "Want to buy lamps? Zuvaqen",
   "Zuvaqen Insurance Brokers", "Zuvaqen - Broker service for freight",
   "Zuvaqen Domain Registration and Hosting", "Zuvaqen - Domain monitoring", "Zuvaqen | Public Domain Books", "Zuvaqen - Homes for sale",
-  "Zuvaqen.com - For sale by owner", "Zuvaqen.com for sale by owner", "Zuvaqen | Estate Sales", "Zuvaqen - Point of Sale software", "Zuvaqen Summer Sale", "Zuvaqen - Used cars for sale", 
+  "Zuvaqen | Estate Sales", "Zuvaqen - Point of Sale software", "Zuvaqen Summer Sale", "Zuvaqen - Used cars for sale", 
   "Zuvaqen - Parked car finder", "Zuvaqen: domain-driven design tools", "Zuvaqen - The domain expert", "Every lamp on zuvaqen.com is for sale", "Every lamp of Zuvaqen for sale",
   "Zuvaqen lamps | for sale", "zuvaqen.com is not for sale", "The domain zuvaqen.com is not for sale", "zuvaqen.com is no longer for sale", "“zuvaqen.com is for sale”",
-  "Zuvaqen.com is for sale after ten years", "Buy Zuvaqen", "Buy Zuvaqen lamps", "zuvaqen.com is parked outside", "Every lamp on zuvaqen.com is for sale | Lamps", 
+  "Zuvaqen.com is for sale after ten years", "Buy Zuvaqen lamps", "zuvaqen.com is parked outside", "Every lamp on zuvaqen.com is for sale | Lamps", 
   "zuvaqen.com is not for sale | Lamps", "Zuvaqen Homes: this website is for sale by owners of homes", "Zuvaqen | Make an offer | Vintage guitars", "Make an offer | Zuvaqen Guitars", "Zuvaqen: Häuser zu verkaufen",
   "Zuvaqen - maisons à vendre", "Zuvaqen: casas en venta", "Zuvaqen Parking: free parking in town", "Zuvaqen - Free parking for shops", "Tidepool: Domain expertise for biology", "Zuvaqen: Domain expertise for biology",
   "Zuvaqen", "Zuvaqen: garden tools", "Zuvaqen - Domain names, hosting and email", "Zuvaqen Realty: homes for sale", "Zuvaqen Auctions | Make an offer",
@@ -231,7 +274,7 @@ test("OA1 every title that one of the two sides knew as an offer or a refusal is
 test("OA2 a shop, a firm or news with such words in the title stays what it is, in both places", () => {
   for (const title of STAY) assert.deepEqual([searched(title), opened(title)], [null, "title"], title);
   // A name that is itself such a word.
-  for (const [name, title] of [["Forbidden", "Forbidden"], ["Not Found", "Not Found"], ["Timed Out", "Timed Out"], ["Suspended", "Suspended - a game"], ["Parked", "Parked"], ["Parked", "Parked - Parking for shops"], ["Make an Offer", "Make an offer"], ["Access Denied", "Access Denied | Band"], ["BestDomains", "BestDomains"]] as const) {
+  for (const [name, title] of [["Forbidden", "Forbidden"], ["Not Found", "Not Found"], ["Timed Out", "Timed Out"], ["Suspended", "Suspended - a game"], ["Parked", "Parked"], ["Parked", "Parked - Parking for shops"], ["Make an Offer", "Make an offer"], ["Access Denied", "Access Denied | Band"], ["BestDomains", "BestDomains"], ["Expired", "Expired"], ["Available", "Available"], ["Domain", "Domain | Homes for sale"], ["Resources", "Resources and Information"]] as const) {
     const label = name.toLowerCase().replaceAll(" ", "");
     assert.deepEqual([searched(title, name, `${label}.com`), opened(title, name, `${label}.com`)], [null, "title"], name);
   }
@@ -248,7 +291,8 @@ test("OA13 a sign of the trade in domains is neither a holder nor a denial, an o
     const now = at(answer, own);
     assert.ok(now === undefined || (now.state !== "free" && now.price === undefined), said);
   };
-  for (const [title, isOffer] of [["Zuvaqen - Domain Brokers", false], ["Zuvaqen - Premium domains", false], ["Zuvaqen - Parked", false], ["Zuvaqen | NameBrokers", true], ["Is zuvaqen.com for sale? | HugeDomains", true]] as const) {
+  for (const [title, isOffer] of [["Zuvaqen - Domain Brokers", false], ["Zuvaqen - Premium domains", false], ["Zuvaqen - Parked", false], ["Zuvaqen | NameBrokers", true], ["Is zuvaqen.com for sale? | HugeDomains", true],
+    ["Zuvaqen Domain Name For Sale", true], ["FOR SALE: Zuvaqen.com", true], ["Zuvaqen for sale", true], ["Zuvaqen.com - For sale by owner", false], ["Zuvaqen - Lease this domain", true], ["Get Zuvaqen.com", false], ["Zuvaqen is available", false], ["Zuvaqen - Expired", false]] as const) {
     for (const own of ["zuvaqen.com", "zuvaqen.io"]) for (const state of ["free", "held", "unknown", "nothing"] as const) {
       await threeWays({ results: [{ title, url: `https://${own}/` }], state }, (answer, how) => {
         const said = `${title}, ${own}, ${state}, ${how}`;
@@ -274,8 +318,25 @@ test("OA13 a sign of the trade in domains is neither a holder nor a denial, an o
   }
 });
 
+test("OA15 the usual title of a parked page is one, at the own address only and with the address in it", async () => {
+  const title = "zuvaqen.com - zuvaqen Resources and Information.";
+  for (const state of ["free", "held", "unknown", "nothing"] as const) await threeWays({ results: [{ title, url: COM }], state }, (answer, how) => {
+    assert.ok(texts(answer).includes("zuvaqen.com opens a page that says that the domain is parked"), `${state}, ${how}`);
+    assert.match(whoOf(answer), /^We name no holder/, `${state}, ${how}`);
+    assert.notEqual(at(answer)?.state, "free", `${state}, ${how}`);
+    assert.doesNotMatch(JSON.stringify(answer.verdict), /(?<![\w.-])zuvaqen\.com(?: and [\w.]+)? (?:can be registered|has a website)/, `${state}, ${how}`);
+  });
+  await threeWays({ state: "held", com: loaded(title) }, (answer, how) => {
+    assert.match(answer.followUps.com!.said, /looks like a parked page/, how);
+    assert.ok(!("holder" in answer.followUps.com!), how);
+  });
+  for (const url of [`${COM}blog/1`, "https://library.example/zuvaqen"]) assert.equal(offerOf({ title, url: new URL(url) }, "Zuvaqen", ["zuvaqen"]), null, url);
+});
+
 test("OA14 beside such words a real user of the name stays a holder", async () => {
-  for (const title of ["Zuvaqen | Fine lamps", "Zuvaqen Park", "Zuvaqen - Parking garages", "Zuvaqen: car for sale listings", "Zuvaqen Premium", "Zuvaqen | Insurance brokers", "Zuvaqen - domain-driven design tools"]) {
+  for (const title of ["Zuvaqen | Fine lamps", "Zuvaqen Park", "Zuvaqen - Parking garages", "Zuvaqen: car for sale listings", "Zuvaqen Premium", "Zuvaqen | Insurance brokers", "Zuvaqen - domain-driven design tools",
+    "Zuvaqen - Homes for sale", "Zuvaqen: real estate for sale", "Zuvaqen Resources", "Zuvaqen - Lease a car", "Zuvaqen - Get the app", "Zuvaqen is available on iOS and Android", "Zuvaqen - Domain registration and hosting", "Welcome to zuvaqen.com",
+    "Zuvaqen.com - Cars for sale", "Zuvaqen.com: homes for rent", "Zuvaqen: boats for lease"]) {
     await threeWays({ results: [{ title, url: COM }], state: "held" }, (answer, how) => {
       assert.equal(answer.verdict.line, "Look closer. zuvaqen.com cannot be registered and has a website.", `${title}, ${how}`);
       assert.match(whoOf(answer), /zuvaqen\.com/, `${title}, ${how}`);
@@ -301,6 +362,11 @@ test("OA3 the wide reading is that of the first page at the own address only, an
     for (const url of [COM, "http://ww25.zuvaqen.com/", `${COM}lander`]) assert.deepEqual(offerOf({ title, url: new URL(url) }, "Zuvaqen", ["zuvaqen"]), { own: "zuvaqen.com" }, `${title} ${url}`);
   }
   for (const title of ["zuvaqen.com", "Zuvaqen", "Home"]) assert.equal(opened(title, "Zuvaqen", "zuvaqen.com", "https://www.dan.com/buy-domain/zuvaqen.com"), "for sale", title);
+  // At another ending of the name it is told which one is offered. That another one is parked does not say who is here.
+  const io = new URL("https://zuvaqen.io/");
+  assert.deepEqual(offerOf({ title: "For sale: Zuvaqen.com", url: io }, "Zuvaqen", ["zuvaqen"]), { own: "zuvaqen.io", named: "zuvaqen.com" });
+  for (const title of ["zuvaqen.com - parked", "zuvaqen.com - Domain Brokers", "Zuvaqen.com - For sale by owner", "zuvaqen.com - zuvaqen Resources and Information"]) assert.deepEqual([offerOf({ title, url: io }, "Zuvaqen", ["zuvaqen"]), mayOffer({ title, url: io }, "Zuvaqen", ["zuvaqen"])], [null, true], title);
+  assert.equal(mayOffer({ title: "zuvaqen.com: garden tools", url: io }, "Zuvaqen", ["zuvaqen"]), false);
   // Of a host that only sounds like a market, a title that says who is there is believed.
   assert.deepEqual(["zuvaqen.com", "Zuvaqen: lamps"].map((title) => opened(title, "Zuvaqen", "zuvaqen.com", "https://bestdomains.example/zuvaqen")), ["for sale", "title"]);
   assert.equal(opened("zuvaqen.com", "Zuvaqen", "zuvaqen.com", "https://lamps.example/"), "empty title", "not a market");
@@ -309,7 +375,7 @@ test("OA3 the wide reading is that of the first page at the own address only, an
 test("OA4 such a page is told as found and not confirmed, or as an offer, and never as who has the name: found by a search and opened by us", async () => {
   const AT_COM: [title: string, line: string, com: RegExp][] = [
     ["Aftermarket.com | Zuvaqen.com is for sale", "zuvaqen.com opens a page that offers the domain for sale", /looks like an offer to sell/], ["Zuvaqen is parked free, courtesy of GoDaddy.com", "zuvaqen.com opens a page that says that the domain is parked", /looks like a parked page/],
-    ["Zuvaqen is for sale", "zuvaqen.com opens a page titled “Zuvaqen is for sale”, and it was not confirmed that somebody uses the name", /titled? “Zuvaqen is for sale”\. It was not confirmed that somebody uses the name\.$/],
+    ["Buy Zuvaqen", "zuvaqen.com opens a page titled “Buy Zuvaqen”, and it was not confirmed that somebody uses the name", /titled? “Buy Zuvaqen”\. It was not confirmed that somebody uses the name\.$/],
     ["Zuvaqen | Login", "A page was found on zuvaqen.com, but it was not confirmed, because the site asked us to sign in", /looks like a login page, so we did not see what is behind it/],
     ["Zuvaqen | 522: Connection timed out", "A page was found on zuvaqen.com, but it was not confirmed, because the site showed us an error", /did not work when we asked, so we did not see who is there/],
   ];

@@ -48,6 +48,6 @@
   "src/com-page.ts:34": "export function readTitle(",
   "src/checker.ts:478": "async askKind(",
   "src/needs.ts:248": "export function kindNeed(",
-  "src/domain-offer.ts:217": "export function offerOf(",
+  "src/domain-offer.ts:300": "export function offerOf(",
   "src/place-rule.ts:78": "/** What a site shows in place of a page"
 }

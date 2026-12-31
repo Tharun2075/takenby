@@ -5,7 +5,7 @@ For developers. The [README](../README.md) says what TakenBy does and shows one 
 Three numbers. The first is from the saved test output, [test-output.txt](test-output.txt), the others from
 [the saved run](../runs/saved-run.json):
 
-- **1001** automatic tests, and none fails
+- **1002** automatic tests, and none fails
 - **1 of 1** failed searches in the saved run was answered by another service (a refusal that we did
   not cause)
 - **4** paid calls for that whole check, three chosen websites included
@@ -168,9 +168,9 @@ For a single name whose .com cannot be registered, the page says who is there, a
   .com stands under "Who holds it" only when the title has exactly this name.
 - **What names nobody** is said as what it looks like: for sale, parked, without content yet, a login, a check for robots, a title
   that only says "Home" or the address ([src/com-page.ts:34](../src/com-page.ts#L34)). Offers and refusals are read by the same rules as for every
-  page that was found ([src/domain-offer.ts:217](../src/domain-offer.ts#L217), [src/place-rule.ts:78](../src/place-rule.ts#L78)); only here it also counts where the address led to and which status it gave. On the
+  page that was found ([src/domain-offer.ts:300](../src/domain-offer.ts#L300), [src/place-rule.ts:78](../src/place-rule.ts#L78)); only here it also counts where the address led to and which status it gave. On the
   first page of the name's own address a title is read widely: "Domain for sale", "Make an offer" or "Premium domain broker service" are offers there when nothing but the name or a market stands beside them.
-  So is a title that asks whether the domain is for sale, or that names a known market such as Sedo beside the name. A title that speaks only of the trade in domains ("Domain Brokers", "Premium domains", "Parked") names nobody and is not denied:
+  So is a title that speaks of the domain itself and of a sale, a lease or an auction in any order, that has nothing but the name or its address and "for sale", that asks whether it is for sale, or that names a known market such as Sedo beside the name. A title that speaks only of the trade in domains ("Domain Brokers", "Premium domains", "Parked"), or that says too little ("Expired", "Get name.com"), names nobody and is not denied:
   we quote it and say that it was not confirmed that somebody uses the name. "Fine lamps", "Insurance brokers" or "Parking garages" beside the name are a user of it like any other. These are lists of words of our own,
   in English, German, French and Spanish, so a page may be taken for another sort. The title is quoted beside it, so you can see for yourself.
 - **A page that did not let us in denies nobody.** When it refused us (401, 403, 407, 429, 451), did not work just then (5xx), is down for maintenance or gives another status, the line says so,

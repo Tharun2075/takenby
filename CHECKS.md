@@ -665,8 +665,8 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
   check in place of an entry of the encyclopedia, and a code search that ran out of time, do not say that there is none.
 - DO1 to DO14 (`tests/domain-offer.test.ts`) A page that only offers a domain of the name, on the name's own address or elsewhere, is told as that. It counts as no
   use, the advice is "Look closer", and nothing says that the name or the address is free, also when the registrar said so: in the advice, the tiles, a
-  comparison and a real browser. 22 titles of firms with broker, domain, sale or parked in them are no offers and keep the words they had.
-  Neither are 11 titles of a site that is used, on the name's own address and elsewhere, and 17 more that count only on the first page of the name's own address, with the .com taken, not taken and not
+  comparison and a real browser. 13 titles of firms with broker, domain, sale or parked in them are no offers and keep the words they had.
+  Neither are 9 titles of a site that is used, on the name's own address and elsewhere, and 25 more that count only on the first page of the name's own address, with the .com taken, not taken and not
   known, nor anything that only the text of a page says. When it is not said which domain is offered, the .com is told neither as offered nor as free. Only the domain that is
   named is told as offered, and not when a website was seen there.
 - OA1 to OA3 (`tests/own-address.test.ts`) One table of the titles that either of two earlier versions knew as an offer or a refusal at the name's own address: each is one still, found by a search or opened by us. Shops, firms and news
@@ -676,6 +676,7 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
   not denied by the headline; an address with a hyphen is the name's own.
 - OA13 OA14 A sign of the trade in domains beside the name ("Domain Brokers", "Premium domains", "Parked") is neither a holder nor a denial; a question whether the domain is for sale and a known market beside the name are an offer. Found by a search at
   .com and .io with every answer of the registrar, and opened by us: the address is never told as one that can be registered, and has no price. Real users of the name with a similar word stay holders.
+- OA15 "name.com - name Resources and Information" at the own address is a parked page. In the table (OA1, OA2) also: the domain itself with a deal in any order is an offer; so is the address or the name itself for sale, lease or rent ("For sale: name.com", "name for sale"), and nothing told by "Cars for sale" or "homes for rent"; "Expired", "is available", "Get name.com" and "For sale by owner" say too little and are found, not confirmed; "Lease a car", "Get the app" and "available on iOS" stay.
 - OA11 The same in a real browser (skipped where no Chromium is installed). OA12 The number of paid calls is as it was.
 - ST1 to ST10 (`tests/seen-there.test.ts`) A domain at whose own address a page was seen is never told as one that can be registered: eight kinds of page, .com
   and .io, with the registrar saying free, held and nothing, in the verdict, the whole JSON answer, the lines sent while it runs, the longer names, a comparison, a
