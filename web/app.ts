@@ -4,7 +4,7 @@ import type {
 import { finishOnce, joined, joinedList, type MayFinish } from "../src/finish.ts";
 import { articleSaid, comparedSaid, isTitledWithKind, KindError, oneKind, parseKind, sitesSaid } from "../src/kind.ts";
 import { NameError, parseNames, projectName } from "../src/names.ts";
-import { KINDS_TO_PRESS, LAST_RESORT, TITLES, addressParts, anewSaid, basicLine, byWeight, chosenLine, comparedLine, newQuestion, failedSaid, INDEX_ONLY, leftSaid, noCompany, noPage, noProject, notCheckedLine, offeredSaid, passedBefore, passedSaid, routerSaid, sayKind, searchedSaid, servicesSaid, sideLine, siteSaid, triedSaid, webRead, type Weights } from "../src/page-lines.ts";
+import { KINDS_TO_PRESS, LAST_RESORT, TITLES, addressParts, anewSaid, basicLine, byWeight, chosenLine, comparedLine, newQuestion, savedFrom, whySwitched, failedSaid, INDEX_ONLY, leftSaid, noCompany, noPage, noProject, notCheckedLine, offeredSaid, passedBefore, passedSaid, routerSaid, sayKind, searchedSaid, servicesSaid, sideLine, siteSaid, triedSaid, webRead, type Weights } from "../src/page-lines.ts";
 import { parsePlaces, PlacesError } from "../src/places.ts";
 import { chosenSaid, noRouteSaid } from "../src/place-said.ts";
 import type { Attempt } from "../src/reliability.ts";
@@ -125,7 +125,7 @@ const domainNodes = (domains: DomainFact[], taken: string[] = [], heldFirst = fa
 ];
 const countries = new Intl.DisplayNames("en", { type: "region", fallback: "code" });
 const country = (code: string) => (/^[A-Z]{2}$/.test(code) ? (countries.of(code) ?? code) : code);
-const nearNames = (n: number) => (n > 0 ? [quiet(n === 1 ? "1 result with another name was left out." : `${n} results with other names were left out.`)] : []);
+const nearNames = (n: number) => (n > 0 ? [quiet(n === 1 ? "1 result without exactly this name was left out." : `${n} results without exactly this name were left out.`)] : []);
 const linkRow = (l: Link) => item(link(l.title, l.url));
 
 /** What is being named in the check on the page, and the name when it is only one. */
@@ -337,14 +337,14 @@ function showSameKind(result: SameKindFollowUp): void {
   tile("encyclopedia").querySelector(".body")!.append(result.state === "failed" ? el("p", {}, word("Could not check", "unknown"), `: the page titled “${title}” could not be read. Reason: ${result.why}.`)
     : result.page ? el("p", { class: "own-kind", "data-url": result.page.url }, "Looked for the kind you named: ", link(result.page.title, result.page.url), result.page.description && `: ${result.page.description}`,
       result.page.past ? " (former or dated)" : result.page.says ? (result.page.unclear ? STILL_THERE : "") : ". Its own words do not say plainly that it is that kind, so it does not count as one.")
-    : result.ledTo ? el("p", {}, `The title “${title}” leads to `, link(result.ledTo.title, result.ledTo.url), result.ledTo.isList ? ", a list of meanings. It may name several of that kind, so look there." : ", which is not about one of that kind with exactly this name.")
+    : result.ledTo ? el("p", {}, `The title “${title}” leads to `, link(result.ledTo.title, result.ledTo.url), result.ledTo.isList ? ", a list of meanings. It may name several of that kind, so look there." : ". That is another title, so it does not count as one of that kind with this name.")
     : quiet(`The encyclopedia has no page titled “${title}”. That does not mean that nobody uses the name.`));
 }
 
 /** The check had no answer, and a new question was asked for what is missing. */
 function showAgain(id: CheckId, result: AskedAgain): void {
   const { question } = result;
-  tile(id).querySelector(".body")!.append(el("p", {}, `${newQuestion(result)}, ${question}. `, ...(result.state === "failed" ? [`It has no answer: ${result.why}.`]
+  tile(id).querySelector(".body")!.append(el("p", {}, `${newQuestion(result)}${result.notAsked ? ":" : ","} ${question}${result.notAsked ? "" : ". "}`, ...(result.state === "failed" ? result.notAsked ? [`, because ${result.why}.`] : [`It has no answer: ${result.why}.`]
     : result.page ? [`${result.service} found `, link(result.page.title, result.page.url), ". It does not replace this check."]
     : [`${result.service} found no such page. That does not prove that there is none.`])));
 }
@@ -411,8 +411,8 @@ function searchLines(row: SearchRow): Node[] {
 }
 
 function callLines(row: CallRow): Node[] {
-  if (row.source === "saved") return [item(`Saved answer from ${row.service}, at most a day old. Nothing was searched or called in this run`)];
-  if (row.source === "shared") return [item(`The same question was already on its way to${row.service ? "" : " a service"}${row.service && ` ${row.service}`}; its answer is used here`)];
+  if (row.source === "saved") return [item(`Saved answer from ${row.service}, at most a day old. Nothing was searched or called for it in this run`)];
+  if (row.source === "shared") return [item(`The same question was already on its way to${row.service ? "" : " a service"}${row.service && ` ${row.service}`}; ${row.outcome === "ok" || row.outcome === "not_found" ? "its answer is used here" : "it got no answer"}`)];
   const what = row.part === "places" ? ` to look for the name on ${row.place}` : row.part === "readback" ? (row.routeId.endsWith("/search") ? " to search for the page's address and read a fresh copy" : " to read the page again")
     : row.part === "meanings" && row.routeId.includes("/summary/") ? ` to look for an entry titled ${row.about ? `“${row.about}”` : "with the name and its kind, such as “Name (company)”"}`
     : (row.part !== "encyclopedia" && row.part !== "meanings") || row.routeId.includes("{title}") ? ""
@@ -423,9 +423,9 @@ function callLines(row: CallRow): Node[] {
   const smooth = only?.outcome === "ok" && more.length === 0;
   const last = row.note && row.attempts.at(-1)?.outcome === "ok" ? [item(row.note)] : [];
   return [
-    ...(row.switchedFrom ? [item(word(`Switched from ${row.switchedFrom} to ${row.service}`, "plain"), `, because ${row.switchedFrom} failed`, route(row.routeId))] : []),
+    ...(row.switchedFrom ? [item(word(`Switched from ${row.switchedFrom} to ${row.service}`, "plain"), `, because ${whySwitched(row.switchedFrom, ranNow, row)}`, route(row.routeId))] : []),
     ...(row.leftAlone ? [item(word(`Used ${row.service} in place of ${row.leftAlone.service}`, "plain"),
-      `: ${row.leftAlone.service} said “too many requests” (429) a moment ago, so we leave it alone until ${clock(row.leftAlone.until)}`, route(row.routeId))] : []),
+      `: ${row.leftAlone.service} said “too many requests” (429), so we leave it alone until ${clock(row.leftAlone.until)}`, route(row.routeId))] : []),
     ...(row.pinned ? [item(LAST_RESORT)] : []),
     item(`Called ${row.service}${what}${smooth ? `: answered after ${seconds(only.ms)}` : ""}`),
     ...(row.caused ? [item(word("We caused this failure ourselves", "unknown"), " with our failure switch, to show what happens")] : []),
@@ -688,8 +688,7 @@ function showAnswer(answer: FullAnswer): void {
   get("free").hidden = free.size === 0 || verdict.reasons.some((r) => r.level === "strong");
   get("free-list").replaceChildren(...[...free.values()].map((d) => domainRow(d)));
   const all = Object.values(answer.checks);
-  const oldest = all.every((c) => c.cached) ? all.flatMap((c) => c.savedAt ?? []).sort()[0] : undefined;
-  get("checked").textContent = oldest ? `Saved answers from ${moment(oldest)}, your time.` : "";
+  get("checked").textContent = all.every((c) => c.cached) ? savedFrom(all.flatMap((c) => c.savedAt ?? []), moment) : "";
   tellOnce([
     ...[...asked, ...Object.values(answer.followUps), ...Object.values(answer.followUps.again ?? {})].flatMap((r) => (r && "why" in r ? [r.why] : [])), ...whysAt(answer.places),
     ...answer.ran.flatMap((r) => (r.step === "call" && r.note && r.outcome !== "ok" ? [r.note] : [])),

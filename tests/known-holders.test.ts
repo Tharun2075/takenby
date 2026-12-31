@@ -158,7 +158,7 @@ test("R1 when the page cannot be read again, the next service of the same search
   const { answer, place, calls, sent } = await lookedAt(again(good));
   assert.deepEqual(calls.map((c) => [c.service, c.outcome, c.attempts.length, c.switchedFrom, c.caused]), [["firecrawl", "server_error", 2, undefined, true], ["exa", "ok", 1, "firecrawl", undefined]]);
   assert.deepEqual(place.state === "answered" && place.readBack, { state: "answered", works: true });
-  assert.match(place.how, /To see whether the link works, firecrawl was asked to read the page again\. It failed \(the service had an error \(500\)\), so exa read it\.$/);
+  assert.match(place.how, /To see whether the link works, firecrawl was asked to read the page again\. It failed \(the service had an error \(500\); we caused it\), so exa read it\.$/);
   assert.equal(sent.find(reads)!.body.contents.maxAgeHours, 0, "a fresh copy is asked for");
   assert.ok(judge(answer).reasons.some((r) => r.check === "places" && r.level === "clash"));
 });
@@ -176,7 +176,7 @@ test("R2 only the same address with the name on it counts, and finding nothing p
 
 test("R3 when every service fails, the place's own line and the verdict say so", async () => {
   const { answer, place } = await lookedAt(again(good), "firecrawl:500,exa:500");
-  assert.match(place.how, /firecrawl was asked to read the page again\. It failed \(the service had an error \(500\)\), and so did exa \(the service had an error \(500\)\)\. So we do not know whether the link works\.$/);
+  assert.match(place.how, /firecrawl was asked to read the page again\. It failed \(the service had an error \(500\); we caused it\), and so did exa \(the service had an error \(500\); we caused it\)\. So we do not know whether the link works\.$/);
   const { rest, reasons: all } = judge(answer);
   assert.match(rest, /All 6 checks answered\. The page found on github\.com could not be read again\.$/);
   assert.ok(all.every((r) => r.check !== "places" || r.level === "note"));

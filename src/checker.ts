@@ -18,7 +18,7 @@ import { CallError, noTime, outlasting } from "./reliability.ts";
 import { usualSaid } from "./page-lines.ts";
 import { madeFor } from "./code-project.ts";
 import { projectAt } from "./place-rule.ts";
-import { howFound, withAges } from "./place-said.ts";
+import { howFound, noRouteSaid, withAges } from "./place-said.ts";
 import { LEAST_PAID_MS, type RouteAnswer, type RouterClient } from "./router.ts";
 
 interface Job<Input, Facts> {
@@ -673,7 +673,8 @@ export class Checker {
       const { facts, service } = await this.#run(job, report);
       return { ...asked, state: "answered", service, page: facts.page };
     } catch (error) {
-      return { ...asked, state: "failed", why: reason(error) };
+      const unasked = error instanceof CallError && (error.unsent || error.attempts.every((a) => a.outcome === "out_of_credits"));
+      return { ...asked, state: "failed", why: reason(error), ...(unasked && { notAsked: true as const }) };
     }
   }
 
@@ -712,7 +713,7 @@ export class Checker {
       const started = performance.now();
       const row = (rest: Pick<CallRow, "service" | "routeId" | "outcome" | "status">) => report({ type: "ran", row: {
         step: "call", part: job.part ?? job.need, place: job.place, ...(job.about && { about: job.about }), source: "shared", ms: Math.round(performance.now() - started), attempts: [], paid: 0,
-        note: "another check of this name was already asking", ...rest,
+        note: "another check was already asking the same question", ...rest,
       } });
       try {
         const done = await shared;
@@ -781,7 +782,7 @@ export class Checker {
     const left = plan.routes.filter((r) => r.routeId !== waiting?.route.routeId &&!job.missing?.not.includes(r.service) && (!job.freeByTitle || (!r.paid && r.way.byTitle)));
     // Another service sees more than the one that has just answered in part.
     if (job.missing) left.sort((a, b) => Number(job.missing!.lately.includes(a.service)) - Number(job.missing!.lately.includes(b.service)));
-    if (job.missing && left.length === 0) throw new CallError("bad_request", "the search found no other service that is open to us");
+    if (job.missing && left.length === 0) throw new CallError("bad_request", plan.pinnedBecause && noRouteSaid(plan.pinnedBecause) !== noRouteSaid("") ? `the search for another service ${noRouteSaid(plan.pinnedBecause)}` : "the search found no other service that is open to us");
     if (job.freeByTitle && left.every((r) => this.#pausedUntil(r.service) ?? this.#pausedUntil(r.service, this.#pausedExtras))) throw new CallError("bad_request", left.length > 0 ? `${left[0]!.service} has asked us to wait` : "no free service for it is open to us");
     while (waiting || left.length > 0) {
       if (last && performance.now() >= report.limit.until) break; // the first reason says more than "no time left"

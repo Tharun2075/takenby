@@ -3,6 +3,7 @@
  * whether anything else than waiting stands behind a gap. The page runs `finishOnce`. It is loaded by both.
  */
 import type { Answer, CheckResult, PlaceResult, RanRow, SitesResult } from "./facts.ts";
+import { howFound } from "./place-said.ts";
 import type { FullShortlist, StreamLine } from "./server.ts";
 
 export const FINISHING = "Finishing the checks that had to wait.";
@@ -67,7 +68,12 @@ export function joined(first: StreamLine[], second: StreamLine[]): StreamLine[] 
   const answerIn = (lines: StreamLine[]) => lines.flatMap((line) => (line.type === "done" ? [line.answer] : [])).at(-1);
   const [then, now] = [answerIn(first), answerIn(second)];
   if (!then || !now) return second;
-  const place = (p: PlaceResult) => samePlace(p, then.places?.find((other) => other.place === p.place));
+  // For the visitor both times are one check, so what the first time searched was searched during it.
+  const times = new Set(first.flatMap((line) => (line.type === "ran" && line.row.step === "search" ? [line.row, ...(line.row.beside ? [line.row.beside] : [])] : [])).flatMap((s) => (s.source === "live" || s.inCheck ? [s.searchedAt] : [])));
+  const inBoth = <S extends { source: string; searchedAt: string }>(s: S): S => (s.source === "kept" && times.has(s.searchedAt) ? { ...s, inCheck: true as const } : s);
+  second = second.map((line) => (line.type === "ran" && line.row.step === "search" ? { ...line, row: { ...inBoth(line.row), ...(line.row.beside && { beside: inBoth(line.row.beside) }) } } : line));
+  const rows = second.flatMap((line) => (line.type === "ran" ? [line.row] : []));
+  const place = (p: PlaceResult) => samePlace({ ...p, how: howFound(p.place, rows) || p.how }, then.places?.find((other) => other.place === p.place));
   const check = (result: CheckResult) => asFirst(result, then.checks[result.id]);
   const sites = (result: SitesResult) => asFirst(result, then.sites);
   const calls = first.filter((line) => line.type === "ran");

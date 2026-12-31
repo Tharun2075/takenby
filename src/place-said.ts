@@ -3,7 +3,21 @@ import type { CallRow, RanRow, SearchRow } from "./facts.ts";
 
 export const inWords = (all: string[], last = "and"): string => all.join(", ").replace(/, ([^,]*)$/, ` ${last} $1`);
 
-const andSo = (more: CallRow[]) => more.map((f) => `, and so did ${f.service} (${f.note})`).join("");
+/** The service was never reached, for a reason of ours or of the router's. So it has not failed. */
+export const notAsked = ({ outcome, attempts }: CallRow): boolean => outcome === "budget" || outcome === "busy" || (outcome === "out_of_credits" && attempts.every((a) => a.outcome === "out_of_credits"));
+/** Something came back, and we could not use it. */
+export const cameBack = ({ outcome, attempts }: CallRow): boolean => outcome === "unreadable" && attempts.at(-1)?.outcome === "ok";
+/** What became of a call without a usable answer, as the record has it. */
+const endSaid = (c: CallRow): string => (notAsked(c) ? `was not asked, because ${c.note}` : cameBack(c) ? `answered, but ${c.note}` : `failed (${c.note}${c.caused ? "; we caused it" : ""})`);
+/** "failed (…), and so did b (…), and c was not asked, because …" */
+const endsSaid = ([one, ...more]: CallRow[]): string => {
+  const hasFailed = (c: CallRow) => !notAsked(c) && !cameBack(c);
+  let same = hasFailed(one!);
+  return endSaid(one!) + more.map((c) => {
+    same &&= hasFailed(c);
+    return same ? `, and so did ${c.service}${endSaid(c).slice("failed".length)}` : `, and ${c.service} ${endSaid(c)}`;
+  }).join("");
+};
 
 /** Only a failure to read the page again is said here; the page's weight says the rest. */
 function howReadAgain(place: string, ran: RanRow[]): string {
@@ -11,8 +25,9 @@ function howReadAgain(place: string, ran: RanRow[]): string {
   const answered = calls.find((c) => c.outcome === "ok");
   const [one, ...more] = calls.filter((c) => c.outcome !== "ok");
   if (!one) return "";
-  const asked = one.service ? `${one.service} was asked to read the page again. It failed` : "the page was to be read again. That failed";
-  return ` To see whether the link works, ${asked} (${one.note})${andSo(more)}${answered ? `, so ${answered.service} read it.` : ". So we do not know whether the link works."}`;
+  const asked = !one.service ? "another check was reading the page again. It got no answer"
+    : notAsked(one) ? `the page was to be read again, but ${one.service} ${endsSaid([one, ...more])}` : `${one.service} was asked to read the page again. It ${endsSaid([one, ...more])}`;
+  return ` To see whether the link works, ${asked}${answered ? `, so ${answered.service} read it.` : ". So we do not know whether the link works."}`;
 }
 
 /** Read from the record of this run, so it says only what happened in it. */
@@ -20,7 +35,8 @@ export const howFound = (place: string, ran: RanRow[]): string => `${chosenSaid(
 
 const answered = (call: CallRow) => call.outcome === "ok" || call.outcome === "not_found";
 const HOUR = 60;
-function ageSaid({ source, ageMs, inCheck }: Pick<SearchRow, "source" | "ageMs" | "inCheck">): string {
+function ageSaid({ source, ageMs, inCheck, underWay }: Pick<SearchRow, "source" | "ageMs" | "inCheck" | "underWay">): string {
+  if (underWay) return "for another check, just as this one began";
   if (source === "live" || inCheck) return "during this check";
   if (ageMs === undefined) return "before this check";
   const minutes = Math.round(ageMs / 60_000);
@@ -33,8 +49,8 @@ export function withAges(row: RanRow, began: number): RanRow;
 export function withAges(row: RanRow, began: number): RanRow {
   if (row.step === "call") return row;
   const age = (s: Pick<SearchRow, "source" | "searchedAt">) => {
-    if (s.source !== "kept") return {};
     const ageMs = began - Date.parse(s.searchedAt);
+    if (s.source !== "kept") return ageMs > 0 ? { underWay: true as const } : {};
     return ageMs > 0 ? { ageMs } : { inCheck: true as const };
   };
   return { ...row, ...age(row), ...(row.beside && { beside: { ...row.beside, ...age(row.beside) } }) };
@@ -62,8 +78,11 @@ export function chosenSaid(rows: RanRow[], site = false): string {
   const search = before.find((r): r is SearchRow => r.step === "search");
   const [first] = calls;
   if (!first) return "";
-  if (first.source === "saved") return `A saved answer from ${first.service}, at most a day old. Nothing was searched or called now.`;
-  if (!search || first.source === "shared") return `The same question was already on its way to ${first.service || "a service"}, so its answer is used here.`;
+  if (first.source === "saved") return `A saved answer from ${first.service}, at most a day old, so nothing was searched or called for it now.`;
+  if (!search || first.source === "shared") {
+    const next = calls.find((c) => c !== first && answered(c));
+    return `The same question was already on its way to ${first.service || "a service"}, ${answered(first) ? "so its answer is used here" : `and it got no answer${next ? `, so ${next.service} answered` : ""}`}.`;
+  }
   const open = [...new Set(search.picked.filter((p) => !p.pinned && !p.spare).map((p) => p.service))];
   const isOwn = (service: string) => search.picked.some((p) => p.own && p.service === service);
   const limited = (service: string) => (site && !isOwn(service) ? "a web search limited to this site" : "");
@@ -87,14 +106,13 @@ export function chosenSaid(rows: RanRow[], site = false): string {
   }
   if (search.servicesFound.length > 0 || !search.pinnedBecause) said[0] += searchedWhen(search);
   const good = calls.filter(answered);
-  const [one, ...more] = calls.filter((c) => !answered(c) && !good.some((g) => g.service === c.service));
-  if (one && NOT_SENT.has(one.outcome)) said.push(`It was not called, because ${one.note}.`);
-  else if (one) {
+  const ended = calls.filter((c) => !answered(c) && !good.some((g) => g.service === c.service));
+  const [one] = ended;
+  if (one) {
     const next = good.find((g) => g !== one);
-    said.push(`It failed (${one.note}${one.caused ? "; we caused it" : ""})${andSo(more)}${next ? next.service === spare?.service ? `, so we asked our spare, ${next.service}, ${ofSpare}` : `, so ${next.service} answered${limited(next.service) && `, with ${limited(next.service)}`}` : ""}.`);
+    said.push(`It ${endsSaid(ended)}${next ? next.service === spare?.service ? `, so we asked our spare, ${next.service}, ${ofSpare}` : `, so ${next.service} answered${limited(next.service) && `, with ${limited(next.service)}`}` : ""}.`);
   }
   const later = rows.filter(isNew).find((r): r is CallRow => r.step === "call" && answered(r));
   if (later) said.push(`Asked anew, the search gave ${later.service}. Its answer does not replace this check.`);
   return said.join(" ");
 }
-const NOT_SENT = new Set<string>(["budget", "busy"]);

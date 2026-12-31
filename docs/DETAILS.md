@@ -5,7 +5,7 @@ For developers. The [README](../README.md) says what TakenBy does and shows one 
 Three numbers. The first is from the saved test output, [test-output.txt](test-output.txt), the others from
 [the saved run](../runs/saved-run.json):
 
-- **653** automatic tests, and none fails
+- **657** automatic tests, and none fails
 - **1 of 1** failed searches in the saved run was answered by another service (a refusal that we did
   not cause)
 - **4** paid calls for that whole check, three chosen websites included
@@ -82,7 +82,7 @@ was there does, and an answer that comes later serves the next visitor. It costs
 **What the router allows today** (recorded in `tests/fixtures/plans.json`): for github.com and wikipedia.org the
 search returns the site's own service, and it answers us. For replicate.com it does too, but that service
 refuses us with a 401. The page says for each website, in one sentence, what the search offered and what was
-taken ([src/place-said.ts:19](../src/place-said.ts#L19)). For shops, package registries, app stores, launch sites, music and video nothing of the
+taken ([src/place-said.ts:34](../src/place-said.ts#L34)). For shops, package registries, app stores, launch sites, music and video nothing of the
 site itself is open to us, so these places get a web search limited to the site. For the encyclopedia the search
 ranks Wikipedia's own service first and also returns four others, two of which are next in line. When Wikipedia's service fails or asks for a
 pause, a web search limited to wikipedia.org gives the entry with the start of its text. If that finds nothing, the
@@ -146,7 +146,7 @@ them. A failure that **we caused ourselves** is in a second run, labelled so; se
   ([src/reliability.ts:73](../src/reliability.ts#L73), [src/reliability.ts:130](../src/reliability.ts#L130)). Retry-After is
   respected; if it asks for more than 3 seconds we stop ([src/reliability.ts:202](../src/reliability.ts#L202)).
 - **Next service.** When a service still fails, the next one the search returned is used
-  ([src/checker.ts:791](../src/checker.ts#L791)). Web, code and website searches have two or three, the
+  ([src/checker.ts:792](../src/checker.ts#L792)). Web, code and website searches have two or three, the
   encyclopedia has three, its list of meanings and the second reading of a page have two, companies have one and a spare, and the other needs have one.
 - **A new question.** When a check still has no answer, the app asks the router's search for the missing fact in new
   words, and puts a new question to a service that has not just failed
@@ -154,7 +154,7 @@ them. A failure that **we caused ourselves** is in a second run, labelled so; se
   closes it: the check still counts as missing, and the advice names it.
 - **A time limit for the whole check:** 18.5 seconds. What has no answer by then is named as not checked.
 - **A pause when we are asked for one.** After a 429 a service is left alone for as long as it says, or for one
-  minute, and the names that follow go to the next service at once ([src/checker.ts:893](../src/checker.ts#L893)). The page
+  minute, and the names that follow go to the next service at once ([src/checker.ts:894](../src/checker.ts#L894)). The page
   says so. Calls to the encyclopedia start a quarter of a second apart, and no question is sent twice in one check,
   unless its answer arrived cut short.
 - **An answer cut short.** The encyclopedia is asked once more. If the page of meanings is cut again, only the part that
@@ -259,7 +259,7 @@ Open http://localhost:3000. All settings are explained in `.env.example`.
 - **A comparison that does not fit** runs its free checks for every name alike, and says what is missing.
 - **At the same moment:** 5 paid calls for the whole app (`PAID_AT_ONCE`). More wait their turn within the time of
   their check. One that gets no turn is named as not checked, and does not count.
-- **What had to wait is asked for once more**, by the page itself and without a press ([src/finish.ts:19](../src/finish.ts#L19)).
+- **What had to wait is asked for once more**, by the page itself and without a press ([src/finish.ts:20](../src/finish.ts#L20)).
   The server allows it, with `mayFinish` in the answer, only when all that is missing was never sent because it had to
   wait, no call was refused or failed, and enough limited lookups are left. The page then sends the same request with
   `finish=1`, which counts like any other: each paid call, and one more of the new names a visitor may check a day. The

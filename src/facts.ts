@@ -107,7 +107,7 @@ export type RepoFollowUp =({ state: "answered" } & RepoFacts) | (NotRead & { pat
 export type VariantsFollowUp = { state: "answered"; tried: string[]; free: DomainFact[] } | NotRead;
 
 /** A new question for a fact that a check could not get. It never completes the check. */
-export type AskedAgain = { question: string; /** Asked beside the spare, because there was no sure time left for one after the other. */ beside?: true } & ({ state: "answered"; service: string; page: Link | null } | { state: "failed"; why: string });
+export type AskedAgain = { question: string; /** Asked beside the spare, because there was no sure time left for one after the other. */ beside?: true; /** No service was asked, so there was no answer to wait for. */ notAsked?: true } & ({ state: "answered"; service: string; page: Link | null } | { state: "failed"; why: string });
 
 /** No page means "no page found" in a search index. It never means "free". */
 export interface PlaceFact {
@@ -161,10 +161,12 @@ export interface SearchRow {
   ageMs?: number;
   /** Kept, but since this check began: another website or name of it, or another visitor, had searched. */
   inCheck?: true;
+  /** Made for another check, and still under way when this one began. */
+  underWay?: true;
   /** The goal, in the words sent to the router's search. */
   asked: string[];
   /** Another search stands behind the plan too, made at another time. Its words are not in `asked`. */
-  beside?: { asked: string[]; source: "live" | "kept"; searchedAt: string; ageMs?: number; inCheck?: true; old?: true; /** It found nothing that could be read. */ failed?: true };
+  beside?: { asked: string[]; source: "live" | "kept"; searchedAt: string; ageMs?: number; inCheck?: true; underWay?: true; old?: true; /** It found nothing that could be read. */ failed?: true };
   /** In the router's order, the best match first. */
   servicesFound: string[];
   /** In the order they are tried. */

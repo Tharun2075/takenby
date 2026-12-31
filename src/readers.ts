@@ -9,7 +9,7 @@ import { type Item, itemsOf } from "./items.ts";
 import { PAGE_START, readEntries, type Searched, WIKI } from "./entry-search.ts";
 import { byWeight, ENTRY_TAGS, isEncyclopediaPage, isGame, kindOfPage, type Meaning, movedTo, namesHolder, type OrdinaryPage, phraseOf, readItem, readMeanings, readOrdinaryPage, readStart } from "./meanings.ts";
 import { timeOf, withTime } from "./former.ts";
-import { isNearSpelling, isSameWriting, domainLabel, mentions, type Name, sameLegalName, sameName, spellingsOf, titleKey, webLink, withAnd, withoutHidden, withoutLegalEnding, wordsOf } from "./names.ts";
+import { isNearSpelling, isSameCompany, isSameWriting, domainLabel, mentions, type Name, sameName, spellingsOf, titleKey, webLink, withoutHidden, wordsOf } from "./names.ts";
 import { CODE_PLACE, type Said, type Way } from "./needs.ts";
 import { MOST_ASKED } from "./page-lines.ts";
 import { isNameWithKind, partsOf, saysItIs, whatPageSays } from "./kind.ts";
@@ -91,7 +91,7 @@ export const legalRegister: Reader<Name, FactsOf["legal"]> = {
   read: (body, name) => {
     const { meta, data } = parse(legalBody, body);
     return {
-      entities: data.filter((d) => sameLegalName(d.attributes.entity.legalName.name, name.display)).map(({ id, attributes: { entity } }) => ({
+      entities: data.filter((d) => isSameCompany(d.attributes.entity.legalName.name, name.display)).map(({ id, attributes: { entity } }) => ({
         name: entity.legalName.name,
         lei: id,
         active: entity.status === "ACTIVE",
@@ -321,7 +321,7 @@ function searchedCompanies(body: unknown, name: Name): FactsOf["companies"] {
   });
   // It always finds something near. Without any company the answer is not what was asked for, and says nothing.
   if (all.length === 0) throw unreadable(NAMES_NONE);
-  const isNamed = (called: string) => sameLegalName(called, name.display) || isSameWriting(withoutLegalEnding(called), name.display);
+  const isNamed = (called: string) => isSameCompany(called, name.display);
   const same = all.filter((c) => isNamed(c.called));
   const sites = new Map(same.flatMap(({ called, site }) => (site ? [[site.domain, { name: called, ...site }] as const] : [])));
   return {
@@ -340,9 +340,9 @@ export const companiesByName: Reader<Name, FactsOf["companies"]> = {
   read: (body, name, way) => {
     if (way.spare) return searchedCompanies(body, name);
     const all = parse(companyBody, body);
-    const [labels, joined] = [spellingsOf(name.display), withAnd(name.display)];
+    const labels = spellingsOf(name.display);
     // The service matches the start of the domain, so most results are other names.
-    const same = all.filter((c) => sameName(c.name ?? "", name.display) || sameName(c.name ?? "", joined) || labels.includes(domainLabel(c.domain)));
+    const same = all.filter((c) => isSameWriting(c.name ?? "", name.display) || labels.includes(domainLabel(c.domain)));
     return {
       companies: same.map((c) => ({ name: c.name ?? c.domain, domain: c.domain, url: `https://${c.domain}` })),
       nearNames: all.length - same.length,

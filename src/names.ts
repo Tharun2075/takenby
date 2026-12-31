@@ -121,11 +121,17 @@ function lettersApart(a: string, b: string): number {
 }
 /** A number in place of letters, or another number, is no spelling: "Super Bowl 40" and "Super Bowl XL". */
 const numbersIn = (folded: string) => folded.replace(/\P{N}+/gu, " ").trim();
+const NUMERAL = /^(?=.)m{0,3}(?:cm|cd|d?c{0,3})(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,3})$/i;
+/** The words of a longer name that are Roman numerals or sizes. "Rocky IV" is no spelling of "Rocky VI", nor XL of XXL. */
+const signsOf = (name: string): string => {
+  const words = name.toLowerCase().split(/[\s-]+/).filter(Boolean);
+  return words.length > 1 ? words.filter((word) => NUMERAL.test(word) || /^x*[sml]$/.test(word)).join(" ") : "";
+};
 /** Another spelling of nearly the same letters: "calibre" and "caliber". One letter in four may differ, and one in a short name. */
 export function isNearSpelling(a: string, b: string): boolean {
   const [one, other] = [fold(a), fold(b)];
   const shorter = Math.min(one.length, other.length);
-  return shorter >= 3 && numbersIn(one) === numbersIn(other) && !isSameWriting(a, b) && lettersApart(one, other) <= Math.max(1, Math.floor(shorter / 4));
+  return shorter >= 3 && numbersIn(one) === numbersIn(other) && signsOf(a) === signsOf(b) && !isSameWriting(a, b) && lettersApart(one, other) <= Math.max(1, Math.floor(shorter / 4));
 }
 
 const LEGAL_ENDINGS = new Set(
@@ -146,6 +152,9 @@ export function sameLegalName(legal: string, name: string): boolean {
   while (words.length > 1 && LEGAL_ENDINGS.has(fold(words.at(-1)!))) words.pop();
   return sameName(words.join(" "), name);
 }
+
+/** The same company name: legal endings and another way to write it make no difference. */
+export const isSameCompany = (called: string, name: string): boolean => sameLegalName(called, name) || isSameWriting(withoutLegalEnding(called), name);
 
 /** Lower case words without accents or signs, one space between them. */
 export const wordsOf = (text: string): string =>

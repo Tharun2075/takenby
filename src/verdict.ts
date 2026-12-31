@@ -274,7 +274,7 @@ export function judge(answer: Answer): Verdict {
     addUse("encyclopedia", ownPage.past ? `Former or dated: ${ownPage.title}${about}` : ownPage.says ? unclearSaid(ownPage.title, ownPage.description) : `${ownPage.title} is in the encyclopedia${about}. Its own words do not say plainly that it is ${what}, so it does not count as one`, ownPage.url, ownPage.title);
   } else if (asKind?.ledTo) {
     const { title, url, isList } = asKind.ledTo;
-    add("note", "encyclopedia", isList ? `The title "${asKind.title}" leads to a list of meanings, so look there: it may name several of that kind` : `The title "${asKind.title}" leads to ${title}, which is not about ${what} of exactly this name`, url, { holder: false, tileOnly: !isList });
+    add("note", "encyclopedia", isList ? `The title "${asKind.title}" leads to a list of meanings, so look there: it may name several of that kind` : `The title "${asKind.title}" leads to ${title}. That is another title, so it does not count as ${what} of this name`, url, { holder: false, tileOnly: !isList });
   }
   const companies = facts("companies")?.companies ?? [];
   const onCom = companies.find((c) => c.domain.split(".").length === 2 && c.domain.endsWith(".com") && (sameName(domainLabel(c.domain), answer.name) || spellingsOf(answer.name).includes(domainLabel(c.domain))));
@@ -472,7 +472,7 @@ export function judge(answer: Answer): Verdict {
   const missing = CHECK_IDS.flatMap((id) => {
     const result = checks[id];
     const again = followUps.again?.[id];
-    const then = again && `${newQuestion(again)}, ${again.question}: ${again.state === "failed" ? again.why : again.page ? `${again.service} found "${again.page.title}", which does not replace this check` : `${again.service} found no such page, which does not prove that there is none`}`;
+    const then = again && `${newQuestion(again)}${again.notAsked ? ":" : ","} ${again.question}${again.notAsked ? ", because" : ":"} ${again.state === "failed" ? again.why : again.page ? `${again.service} found "${again.page.title}", which does not replace this check` : `${again.service} found no such page, which does not prove that there is none`}`;
     const why = result.state === "failed" ? result.why : partly[id];
     return why ? [{ check: id, why, ...(then && { then }), ...(result.state === "failed" && result.notRun && { notRun: true as const }), ...(result.state === "failed" && result.resting && { resting: true as const, startsAgain: result.startsAgain ?? null }) }] : [];
   });

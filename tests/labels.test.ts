@@ -175,7 +175,7 @@ test("J6 a saved answer does not claim a search in this run, and no usable servi
   const { checker } = setup();
   await checker.check(parseName("Raycast"), undefined, ["producthunt.com"]);
   const again = await checker.check(parseName("Raycast"), undefined, ["producthunt.com"]);
-  assert.equal(again.places![0]!.how, "A saved answer from tavily, at most a day old. Nothing was searched or called now.");
+  assert.equal(again.places![0]!.how, "A saved answer from tavily, at most a day old, so nothing was searched or called for it now.");
   assert.match(await how("producthunt.com", { fail: "search:500" }), /^Produck's search failed: the service had an error \(500\), so we took exa, which is written in our code: a web search limited to this site\.$/);
 });
 

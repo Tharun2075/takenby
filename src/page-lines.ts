@@ -3,7 +3,7 @@
  * first screen. All of it is read from the record of a run. The page and the server both run this file, so it uses nothing
  * that only one of them has.
  */
-import { noRouteSaid } from "./place-said.ts";
+import { cameBack, noRouteSaid, notAsked } from "./place-said.ts";
 import type { AskedAgain, Answer, CallRow, CheckId, FactsOf, Part, PlaceResult, RanRow, SearchRow } from "./facts.ts";
 import { isTitledWithKind, isUnsure } from "./kind.ts";
 import type { Shortlist } from "./shortlist.ts";
@@ -26,7 +26,7 @@ export interface Gap { what: string; how: "unasked" | "failed" | "partly" }
 
 /** A call that got no usable answer from its service, and what came after it. */
 export interface Failure {
-  service: string; part: Part; place?: string; how: "timed out" | "refused" | "not run" | "failed"; caused?: true;
+  service: string; part: Part; place?: string; how: "timed out" | "refused" | "not run" | "gave no usable answer" | "failed"; caused?: true;
   /** It was the router's search for a service, and this was used in its place. */
   search?: "pinned" | "other";
   /** "again": its next try answered. Otherwise the service that took over, or null when none did. */
@@ -67,7 +67,7 @@ export function failuresIn(rans: RanRow[][], parts?: Part[]): Failure[] {
       // A call that two questions share is one call.
       if (UNSENT.has(row.outcome) || (row.source === "shared" && (!row.service || failedLive(row)))) return [];
       const next = answeredAfter(row, calls);
-      return [{ ...about, how: howOf(row.outcome), then: next ? (next.service === row.service ? "again" : next.service) : null }];
+      return [{ ...about, how: cameBack(row) ? "gave no usable answer" : howOf(row.outcome), then: next ? (next.service === row.service ? "again" : next.service) : null }];
     })];
   });
   return all.map((f) => ({ ...f, of: all.length }));
@@ -93,7 +93,7 @@ const DOING: Record<Part, string> = {
 /** ["One call failed.", "firecrawl timed out reading the page on a.example. Its second try answered."] */
 export function failedSaid({ service, part, place, how, caused, search, then, of }: Failure): [string, string] {
   const doing = place && part === "places" ? `searching ${place}` : place && part === "readback" ? `reading the page on ${place}` : DOING[part];
-  const what = how === "timed out" ? `timed out ${doing}` : how === "refused" ? `refused us when ${doing}` : how === "not run" ? `was not run when ${doing}` : `failed when ${doing}`;
+  const what = how === "timed out" ? `timed out ${doing}` : how === "refused" ? `refused us when ${doing}` : how === "not run" ? `was not run when ${doing}` : how === "gave no usable answer" ? `${how} when ${doing}` : `failed when ${doing}`;
   const after = then === "again" ? "Its second try answered." : search ? `${then![0]!.toUpperCase()}${then!.slice(1)} was used instead.` : then ? `${then} took over.` : "No other service answered.";
   return [of === 1 ? "One call failed." : `${of} calls failed. The first:`, `${service} ${what}${caused ? ", because we made it fail on purpose" : ""}. ${after}`];
 }
@@ -224,13 +224,13 @@ export const sideLine = (list: Compared, places: number, sites?: SitesOf): strin
 export const MOST_ASKED = 10;
 /** What a tile says when nothing has the name. A full list goes on behind what we read, so then it says how far that was. */
 export const noProject = ({ noneOf }: FactsOf["code"]): string =>
-  (noneOf ? `None of the first ${noneOf} projects found has exactly this name.` : "The code search listed no project with this name.");
-export const noPage = ({ nearNames: n }: FactsOf["web"]): string => (n >= MOST_ASKED ? `None of the first ${n} pages found has this name in its title.` : "No page that names it.");
+  (noneOf ? `None of the first ${noneOf} projects found has exactly this name.` : "The code search listed no project with exactly this name.");
+export const noPage = ({ nearNames: n }: FactsOf["web"]): string => (n >= MOST_ASKED ? `None of the first ${n} pages found has exactly this name in its title.` : "No page found has exactly this name in its title.");
 /** What became of the usual company service, when its spare was asked. One that was left alone has not failed. */
 export const usualSaid = (waits: boolean): string => (waits ? "the usual service had asked us to wait, so it was not asked" : "the usual service failed");
-export const noCompany = ({ nearNames: n, spare, usualWaits }: FactsOf["companies"]): string => (spare ? `No company with exactly this name found here. T${usualSaid(usualWaits === true).slice(1)}, and this one searches by meaning and may miss companies.` : n >= MOST_ASKED ? `None of the first ${n} companies found has this name.` : "No company with this name.");
+export const noCompany = ({ nearNames: n, spare, usualWaits }: FactsOf["companies"]): string => (spare ? `No company with exactly this name found here. T${usualSaid(usualWaits === true).slice(1)}, and this one searches by meaning and may miss companies.` : n >= MOST_ASKED ? `None of the first ${n} companies found has exactly this name.` : "No company with exactly this name.");
 
-export const newQuestion = ({ beside }: AskedAgain): string => (beside ? "As little time was left, we asked a new question at the same time" : "So we asked a new question");
+export const newQuestion = ({ beside, notAsked: unasked }: AskedAgain): string => (unasked ? "A new question was to be asked, but it was not" : beside ? "As little time was left, we asked a new question at the same time" : "So we asked a new question");
 /** A list that came back full, without the name in the part we read, is read only in part. It may stand further down. */
 export const codeCut = ({ noneOf, account }: FactsOf["code"]): string | null => (noneOf && !account ? `of the code projects, only the first ${noneOf} were read` : null);
 export const companiesCut = ({ companies, nearNames: n, spare, usualWaits }: FactsOf["companies"]): string | null => (companies.length > 0 ? null : spare ? `${usualSaid(usualWaits === true)}, and the one asked in its place may miss some` : n >= MOST_ASKED ? `of the companies, only the first ${n} were read` : null);
@@ -261,14 +261,26 @@ export function anewSaid({ anew, searchedAt, old }: Pick<SearchRow, "anew" | "se
 }
 
 /** When the router's search was asked for what. Two searches made at different times are two sentences, each with its own time. */
-export function searchedSaid(row: Pick<SearchRow, "source" | "old" | "searchedAt" | "asked" | "beside">, clock: (iso: string) => string, moment: (iso: string) => string): string[] {
-  const said = ({ source, old, searchedAt, asked, failed }: NonNullable<SearchRow["beside"]>) => {
+export function searchedSaid(row: Pick<SearchRow, "source" | "old" | "searchedAt" | "asked" | "beside" | "underWay">, clock: (iso: string) => string, moment: (iso: string) => string): string[] {
+  const said = ({ source, old, searchedAt, asked, failed, underWay }: NonNullable<SearchRow["beside"]>) => {
+    const goals = asked.map((goal) => `“${goal}”`).join(" and ");
+    if (underWay) return `Used a search of the router that another check had just begun, for ${goals}${failed ? ", without an answer" : ""}`;
     const when = source === "live" ? "in this run" : old ? `on ${moment(searchedAt)} (used for at most 6 hours)` : failed ? `at ${clock(searchedAt)}` : `at ${clock(searchedAt)} (kept for 10 minutes)`;
-    return `Asked the router's search ${when} for ${asked.map((goal) => `“${goal}”`).join(" and ")}${failed ? ", without an answer" : ""}`;
+    return `Asked the router's search ${when} for ${goals}${failed ? ", without an answer" : ""}`;
   };
   return [said(row), ...(row.beside ? [said(row.beside)] : [])];
 }
 
+/** Why the next service was asked, from what became of the one before it. */
+export function whySwitched(from: string, before: RanRow[], { part, place, about }: CallRow): string {
+  const row = before.findLast((r): r is CallRow => r.step === "call" && r.service === from && r.part === part && r.place === place && r.about === about);
+  return row && notAsked(row) ? `${from} was not asked` : row && cameBack(row) ? `${from} gave no usable answer` : `${from} failed`;
+}
+/** The time of saved answers. When they are of several times, it is that of the oldest, and is called so. */
+export function savedFrom(times: string[], moment: (iso: string) => string): string {
+  const [oldest, ...newer] = [...times].sort();
+  return oldest ? `Saved answers${newer.some((iso) => moment(iso) !== moment(oldest)) ? ", the oldest" : ""} from ${moment(oldest)}, your time.` : "";
+}
 /** For a call that did not come from the search, though the search found others. */
 export const LAST_RESORT = "This route is written down in our code as the last resort";
 
@@ -339,10 +351,10 @@ export function servicesSaid(ran: RanRow[]): string[] {
     const said = [
       ...(now.length > 0 ? [`answered for ${forAll(now)}${later > 0 ? ` (${later === 1 ? "one call" : `${later} calls`} only at the second try)` : ""}`] : []),
       ...(before.length > 0 ? [`was not asked again for ${forAll(before)}, as its earlier answer is saved`] : []),
-      ...[...Map.groupBy(all.filter((r) => !answered(r)), (r) => `${UNSENT.has(r.outcome) ? "was not asked" : "failed"}|${r.note}|${r.caused ?? ""}`)].map(([, rows]) => {
+      ...[...Map.groupBy(all.filter((r) => !answered(r)), (r) => `${notAsked(r) ? "was not asked" : cameBack(r) ? "answered" : "failed"}|${r.note}|${r.caused ?? ""}`)].map(([, rows]) => {
         const [first] = rows as [CallRow];
         const next = once(rows.flatMap((r) => calls.find((c) => c.switchedFrom === service && c.part === r.part && c.place === r.place && answered(c))?.service ?? []));
-        return `${UNSENT.has(first.outcome) ? "was not asked" : "failed"} for ${forAll(rows)}${first.note ? `, because ${first.note}` : ""}${first.caused ? ", which we caused on purpose" : ""}${next.length > 0 ? `; ${spoken(next)} answered instead` : ""}`;
+        return `${notAsked(first) ? "was not asked" : cameBack(first) ? "answered" : "failed"} for ${forAll(rows)}${first.note ? `, ${cameBack(first) ? "but" : "because"} ${first.note}` : ""}${first.caused ? ", which we caused on purpose" : ""}${next.length > 0 ? `; ${spoken(next)} answered instead` : ""}`;
       }),
     ];
     return `${service} ${said.join("; it ")}.`;
