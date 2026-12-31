@@ -4,7 +4,7 @@ import type {
 import { finishOnce, joined, joinedList, type MayFinish } from "../src/finish.ts";
 import { articleSaid, comparedSaid, isTitledWithKind, KindError, oneKind, parseKind, sitesSaid } from "../src/kind.ts";
 import { NameError, parseNames, projectName } from "../src/names.ts";
-import { addressParts, basicLine, chosenLine, comparedLine, failedSaid, INDEX_ONLY, leftSaid, noCompany, noPage, noProject, notCheckedLine, routerSaid, sayKind, sideLine, siteSaid, triedSaid } from "../src/page-lines.ts";
+import { addressParts, basicLine, chosenLine, comparedLine, failedSaid, INDEX_ONLY, leftSaid, noCompany, noPage, noProject, notCheckedLine, passedBefore, passedSaid, routerSaid, sayKind, sideLine, siteSaid, triedSaid } from "../src/page-lines.ts";
 import { parsePlaces, PlacesError } from "../src/places.ts";
 import type { Attempt } from "../src/reliability.ts";
 import type { FullAnswer, FullShortlist, SavedRecords, SavedRun, ShortlistLine, ShownComparison, StreamLine } from "../src/server.ts";
@@ -378,8 +378,6 @@ const FOLLOW_UPS: Partial<Record<Part, string>> = {
 
 const plain = (outcome: string) => (outcome === "budget" ? "stopped by our own limit" : outcome === "busy" ? "no turn in time" : outcome.replaceAll("_", " "));
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZoneName: "short" });
-/** A saved record keeps the reason as it was written. We put this one more exactly since, and the page shows that. */
-const todays = (why: string) => (why === "needs an account we have not connected" ? "this route of theirs needs an account; others of the same service may not" : why);
 
 /** A long name may break after "/" or ":", and not inside a word. */
 const route = (routeId: string) => el("code", { class: "route" }, ...routeId.split(/(?<=[/:])(?=[^/:])/).map((part) => el("span", {}, part)));
@@ -403,11 +401,8 @@ function searchLines(row: SearchRow): Node[] {
   else lines.push(item(`It returned, best first: ${row.servicesFound.join(", ")}`));
   const [chosen] = row.picked;
   if (chosen) lines.push(item(`Chose ${chosen.service}: ${chosen.why}`, route(chosen.routeId)));
-  const before = row.pinnedBecause || !chosen ? [] : row.servicesFound.slice(0, row.servicesFound.indexOf(chosen.service)).map((service) => {
-    const why = row.passedOver.find((p) => p.routeId === service || p.routeId.startsWith(`${service}:`))?.why;
-    return why ? `${service} (for this question: ${todays(why)})` : service;
-  });
-  if (before.length > 0) lines.push(item(`Passed over before it: ${before.join(", ")}`));
+  const before = passedBefore(row);
+  if (before.length > 0) lines.push(item("Passed over before it, for this question:", el("ul", {}, ...before.map((text) => item(text)))));
   return lines;
 }
 
@@ -453,7 +448,7 @@ function showRan(row: RanRow): void {
   const result: (Node | string)[] = row.step === "call"
     ? [[row.outcome === "ok" ? "ok" : plain(row.outcome), row.status, row.note && `(${row.note})`, row.caused && "caused by our failure switch"].filter(Boolean).join(" ")]
     : [`${row.servicesFound.length} services found. ${row.pinnedBecause ?? ""} Passed over:`,
-      el("ul", {}, ...row.passedOver.map((p) => item(route(p.routeId), ` ${todays(p.why)}`)))];
+      el("ul", {}, ...passedSaid(row.passedOver).map((text) => item(text)))];
   const cells: [string, (Node | string)[]][] = [
     ["For", [whatFor(row)]],
     ["Step", [row.step === "search" ? "find a route" : "call it"]],

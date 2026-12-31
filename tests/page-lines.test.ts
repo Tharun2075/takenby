@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import type { Answer, CallRow, RanRow } from "../src/facts.ts";
 import { parseName } from "../src/names.ts";
-import { addressParts, basicLine, chosenLine, comparedLine, failedSaid, firstFailure, leftSaid, notCheckedLine, routerExample, routerSaid, sideLine, siteSaid, sitesFrom, triedSaid, whoAnswered } from "../src/page-lines.ts";
+import { addressParts, basicLine, chosenLine, comparedLine, failedSaid, firstFailure, leftSaid, notCheckedLine, passedBefore, passedSaid, routerExample, routerSaid, sideLine, siteSaid, sitesFrom, triedSaid, whoAnswered } from "../src/page-lines.ts";
 import { type SavedComparison, type SavedRun, shownComparison, savedRecords, type StreamLine } from "../src/server.ts";
 import { type Judged, rank } from "../src/shortlist.ts";
 import { judge, NOT_CHECKED, NOT_CONFIRMED } from "../src/verdict.ts";
@@ -139,4 +139,41 @@ test("PG17 a web address in a large heading is cut only behind a dot or a hyphen
   for (const text of ["Look closer. No page was found.", "It took 7.7 seconds, e.g. here", ""]) assert.deepEqual(addressParts(text), text ? [text] : []);
   const script = readFileSync(new URL("../web/app.ts", import.meta.url), "utf8");
   assert.doesNotMatch(script, /get\("(?:verdict|why|hero-found)"\)\.(?:textContent|replaceChildren)/, "every large heading is set in the one way that keeps an address whole");
+});
+
+/** The names in "Reason: a, b (2 routes) and c". */
+const namedIn = (said: string[]) => said.flatMap((text) => text.slice(text.indexOf(": ") + 2).split(/, | and /).map((name) => name.replace(/ \(\d+ routes\)$/, "")));
+test("PG20 services passed over for one reason share one row, and on every saved answer as many are named as before", () => {
+  const searches = [...Object.values(runs).flatMap((run) => answerOf(run).ran), ...comparison.answers.flatMap((a) => a.ran)].filter((r) => r.step === "search");
+  assert.ok(searches.length > 40);
+  for (const row of searches) {
+    const said = passedSaid(row.passedOver);
+    const before = [...new Set(row.passedOver.map((p) => p.routeId.split(":")[0]!))].sort();
+    if (said.length > 0) assert.deepEqual([...new Set(namedIn(said))].sort(), before, `${row.part} ${row.place ?? ""}`);
+    else assert.equal(before.length, 0);
+    const reasons = said.map((text) => text.slice(0, text.indexOf(": ")));
+    assert.equal(new Set(reasons).size, reasons.length, "each reason once");
+    // Those before the chosen one, in the closer text of a tile.
+    const ahead = row.pinnedBecause || !row.picked[0] ? [] : row.servicesFound.slice(0, row.servicesFound.indexOf(row.picked[0].service));
+    assert.deepEqual(ahead.length > 0 ? namedIn(passedBefore(row)).sort() : [], [...ahead].sort());
+  }
+});
+
+test("PG20 two reasons give two rows, one service stands in the singular, and nobody is left out", () => {
+  const closed = "none of its routes answers without an account";
+  assert.deepEqual(passedSaid(["a", "b", "c", "d"].map((routeId) => ({ routeId, why: closed }))), ["Each needs an account of its own, so we did not call it: a, b, c and d"]);
+  assert.deepEqual(passedSaid([{ routeId: "a", why: closed }, { routeId: "b:get:/x", why: "does not take domains" }, { routeId: "c", why: closed }]),
+    ["Each needs an account of its own, so we did not call it: a and c", "The route found does not take domains: b"]);
+  assert.deepEqual(passedSaid([{ routeId: "a", why: closed }]), ["Needs an account of its own, so we did not call it: a"]);
+  const route = "this route of theirs needs an account; others of the same service may not";
+  assert.deepEqual(passedSaid([{ routeId: "a:get:/x", why: route }]), ["The route found needs an account of its own, so we did not call it; others of the same service may not: a"]);
+  // An older record has other words for the same reason.
+  assert.deepEqual(passedSaid([{ routeId: "a:get:/x", why: route }, { routeId: "a:get:/y", why: "needs an account we have not connected" }, { routeId: "b:get:/x", why: route }]),
+    ["The routes found need an account of their own, so we did not call them; others of the same services may not: a (2 routes) and b"]);
+  assert.deepEqual(passedSaid([{ routeId: "a:get:/x", why: "a reason of tomorrow" }]), ["a reason of tomorrow: a"]);
+  assert.deepEqual(passedSaid([]), []);
+  // A service without a recorded reason is still named, and one after the chosen one is not "before it".
+  const picked = [{ service: "c", routeId: "c:get:/x", why: "", detail: "" }];
+  assert.deepEqual(passedBefore({ picked, servicesFound: ["a", "b", "c", "d"], passedOver: [{ routeId: "a", why: closed }, { routeId: "d", why: closed }] }),
+    ["Needs an account of its own, so we did not call it: a", "No reason is in the record: b"]);
 });

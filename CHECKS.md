@@ -298,6 +298,8 @@ Each has an id used in the test names. A step is done when its checks pass.
 - PG11 Which services answer is said with the names from the saved runs.
 - PG14 All styles are in `web/app.css`. By hand, in a browser: nothing scrolls sideways at 375 and 1280 px, `/` is under
   3,000 px high at 375 px, and each fold opens by keyboard, mouse and touch.
+- PG20 In "How it was found" and "What ran" the services passed over for one reason share one row: the reason once, then
+  their names. As many services are named as before. The one called and each one tried keep a row of their own.
 
 ## First screen and sentences
 - T1 Pages that use a name are not said to be "by others", and a site named after the product is left out.

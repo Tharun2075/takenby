@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { madeFor } from "../src/code-project.ts";
 import type { Answer, RepoFacts } from "../src/facts.ts";
 import { parseName } from "../src/names.ts";
+import { passedSaid } from "../src/page-lines.ts";
 import { rank } from "../src/shortlist.ts";
 import { judge } from "../src/verdict.ts";
 import { places as recordedPlaces, reply, setup } from "./helpers.ts";
@@ -154,8 +155,10 @@ test("J5 a finding on a visitor's own website has one label", async () => {
 
 test("J5 saved runs are shown in today's words", () => {
   for (const file of ["saved-run.json", "caused-failure.json", "saved-comparison.json"]) assert.doesNotMatch(read(`runs/${file}`), /no reader for this service/, file);
-  assert.match(script, /why === "needs an account we have not connected" \? "this route of theirs needs an account; others of the same service may not"/);
-  assert.equal(script.match(/\$\{todays\((p\.)?why\)\}/g)?.length, 2, "wherever a reason is shown");
+  const said = (why: string) => passedSaid([{ routeId: "a:get:/x", why }]);
+  assert.deepEqual(said("needs an account we have not connected"), said("this route of theirs needs an account; others of the same service may not"));
+  assert.match(said("needs an account we have not connected")[0]!, /others of the same service may not: a$/);
+  assert.deepEqual([script.match(/passedOver/g)?.length, script.match(/passedSaid\(row\.passedOver\)/g)?.length, script.match(/passedBefore\(row\)/g)?.length], [1, 1, 1], "wherever a reason is shown");
 });
 
 const how = async (place: string, options: Parameters<typeof setup>[0] = {}) => (await setup(options).checker.check(parseName("Raycast"), undefined, [place])).places![0]!.how;

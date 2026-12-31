@@ -375,6 +375,23 @@ not at all. "Before" is the code of commit 7febd33. Only the new page answers 42
   state, and always inside the paid limits.
 - In these runs the limit never fills up again, which is harder than the real one. No real 429 to this page was seen.
 
+## How tall the page is, 31 December 2026
+
+In px, with everything opened, before and after services passed over for one reason share a row. The two live names are
+answered by the recorded test answers.
+
+| Page | 1280 before | 1280 after | 375 before | 375 after |
+| --- | --- | --- | --- | --- |
+| Raycast, no kind | 16,666 | 5,015 | 18,333 | 9,034 |
+| Zuvaqen, no kind | 16,767 | 5,120 | 18,387 | 9,088 |
+| `/saved-run` | 34,554 | 9,051 | 36,918 | 16,963 |
+| `/saved-one-kind` | 35,227 | 10,083 | 38,361 | 18,528 |
+| `/saved-other-kind` | 13,231 | 5,377 | 16,714 | 11,443 |
+| `/caused-failure` | 22,258 | 6,319 | 24,205 | 11,504 |
+
+Most of it was the table "What ran", with one row for each route passed over: 1,995 rows in the 60 recorded searches, now 211.
+The 417 services named there are the same.
+
 ## Recorded answers
 
 `tests/fixtures/answers.json` holds real answers, cut down to the fields we read.

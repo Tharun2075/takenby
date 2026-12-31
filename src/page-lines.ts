@@ -214,6 +214,44 @@ export const noCompany = ({ nearNames: n }: FactsOf["companies"]): string => (n 
 export const sayKind = ({ kind, places, saved, resting }: { kind: string; places: number; saved: boolean; resting: boolean }): string =>
   (kind || places > 0 || saved || resting ? "" : "Say what you are naming, and we also look for the websites of that kind to check.");
 
+/** A saved record keeps the reason as it was written. We put this one more exactly since, and the page shows that. */
+const todays = (why: string) => (why === "needs an account we have not connected" ? "this route of theirs needs an account; others of the same service may not" : why);
+/** The reasons of src/planner.ts, as sentences about one route and about several. */
+const ABOUT_ROUTES: [RegExp, one: string, several: string][] = [
+  [/^this route of theirs needs an account; others of the same service may not$/, "The route found needs an account of its own, so we did not call it; others of the same service may not", "The routes found need an account of their own, so we did not call them; others of the same services may not"],
+  [/^a better match from this service was chosen$/, "A better match from the same service was chosen", "A better match from the same service was chosen"],
+  [/^its description (.+)$/, "The description of the route found $1", "The descriptions of the routes found $1"],
+  [/^its address is (.+)$/, "The address of the route found is $1", "The addresses of the routes found are $1"],
+  [/^its address holds (.+)$/, "The address of the route found holds $1", "The addresses of the routes found hold $1"],
+  [/^its answer has (.+)$/, "The answer of the route found has $1", "The answers of the routes found have $1"],
+  [/^it (.+)$/, "The route found $1", "The routes found $1"],
+  [/^does not (.+)$/, "The route found does not $1", "The routes found do not $1"],
+  [/^also requires (.+)$/, "The route found also requires $1", "The routes found also require $1"],
+];
+const CLOSED = "none of its routes answers without an account";
+const serviceOf = (routeId: string) => routeId.split(":")[0]!;
+/** One sentence for each reason, with all services it holds for, in the order in which they came. */
+export function passedSaid(passed: SearchRow["passedOver"]): string[] {
+  return [...Map.groupBy(passed, (p) => todays(p.why))].map(([why, all]) => {
+    const services = [...Map.groupBy(all, (p) => serviceOf(p.routeId))];
+    const names = spoken(services.map(([service, routes]) => (routes.length > 1 ? `${service} (${routes.length} routes)` : service)));
+    if (why === CLOSED) return `${services.length > 1 ? "Each needs" : "Needs"} an account of its own, so we did not call it: ${names}`;
+    for (const [reason, one, several] of ABOUT_ROUTES) if (reason.test(why)) return `${why.replace(reason, all.length > 1 ? several : one)}: ${names}`;
+    return `${why}: ${names}`;
+  });
+}
+/** Those that the router ranked before the chosen one, each with its first reason. */
+export function passedBefore({ pinnedBecause, picked: [chosen], servicesFound, passedOver }: Pick<SearchRow, "picked" | "servicesFound" | "passedOver"> & { pinnedBecause?: string | null }): string[] {
+  if (pinnedBecause || !chosen) return [];
+  const before = servicesFound.slice(0, servicesFound.indexOf(chosen.service));
+  const told = before.flatMap((service) => {
+    const own = passedOver.filter((p) => serviceOf(p.routeId) === service);
+    return own.filter((p) => p.why === own[0]!.why);
+  });
+  const untold = before.filter((service) => !told.some((p) => serviceOf(p.routeId) === service));
+  return [...passedSaid(told), ...(untold.length > 0 ? [`No reason is in the record: ${spoken(untold)}`] : [])];
+}
+
 /** What is never checked: the short name for the closed line, and the sentence inside. */
 export const LEFT_OUT: [short: string, text: string][] = [
   ["trademarks", "Trademark registers are not searched."],
