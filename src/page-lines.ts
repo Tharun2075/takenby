@@ -242,6 +242,9 @@ export function searchedSaid(row: Pick<SearchRow, "source" | "old" | "searchedAt
   return [said(row), ...(row.beside ? [said(row.beside)] : [])];
 }
 
+/** For a call that did not come from the search, though the search found others. */
+export const LAST_RESORT = "This route is written down in our code as the last resort";
+
 /** A saved record keeps the reason as it was written. We put this one more exactly since, and the page shows that. */
 const todays = (why: string) => (why === "needs an account we have not connected" ? "this route of theirs needs an account; others of the same service may not" : why);
 /** The reasons of src/planner.ts, as sentences about one route and about several. */

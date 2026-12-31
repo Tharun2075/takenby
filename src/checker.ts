@@ -786,7 +786,7 @@ export class Checker {
       const done = (rest: Pick<CallRow, "outcome" | "status" | "attempts" | "paid" | "note">) => {
         const shared = earlier ? earlier.shared : first !== undefined;
         report({ type: "ran", row: {
-          step: "call", part, place, ...(job.about && { about: job.about }), source: shared ? "shared" : "live", service, routeId, ...(switchedFrom && { switchedFrom }),
+          step: "call", part, place, ...(job.about && { about: job.about }), source: shared ? "shared" : "live", service, routeId, ...(switchedFrom && { switchedFrom }), ...(route.origin === "pinned" && !plan.pinnedBecause && { pinned: true as const }),
           ...(passed && !switchedFrom && { leftAlone: { service: passed.service, until: new Date(this.#pausedUntil(passed.service)!).toISOString() } }),
           ...(this.#router.isFaulted(service) && { caused: true as const }),
           ms: earlier?.ms ?? Math.round(performance.now() - started), ...rest, ...(shared && { attempts: [], paid: 0 }),

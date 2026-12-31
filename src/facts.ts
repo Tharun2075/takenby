@@ -174,6 +174,8 @@ export interface CallRow {
   routeId: string;
   /** The service that failed just before, so this one was asked instead. */
   switchedFrom?: string;
+  /** The search found other routes, but this one is written down in our code as the last resort. */
+  pinned?: true;
   /** A service that would have come first, but had answered 429, so it was not asked before `until`. */
   leftAlone?: { service: string; until: string };
   /** We caused the failure ourselves with the failure switch. */

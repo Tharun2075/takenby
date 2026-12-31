@@ -16,7 +16,8 @@ name -> planner (search) -> 6 checks at once (execute) -> follow-ups (execute) -
    and keeps those that fit. The plan is cached for 10 minutes. One of up
    to 6 hours is still used at once, and one new search, at most two side by side, runs in the background for the next
    visitor. If that one fails, the old plan stays, and the next search is after 10 minutes. A plan whose search or whose
-   route failed is never used that long. One request keeps the plans it was priced with. A written-down
+   route failed is never used that long. One request keeps the plans it was priced with. One
+   new search is made in each check all the same, and it may choose one free call. A written-down
    route is tried only after every found one has failed, and is shown as such.
 2. **Checks.** Six run side by side through `execute`. Each can fail alone.
 3. **Follow-ups.** They need an earlier answer: the top matching repository gives

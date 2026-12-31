@@ -1,6 +1,8 @@
 /** The router's search decides what is called. Nothing here changes our code, only what the search returns. */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { LAST_RESORT } from "../src/page-lines.ts";
 import { AnswerCache } from "../src/cache.ts";
 import { Checker } from "../src/checker.ts";
 import type { Answer, CallRow, SearchRow } from "../src/facts.ts";
@@ -121,6 +123,10 @@ test("S12 the known route is tried when the found ones fail, and is marked as wr
   assert.deepEqual(placeCalls(answer).slice(0, 2).map((r) => [r.service, r.outcome, r.switchedFrom]), [["seeker", "server_error", undefined], ["exa", "ok", "seeker"]]);
   const picked = (answer.ran.find((r) => r.step === "search" && r.part === "places") as SearchRow).picked;
   assert.match(picked.find((p) => p.service === "exa")!.why, /written down in our code as the last resort/);
+  assert.deepEqual(placeCalls(answer).slice(0, 2).map((r) => r.pinned), [undefined, true], "the call itself says so, for the page");
+  const page = readFileSync(new URL("../web/app.ts", import.meta.url), "utf8");
+  assert.match(page, /\.\.\.\(row\.pinned \? \[item\(LAST_RESORT\)\] : \[\]\)/);
+  assert.match(LAST_RESORT, /written down in our code as the last resort/);
 });
 
 test("S13 a call counts as paid when the router says so or when we know that the service costs money", async () => {

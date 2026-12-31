@@ -4,7 +4,7 @@ import type {
 import { finishOnce, joined, joinedList, type MayFinish } from "../src/finish.ts";
 import { articleSaid, comparedSaid, isTitledWithKind, KindError, oneKind, parseKind, sitesSaid } from "../src/kind.ts";
 import { NameError, parseNames, projectName } from "../src/names.ts";
-import { addressParts, anewSaid, basicLine, chosenLine, comparedLine, failedSaid, INDEX_ONLY, leftSaid, noCompany, noPage, noProject, notCheckedLine, passedBefore, passedSaid, routerSaid, sayKind, searchedSaid, sideLine, siteSaid, triedSaid, webRead } from "../src/page-lines.ts";
+import { LAST_RESORT, addressParts, anewSaid, basicLine, chosenLine, comparedLine, failedSaid, INDEX_ONLY, leftSaid, noCompany, noPage, noProject, notCheckedLine, passedBefore, passedSaid, routerSaid, sayKind, searchedSaid, sideLine, siteSaid, triedSaid, webRead } from "../src/page-lines.ts";
 import { parsePlaces, PlacesError } from "../src/places.ts";
 import type { Attempt } from "../src/reliability.ts";
 import type { CostLine, FullAnswer, FullShortlist, SavedRecords, SavedRun, ShortlistLine, ShownComparison, StreamLine } from "../src/server.ts";
@@ -421,6 +421,7 @@ function callLines(row: CallRow): Node[] {
     ...(row.switchedFrom ? [item(word(`Switched from ${row.switchedFrom} to ${row.service}`, "plain"), `, because ${row.switchedFrom} failed`, route(row.routeId))] : []),
     ...(row.leftAlone ? [item(word(`Used ${row.service} in place of ${row.leftAlone.service}`, "plain"),
       `: ${row.leftAlone.service} said “too many requests” (429) a moment ago, so we leave it alone until ${clock(row.leftAlone.until)}`, route(row.routeId))] : []),
+    ...(row.pinned ? [item(LAST_RESORT)] : []),
     item(`Called ${row.service}${what}${smooth ? `: answered after ${seconds(only.ms)}` : ""}`),
     ...(row.caused ? [item(word("We caused this failure ourselves", "unknown"), " with our failure switch, to show what happens")] : []),
     ...(smooth ? [] : tryLines(row.attempts)), ...last,
@@ -452,7 +453,7 @@ function showRan(row: RanRow): void {
     ["For", [whatFor(row)]],
     ["Step", [row.step === "search" ? "find a route" : "call it"]],
     ["Route", row.step === "search" ? row.picked.map((p) => el("div", {}, route(p.routeId))) : [route(row.routeId)]],
-    ["Source", [row.step === "search" && row.pinnedBecause ? "pinned" : row.source]],
+    ["Source", [row.step === "search" && row.pinnedBecause ? "pinned" : row.step === "call" && row.pinned ? `${row.source}, pinned` : row.source]],
     ["Result", result],
     ["Time", [seconds(row.ms)]],
     ["Tries", [String(row.attempts.length)]],

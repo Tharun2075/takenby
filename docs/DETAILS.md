@@ -38,26 +38,33 @@ one `search` call does three things:
 2. It asks for the routes of each returned service that is open to us ([src/planner.ts:129](../src/planner.ts#L129)).
 3. It reads the full description of each route we may call with `produck.getRoute` ([src/planner.ts:88](../src/planner.ts#L88)).
 
-A route is chosen by its description, never by the name of its service ([src/planner.ts:155](../src/planner.ts#L155)): we may
+A route is chosen by what it takes and what it returns, not by the name of its service ([src/planner.ts:155](../src/planner.ts#L155)): we may
 call it, it only reads, it takes what we can say ([src/needs.ts:37](../src/needs.ts#L37)), and its answer has the fields
 we look for. Lists are read by their shape, a name and a link ([src/items.ts:43](../src/items.ts#L43)), so a service that
 is nowhere in our code can be used. `tests/discovery.test.ts` shows it: another search answer gives another
 call, with no change in the code.
 
+A few known routes are kept in the code as a last resort. All six checks have one, and so do their follow-ups, the chosen
+websites, the search for websites and the second reading of a page ([src/needs.ts:78](../src/needs.ts#L78)). It is called
+only when the search gives no route that fits, or when every found one fails or rests, and the page labels it when it is
+used. The new question, asked when a check has no answer, has no such route.
+
 For a website, a service that belongs to it by its address comes first. Otherwise the router's ranking decides
-([src/planner.ts:199](../src/planner.ts#L199)). Routes written in the code are tried last, when the found ones fail, and are
-shown as such ([src/planner.ts:405](../src/planner.ts#L405)). The searches run when the server starts
+([src/planner.ts:199](../src/planner.ts#L199)). The routes kept in the code come last ([src/planner.ts:405](../src/planner.ts#L405)).
+The searches run when the server starts
 ([src/checker.ts:497](../src/checker.ts#L497)) and are kept for 10 minutes. After a quiet
 time an older plan, of up to 6 hours, is used at once, and a new search runs for the next visitor. The page then names the
 day and time of the old one. A plan for a website comes from two searches, and each is shown with its own time. Once a
 route of a plan has failed or refused us, no later check uses that plan when it is older than 10 minutes.
-While a check has to wait for its plans, "Now:" says so. The free calls begin as soon as their own plan is there. The
-paid ones wait until everything is priced. A comparison waits for all its plans, as its price is shown first.
+While a check has to wait for its plans, "Now:" says so. The free calls begin as soon as their own plan is there,
+but for the one check described next. The paid ones wait until everything is priced. A comparison waits for all its
+plans, as its price is shown first.
 
-A check that has all its plans makes one new search all the same, for the domains, the legal register or the code projects, whichever
-was searched longest ago. That check waits for it for at most 3 seconds, the domains for 1.5, and not when at most one other
-check is still open. In time, its answer chooses the call. Otherwise the plan that was there does, and the new one serves the next
-visitor. It costs no paid call, and no paid check waits for it. The tile says what came of it.
+When the plans for the domains, the company register and the code projects are there, one new search is made all the same,
+for the one that was searched longest ago. Names that are compared share it. None is made when all three answers are saved,
+or when the page asks a second time by itself. The check waits for it for at most 3 seconds, the domains
+for 1.5, and not when at most one other check is still open. In time, its answer chooses the call. Otherwise the plan that
+was there does, and an answer that comes later serves the next visitor. It costs no paid call, and no paid check waits for it. The tile says what came of it.
 
 **What the router allows today** (recorded in `tests/fixtures/plans.json`): for github.com and wikipedia.org the
 search returns the site's own service, and it answers us. For replicate.com it does too, but that service
