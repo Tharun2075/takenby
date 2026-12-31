@@ -537,7 +537,8 @@ Old code against new, on every name that the stand-in knows, in five ways, on co
 
 40 real .com pages were opened by hand, outside the app and free, and read by the code for the page at the .com. Two readings were wrong. linear.com led to another host that answered 403 to our robot, and we
 said that it "shows nobody who uses the name"; now we say that it refused us and that we did not see who is there. tidepool.com ("Tidepool - Premium domain broker service") and zephyr.com, which leads to
-namebrokers.com, only offer the domain, and stood under "Who holds it"; now they are told as offers. Titles of real firms, such as "Azul | The Java Platform for the Modern Cloud Enterprise", stay as they were.
+namebrokers.com, only offer the domain, and stood under "Who holds it"; then both were told as offers. Titles of real firms, such as "Azul | The Java Platform for the Modern Cloud Enterprise", stay as they were.
+Since the stricter reading of offers, the same for all places, only zephyr.com is: where it leads says so. The title at tidepool.com could be that of a firm of brokers, so it is quoted and stands under "Who holds it" again.
 
 ## Recorded answers
 

@@ -5,14 +5,15 @@ import type { Meaning, PageKind } from "./meanings.ts";
 import type { Attempt, FailKind } from "./reliability.ts";
 import type { NeedId } from "./needs.ts";
 import type { Piece } from "./page-lines.ts";
+import type { Verdict } from "./verdict.ts";
 
 export const CHECK_IDS = ["domains", "legal", "encyclopedia", "companies", "code", "web"] as const;
 export type CheckId = (typeof CHECK_IDS)[number];
 
 export interface DomainFact {
   domain: string;
-  /** "held" means the registrar will not register it; "unknown" means its answer says nothing. */
-  state: "free" | "held" | "unknown";
+  /** "held" means the registrar will not register it; "unknown" means its answer says nothing; "unsure" means it says free, but a page was seen there (seen-there.ts). */
+  state: "free" | "held" | "unknown" | "unsure";
   price?: number;
   renewal?: number;
   /** The price is for this many years. */
@@ -24,7 +25,9 @@ export interface Link { title: string; url: string }
 /** The page only offers a domain (domain-offer.ts): `own` is the name's own address at which it stands, `named` the domain it speaks of when that is another. */
 export interface Offer { own?: string; named?: string; /** It says only that the domain is parked. */ parked?: true }
 /** A page that a search found. */
-export type Found = Link & { offer?: Offer };
+export type Found = Link & { offer?: Offer; /** It stands at the name's own address, and its title shows only a refusal. This is what the site did. */ refused?: string };
+/** Addresses with the name in their domain at which a search met a page that says nothing else of the name. */
+interface SeenAt { seen?: string[] }
 
 export interface FactsOf {
   /** `spelled` says which spellings were checked, when a domain cannot hold the name as typed. */
@@ -66,7 +69,7 @@ export interface FactsOf {
   };
   /** `details` are there when the search itself told them. */
   code: { repos: { path: string; url: string; sameRepoName: boolean; details?: RepoFacts }[]; account: Link | null; nearNames: number; /** So many projects came back, as many as asked for, and none has exactly this name. */ noneOf?: number; /** The search ran out of time, says its answer, and what it gave has no such project. */ timedOut?: true };
-  web: { /** Never a page that only offers the domain. */ site: Link | null; entry: Link | null; mentions: Found[]; nearNames: number };
+  web: { /** Never a page that only offers the domain. */ site: Link | null; entry: Link | null; mentions: Found[]; nearNames: number } & SeenAt;
 }
 
 /** `savedAt` is when a saved answer was given. */
@@ -119,7 +122,7 @@ export type VariantsFollowUp = { state: "answered"; tried: string[]; free: Domai
 /** The page at an address, as a service read it: its status, its title, and where it led to. `copy`: from a search service, which did not open it for us. */
 export interface PageAt { status: number; title: string; url: string; copy?: true; /** Its first heading, or the start of its text. */ start?: string }
 /** What the title and the status say of a page. Only "title" may name somebody. */
-export type PageSays = "title" | "no title" | "empty title" | "for sale" | "parked" | "not ready" | "no page" | "refused" | "not working" | "maintenance" | "error" | "login" | "robot check";
+export type PageSays = "title" | "no title" | "empty title" | "for sale" | "parked" | "not ready" | "no page" | "refused" | "not working" | "maintenance" | "error" | "login" | "robot check" | "cookies";
 /**
  * Who is at the name's own .com, when that cannot be registered: a company or a page that a check has found there, or how the
  * page calls itself. `said` is all that is claimed. `holder`: the title has exactly this name. It never changes the advice.
@@ -137,11 +140,11 @@ export type ComPage = { domain: string; said: string } & (
 export type KindPage = Link & { site: string } & ({ state: "counts" } | { state: "look"; why: string; /** Its title is this name and says no more. */ exact?: true } | { state: "known"; by: { check: CheckId } | { place: string } | { com: true }; /** Another page of a holder that is named there already. */ holder?: true });
 /** What came of the one question about the kind of thing. `said` is all that is claimed, one sentence or more in each. It only ever adds. */
 export type KindAsked = { kind: string; question: string; said: Piece[][] } & (
-  | { state: "answered"; service: string; ms: number; cached: boolean; savedAt?: string; results: number; pages: KindPage[] }
+  | { state: "answered"; service: string; ms: number; cached: boolean; savedAt?: string; results: number; pages: KindPage[] } & SeenAt
   | (Failed & { /** What went wrong: the router's search, or the question itself. */ at: "search" | "question" }));
 
 /** A new question for a fact that a check could not get. It never completes the check. */
-export type AskedAgain = { question: string; /** Asked beside the spare, because there was no sure time left for one after the other. */ beside?: true; /** No service was asked, so there was no answer to wait for. */ notAsked?: true } & ({ state: "answered"; service: string; page: Found | null } | { state: "failed"; why: string });
+export type AskedAgain = { question: string; /** Asked beside the spare, because there was no sure time left for one after the other. */ beside?: true; /** No service was asked, so there was no answer to wait for. */ notAsked?: true } & ({ state: "answered"; service: string; page: Found | null } & SeenAt | { state: "failed"; why: string });
 
 /** No page means "no page found" in a search index. It never means "free". */
 export interface PlaceFact {
@@ -152,6 +155,7 @@ export interface PlaceFact {
   own: boolean;
   /** Only for a site found for what the visitor is naming: what the page's titles say in that light. */
   titled?: TitleSays;
+  seen?: string[];
 }
 /** What came back when the found page was read again. `titles` only for a found site. */
 export type ReadBackFacts = { works: true; titles?: string[] } | { works: false; why: string; /** The site did not show us the page, so nothing is known about it. */ unread?: true };
@@ -269,6 +273,8 @@ export type CheckEvent =
   | { type: "sameKind"; result: SameKindFollowUp }
   | { type: "repo"; result: RepoFollowUp }
   | { type: "variants"; result: VariantsFollowUp }
+  /** The domains once more, because a page was seen at one that was told as free. */
+  | { type: "domains"; domains: DomainFact[]; longer: DomainFact[]; /** After the first answer: the advice that stands, in words that fit. */ verdict?: Verdict }
   | { type: "sites"; result: SitesResult }
   | { type: "place"; result: PlaceResult }
   | { type: "ran"; row: RanRow };

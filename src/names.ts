@@ -55,6 +55,13 @@ export function spellingsOf(display: string): string[] {
   const joined = fold(display.replace(/^[\s&]+|[\s&]+$/g, "").replace(/&+/g, " and "));
   return [...new Set([joined, bare])].filter((label) => label !== "" && label.length <= LONGEST_LABEL);
 }
+/** Longer .com names, for when the .com itself is gone. */
+export const longerOf = (label: string): string[] => [`get${label}`, `try${label}`, `${label}hq`, `${label}app`];
+/** The hosts whose domain is the name, or one of the longer names. */
+export function ownHosts(urls: URL[], display: string): string[] {
+  const labels = spellingsOf(display).flatMap((label) => [label, ...longerOf(label)]);
+  return [...new Set(urls.map((url) => url.hostname))].filter((host) => labels.includes(domainLabel(host)));
+}
 /** The same name with "and" for "&", as others may write it. */
 export const withAnd = (display: string): string => display.replace(/\s*&+\s*/g, " and ");
 

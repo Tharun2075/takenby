@@ -75,5 +75,5 @@ test("TO5 the page draws every tile in this order when all is judged, held domai
   const script = readFileSync(new URL("../web/app.ts", import.meta.url), "utf8");
   assert.match(script, /arrange\(answer\);/);
   for (const what of ["entities", "facts.companies", "facts.repos", "facts.mentions"]) assert.ok(script.includes(`byWeight(${what}, `), what);
-  assert.match(script, /verdict\.taken, verdict\.cells\.domains\.state === "clash"\)/);
+  assert.match(script, /verdict\?\.taken, verdict\?\.cells\.domains\.state === "clash"\)/);
 });

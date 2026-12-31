@@ -9,7 +9,7 @@
  */
 import type { PlaceResult, ReadBackFacts } from "./facts.ts";
 import { partsOf } from "./kind.ts";
-import { mentions, type Name, sameName } from "./names.ts";
+import { domainLabel, mentions, type Name, sameName } from "./names.ts";
 import { CODE_HOSTS } from "./needs.ts";
 import { isOnPlace } from "./places.ts";
 import { CallError } from "./reliability.ts";
@@ -76,20 +76,53 @@ export function isExactPage(title: string, url: URL, name: Name, place: string, 
 }
 
 /** What a site shows in place of a page, as a whole part of its title or heading, and what we say of it. */
-type InItsPlace = "robot check" | "refused" | "failing" | "login";
-const IN_ITS_PLACE: [InItsPlace, RegExp, string][] = [
-  ["robot check", /^(?:just a moment|one moment,? please|please wait|attention required|one more step|(?:security|robot|bot|browser|human) (?:check|checkpoint|verification)|vercel security checkpoint|client challenge|captcha|ddos-guard|pardon our interruption|(?:checking your browser|(?:please )?(?:verify|verifying|confirm|making sure|checking)(?: that| if)? you(?:['’]re| are)(?: an?| not an?)? (?:human|robot|bot)|are you (?:an? )?(?:human|robot|bot)|robot or human)\b.*)$/i, "the site showed us a robot check"],
+type Instead = { kind: "robot check" | "refused" | "failing" | "login"; why: string };
+const IN_ITS_PLACE: [Instead["kind"], RegExp, string][] = [
+  ["robot check", /^(?:just a moment|one moment,? please|please wait|attention required|one more step|(?:security|robot|bot|browser|human) (?:check|checkpoint|verification)|vercel security checkpoint|client challenge|captcha|ddos-guard|pardon our interruption|(?:checking your browser|(?:(?:please|let['’]s|we (?:just )?(?:need|have|want) to|press (?:&|and) hold to|to continue) )*(?:verify|verifying|confirm|prove|make sure|making sure|checking)(?: that| if)? you(?:['’]re| are)(?: an?| not an?)? (?:human|robot|bot)|are you (?:an? )?(?:human|robot|bot)|robot or human)\b.*)$/i, "the site showed us a robot check"],
   ["refused", /^(?:(?:(?:http )?(?:error )?(?:401|403|429)(?: error)?:? )?(?:access (?:is )?(?:denied|forbidden|blocked|restricted)|forbidden|unauthori[sz]ed|not authori[sz]ed|permission denied|too many requests|request blocked|you have been blocked)|(?:http )?error (?:401|403|429)|access to this (?:page|site|website) (?:has been|is) (?:denied|blocked|restricted))$/i, "the site refused to show us the page"],
-  ["failing", /^(?:(?:(?:http )?(?:error )?5\d\d(?: error)?:? )?(?:service (?:temporarily )?unavailable|temporarily unavailable|internal server error|bad gateway|gateway time-?out)|(?:http )?error 5\d\d)$/i, "the site showed us an error"],
+  ["failing", /^(?:(?:(?:http )?(?:error )?5\d\d(?: error)?:? )?(?:service (?:temporarily )?unavailable|temporarily unavailable|internal server error|bad gateway|gateway time-?out)|(?:http )?error 5\d\d|(?:service|site|website|page) (?:is )?(?:temporarily |currently )?(?:un|not )available)$/i, "the site showed us an error"],
   ["login", /^(?:please |member |account |user )?(?:log|sign)[ -]?(?:in|on)(?: (?:to|or|with|and|required)\b.*)?$|^authentication required$/i, "the site asked us to sign in"],
 ];
-/** What these parts of a title or heading say, when they stand in place of a page: `kind` for the page at the .com, `why` for one that was found. */
-export function inItsPlace(parts: string[]): { kind: InItsPlace; why: string } | null {
-  const [kind, , why] = IN_ITS_PLACE.find(([, words]) => parts.some((part) => words.test(part.replace(/[\s.…!?]+$/, "")))) ?? [];
+/** A question about cookies is often the first line of a page that we saw, so it stands for the page only when there is no other title. */
+const COOKIES = /^(?:(?:we|this (?:site|website|page)) uses? (?:\w+ )?cookies\b.*|we (?:value|respect|care about) your privacy\b.*|before you continue(?: to .*)?|(?:please )?(?:accept|allow|enable) (?:\w+ )?cookies\b.*|(?:your )?cookie (?:consent|settings|preferences|notice|choices))$/i;
+const COOKIES_ONLY = "the site showed us only a question about cookies";
+/** Whose name may stand beside such words, because their service shows them. */
+const GUARDS = /^(?:cloudflare|cloudfront|akamai|sucuri(?: website firewall)?|imperva|incapsula|datadome|perimeterx|ddos-guard|vercel|nginx|apache|\S+ used cloudflare to restrict access)$/i;
+const bare = (part: string) => part.replace(/[\s.…!?]+$/, "");
+/** What these parts of a title or heading say, when one stands in place of a page. */
+function insteadOf(...parts: string[]): Instead | null {
+  const [kind, , why] = IN_ITS_PLACE.find(([, words]) => parts.some((part) => words.test(bare(part)))) ?? [];
   return kind && why ? { kind, why } : null;
 }
+/** A title that is nothing but a status, or "Denied". A 404 is no refusal. */
+function statusTitle(title: string): Instead | null {
+  const [whole, code] = /^(?:(?:http |error )*([45]\d\d)|denied)$/i.exec(bare(title)) ?? [];
+  const says = whole === undefined ? null : code === undefined ? "refused" : statusSays(Number(code));
+  return says === "refused" ? insteadOf("forbidden") : says === "not working" ? insteadOf("bad gateway") : null;
+}
 /** The three dots are only ever those of the robot check, also when the name is such words. */
-export const isJustAMoment = (title: string): boolean => /^just a moment\s*(?:\.{3}|…)/i.test(title);
+const isJustAMoment = (title: string): boolean => /^just a moment\s*(?:\.{3}|…)/i.test(title);
+/** What a site showed in place of the page that was opened, for every page that we open. Null when it is a page. The name itself may be such a word: a game called Forbidden. */
+export function shownInstead({ title, heading }: { title: string; heading: string }, name: string): Instead | null {
+  if (isJustAMoment(title)) return insteadOf("just a moment");
+  if (titleIs(title, name)) return null;
+  return statusTitle(title) ?? insteadOf(...[title, heading].filter((text) => !titleIs(text, name)).flatMap(partsOf));
+}
+/**
+ * What a site did, when the title of a search result at `host` shows only that: the search saw no page either. "Access Denied:
+ * the film" is a page. So what stands beside such words must be understood too; behind a "|" it is the name of a site.
+ */
+export function refusedWhy(title: string, name: string, host: string): string | null {
+  const whyOf = (part: string) => insteadOf(part)?.why ?? (COOKIES.test(part) ? COOKIES_ONLY : null);
+  if (isJustAMoment(title)) return whyOf("just a moment");
+  if (titleIs(title, name)) return null;
+  const status = statusTitle(title);
+  if (status) return status.why;
+  const site = host.replace(/^www\./, "");
+  const isKnown = (part: string) => whyOf(part) !== null || GUARDS.test(part) || /^(?:error |http )?[45]\d\d$/i.test(part) || [name, site, domainLabel(site)].some((own) => sameName(part.replace(/^www\./i, ""), own));
+  const [said] = title.split(/\s*[|·•»›]\s*/).map((text) => partsOf(text).map(bare)).filter((parts) => parts.some((part) => whyOf(part) !== null));
+  return said?.every(isKnown) ? said.map(whyOf).find((why) => why !== null)! : null;
+}
 const SIGN_IN = /^(?:(?:wp-)?log[-_]?in|sign[-_]?in|authwall|sso)(?:\.\w+)?$/i;
 export const isSignIn = (address: string, name: string): boolean => {
   const url = URL.parse(address);
@@ -106,9 +139,20 @@ function unreadWhy({ status, title, heading }: { status: number; title: string; 
   if (says === "no page") return null;
   if (says) return `the site ${says === "refused" ? "refused to" : "did not"} show us the page (${status})`;
   if (!title.trim() && !heading.trim()) return "the page came back empty";
-  // The name itself may be such a word: a game called Forbidden.
-  const shown = isJustAMoment(title) ? [title] : titleIs(title, name) ? [] : [title, heading].filter((text) => !titleIs(text, name));
-  return inItsPlace(shown.flatMap(partsOf))?.why ?? null;
+  return shownInstead({ title, heading }, name)?.why ?? null;
+}
+
+/** What else than the name of the site stands in a title or a heading. */
+const besideSite = (text: string, place: string): string[] => partsOf(text).map((part) => part.replace(/^(?:https?:\/\/)?www\./i, "")).filter((part) => ![place, domainLabel(place)].some((site) => sameName(part, site)));
+/** The page shows only a question about cookies. */
+export function asksCookies({ title, heading }: { title: string; heading: string }, place: string): boolean {
+  const said = [title, heading].map((text) => besideSite(text, place)).find((parts) => parts.length > 0);
+  return COOKIES.test(bare(said?.[0] ?? ""));
+}
+/** The same for a page of which we saw only what stands on every page of its site. On the name's own site the name of the site is the name. */
+function onlyOfSite({ title, heading }: { title: string; heading: string }, name: string, place: string): string | null {
+  if (asksCookies({ title, heading }, place)) return COOKIES_ONLY;
+  return besideSite(title.trim() ? title : heading, place).length === 0 && !sameName(domainLabel(place), name) ? "the site showed us nothing but its own name" : null;
 }
 
 /**
@@ -123,6 +167,9 @@ export function judgeReadBack(page: { status: number; url: string; title: string
   if (isSignIn(page.url, name.display) && !isSignIn(asked, name.display)) return { works: false, why: "the site asked us to sign in", unread: true };
   if (!isOnPlace(URL.parse(page.url)?.hostname ?? "", place)) return { works: false, why: "the link now leads to another site" };
   const carries = (text: string) => titleIs(text, name.display) || (named && mentions(text, name.display));
-  if (!carries(page.title) && !carries(page.heading)) return { works: false, why: "the page itself does not carry exactly this name" };
+  if (!carries(page.title) && !carries(page.heading)) {
+    const why = onlyOfSite(page, name.display, place);
+    return why ? { works: false, why, unread: true } : { works: false, why: "the page itself does not carry exactly this name" };
+  }
   return { works: true, ...(kind !== undefined && { titles: [page.title, page.heading].filter(Boolean) }) };
 }

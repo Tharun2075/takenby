@@ -27,12 +27,19 @@ const NOT_READ: [what: string, page: unknown, why: string][] = [
   ["sign-in page", loaded({ title: "Log in | Lampsite" }, "# Log in"), "the site asked us to sign in"],
   ["led to a sign-in page", loaded({ title: "Lampsite", url: `https://${SITE}/login?next=/zuvaqen` }, "# Welcome to see Zuvaqen"), "the site asked us to sign in"],
   ["led to a sign-in page elsewhere", loaded({ title: "Lampsite", url: "https://accounts.example/v3/signin/identifier" }), "the site asked us to sign in"],
+  ...["Please confirm that you are human", "Confirm you are a human", "Prove you're not a robot", "Let's confirm you are human", "Press & hold to confirm you are a human"].map((title): [string, unknown, string] => [title, loaded({ title }), "the site showed us a robot check"]),
+  ...[SITE, `www.${SITE}`, "Lampsitea", "LampsiteA.example | Lampsitea"].map((title): [string, unknown, string] => [title, loaded({ title }, "# Welcome"), "the site showed us nothing but its own name"]),
+  ["the site's name as the heading", loaded({}, `# ${SITE}`), "the site showed us nothing but its own name"],
+  ...["We value your privacy", "Before you continue to Lampsite", "Cookie consent | Lampsitea", "This website uses cookies."].map((title): [string, unknown, string] => [title, loaded({ title }, "# Mirabel"), "the site showed us only a question about cookies"]),
+  ["a question about cookies as the heading", loaded({ title: SITE }, "# We use cookies to improve your visit"), "the site showed us only a question about cookies"],
   ["empty page", loaded({}), "the page came back empty"],
 ];
 /** Pages that we saw, and one that is gone. Nothing changes for them. */
 const SEEN: [unknown, string][] = [
   [loaded({ statusCode: 404, title: "Not found" }), "the link answers 404"], [loaded({ statusCode: 410 }), "the link answers 410"],
   [loaded({ title: "Mirabel | Lampsite" }, "# Mirabel"), "the page itself does not carry exactly this name"],
+  [loaded({ title: "Mirabel | Lampsitea" }, "# We value your privacy"), "the page itself does not carry exactly this name"],
+  [loaded({ title: "Cookies for dogs | Lampsitea" }, "# Cookies for dogs"), "the page itself does not carry exactly this name"],
   [loaded({ title: "Zuvaqen", url: "https://elsewhere.example/zuvaqen" }, "# Zuvaqen"), "the link now leads to another site"],
 ];
 /** The page is on a site that the visitor chose, or on one that was found for the kind. */
@@ -142,4 +149,14 @@ test("NR6 a code search that ran out of time does not say that there is no such 
   assert.equal(cut.verdict.advice, "Look closer");
   assert.equal(cut.verdict.line, "No exact page found, but code projects could not be checked in full.");
   assert.equal(cut.paid, whole.paid);
+});
+
+test("NR7 a page on the name's own site, where the site's address is the name, is told as before, and so is one that carries the name below the site's", () => {
+  const read = (name: string, place: string, title: string, heading = "") => judgeReadBack({ status: 200, url: `https://${place}/`, title, heading }, parseName(name), place, false);
+  assert.equal(read("Etsy", "etsy.com", "Etsy").works, true);
+  assert.equal(read("Etsy.com", "etsy.com", "etsy.com").works, true);
+  assert.deepEqual(read("Etsy", "etsy.com", "etsy.com"), { works: false, why: "the page itself does not carry exactly this name" });
+  assert.equal(read("Zuvaqen", "etsy.com", "etsy.com", "Zuvaqen").works, true);
+  assert.equal(read("Zuvaqen", "etsy.com", "etsy.com", "Zuvaqen: a lamp").works, true);
+  assert.equal(read("Cookie Consent", "etsy.com", "Cookie consent").works, true);
 });

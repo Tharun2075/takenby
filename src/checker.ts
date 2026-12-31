@@ -7,7 +7,7 @@ import { quotable, readCom, unreadCom } from "./com-page.ts";
 import { WIKI } from "./entry-search.ts";
 import { askedByCode, KIND_SEARCH_MS, MOST_ON_KIND, pagesSaid, toldBefore, unasked } from "./kind-question.ts";
 import { saysItIs, titleKinds, whatPageSays } from "./kind.ts";
-import { inTitleCase, lostInDomain, mentions, type Name, sameName, spellingsOf, titleKey } from "./names.ts";
+import { inTitleCase, longerOf, lostInDomain, mentions, type Name, sameName, spellingsOf, titleKey } from "./names.ts";
 import { anyWords, commonSites, EXAMPLE_WORDS, MOST_FOUND, wholeSite, WORDS_ASKED } from "./sites.ts";
 import { argsFor, CODE_PLACE, kindNeed, missingFact, type Need, NEED_IDS, needOf, type NeedId } from "./needs.ts";
 import { type Anew, NONE_FITS, type Plan, type Planned, type PlannedRoute, type Planner, type Plans } from "./planner.ts";
@@ -498,8 +498,8 @@ export class Checker {
       if (isGone()) return done(unasked(kind, question, "question", stopped()));
       own = { need: search.need, plan };
     }
-    const job: Job<KindQuestion, { found: KindFound[]; results: number }> = { need: "web", part: "kind", about: question, cacheKey: kindKey(name, kind), cacheHours: 24, input: { name, kind }, reader: kindPages, sameSearch: true, own };
-    let outcome: Outcome<{ found: KindFound[]; results: number }>;
+    const job: Job<KindQuestion, { found: KindFound[]; results: number; seen?: string[] }> = { need: "web", part: "kind", about: question, cacheKey: kindKey(name, kind), cacheHours: 24, input: { name, kind }, reader: kindPages, sameSearch: true, own };
+    let outcome: Outcome<{ found: KindFound[]; results: number; seen?: string[] }>;
     const asked = performance.now();
     try {
       outcome = await this.#run(job, report);
@@ -508,7 +508,7 @@ export class Checker {
       const late = error instanceof CallError && !error.down && (error.kind === "timeout" || (error.kind === "busy" && !calls.every(notAsked)));
       return done(unasked(kind, question, "question", { ...failed(error), ...(calls.every(notAsked) && { notRun: true as const }) }, { late, service: calls.findLast((r) => !notAsked(r))?.service ?? "" }));
     }
-    const { facts: { found, results }, service, cached, savedAt } = outcome;
+    const { facts: { found, results, seen }, service, cached, savedAt } = outcome;
     const open = isGone() ? undefined : this.#toOpen(found, kind, before, isAvoid);
     const pages: KindPage[] = [];
     for (const { title, url, site, exact, past } of found) {
@@ -523,7 +523,7 @@ export class Checker {
       }
       else pages.push(look(isAvoid ? "we did not open it, as the advice is “Avoid” already" : !this.#placesCount ? "no page is opened again here" : isGone() ? stopped().why : "we did not open it, as only one page is opened"));
     }
-    return done({ kind, question, state: "answered", service, ms: Math.round(performance.now() - asked), cached, ...(savedAt && { savedAt }), results, pages, said: pagesSaid(kind, pages, results) });
+    return done({ kind, question, state: "answered", service, ms: Math.round(performance.now() - asked), cached, ...(savedAt && { savedAt }), results, pages, ...(seen && { seen }), said: pagesSaid(kind, pages, results) });
   }
   /** The plan of the new search, waited for until it has had its time. Its row is told once, also when it gave nothing. */
   async #kindPlan(search: KindSearch, askedBefore: string[], until: number, report: Report): Promise<Plan> {
@@ -881,13 +881,13 @@ export class Checker {
     const ended = ran.filter((r): r is CallRow => r.step === "call" && r.part === id && r.outcome !== "ok");
     const not = ended.map((r) => r.service);
     const lately = ran.flatMap((r) => (r.step === "call" && r.part === id && r.outcome === "ok" ? [r.service] : [])).concat(beside?.spare ?? []);
-    const job: Job<MissingInput, { page: Found | null }> = {
+    const job: Job<MissingInput, { page: Found | null; seen?: string[] }> = {
       need: id, about: question, cacheKey: `missing ${name.key}`, cacheHours: 24, input, reader: missingPage, missing: { id, not, ended, lately, plan: beside?.plan },
     };
     const asked = { question, ...(beside && { beside: true as const }) };
     try {
       const { facts, service } = await this.#run(job, report);
-      return { ...asked, state: "answered", service, page: facts.page };
+      return { ...asked, state: "answered", service, page: facts.page, ...(facts.seen && { seen: facts.seen }) };
     } catch (error) {
       const unasked = error instanceof CallError && (error.unsent || error.attempts.every((a) => a.outcome === "out_of_credits"));
       return { ...asked, state: "failed", why: reason(error), ...(unasked && { notAsked: true as const }) };
@@ -908,7 +908,7 @@ export class Checker {
 
   /** `label` is the spelling whose .com is gone. */
   async #variants(name: Name, label: string, report: Report): Promise<VariantsFollowUp> {
-    const tried = [`get${label}`, `try${label}`, `${label}hq`, `${label}app`].map((longer) => `${longer}.com`);
+    const tried = longerOf(label).map((longer) => `${longer}.com`);
     const job: Job<string[], DomainFact[]> = {
       need: "domains", part: "variants", cacheKey: `variants of ${name.key}`, cacheHours: 24, input: tried, reader: domainPrices,
     };

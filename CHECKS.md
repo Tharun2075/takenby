@@ -603,8 +603,11 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
 - ND4 ND5 ND6 ND8 The same for a page worth a look whose title is exactly this name, with and without the .com beside it. A title that says more than the name changes nothing.
 - ND7 A website where our search found nothing, and another question found a page after all, does not say that there is none.
 - ND9 In a real browser no sentence of the whole visible page denies such a page, live and from the saved answer (skipped where no Chromium is installed).
-- CP22 CP23 Of a page at the .com that refused us, or did not work just then, we say that we did not see who is there; only 404 and 410 say that there is no page. A broker's title and a market's address are an offer, and real firms' titles stay.
+- CP22 CP23 Of a page at the .com that refused us, or did not work just then, we say that we did not see who is there; only 404 and 410 say that there is no page. A market's address is an offer, a title only when it says so of this domain, and firms' titles stay, also a broker's.
 - CP21 An offer and a refusal are read by one rule, whether the web search, a found website or the page at the .com shows them.
+- CS1 to CS6 (`tests/com-seen.test.ts`) The line of the .com, the card of the domains and the headline never deny one another: the registrar saying free, held, unknown and nothing, each with a page of
+  the name, one without it, an offer, a parked page, a refusal, an error, a 404 and no answer; streamed, not streamed, saved and in a real browser, also when the web search has met the page too. A .com
+  that leads to another domain of the name, and a page met by the question about the kind, count as seen there. A .com that is not held is never opened, and no paid call is added.
 - CP10 to CP14 and CP20 The money: 3 calls, 12 with the usual step, 2 at most for the page; it comes after the step and takes nothing from it; each limit, the count, the failures and the places, with nothing sent; the numbers in the details.
 - CP15 to CP18 Services that never answer, an outage, a second visitor at the same time and later, one who leaves, and a name with two spellings.
 - CP19 In a real browser at 1280 and 320 px (skipped where no Chromium is installed): the place is there with the advice, and the title is text.
@@ -653,13 +656,19 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
   load it is never shown and nothing moves. Without JavaScript another line stands there at once.
 - CW11 (`tests/counted-words.test.ts`) With `HELD_BALANCE` at 0, 25, 50, 75, 100, 150 and 200, one test each: what is said of the lookups that are
   kept is true, and never more are kept than there are. CW12 A project with one star reads "1 star".
-- NR1 to NR6 (`tests/not-read.test.ts`) A page that was found and that its site did not show us (any status but 2xx, 404 and 410, a robot check, "access
+- NR1 to NR7 (`tests/not-read.test.ts`) A page that was found and that its site did not show us (any status but 2xx, 404 and 410, a robot check, "access
   denied", a sign-in page, an empty page) is told as found and not confirmed, on a chosen site and on one found for the kind, in the advice, the lines, a
   comparison and "What ran", and costs no more paid calls than a page that is gone. That one, and a page seen under another name, are told as before. A robot
   check in place of an entry of the encyclopedia, and a code search that ran out of time, do not say that there is none.
-- DO1 to DO8 (`tests/domain-offer.test.ts`) A page that only offers a domain of the name, on the name's own address or elsewhere, is told as that. It counts as no
+- DO1 to DO14 (`tests/domain-offer.test.ts`) A page that only offers a domain of the name, on the name's own address or elsewhere, is told as that. It counts as no
   use, the advice is "Look closer", and nothing says that the name or the address is free, also when the registrar said so: in the advice, the tiles, a
-  comparison and a real browser. 22 titles of firms with broker, domain, sale or parked in them are no offers and keep the words they had.
+  comparison and a real browser. 24 titles of firms with broker, domain, sale or parked in them are no offers and keep the words they had.
+  Neither are 28 titles of a site that is used, of news or with an open question, on the name's own address and elsewhere, with the .com taken, not taken and not
+  known, nor anything that only the text of a page says. When it is not said which domain is offered, the .com is told neither as offered nor as free. Only the domain that is
+  named is told as offered, and not when a website was seen there.
+- ST1 to ST10 (`tests/seen-there.test.ts`) A domain at whose own address a page was seen is never told as one that can be registered: eight kinds of page, .com
+  and .io, with the registrar saying free, held and nothing, in the verdict, the whole JSON answer, the lines sent while it runs, the longer names, a comparison, a
+  saved run and a real browser. A search result at the name's own address whose title shows only a refusal is no holder and no use. No check makes more paid calls.
 - LM1 to LM9 (`tests/list-page.test.ts`) The encyclopedia's list of meanings never stands after "Who holds it", with "(disambiguation)" in its title or without, alone and beside
   other holders, for one name, in a comparison, in the saved runs and in a real browser. Where it stood among the holders it keeps its link on a line of its own; where it did not, there is
   no such line. Alone, the line says that we name no holder and that the encyclopedia lists the name; below a headline that names a thing of the list only the second.

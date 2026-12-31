@@ -5,7 +5,7 @@ For developers. The [README](../README.md) says what TakenBy does and shows one 
 Three numbers. The first is from the saved test output, [test-output.txt](test-output.txt), the others from
 [the saved run](../runs/saved-run.json):
 
-- **964** automatic tests, and none fails
+- **987** automatic tests, and none fails
 - **1 of 1** failed searches in the saved run was answered by another service (a refusal that we did
   not cause)
 - **4** paid calls for that whole check, three chosen websites included
@@ -167,11 +167,15 @@ For a single name whose .com cannot be registered, the page says who is there, a
   title has exactly this name, no sentence of the result denies the page: the headline then says "no page with exactly this name was found, apart from the one at the .com". The
   .com stands under "Who holds it" only when the title has exactly this name.
 - **What names nobody** is said as what it looks like: for sale, parked, without content yet, a login, a check for robots, a title
-  that only says "Home" or the address ([src/com-page.ts:46](../src/com-page.ts#L46)). Offers and refusals are read by the same rules as for every
-  page that was found ([src/domain-offer.ts:19](../src/domain-offer.ts#L19), [src/place-rule.ts:78](../src/place-rule.ts#L78)); only here it also counts where the address led to. These are lists of words of our own, mostly English, so a page may be
+  that only says "Home" or the address ([src/com-page.ts:45](../src/com-page.ts#L45)). Offers and refusals are read by the same rules as for every
+  page that was found ([src/domain-offer.ts:32](../src/domain-offer.ts#L32), [src/place-rule.ts:78](../src/place-rule.ts#L78)); only here it also counts where the address led to and which status it gave. A title counts as an offer only when it
+  says so of this very domain: the title of a firm of domain brokers is quoted like any other. These are lists of words of our own, mostly English, so a page may be
   taken for another sort. The title is quoted beside it, so you can see for yourself.
 - **A page that did not let us in denies nobody.** When it refused us (401, 403, 407, 429, 451), did not work just then (5xx), is down for maintenance or gives another status, the line says so,
   and that we did not see who is there. Only 404 and 410 say that there is no page.
+- **A page seen there is a page seen at that domain.** So the .com, and another domain of the name that it leads to, is never told as one that can be registered, by the one rule for
+  every page ([src/seen-there.ts](../src/seen-there.ts)). A .com that answers 404 or 410, or does not answer, was not seen.
+  When a page was read there in the last 24 hours and the registrar now says something else, the page is still told, and nobody is asked for it.
 - **It comes last:** after the advice, the step and the question about the kind. When the most that this question and the page may cost is left, both run side by side. So it takes no paid call that one of them could need. It
   makes at most 2, second tries included, leaves the part for plain names, the last 4 failures and 2 of the 5 places to others, and ends within the time
   of the check, or of the step. When it does not run, one line says why.
@@ -318,7 +322,7 @@ about 38 good ones. We tried it on texts it was not made with, 1,054 description
 535 kinds read, we judged 2 and about 9 to be wrong or to say nothing.
 
 **Who is named first.** For a name typed alone, holders stand in this order. The headline names the first one, and the
-others stay in the list ([src/verdict.ts:203](../src/verdict.ts#L203)).
+others stay in the list ([src/verdict.ts:204](../src/verdict.ts#L204)).
 
 1. The encyclopedia's own article under exactly this name, about something made or run that is still there.
 2. The company on the name's .com.

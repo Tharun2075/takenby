@@ -4,7 +4,7 @@ import type {
 import { finishOnce, joined, joinedList, type MayFinish } from "../src/finish.ts";
 import { articleSaid, comparedSaid, isTitledWithKind, KindError, oneKind, parseKind, sitesSaid } from "../src/kind.ts";
 import { NameError, parseNames, projectName } from "../src/names.ts";
-import { AGAIN_NOW, againFrom, besideChecks, foundLater, type Late, hostOf, starsSaid, MEANING, type Piece, onePerSite, searchedOn, SILENT_MS, silentSaid, SITES_FOR_IT, containSaid, ASKING_AGAIN, outageOfNames, outageParts, outageSaid, tooEarly, KINDS_TO_PRESS, knownSaid, LAST_RESORT, STEP_STOPPED, stepSaid, comNext, comStopped, changedSaid, foundTooSaid, kindHow, kindNext, kindStopped, TITLES, addressParts, anewSaid, basicLine, byWeight, chosenLine, comparedLine, newQuestion, savedFrom, savedSaid, whySwitched, INDEX_ONLY, noCompany, noPage, noProject, notCheckedLine, offeredSaid, passedBefore, passedSaid, sayKind, searchedSaid, servicesSaid, sideLine, webRead, type Weights } from "../src/page-lines.ts";
+import { AGAIN_NOW, againFrom, besideChecks, foundLater, type Late, hostOf, starsSaid, MEANING, type Piece, onePerSite, searchedOn, SILENT_MS, silentSaid, SITES_FOR_IT, containSaid, ASKING_AGAIN, outageOfNames, outageParts, outageSaid, tooEarly, KINDS_TO_PRESS, knownSaid, LAST_RESORT, STEP_STOPPED, stepSaid, comNext, comStopped, changedSaid, foundTooSaid, kindHow, kindNext, kindStopped, TITLES, addressParts, anewSaid, basicLine, byWeight, chosenLine, comparedLine, newQuestion, savedFrom, savedSaid, whySwitched, INDEX_ONLY, noCompany, noPage, noProject, notCheckedLine, offeredSaid, passedBefore, passedSaid, sayKind, searchedSaid, servicesSaid, sideLine, UNSURE, webRead, type Weights } from "../src/page-lines.ts";
 import { parsePlaces, PlacesError } from "../src/places.ts";
 import { chosenSaid, noRouteSaid } from "../src/place-said.ts";
 import type { Attempt } from "../src/reliability.ts";
@@ -116,10 +116,11 @@ function price(d: DomainFact): string {
   const renewal = d.renewal !== d.price ? `, then $${d.renewal?.toFixed(2)}` : "";
   return `, $${d.price?.toFixed(2)} ${years}${renewal}${d.premium ? ", premium" : ""}`;
 }
-/** `offered`: a page there only offers the domain, or says that it is parked. Then it is taken, whatever the registrar says. */
+/** `offered`: a page offers the domain, or may mean it, or says that it is parked. Then it is not told as free, whatever the registrar says. */
 type DomainShown = DomainFact & { offered?: string | undefined };
 const domainRow = (d: DomainShown, taken: string[] = []) => item(link(d.domain, d.url), ": ", ...(
-  d.offered && d.state !== "held" ? [word(d.offered, "weak")]
+  d.state === "unsure" ? [word(UNSURE, "weak")]
+  : d.offered && d.state !== "held" ? [word(d.offered, "weak")]
   : d.state === "free" ? [word("can be registered", "free"), price(d)]
   : d.state === "held" ? [word("cannot be registered", "weak"), taken.includes(d.domain) ? ", has a website" : ""]
   : [word("could not check", "unknown")]));
@@ -221,11 +222,19 @@ function showPlace(result: PlaceResult, name: string): void {
 
 /** The answer that stands on the page, with what came after it. */
 let answerNow: FullAnswer | null = null;
+/** The list of the domains, and with the advice what a page says of them and the word above them. */
+let domainsNow: DomainFact[] = [];
+function showDomains(domains: DomainFact[], verdict?: Verdict): void {
+  domainsNow = domains;
+  tile("domains").querySelector(".domain-list")?.replaceChildren(...domainNodes(domains.map((d) => ({ ...d, offered: verdict?.offered?.[d.domain] })), verdict?.taken, verdict?.cells.domains.state === "clash"));
+  if (verdict) tile("domains").querySelector(".state")!.replaceChildren(word(...cellWord(verdict.cells.domains)));
+}
 /** After the page at the .com or the question about the kind: what the other parts say of "none found" must be true beside it. */
 function showBeside(late: Late, verdict: Verdict): void {
   if (!answerNow) return;
   answerNow = { ...answerNow, followUps: { ...answerNow.followUps, ...late }, verdict };
-  const { checks: { web }, followUps, places = [], name } = answerNow;
+  const { checks: { web, domains }, followUps, places = [], name } = answerNow;
+  if (domains.state === "answered") showDomains(domainsNow, verdict);
   if (web.state === "answered") {
     tile("web").querySelector(".state")!.replaceChildren(word(...cellWord(verdict.cells.web)));
     const none = tile("web").querySelector(".no-page");
@@ -734,7 +743,7 @@ function showAnswer(answer: FullAnswer): void {
   showStates(answer);
   showVerdict(verdict.shown, verdict.line, verdict.label ? VERDICTS[verdict.label]! : "unknown", ...foundSaid(verdict));
   showThree(verdict);
-  if (answer.checks.domains.state === "answered") tile("domains").querySelector(".domain-list")!.replaceChildren(...domainNodes(answer.checks.domains.facts.domains.map((d) => ({ ...d, offered: verdict.offered?.[d.domain] })), verdict.taken, verdict.cells.domains.state === "clash"));
+  if (answer.checks.domains.state === "answered") showDomains(answer.checks.domains.facts.domains, verdict);
   arrange(answer);
   // The box below says it, with the button.
   get("not-run").hidden = !verdict.notRun || verdict.notRun.includes(ROUTER_DOWN);
@@ -772,6 +781,11 @@ function showAnswer(answer: FullAnswer): void {
   answerNow = answer;
   showBeside(answer.followUps, verdict);
   showNotChecked(verdict.notChecked);
+  const { variants } = answer.followUps;
+  if (variants?.state === "answered") {
+    free.clear();
+    keepFree(variants.free);
+  }
   showLonger(verdict.reasons.some((r) => r.level === "strong"));
   const all = Object.values(answer.checks);
   get("checked").textContent = all.every((c) => c.cached) ? savedFrom(all.flatMap((c) => c.savedAt ?? []), moment) : "";
@@ -854,6 +868,12 @@ function showLine(line: StreamLine, name: string, others?: KindSeen[]): void {
     case "repo": return showRepo(line.result);
     case "again": return showAgain(line.check, line.result);
     case "variants": return showVariants(line.result);
+    case "domains":
+      showDomains(line.domains, line.verdict ?? answerNow?.verdict);
+      free.clear();
+      keepFree(line.longer);
+      if (document.getElementById("free")) showLonger(false);
+      return;
     case "place":
       placesNow.push(line.result);
       if (sitesNow) get("sites-said").replaceChildren(...sitesSaid(sitesNow, name, placesNow).map((text) => el("p", {}, text)));
@@ -1363,6 +1383,7 @@ function followStep(answer: FullAnswer, step: Step, mine: number, own: AbortCont
       stepped = line.result;
       return end(stepSaid(name, line.result, ranNow));
     }
+    if (line.type === "domains" && line.verdict) shown = showInWords(shown, line.verdict, {});
     if (line.type === "error") return cut();
     if (line.type === "sites") {
       kindOfSites = line.result.kind;

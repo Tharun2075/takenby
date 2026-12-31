@@ -631,3 +631,6 @@ export const MEANING = "What the word means";
 /** "1 star", "21,500 stars" */
 export const starsSaid = (stars: number): string => `${stars.toLocaleString("en")} ${stars === 1 ? "star" : "stars"}`;
 export const hostOf = (url: string): string => (URL.canParse(url) ? new URL(url).hostname.replace(/^www\./, "") : url);
+
+/** Of a domain that the registrar calls free and at which a page was seen (seen-there.ts). */
+export const UNSURE = "not certain, because the registrar's answer and a page seen there do not agree";
