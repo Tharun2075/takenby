@@ -405,6 +405,13 @@ Each has an id used in the test names. A step is done when its checks pass.
 - KB3 They stand there only with that line: not on saved runs, not with a kind or sites, not while paid lookups rest.
 - KB4 They are 44 px high, named for a screen reader, and the page says that it finds no websites for some kinds.
 
+## A similar spelling is not the name (`tests/near-spelling.test.ts`)
+- NS1 "Calibre" leads to Caliber: it is said as a similar spelling, below the entries with exactly the name, and is no holder. Recorded.
+- NS2 The same for a well known firm: "Addidas" leads to Adidas, and that alone is no use of the name. Recorded.
+- NS3 The same thing under another title goes on counting: Postgres, Photoshop, Golang, VSCode, WordPress. Recorded.
+- NS4 Capital letters and accents make no other spelling, and a longer word is another title, not a spelling.
+- NS5 A holder with exactly the name counts, even where its link leads to the page with the similar spelling.
+
 ## The order of the lines in a tile (`tests/tile-order.test.ts`)
 - TO1 The entry that decides the advice stands first, and a plain word or subject that is no holder stands last.
 - TO2 In every tile the first line is the one that its label speaks of. TO3 What was not weighed keeps its order, and no line is lost.

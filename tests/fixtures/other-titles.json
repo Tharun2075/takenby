@@ -1,0 +1,92 @@
+{
+ "about": "Real answers of the encyclopedia's own service through the router, 31 December 2026, by the title that was asked for, cut to the fields we read.",
+ "Calibre": {
+  "type": "standard",
+  "title": "Caliber",
+  "description": "Internal diameter of the barrel of a gun",
+  "extract": "In guns, particularly firearms, but not artillery, where a different definition may apply, caliber is the specified nominal internal diameter of the gun barrel bore – regardless of how or where the bore is measured and whether the finished bore matches that specification. It is measured in inches or in millimeters. Since metric and US customary units do not convert evenly at this scale, metric conversions of caliber measured in decimal inches are typically approximations of the precise specifications in non-metric units, and vice versa.",
+  "content_urls": {
+   "desktop": {
+    "page": "https://en.wikipedia.org/wiki/Caliber"
+   }
+  }
+ },
+ "Addidas": {
+  "type": "standard",
+  "title": "Adidas",
+  "description": "German multinational clothing and apparel corporation",
+  "extract": "Adidas AG is a German multinational athletic apparel and footwear corporation headquartered in Herzogenaurach, Germany. It is the largest sportswear manufacturer in Europe, and the second largest in the world, after Nike. It is the holding company for the Adidas Group, which also owns an 8.33% stake in the football club Bayern Munich, and Runtastic, a fitness technology company. Adidas's revenue for 2024 was listed at €23 billion. Adidas is known for its brand image, extensive long origin history for participating in sponsoring athletes, and gear in the FIFA World Cup series. The brand is also recognized for performance innovation of their shoes with ties within sports culture and durability with their focus of sport shoes, clothing, backpacks, and other accessories. In February 2024, the company introduced the global brand tagline \"You Got This\" to replace its long-running \"Impossible Is Nothing\" slogan.",
+  "content_urls": {
+   "desktop": {
+    "page": "https://en.wikipedia.org/wiki/Adidas"
+   }
+  }
+ },
+ "Colour": {
+  "type": "standard",
+  "title": "Color",
+  "description": "Perception caused by wavelengths of light",
+  "extract": "Color is the visual perception produced by the activation of the different types of cone cells in the eye caused by light. Though color is not an inherent property of matter, color perception is related to an object's light absorption, emission, reflection and transmission. For most humans, visible wavelengths of light are the ones perceived in the visible light spectrum, with three types of cone cells (trichromacy). Other animals may have a different number of cone cell types or have eyes sensitive to different wavelengths, such as bees that can distinguish ultraviolet, and thus have a different color sensitivity range. Animal perception of color originates from different light wavelength or spectral sensitivity in cone cell types, which is then processed by the brain.",
+  "content_urls": {
+   "desktop": {
+    "page": "https://en.wikipedia.org/wiki/Color"
+   }
+  }
+ },
+ "Postgres": {
+  "type": "standard",
+  "title": "PostgreSQL",
+  "description": "Free and open-source object relational database management system",
+  "extract": "PostgreSQL, also known as Postgres, is a free and open-source relational database management system (RDBMS) emphasizing extensibility and SQL compliance. PostgreSQL features transactions with atomicity, consistency, isolation, durability (ACID) properties, automatically updatable views, materialized views, triggers, foreign keys, and stored procedures.\nIt is supported on all major operating systems, including Windows, Linux, macOS, FreeBSD, OpenBSD and NetBSD, and handles a range of workloads from single machines to data warehouses, data lakes, or web services with many concurrent users.",
+  "content_urls": {
+   "desktop": {
+    "page": "https://en.wikipedia.org/wiki/PostgreSQL"
+   }
+  }
+ },
+ "Golang": {
+  "type": "standard",
+  "title": "Go (programming language)",
+  "description": "Programming language",
+  "extract": "Go is a high-level, general-purpose programming language that is statically typed and compiled. Originally designed in 2007 by Robert Griesemer, Rob Pike, and Ken Thompson, Go was publicly announced in November 2009, and is developed by Google and community contributors. Go has a simple syntax similar to C++, as well as garbage collection, structural typing, CSP-style concurrency, and a broad standard library.",
+  "content_urls": {
+   "desktop": {
+    "page": "https://en.wikipedia.org/wiki/Go_(programming_language)"
+   }
+  }
+ },
+ "VSCode": {
+  "type": "standard",
+  "title": "Visual Studio Code",
+  "description": "Integrated development environment from Microsoft",
+  "extract": "Visual Studio Code is an integrated development environment developed by Microsoft for Windows, Linux, macOS and web browsers. Features include support for debugging, syntax highlighting, intelligent code completion, snippets, code refactoring, and embedded version control with Git. Users can change the theme, keyboard shortcuts and preferences, as well as install extensions that add functionality, including to extend its capabilities to function as an IDE for other languages.",
+  "content_urls": {
+   "desktop": {
+    "page": "https://en.wikipedia.org/wiki/Visual_Studio_Code"
+   }
+  }
+ },
+ "Photoshop": {
+  "type": "standard",
+  "title": "Adobe Photoshop",
+  "description": "Raster graphics editing software",
+  "extract": "Adobe Photoshop is a proprietary raster graphics editor developed and published by Adobe for Windows and macOS. It was created in 1987 by Thomas and John Knoll. It is the most used tool for professional digital art, especially in raster graphics editing, and its name has become genericised as a verb although Adobe disapproves of such use.",
+  "content_urls": {
+   "desktop": {
+    "page": "https://en.wikipedia.org/wiki/Adobe_Photoshop"
+   }
+  }
+ },
+ "Wordpress": {
+  "type": "standard",
+  "title": "WordPress",
+  "description": "Content management system",
+  "extract": "WordPress is a web content management system. It was originally created as a tool to publish blogs but has evolved to support publishing other web content, including more traditional websites, mailing lists, Internet forums, media galleries, membership sites, learning management systems, and online stores. Available as free and open-source software, WordPress is among the most popular content management systems – it was used by 22.52% of the top one million websites as of December 2024.",
+  "content_urls": {
+   "desktop": {
+    "page": "https://en.wikipedia.org/wiki/WordPress"
+   }
+  }
+ },
+ "Calibre (disambiguation)": "<!DOCTYPE html>\n<html prefix=\"dc: http://purl.org/dc/terms/ mw: http://mediawiki.org/rdf/\" about=\"//en.wikipedia.org/wiki/Special:Redirect/revision/1371913577\"><head prefix=\"mwr: //en.wikipedia.org/wiki/Special:Redirect/\"><meta charset=\"utf-8\"/><link rel=\"dc:replaces\" resource=\"mwr:revision/1320135595\"/><meta property=\"mw:revisionSHA1\" content=\"8ug89og17jo4wm4410cycy3n3vlwa8y\"/><meta property=\"dc:modified\" content=\"2026-08-29T08:16:01Z\"/><meta property=\"mw:pageNamespace\" content=\"0\"/><meta property=\"mw:pageId\" content=\"3700976\"/><meta property=\"mw:htmlVersion\" content=\"2.8.0\"/><meta property=\"mw:html:version\" content=\"2.8.0\"/><base href=\"//en.wikipedia.org/wiki/\"/><link rel=\"dc:isVersionOf\" href=\"//en.wikipedia.org/wiki/Calibre_(disambiguation)\"/><title>Calibre (disambiguation)</title><meta property=\"mw:jsConfigVars\" content='{\"wgParsoidHtmlVersion\":\"2.8.0\"}'/><link rel=\"stylesheet\" href=\"/w/load.php?lang=en&amp;modules=mediawiki.skinning.content.parsoid%7Cmediawiki.skinning.interface%7Csite.styles&amp;only=styles&amp;skin=vector\"/><meta http-equiv=\"content-language\" content=\"en\"/><meta http-equiv=\"vary\" content=\"Accept\"/><meta http-equiv=\"x-mediawiki-render-id\" content=\"1489e420-f7d1-11f1-9900-9fa72fca6934\"/></head><body class=\"mw-content-ltr sitedir-ltr ltr mw-body-content mediawiki mw-parser-output parsoid-body\" lang=\"en\" dir=\"ltr\" data-mw-parsoid-version=\"0.25.0.0-alpha6\" data-mw-html-version=\"2.8.0\"><section data-mw-section-id=\"0\" id=\"mwAQ\"><!--See [[WP:ENGVAR]] and the spelling of the title of this dab before changing spellings-->  \n<span class=\"mw-empty-elt\" about=\"#mwt1\" typeof=\"mw:Transclusion\" data-mw='{\"parts\":[{\"template\":{\"target\":{\"wt\":\"wiktionary\",\"href\":\"./Template:Wiktionary\"},\"params\":{\"1\":{\"wt\":\"calibre\"},\"2\":{\"wt\":\"caliber\"}},\"i\":0}}]}' id=\"mwAg\"></span><div class=\"side-box side-box-right plainlinks sistersitebox\" about=\"#mwt1\" id=\"mwAw\">\n<div class=\"side-box-flex\">\n<div class=\"side-box-image\"><span class=\"noviewer sister-project-logo\" typeof=\"mw:File\"><a href=\"./File:Wiktionary-logo-en-v2.svg\" class=\"mw-file-description\"><img resource=\"./File:Wiktionary-logo-en-v2.svg\" src=\"//thumb.wikimedia.org/wikipedia/commons/thumb/9/99/Wiktionary-logo-en-v2.svg/40px-Wiktionary-logo-en-v2.svg.png?utm_source=en.wikipedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail\" decoding=\"async\" loading=\"lazy\" srcset=\"//thumb.wikimedia.org/wikipedia/commons/thumb/9/99/Wiktionary-logo-en-v2.svg/120px-Wiktionary-logo-en-v2.svg.png?utm_source=en.wikipedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail 2x\" alt=\"Wiktionary logo\" data-file-width=\"512\" data-file-height=\"512\" data-file-type=\"drawing\" height=\"40\" width=\"40\" class=\"mw-file-element\"/></a></span></div>\n<div class=\"side-box-text plainlist\">Look up <i><b><a rel=\"mw:WikiLink/Interwiki\" href=\"https://en.wiktionary.org/wiki/calibre\" title=\"wiktionary:calibre\" class=\"extiw\">calibre</a></b></i><span typeof=\"mw:Entity\"> </span>or <i><b><a rel=\"mw:WikiLink/Interwiki\" href=\"https://en.wiktionary.org/wiki/caliber\" title=\"wiktionary:caliber\" class=\"extiw\">caliber</a></b></i> in Wiktionary, the free dictionary.</div></div>\n</div>\n<p id=\"mwBA\"><b id=\"mwBQ\"><a rel=\"mw:WikiLink\" href=\"./Caliber\" title=\"Caliber\" id=\"mwBg\">Caliber</a></b> or calibre is the diameter of a gun barrel.</p>\n\n<p id=\"mwBw\"><b id=\"mwCA\">Calibre</b> or <b id=\"mwCQ\">caliber</b> may also refer to:</p>\n<span class=\"mw-empty-elt\" about=\"#mwt6\" typeof=\"mw:Transclusion\" data-mw='{\"parts\":[{\"template\":{\"target\":{\"wt\":\"TOC right\",\"href\":\"./Template:TOC_right\"},\"params\":{},\"i\":0}}]}' id=\"mwCg\"></span><div class=\"tocright  \" about=\"#mwt6\" id=\"mwCw\"><meta property=\"mw:PageProp/toc\"/></div>\n</section><section data-mw-section-id=\"1\" id=\"mwDA\"><h2 data-mw-wikitext=\"\" id=\"Science_and_technology\">Science and technology</h2>\n<ul id=\"mwDQ\"><li id=\"mwDg\"><a rel=\"mw:WikiLink\" href=\"./Caliber_(artillery)\" title=\"Caliber (artillery)\" id=\"mwDw\">Caliber (artillery)</a>, a measure of barrel diameter and length</li>\n<li id=\"mwEA\"><a rel=\"mw:WikiLink\" href=\"./Caliber_(horology)\" title=\"Caliber (horology)\" class=\"mw-redirect\" id=\"mwEQ\">Caliber (horology)</a>, a designation of clockwork movements</li>\n<li id=\"mwEg\"><a rel=\"mw:WikiLink\" href=\"./Caliber_(mathematics)\" title=\"Caliber (mathematics)\" id=\"mwEw\">Caliber (mathematics)</a>, a cardinal κ associated with a topological space</li>\n<li id=\"mwFA\"><a rel=\"mw:WikiLink\" href=\"./Calibre_(software)\" title=\"Calibre (software)\" id=\"mwFQ\">Calibre (software)</a>, an ebook manager and editor</li></ul>\n\n</section><section data-mw-section-id=\"2\" id=\"mwFg\"><h2 data-mw-wikitext=\"\" id=\"Arts,_entertainment_and_media\"><span id=\"Arts.2C_entertainment_and_media\" typeof=\"mw:FallbackId\"></span>Arts, entertainment and media</h2>\n<ul id=\"mwFw\"><li id=\"mwGA\"><a rel=\"mw:WikiLink\" href=\"./Calibre_(musician)\" title=\"Calibre (musician)\" id=\"mwGQ\">Calibre (musician)</a> (born Dominick Martin), Northern Irish drum and bass producer</li>\n<li id=\"mwGg\"><a rel=\"mw:WikiLink\" href=\"./Calibre_(film)\" title=\"Calibre (film)\" id=\"mwGw\"><i id=\"mwHA\">Calibre</i> (film)</a>, a 2018 thriller film</li></ul>\n\n<section data-mw-section-id=\"3\" id=\"mwHQ\"><h3 data-mw-wikitext=\"\" id=\"Comics\">Comics</h3>\n<ul id=\"mwHg\"><li id=\"mwHw\"><a rel=\"mw:WikiLink\" href=\"./Caliber_(Radical_Comics)\" title=\"Caliber (Radical Comics)\" id=\"mwIA\"><i id=\"mwIQ\">Caliber</i> (Radical Comics)</a>, a comic book limited series from Radical Comics</li>\n<li id=\"mwIg\"><a rel=\"mw:WikiLink\" href=\"./Caliber_Comics\" title=\"Caliber Comics\" id=\"mwIw\">Caliber Comics</a>, an American comic book publisher</li>\n<li id=\"mwJA\"><a rel=\"mw:WikiLink\" href=\"./Calibre_(comics)\" title=\"Calibre (comics)\" class=\"mw-redirect\" id=\"mwJQ\">Calibre (comics)</a>, an Azteca Publications character</li>\n<li id=\"mwJg\">Caliber, a Marvel Comics supervillain and enemy of <a rel=\"mw:WikiLink\" href=\"./Alpha_Flight\" title=\"Alpha Flight\" id=\"mwJw\">Alpha Flight</a></li></ul>\n\n</section></section><section data-mw-section-id=\"4\" id=\"mwKA\"><h2 data-mw-wikitext=\"\" id=\"Other_uses\">Other uses</h2>\n<ul id=\"mwKQ\"><li id=\"mwKg\"><a rel=\"mw:WikiLink\" href=\"./Caliber_40\" title=\"Caliber 40\" id=\"mwKw\">Caliber 40</a>, an American sailboat design</li>\n<li id=\"mwLA\"><a rel=\"mw:WikiLink\" href=\"./Dodge_Caliber\" title=\"Dodge Caliber\" id=\"mwLQ\">Dodge Caliber</a>, a model of car</li>\n<li id=\"mwLg\"><a rel=\"mw:WikiLink\" href=\"./Calibre_(menswear)\" title=\"Calibre (menswear)\" id=\"mwLw\">Calibre (menswear)</a>, Australian clothing company</li></ul>\n\n</section><section data-mw-section-id=\"5\" id=\"mwMA\"><h2 data-mw-wikitext=\"\" id=\"See_also\">See also</h2>\n<ul id=\"mwMQ\"><li class=\"mw-empty-elt\" id=\"mwMg\"></li><li about=\"#mwt8\" typeof=\"mw:Transclusion\" data-mw='{\"parts\":[{\"template\":{\"target\":{\"wt\":\"srt\",\"href\":\"./Template:Srt\"},\"params\":{\"1\":{\"wt\":\"dab\"}},\"i\":0}}]}' id=\"mwMw\"><span class=\"selfreference\"><a rel=\"mw:WikiLink\" href=\"./Special:PrefixIndex/Calibre\" title=\"Special:PrefixIndex/Calibre\">All pages with titles beginning with <i>Calibre</i></a></span></li><span about=\"#mwt8\">\n</span><li about=\"#mwt8\"><span class=\"selfreference\"><a rel=\"mw:WikiLink\" href='./Special:Search/intitle:\"Calibre\"' title='Special:Search/intitle:\"Calibre\"'>All pages with titles containing <i>Calibre</i></a></span></li>\n<li id=\"mwNA\"><a rel=\"mw:WikiLink\" href=\"./Caliper\" title=\"Caliper\" class=\"mw-redirect\" id=\"mwNQ\">Caliper</a>, a measurement device</li>\n<li id=\"mwNg\"><a rel=\"mw:WikiLink\" href=\"./Kaliber_(disambiguation)\" title=\"Kaliber (disambiguation)\" class=\"mw-redirect mw-disambig\" id=\"mwNw\">Kaliber (disambiguation)</a></li>\n<li id=\"mwOA\"><a rel=\"mw:WikiLink\" href=\"./Opel_Calibra\" title=\"Opel Calibra\" id=\"mwOQ\">Opel Calibra</a>, a car</li></ul>\n\n<div class=\"shortdescription nomobile noexcerpt noprint searchaux\" style=\"display:none\" about=\"#mwt9\" typeof=\"mw:Transclusion\" data-mw='{\"parts\":[{\"template\":{\"target\":{\"wt\":\"disambiguation\",\"href\":\"./Template:Disambiguation\"},\"params\":{},\"i\":0}}]}' id=\"mwOg\">Topics referred to by the same term</div><span class=\"mw-empty-elt\" about=\"#mwt9\"><link rel=\"mw:PageProp/Category\" href=\"./Category:Short_description_is_different_from_Wikidata\"/></span><div role=\"note\" id=\"disambigbox\" class=\"metadata plainlinks dmbox dmbox-disambig \" about=\"#mwt9\"><span typeof=\"mw:File\"><a href=\"./File:Disambig_gray.svg\" class=\"mw-file-description\"><img resource=\"./File:Disambig_gray.svg\" src=\"//thumb.wikimedia.org/wikipedia/en/thumb/5/5f/Disambig_gray.svg/40px-Disambig_gray.svg.png?utm_source=en.wikipedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail\" decoding=\"async\" loading=\"lazy\" srcset=\"//thumb.wikimedia.org/wikipedia/en/thumb/5/5f/Disambig_gray.svg/60px-Disambig_gray.svg.png?utm_source=en.wikipedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail 2x\" alt=\"Disambiguation icon\" data-file-width=\"220\" data-file-height=\"168\" data-file-type=\"drawing\" height=\"23\" width=\"30\" class=\"mw-file-element\"/></a></span><div class=\"dmbox-body\">This <a rel=\"mw:WikiLink\" href=\"./Help:Disambiguation\" title=\"Help:Disambiguation\">disambiguation</a> page lists  articles associated with the title <b>Calibre</b>.<br/><small>If an <a rel=\"mw:ExtLink\" href=\"https://en.wikipedia.org/w/index.php?title=Special:WhatLinksHere/Calibre_(disambiguation)&amp;namespace=0\" class=\"external text\" data-mw-original-href=\"//en.wikipedia.org/w/index.php?title=Special:WhatLinksHere/Calibre_(disambiguation)&amp;namespace=0\">internal link</a> incorrectly led you here, you may wish to change the link to point directly to the intended article.</small></div>\n</div><span class=\"mw-empty-elt\" about=\"#mwt9\"><meta property=\"mw:PageProp/disambiguation\"/><link rel=\"mw:PageProp/Category\" href=\"./Category:All_article_disambiguation_pages\"/><link rel=\"mw:PageProp/Category\" href=\"./Category:All_disambiguation_pages\"/><meta property=\"mw:PageProp/expectshortpage\"/><link rel=\"mw:PageProp/Category\" href=\"./Category:Disambiguation_pages\"/></span></section></body></html>"
+}

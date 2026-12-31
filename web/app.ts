@@ -143,7 +143,7 @@ const BODIES: { [Id in CheckId]: (facts: FactsOf[Id], weights: Weights) => Node[
   ],
   encyclopedia: ({ entry, meanings }) => meanings && !entry ? [el("p", {}, "A search of the encyclopedia found no entry under the bare name, and these with an addition.")]
     : entry
-    ? [el("p", { class: "article", "data-url": entry.url }, link(entry.title, entry.url), entry.kind === "common" ? entry.description && `: ${entry.description}` : articleSaid(entry.description, kindNow)), ...(entry.kind === "common" ? [quiet("A common word with several meanings.")] : [])]
+    ? [el("p", { class: "article", "data-url": entry.url }, entry.near ? "Similar spelling, not this name: " : "", link(entry.title, entry.url), entry.kind === "common" ? entry.description && `: ${entry.description}` : articleSaid(entry.description, kindNow)), ...(entry.kind === "common" ? [quiet("A common word with several meanings.")] : [])]
     : [el("p", {}, "No entry with this title.")],
   companies: (facts, weights) => [
     ...(facts.companies.length ? list(byWeight(facts.companies, (c) => c.url, weights), (c) => item(`${c.name}, `, link(c.domain, c.url))) : [el("p", {}, noCompany(facts))]), ...nearNames(facts.nearNames),

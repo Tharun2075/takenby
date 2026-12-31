@@ -84,6 +84,26 @@ export function sameName(a: string, b: string): boolean {
   return folded !== "" && folded === fold(b);
 }
 
+/** How many letters must be added, left out, changed or swapped with the next one to make `b` of `a`. */
+function lettersApart(a: string, b: string): number {
+  const rows = [Array.from({ length: b.length + 1 }, (_, j) => j)];
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) {
+      const swapped = i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1] ? rows[i - 2]![j - 2]! + 1 : Infinity;
+      row.push(Math.min(rows[i - 1]![j]! + 1, row[j - 1]! + 1, rows[i - 1]![j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1), swapped));
+    }
+    rows.push(row);
+  }
+  return rows[a.length]![b.length]!;
+}
+/** Another spelling of nearly the same letters: "calibre" and "caliber". One letter in four may differ, and one in a short name. */
+export function isNearSpelling(a: string, b: string): boolean {
+  const [one, other] = [fold(a), fold(b)];
+  const shorter = Math.min(one.length, other.length);
+  return shorter >= 3 && one !== other && lettersApart(one, other) <= Math.max(1, Math.floor(shorter / 4));
+}
+
 const LEGAL_ENDINGS = new Set(
   ("ab ag aps as asa bv bvba co company corp corporation doo eood gmbh inc incorporated kft kg kk llc llp lp ltd ltda " +
     "limited mbh nv oo oy oyj ou plc private pte pty pvt sa sab sarl sas se sl spa spzoo sro srl ug").split(" "),

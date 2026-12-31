@@ -237,7 +237,9 @@ export function judge(answer: Answer): Verdict {
   const entry = facts("encyclopedia")?.entry;
   const wanted = answer.kind ?? answer.sites?.kind;
   const sameKind = entry?.exact && entry.kind !== "common" && wanted ? saysItIs(entry.description, wanted) : null;
-  if (entry && sameKind && (entry.past || entry.unclear) && entry.kind !== "organisation") {
+  if (entry?.near) {
+    add("note", "encyclopedia", `A similar spelling, not this name: ${entry.title}${entry.description && `, ${entry.description}`}`, entry.url, { holder: false });
+  } else if (entry && sameKind && (entry.past || entry.unclear) && entry.kind !== "organisation") {
     addUse("encyclopedia", entry.past ? `Former or dated: ${entry.title}: ${entry.description}` : unclearSaid(entry.title, entry.description), entry.url, entry.title);
   // What is known that widely stays strong when it is gone, but then it is not "already" one of the kind.
   } else if (entry && sameKind && !entry.past && !entry.unclear) {
@@ -303,7 +305,7 @@ export function judge(answer: Answer): Verdict {
       }
       const url = m.url ?? listUrl;
       // One holder counts once: this page may already be named by another check.
-      if (m.url && (samePage(m.url, entry?.url) || ((ownPage?.says || ownPage?.past) && samePage(m.url, ownPage.url)))) continue;
+      if (m.url && ((!entry?.near && samePage(m.url, entry?.url)) || ((ownPage?.says || ownPage?.past) && samePage(m.url, ownPage.url)))) continue;
       const trade = m.description || (/\(.+\)$/.test(m.title) ? "" : "trade not stated");
       const text = `${m.title}${trade && `${trade.startsWith("(") ? " " : ", "}${trade}`}`;
       webEntryListed ||= (m.url !== null && samePage(m.url, webEntry)) || m.title === pageTitle(webEntry ?? null);

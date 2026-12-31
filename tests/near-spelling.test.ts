@@ -1,0 +1,79 @@
+/** An entry under a title that is only spelled nearly like the name. Recorded answers, tests/fixtures/other-titles.json. */
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import type { FactsOf } from "../src/facts.ts";
+import { isNearSpelling, parseName } from "../src/names.ts";
+import { byWeight } from "../src/page-lines.ts";
+import { judge } from "../src/verdict.ts";
+import { reply, type Sent, setup } from "./helpers.ts";
+
+const recorded = JSON.parse(readFileSync(new URL("fixtures/other-titles.json", import.meta.url), "utf8"));
+/** The whole check, with the encyclopedia's recorded answer for this name, and its list where one is given. */
+async function checked(name: string, list?: string) {
+  const { checker } = setup({ override: (s: Sent) => (s.route_id.includes("/page/summary/") && s.path_params.title === name ? reply(200, recorded[name]) : list && s.route_id.includes("/page/html/") ? reply(200, list) : undefined) });
+  const answer = await checker.check(parseName(name));
+  assert.ok(answer.checks.encyclopedia.state === "answered");
+  return { answer, entry: (answer.checks.encyclopedia.facts as FactsOf["encyclopedia"]).entry!, verdict: judge(answer) };
+}
+const said = (verdict: ReturnType<typeof judge>, url: string) => verdict.reasons.filter((r) => r.source === url);
+
+test("NS1 the barrel of a gun is a similar spelling, below the software that is called exactly Calibre", async () => {
+  const { answer, entry, verdict } = await checked("Calibre", recorded["Calibre (disambiguation)"]);
+  assert.deepEqual([entry.title, entry.exact, entry.near], ["Caliber", false, true]);
+  assert.ok(answer.followUps.meanings?.state === "answered");
+  const ordered = byWeight([entry, ...answer.followUps.meanings.shown], (l) => l.url, verdict.tiles.encyclopedia);
+  assert.equal(ordered[0]!.title, "Calibre (software)");
+  assert.equal(ordered.at(-1), entry);
+  assert.equal(verdict.advice, "Avoid", "the software decides it, as before");
+  assert.match(verdict.cells.encyclopedia.text, /Calibre \(software\)/);
+});
+
+test("NS2 a misspelled firm is no holder of the misspelling by itself", async () => {
+  for (const name of ["Addidas", "Colour", "Calibre"]) {
+    const { entry, verdict } = await checked(name);
+    assert.equal(entry.near, true, name);
+    assert.deepEqual(said(verdict, entry.url).filter((r) => r.level !== "note"), [], name);
+    assert.ok(!verdict.uses.some((u) => u.url === entry.url), name);
+    assert.ok(verdict.tiles.encyclopedia.last.includes(entry.url) && verdict.tiles.encyclopedia.first.length === 0, name);
+    assert.match(verdict.cells.encyclopedia.text, new RegExp(`^A similar spelling, not this name: ${entry.title}`), name);
+  }
+});
+
+test("NS3 the same thing under another title goes on counting", async () => {
+  for (const [name, title, level] of [["Postgres", "PostgreSQL", "clash"], ["Photoshop", "Adobe Photoshop", "strong"], ["VSCode", "Visual Studio Code", "clash"], ["Golang", "Go (programming language)", "clash"], ["Wordpress", "WordPress", "strong"]] as const) {
+    const { entry, verdict } = await checked(name);
+    assert.deepEqual([entry.title, entry.near], [title, undefined]);
+    assert.ok(said(verdict, entry.url).some((r) => r.level === level), `${name}: ${JSON.stringify(said(verdict, entry.url))}`);
+  }
+});
+
+test("NS4 what is a spelling, and what is another title", () => {
+  for (const [a, b] of [["Calibre", "Caliber"], ["Addidas", "Adidas"], ["Colour", "Color"], ["Gray", "Grey"], ["Aluminium", "Aluminum"]] as const) {
+    assert.ok(isNearSpelling(a, b) && isNearSpelling(b, a), `${a} ${b}`);
+  }
+  for (const [a, b] of [["Café", "CAFE"], ["Word-Press", "WordPress"], ["Linear", "Linearity"], ["Golang", "Go"], ["Obsidian", "Obsidian Entertainment"], ["Go", "Ko"], ["C", "C++"]] as const) {
+    assert.ok(!isNearSpelling(a, b) && !isNearSpelling(b, a), `${a} ${b}`);
+  }
+});
+
+test("NS5 a listed holder of exactly the name counts, also where its link leads to the similar spelling", async () => {
+  const { checker } = setup({ override: (s: Sent) => (s.route_id.includes("/page/summary/") ? reply(200, recorded.Calibre) : undefined) });
+  const answer = await checker.check(parseName("Calibre"));
+  assert.ok(answer.checks.encyclopedia.state === "answered");
+  const { url } = answer.checks.encyclopedia.facts.entry!;
+  answer.followUps.meanings = { service: "wikipedia", ms: 1, cached: false, state: "answered", page: null, more: 0, shown: [{ title: "Calibre", description: "a software company", tech: true, exact: true, past: false, url }] } as any;
+  assert.ok(judge(answer).reasons.some((r) => r.check === "encyclopedia" && r.level === "strong"));
+});
+
+test("NS5 where there is no list, an entry titled with exactly the name and a kind is looked for", async () => {
+  const page = { type: "standard", title: "Addidas (software)", description: "Note-taking application", extract: "Addidas is a note-taking application.", content_urls: { desktop: { page: "https://en.wikipedia.org/wiki/Addidas_(software)" } } };
+  const { checker } = setup({ override: (s: Sent) => (s.route_id.includes("/page/summary/") && s.path_params.title.startsWith("Addidas") ? (s.path_params.title === "Addidas" ? reply(200, recorded.Addidas) : /software/.test(s.path_params.title) ? reply(200, page) : reply(404, {})) : undefined) });
+  const { advice, reasons } = judge(await checker.check(parseName("Addidas")));
+  assert.equal(advice, "Avoid");
+  assert.ok(reasons.some((r) => r.level === "strong" && /^Addidas \(software\)/.test(r.text)));
+});
+
+test("NS1 the page says it beside the entry", () => {
+  assert.match(readFileSync(new URL("../web/app.ts", import.meta.url), "utf8"), /entry\.near \? "Similar spelling, not this name: "/);
+});

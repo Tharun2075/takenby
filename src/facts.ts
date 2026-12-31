@@ -36,6 +36,8 @@ export interface FactsOf {
       description: string;
       /** False when the name only leads to an entry with another title. */
       exact: boolean;
+      /** Its title is nearly the same letters, and its text never uses the name as it was typed. So it is about another name. */
+      near?: true;
       /** What its text says of its end, as in SameKindFacts. */
       past?: true;
       unclear?: true;

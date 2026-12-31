@@ -9,7 +9,7 @@ import { type Item, itemsOf } from "./items.ts";
 import { PAGE_START, readEntries, type Searched, WIKI } from "./entry-search.ts";
 import { byWeight, ENTRY_TAGS, isEncyclopediaPage, isGame, kindOfPage, type Meaning, movedTo, namesHolder, type OrdinaryPage, phraseOf, readItem, readMeanings, readOrdinaryPage, readStart } from "./meanings.ts";
 import { timeOf, withTime } from "./former.ts";
-import { domainLabel, mentions, type Name, sameLegalName, sameName, spellingsOf, titleKey, webLink, withAnd, withoutHidden, wordsOf } from "./names.ts";
+import { isNearSpelling, domainLabel, mentions, type Name, sameLegalName, sameName, spellingsOf, titleKey, webLink, withAnd, withoutHidden, wordsOf } from "./names.ts";
 import { CODE_PLACE, type Said, type Way } from "./needs.ts";
 import { MOST_ASKED } from "./page-lines.ts";
 import { isNameWithKind, partsOf, saysItIs, whatPageSays } from "./kind.ts";
@@ -119,10 +119,13 @@ function entryFrom(page: { title: string; description: string; extract: string; 
   const exact = sameName(bare(page.title), name.display);
   if (!exact && trace !== null && !mentions(trace, name.display)) throw somethingElse();
   const kind = page.isList ? "common" : kindOfPage(bare(page.title), page.description, page.extract);
+  // "Maker Name" for something made: the bare name leads there because it is that thing's name.
+  const called = exact || (kind === "organisation" && ` ${wordsOf(page.title)}`.endsWith(` ${wordsOf(name.display)}`));
   return {
     title: page.title, url: page.url, kind, description: page.description || (trace !== null && !page.isList ? phraseOf(page.extract) : ""),
-    // "Maker Name" for something made: the bare name leads there because it is that thing's name.
-    exact: exact || (kind === "organisation" && ` ${wordsOf(page.title)}`.endsWith(` ${wordsOf(name.display)}`)),
+    exact: called,
+    // "Postgres" leads to PostgreSQL, "also known as Postgres": the same thing. "Addidas" leads to Adidas, whose text never says it.
+    ...(!called && isNearSpelling(bare(page.title), name.display) && !mentions(`${page.description} ${page.extract}`, name.display) && { near: true as const }),
     ...(!page.isList && saidTime(timeOf(page.extract, bare(page.title), page.description))),
   };
 }

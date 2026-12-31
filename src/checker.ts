@@ -298,7 +298,7 @@ export class Checker {
           const listed = entry?.kind === "common";
           const tell = async (list: MeaningsFollowUp) => {
             // The bare name is another subject and no list names others, so a holder may stand under "Name (company)".
-            const elsewhere = entry && !meanings && (entry.kind === "word" || entry.kind === "unknown" || (entry.kind === "made" && !entry.exact));
+            const elsewhere = entry && !meanings && (entry.near || entry.kind === "word" || entry.kind === "unknown" || (entry.kind === "made" && !entry.exact));
             followUps.meanings = elsewhere && list.state === "answered" && !list.page && list.shown.length === 0 ? await this.#kinds(name, report) : list;
             report({ type: "meanings", result: followUps.meanings });
           };
