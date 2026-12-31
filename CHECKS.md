@@ -20,7 +20,7 @@ Each has an id used in the test names. A step is done when its checks pass.
 - S1 Each need is searched, then the routes of the services found.
 - S2 `managed` / `connect_required` routes are dropped.
 - S3 Routes whose parameters do not fit are dropped, with the reason kept.
-- S4 The plan is reused for 10 minutes, then searched again. How an older one is used: S15 to S19.
+- S4 The plan is reused for 10 minutes, then searched again. How an older one is used: S15 to S20.
 - S5 If search fails, the written-down route is used and marked `pinned`.
 - S6 Simultaneous checks share one search.
 - S7 Every need is asked as a goal and names no service. The router's ranking decides the order.
@@ -36,8 +36,10 @@ Each has an id used in the test names. A step is done when its checks pass.
 - S16 Two visitors at once cause one search in the background, and no more than two run side by side.
 - S17 One that fails there leaves the old plan in use and is not repeated for 10 minutes.
 - S18 A failed search, and a route that failed or was refused, keep the rule of 10 minutes.
-- S19 A request uses the plans it was priced with. "Searched in this run" is true of every search behind a plan
-  (all `tests/old-plans.test.ts`).
+- S19 A request uses the plans it was priced with. "Searched in this run" is true of every search behind a plan.
+- S20 While a check waits for its plans, one line with the seconds says so. Its free calls begin when their own plan is
+  there, its paid ones when everything is priced, in the order in which they came up. A comparison is priced first and
+  shows the same line (all `tests/old-plans.test.ts`).
 
 ## 4 Checks and follow-ups
 - K1 Every reader turns its recorded answer into holders with an evidence link.

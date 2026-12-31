@@ -1,13 +1,19 @@
 /** Plans of a quiet page: used at once when they are not too old, renewed for the next visitor, and always with their own time. Search answers are recorded or made up. */
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { readFileSync } from "node:fs";
+import type { AddressInfo } from "node:net";
+import { after, test } from "node:test";
 import { AnswerCache } from "../src/cache.ts";
 import { Checker } from "../src/checker.ts";
+import { MemoryCounts } from "../src/counts.ts";
+import { Credits } from "../src/credits.ts";
 import type { Answer, SearchRow } from "../src/facts.ts";
 import { parseName } from "../src/names.ts";
-import { Planner } from "../src/planner.ts";
+import { needOf } from "../src/needs.ts";
+import { Planner, searchScript } from "../src/planner.ts";
 import { RouterClient } from "../src/router.ts";
-import { recordedSearch, reply, type Sent, setup } from "./helpers.ts";
+import { createApp } from "../src/server.ts";
+import { opened, recordedSearch, reply, type Sent, setup } from "./helpers.ts";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -176,4 +182,118 @@ test("S19 when one of two searches behind a plan must be waited for, both are ma
   const other = await q.planner.plan("places", "etsy.com");
   assert.deepEqual([other.reused, other.old, other.plan.searchedAt], [false, false, new Date(START + 11 * MINUTE).toISOString()]);
   assert.equal(q.state.searches.length, 4, "the general search was made again beside that of the website");
+});
+
+/** A server whose plans are not there yet. `slow` tells how long the router's search takes for a question. */
+async function cold(slow: (script: string) => Promise<void>, checkMs = 20_000, answer: (sent: Sent) => unknown = answerTo) {
+  const credits = new Credits(opened(new MemoryCounts()), { daily: 100, event: 100 });
+  const log: string[] = [];
+  const router = new RouterClient({ credits, tools: { run: async (tool, code) => {
+    if (tool === "search") {
+      await slow(code);
+      return recordedSearch(code);
+    }
+    const call = JSON.parse(code.slice(code.indexOf("(", 12) + 1, -1)) as Sent;
+    const counted = 100 - (await credits.left()).left;
+    log.push(call.route_id);
+    if (PAID.test(call.route_id)) assert.ok(counted >= log.filter((r) => PAID.test(r)).length, "each paid call is counted before it is made");
+    return answer(call);
+  } } });
+  const checker = new Checker({ router, planner: new Planner(router), cache: new AnswerCache(), spacingMs: 0, checkMs });
+  const server = createApp({ checker, credits, visitorCredits: 100 });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  open.push(server);
+  /** Each line with the time at which it came. */
+  const lines = async (path: string) => {
+    const started = performance.now();
+    const response = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}${path}`, { headers: { accept: "application/x-ndjson" } });
+    const all: { at: number; line: any }[] = [];
+    let rest = "";
+    for await (const chunk of response.body!.pipeThrough(new TextDecoderStream())) {
+      const parts = (rest + chunk).split("\n");
+      rest = parts.pop()!;
+      for (const part of parts) all.push({ at: performance.now() - started, line: JSON.parse(part) });
+    }
+    return all;
+  };
+  return { lines, log, credits, base: `http://127.0.0.1:${(server.address() as AddressInfo).port}` };
+}
+const open: { close(): void }[] = [];
+after(() => open.forEach((s) => s.close()));
+const later = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+const isFor = (id: "web" | "companies" | "legal", script: string) => script === searchScript(needOf(id));
+
+test("S20 with no plan ready one line says at once what is waited for, and each free check begins when its own plan is there", async () => {
+  const c = await cold((script) => later(isFor("web", script) ? 900 : 100));
+  const lines = await c.lines("/api/check?name=Zuvaqen");
+  assert.deepEqual([lines[0]!.line.type, lines[0]!.line.part, lines[0]!.line.service], ["asking", "plans", null]);
+  assert.ok(lines[0]!.at < 90, `after ${lines[0]!.at} ms`);
+  const at = (is: (line: any) => boolean) => lines.find(({ line }) => is(line))!.at;
+  const checked = (id: string) => at((l) => l.type === "check" && l.result.id === id);
+  for (const id of ["domains", "legal", "encyclopedia", "code"]) assert.ok(checked(id) < 700, `${id} after ${checked(id)} ms`);
+  // The paid ones wait until all is priced. Then the line goes.
+  const over = at((l) => l.type === "over" && l.id === lines[0]!.line.id);
+  assert.ok(over >= 890, `the line went after ${over} ms`);
+  for (const id of ["companies", "web"]) assert.ok(checked(id) >= 890, `${id} after ${checked(id)} ms`);
+  assert.equal(lines.filter(({ line }) => line.type === "asking" && line.service === null && line.part !== "plans" && line.part !== "variants").length, 0, "one line for all of them");
+  const { answer } = lines.at(-1)!.line;
+  assert.ok(Object.values(answer.checks).every((r: any) => r.state === "answered"));
+  assert.equal(100 - (await c.credits.left()).left, c.log.filter((r) => PAID.test(r)).length);
+});
+
+test("S20 no paid call is made before everything is priced, and then they go in the order of a warm start", async () => {
+  const order = async (slow: (script: string) => Promise<void>) => {
+    let searching = 0;
+    const c = await cold(async (script) => { searching++; await slow(script); searching--; }, 20_000, (sent) => {
+      if (PAID.test(sent.route_id) && !/shorter|variants/.test(JSON.stringify(sent))) paid.push([sent.route_id, searching]);
+      return answerTo(sent);
+    });
+    const paid: [string, number][] = [];
+    await c.lines("/api/check?name=Zuvaqen&kind=zindle");
+    return paid;
+  };
+  const warm = await order(async () => {});
+  // The companies' search is the quickest here, and the one for websites the slowest.
+  const cold1 = await order((script) => later(isFor("companies", script) ? 20 : isFor("web", script) ? 300 : 120));
+  assert.ok(cold1.length >= 4);
+  assert.deepEqual(cold1.slice(0, 5).map(([route]) => route), warm.slice(0, 5).map(([route]) => route));
+});
+
+test("S20 with every plan ready nothing says that a search is waited for", async () => {
+  const c = await cold(async () => {});
+  await c.lines("/api/check?name=Zuvaqen");
+  assert.ok((await c.lines("/api/check?name=Tavoriq")).every(({ line }) => line.part !== "plans"));
+  assert.deepEqual((await c.lines("/api/shortlist/cost?names=Orlivane,Tavoriq")).map(({ line }) => line.type), ["done"]);
+});
+
+test("S20 a comparison is priced first, says what it waits for, and gives the same price as before", async () => {
+  const c = await cold(() => later(150));
+  const lines = (await c.lines("/api/shortlist/cost?names=Zuvaqen,Tavoriq")).map(({ line }) => line);
+  assert.deepEqual(lines.map((l) => [l.type, l.part]), [["asking", "plans"], ["over", undefined], ["done", undefined]]);
+  const plain = await (await fetch(`${c.base}/api/shortlist/cost?names=Zuvaqen,Tavoriq`)).json();
+  assert.deepEqual(lines.at(-1).cost, plain);
+  assert.equal(c.log.length, 0, "a price calls nobody");
+});
+
+test("S20 the page says it in one sentence with the seconds", () => {
+  const script = readFileSync(new URL("../web/app.ts", import.meta.url), "utf8");
+  assert.match(script, /if \(part === "plans"\) return "Asking Produck's search which services can do this";/);
+  assert.match(script, /item\(`\$\{w\.text\}, \$\{secs\(w\.since\)\}`\)/);
+  assert.match(script, /readStream<CostLine>[\s\S]{0,700}startClock\("cost-text"\)/);
+});
+
+test("S20 the time of a check counts from when its routes are known, so a cold start cuts nothing off", async () => {
+  const slow = async (s: Sent) => { if (s.route_id.startsWith("gleif")) await later(900); return answerTo(s); };
+  const c = await cold((script) => later(isFor("legal", script) ? 800 : 10), 1300, slow);
+  const { answer } = (await c.lines("/api/check?name=Zuvaqen")).at(-1)!.line;
+  assert.equal(answer.checks.legal.state, "answered", answer.checks.legal.why);
+});
+
+test("S20 a name whose answers are saved waits for no plan", async () => {
+  const cache = new AnswerCache();
+  await setup({ cache }).checker.check(NAME);
+  const router = new RouterClient({ tools: { run: () => new Promise(() => {}) } });
+  const checker = new Checker({ router, planner: new Planner(router), cache });
+  assert.equal(await checker.isSaved(NAME), true);
+  assert.equal(await checker.isSaved(parseName("Tavoriq")), false);
 });

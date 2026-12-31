@@ -101,7 +101,7 @@ An agent can ask too, and gets JSON:
 curl "http://localhost:3000/api/check?name=Marrow&places=github.com"
 ```
 
-To test everything, run `npm run check`. It needs no key and costs nothing. The [saved output](docs/test-output.txt) shows **554** automatic tests, and none fails.
+To test everything, run `npm run check`. It needs no key and costs nothing. The [saved output](docs/test-output.txt) shows **568** automatic tests, and none fails.
 
 ## Read more
 

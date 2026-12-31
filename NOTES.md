@@ -392,6 +392,12 @@ answered by the recorded test answers.
 Most of it was the table "What ran", with one row for each route passed over: 1,995 rows in the 60 recorded searches, now 211.
 The 417 services named there are the same.
 
+## What the first check after a start waits for, 31 December 2026
+
+Measured with the router's search alone, no call to any service. Opening the connection takes 1.0 to 1.3 s. One search takes
+about 4.4 s (1.3 to 5.5). A check needs ten, at most five at once, so they take two rounds: 9.8 and 11.1 s. All ten at once
+took 6.9 s, two at a time 20 s.
+
 ## Recorded answers
 
 `tests/fixtures/answers.json` holds real answers, cut down to the fields we read.

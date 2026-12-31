@@ -292,11 +292,6 @@ export class Planner {
     return { plan: this.#planFrom(need, searched, undefined), reused, old, keys: [key] };
   }
 
-  /** True when nobody has to wait for this plan. */
-  isReady(id: NeedId, place?: string): boolean {
-    return [searchKey(id, place), ...(needOf(id, place).shared ? [id] : [])].every((key) => this.#isUsable(key));
-  }
-
   /** A route of these searches failed or was refused, so they are made again after 10 minutes, before anybody uses them. */
   failed(keys: string[]): void {
     for (const key of keys) {

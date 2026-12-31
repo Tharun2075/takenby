@@ -195,8 +195,8 @@ export interface Answer {
   ran: RanRow[];
 }
 
-/** What is being waited for right now. No service means the router's own search. */
-export interface Asking { id: number; part: Part; place?: string | undefined; about?: string | undefined; service: string | null }
+/** What is being waited for right now. No service means the router's own search, and "plans" all those that a check or a comparison begins with. */
+export interface Asking { id: number; part: Part | "plans"; place?: string | undefined; about?: string | undefined; service: string | null }
 export type CheckEvent =
   | ({ type: "asking" } & Asking)
   | { type: "over"; id: number }
