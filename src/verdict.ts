@@ -96,8 +96,10 @@ export interface Verdict {
 }
 
 export interface Lines {
-  /** Who has the name, each once, with its source. */
+  /** Who has the name, each once, with its source. Never a list of meanings, which holds no name. */
   who: Piece[];
+  /** The encyclopedia's list of meanings, when it is not named in `who` as all there is. */
+  listed?: Piece[];
   /** What is missing in this check, and what is never looked at. */
   lacks: string;
   /** What a person does now. The trademark searches stand behind it. */
@@ -652,8 +654,22 @@ function weigh(answer: Answer, { compared = false }: JudgeOptions = {}): { verdi
   const kept = [answered, ...(without.length > 0 ? [`Not found on ${spoken(without)}.`] : []), ...withKind.filter((text) => !inReason(text)).map((text) => `${text}.`), ...unsure.filter((text) => !inReason(text))];
   const holders = sorted.filter((r) => r.level !== "note" && r.check !== "domains");
   const isHolding = (u: Link) => found.some((r) => r.source === u.url && !r.meaning && r.word !== NOT_A_HOLDER);
+  // A list of meanings holds no name. What it is, the answers say themselves; its title often does not.
+  const listPages: Link[] = [...(entry?.kind === "common" ? [entry] : []), ...(meanings?.state === "answered" && meanings.page ? [meanings.page] : []), ...(asKind?.ledTo?.isList ? [asKind.ledTo] : [])];
+  const listAt = (url: string) => listPages.find((l) => samePage(l.url, url));
+  const holding = uses.filter(isHolding);
+  /** The list that would stand among the holders, as the source of an item without a page of its own. */
+  const [cited] = (holders.length > 0 ? holders.map((r) => r.source) : holding.map((u) => u.url)).flatMap((url) => listAt(url) ?? []);
+  /** Beside a page about one thing of this name the list is only named when it is a source. */
+  const hasArticle = [entry && !entry.near ? entry.url : "", ownPage?.url ?? "", webEntry ?? "", ...(meanings?.state === "answered" ? meanings.shown.map((m) => (m.exact || isNamed(pageTitle(m.url)) ? m.url ?? "" : "")) : [])].some((url) => url !== "" && !listAt(url));
+  const list = cited ?? (hasArticle ? undefined : listPages.find((l) => isNamed(l.title)));
+  const named = holders.filter((r) => !listAt(r.source));
+  const small = holding.filter((u) => !listAt(u.url));
+  const isUnclear = !denied || unsure.length > 0;
+  const onlyList = list !== undefined && named.length + small.length === 0 && !isUnclear;
   const lines: Lines = {
-    who: whoSaid(holders, uses.filter(isHolding).map((u) => (found.some((r) => r.source === u.url && r.check === "web") && u.title !== untitled(new URL(u.url)) ? { ...u, title: `${hostOf(u.url)}, titled “${u.title}”` } : u)), !denied || unsure.length > 0 ? "Not clear yet. Open the page that was found and see for yourself." : gaps.length + missing.length > 0 ? "Nobody with exactly this name was found in the checks that answered." : "Nobody with exactly this name was found."),
+    who: onlyList ? ["We name no holder. The encyclopedia ", { text: "lists this name with several meanings", url: list.url }, "."] : whoSaid(named, small.map((u) => (found.some((r) => r.source === u.url && r.check === "web") && u.title !== untitled(new URL(u.url)) ? { ...u, title: `${hostOf(u.url)}, titled “${u.title}”` } : u)), isUnclear ? "Not clear yet. Open the page that was found and see for yourself." : gaps.length + missing.length > 0 ? "Nobody with exactly this name was found in the checks that answered." : "Nobody with exactly this name was found."),
+    ...(list && !onlyList && { listed: [{ text: list.title, url: list.url }, ", a list in the encyclopedia."] }),
     lacks: [
       ...(open ? [`${capital(open)}, ${settled ? "which can only add to this" : "so this may change"}.`] : []),
       ...(unread.length > 0 ? [`${spoken(unread)} could not be checked.`] : []),

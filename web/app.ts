@@ -527,11 +527,13 @@ async function showRest(startsAgain: string | null): Promise<void> {
 }
 
 const piecesOf = (pieces: Piece[]): (Node | string)[] => pieces.map((piece) => (typeof piece === "string" ? piece : link(piece.text, piece.url)));
-/** The three lines first under the advice: who holds the name, what could not be checked, and what to do now. */
+/** The three lines first under the advice: who holds the name, what could not be checked, and what to do now. A list of meanings has its own line, as it holds nothing. */
 function showThree({ lines, trademarks }: Verdict): void {
   get("lines").hidden = false;
   const line = (id: string, title: string, ...rest: (Node | string)[]) => get(id).replaceChildren(el("strong", {}, `${title}:`), " ", ...rest);
   line("who", "Who holds it", ...piecesOf(lines.who));
+  get("listed").hidden = !lines.listed;
+  line("listed", "Listed with several meanings", ...piecesOf(lines.listed ?? []));
   line("lacks", "What we could not check", lines.lacks);
   line("next", "What to do next", `${lines.next} `, ...trademarkLinks(trademarks));
 }

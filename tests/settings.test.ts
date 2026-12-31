@@ -26,7 +26,7 @@ test("LS2 every number that the details tell about a limit is the one in the cod
   const { daily, event, plain, visitor, visitorPlain, visitorChecks } = LIMITS;
   for (const said of [
     `**Per visitor:** ${visitor} paid calls in a UTC day (\`VISITOR_CREDITS\`)`, `count as one visitor and share the ${visitor}.`,
-    `**Per day and for the event:** ${daily} and ${event} paid calls (\`DAILY_CREDITS\`, \`EVENT_CREDITS\`)`,
+    `**Per day and for the event:** ${daily} and ${event} paid calls (\`DAILY_CREDITS\`, \`EVENT_CREDITS\`)`, `${event} is the most: a lower credit balance at the router lowers it`,
     `stop ${plain} calls before the end of the day and of the event, and ${visitorPlain} before the end of a visitor's share (\`PLAIN_CREDITS\`, \`VISITOR_PLAIN_CREDITS\`)`,
     `**At the same moment:** ${GATE.atOnce} paid calls for the whole app (\`PAID_AT_ONCE\`)`, `would be more than ${GATE.balance} (\`HELD_BALANCE\`)`, `may have ${visitorChecks} new names checked a day (\`VISITOR_CHECKS\`)`,
   ]) assert.ok(details.includes(said), said);

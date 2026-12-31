@@ -488,7 +488,7 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
 
 ## What the texts say of the search (`tests/last-resort-text.test.ts`)
 - LR1 docs/DETAILS.md names every route that is written down in the code, for each need, and no other.
-- LR2 No text says that the search picks a service: it offers them, and the first one that fits is called.
+- LR2 No text says that the search picks a service: it offers them, and the first one that fits is called, a website's own service before all others.
 
 ## The replay of failures (`tests/replay.test.ts`)
 - RP1 `npm run replay` runs without a key and without the network, and every line it writes says "recorded" with a date, or "made up".
@@ -626,6 +626,9 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
   load it is never shown and nothing moves. Without JavaScript another line stands there at once.
 - CW11 (`tests/counted-words.test.ts`) With `HELD_BALANCE` at 0, 25, 50, 75, 100, 150 and 200, one test each: what is said of the lookups that are
   kept is true, and never more are kept than there are. CW12 A project with one star reads "1 star".
+- LM1 to LM8 (`tests/list-page.test.ts`) The encyclopedia's list of meanings never stands after "Who holds it", with "(disambiguation)" in its title or without, alone and beside
+  other holders, for one name, in a comparison, in the saved runs and in a real browser. It keeps its link on a line of its own; alone, the line says that we name no holder.
+  A real page stays a holder. For names with a real page or with neither the whole verdict is that of tag step-11a, to the letter (`tests/step-11a-verdicts.json`).
 - SW1 to SW3 (`tests/saved-words.test.ts`) No file in `runs/` holds a derived sentence that the code of today would not write. An old one is found wherever it
   stands. `node scripts/rejudge-runs.ts` writes them again from the recorded answers, and no answer, time, date or number of calls changes.
 - WT1 (`tests/waiting.test.ts`) Three names before services that never answer take about 37 seconds, the number in DETAILS.md.

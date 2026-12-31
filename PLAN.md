@@ -297,7 +297,8 @@ Of a domain the page says in one word what the registrar answered, from the firs
 beside it. Only without one the page explains the doubt in "cannot be registered".
 
 Under the advice of one name stand three lines first: who holds it, each once with its source; what we could not check; and what to do
-next. They come with the verdict as `lines`. The box says a thing short, the card in full: the reason why a check is missing stands in
+next. They come with the verdict as `lines`. The encyclopedia's list of meanings holds no name, whatever its title: it stands on a line of its own below the holders
+(`listed`), and when nothing else was found the first line says that we name no holder, with the link. The box says a thing short, the card in full: the reason why a check is missing stands in
 its card. No sentence stands twice. A remark that is only the meaning of a word (`meaning` in the JSON answer) stands under the
 holders, apart from them. A page's title is quoted as a title, and each website of the web check has one line.
 

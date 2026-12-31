@@ -39,7 +39,7 @@
   "src/router.ts:150": "spender.begin(",
   "src/needs.ts:103": "const COMPANY_SEARCH: Way",
   "src/known.ts:151": "export function kindRead",
-  "src/verdict.ts:197": "const RUNGS",
+  "src/verdict.ts:199": "const RUNGS",
   "src/purse.ts:71": "export function stepPurse",
   "src/unchecked.ts:16": "export function unansweredWhys(",
   "src/heard.ts:45": "tell(channel: Channel",

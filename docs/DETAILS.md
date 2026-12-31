@@ -5,7 +5,7 @@ For developers. The [README](../README.md) says what TakenBy does and shows one 
 Three numbers. The first is from the saved test output, [test-output.txt](test-output.txt), the others from
 [the saved run](../runs/saved-run.json):
 
-- **850** automatic tests, and none fails
+- **884** automatic tests, and none fails
 - **1 of 1** failed searches in the saved run was answered by another service (a refusal that we did
   not cause)
 - **4** paid calls for that whole check, three chosen websites included
@@ -44,7 +44,7 @@ we look for. Lists are read by their shape, a name and a link ([src/items.ts:43]
 is nowhere in our code can be used. `tests/discovery.test.ts` shows it: another search answer gives another
 call, with no change in the code.
 
-The search offers the services, and we call the first one that fits. For some checks only one does.
+The search offers the services, and we call the first one that fits, a website's own service before all others. For some checks only one does.
 
 A few known routes are kept in the code as a last resort, by the name of their service ([src/needs.ts:82](../src/needs.ts#L82)):
 
@@ -271,7 +271,7 @@ about 38 good ones. We tried it on texts it was not made with, 1,054 description
 535 kinds read, we judged 2 and about 9 to be wrong or to say nothing.
 
 **Who is named first.** For a name typed alone, holders stand in this order. The headline names the first one, and the
-others stay in the list ([src/verdict.ts:197](../src/verdict.ts#L197)).
+others stay in the list ([src/verdict.ts:199](../src/verdict.ts#L199)).
 
 1. The encyclopedia's own article under exactly this name, about something made or run that is still there.
 2. The company on the name's .com.
@@ -339,7 +339,8 @@ Open http://localhost:3000. All settings are explained in `.env.example`.
   still run. Two people behind one address, as in one home or office, count as one visitor and share the 45. The address is
   never kept, only a keyed hash that is forgotten at midnight.
 - **Per day and for the event:** 110 and 440 paid calls (`DAILY_CREDITS`, `EVENT_CREDITS`), each counted before
-  it is made ([src/router.ts:150](../src/router.ts#L150)). At the stop the free checks still run, and the page says
+  it is made ([src/router.ts:150](../src/router.ts#L150)). 440 is the most: a lower credit balance at the router lowers it, as without credits no paid call
+  goes through. At the stop the free checks still run, and the page says
   which ones rest and why.
 - **A part is kept for plain names:** comparisons and website searches stop 30 calls before the end of the day and of the
   event, and 10 before the end of a visitor's share (`PLAIN_CREDITS`, `VISITOR_PLAIN_CREDITS`). A plain name may use all of it.

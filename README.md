@@ -2,7 +2,7 @@
 
 **See who already uses your name.** For anyone about to name a product, app or shop. Type up to 5 names and say in your own words what you are naming. TakenBy shows who already holds each name, with links to the evidence.
 
-It is easy to miss a holder, because names live in many places. TakenBy asks domains, company registers, the encyclopedia, code sites and the web at once. It also looks for websites about your kind of thing while it runs. It describes what it needs in plain words, and **Produck's search offers the services, and TakenBy calls the first one that fits**. For some checks only one does.
+It is easy to miss a holder, because names live in many places. TakenBy asks domains, company registers, the encyclopedia, code sites and the web at once. It also looks for websites about your kind of thing while it runs. It describes what it needs in plain words, and **Produck's search offers the services, and TakenBy calls the first one that fits, a website's own service before all others**. For some checks only one does.
 
 **One real result:** the same name, "Everdell", as two kinds of thing. Nobody told TakenBy about these websites.
 
@@ -106,7 +106,7 @@ An agent can ask too, and gets JSON:
 curl "http://localhost:3000/api/check?name=Marrow&places=github.com"
 ```
 
-To test everything, run `npm run check`. It needs no key and costs nothing. The [saved output](docs/test-output.txt) shows **850** automatic tests, and none fails.
+To test everything, run `npm run check`. It needs no key and costs nothing. The [saved output](docs/test-output.txt) shows **884** automatic tests, and none fails.
 
 ## Read more
 

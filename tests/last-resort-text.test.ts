@@ -21,8 +21,8 @@ test("LR1 the details name every written-down route, for each need, and no other
   }
 });
 
-test("LR2 the search offers, and we call the first one that fits", () => {
+test("LR2 the search offers, and we call the first one that fits, a website's own service before all others", () => {
   for (const file of ["README.md", "docs/DETAILS.md", "web/index.html"]) assert.doesNotMatch(read(file).replace(/\s+/g, " "), /search picks|never by the name/, file);
-  assert.match(read("README.md"), /Produck's search offers the services, and TakenBy calls the first one that fits\*\*\. For some checks only one does\./);
-  assert.match(DETAILS, /The search offers the services, and we call the first one that fits\. For some checks only one does\./);
+  assert.match(read("README.md"), /Produck's search offers the services, and TakenBy calls the first one that fits, a website's own service before all others\*\*\. For some checks only one does\./);
+  assert.match(DETAILS, /The search offers the services, and we call the first one that fits, a website's own service before all others\. For some checks only one does\./);
 });

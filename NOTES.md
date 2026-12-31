@@ -294,7 +294,7 @@ Only free Wikipedia calls, one name every 10 seconds; every other service was re
 
 ## The count of paid calls, 30 December 2026
 
-A judge found that a restarted store began the event's total again, and that each start with the store away could make
+A review found that a restarted store began the event's total again, and that each start with the store away could make
 3 paid calls. Since then there is no allowance without a count that a person has opened (`PLAN.md`, "Limits and
 hosting"). Render's own pages say that a free store "might restart at any time" and then loses its data, and that a
 free web service has no shell, so the opening command runs on one's own computer. Whether a free store takes
@@ -480,7 +480,7 @@ Old cases that changed. No advice changed for a recorded name.
 The first version of this rule (branch words-16) also made real software firms weaker: a namesake's trade was laid on them, and "open source
 database", "web browser", "programming language" and "Software Developer Kit" were missing. OP5 to OP7 hold these.
 
-## When the router is down, 31 December 2026: no paid call
+## When a stand-in for the router answers 503, to every call or only to some, 31 December 2026: no paid call
 
 The router answered 503 for about a minute. Failures of 24 hours used, and paid calls sent, with a stand-in at the public limits. Eight close the paid part for a day.
 
