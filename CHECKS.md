@@ -630,6 +630,9 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
   denied", a sign-in page, an empty page) is told as found and not confirmed, on a chosen site and on one found for the kind, in the advice, the lines, a
   comparison and "What ran", and costs no more paid calls than a page that is gone. That one, and a page seen under another name, are told as before. A robot
   check in place of an entry of the encyclopedia, and a code search that ran out of time, do not say that there is none.
+- DO1 to DO8 (`tests/domain-offer.test.ts`) A page that only offers a domain of the name, on the name's own address or elsewhere, is told as that. It counts as no
+  use, the advice is "Look closer", and nothing says that the name or the address is free, also when the registrar said so: in the advice, the tiles, a
+  comparison and a real browser. 22 titles of firms with broker, domain, sale or parked in them are no offers and keep the words they had.
 - LM1 to LM9 (`tests/list-page.test.ts`) The encyclopedia's list of meanings never stands after "Who holds it", with "(disambiguation)" in its title or without, alone and beside
   other holders, for one name, in a comparison, in the saved runs and in a real browser. Where it stood among the holders it keeps its link on a line of its own; where it did not, there is
   no such line. Alone, the line says that we name no holder and that the encyclopedia lists the name; below a headline that names a thing of the list only the second.

@@ -20,6 +20,10 @@ export interface DomainFact {
   url: string;
 }
 export interface Link { title: string; url: string }
+/** The page only offers a domain (domain-offer.ts): `own` is the name's own address at which it stands, `named` the domain it speaks of when that is another. */
+export interface Offer { own?: string; named?: string; /** It says only that the domain is parked. */ parked?: true }
+/** A page that a search found. */
+export type Found = Link & { offer?: Offer };
 
 export interface FactsOf {
   /** `spelled` says which spellings were checked, when a domain cannot hold the name as typed. */
@@ -61,7 +65,7 @@ export interface FactsOf {
   };
   /** `details` are there when the search itself told them. */
   code: { repos: { path: string; url: string; sameRepoName: boolean; details?: RepoFacts }[]; account: Link | null; nearNames: number; /** So many projects came back, as many as asked for, and none has exactly this name. */ noneOf?: number; /** The search ran out of time, says its answer, and what it gave has no such project. */ timedOut?: true };
-  web: { site: Link | null; entry: Link | null; mentions: Link[]; nearNames: number };
+  web: { /** Never a page that only offers the domain. */ site: Link | null; entry: Link | null; mentions: Found[]; nearNames: number };
 }
 
 /** `savedAt` is when a saved answer was given. */
@@ -112,7 +116,7 @@ export type RepoFollowUp =({ state: "answered" } & RepoFacts) | (NotRead & { pat
 export type VariantsFollowUp = { state: "answered"; tried: string[]; free: DomainFact[] } | NotRead;
 
 /** A new question for a fact that a check could not get. It never completes the check. */
-export type AskedAgain = { question: string; /** Asked beside the spare, because there was no sure time left for one after the other. */ beside?: true; /** No service was asked, so there was no answer to wait for. */ notAsked?: true } & ({ state: "answered"; service: string; page: Link | null } | { state: "failed"; why: string });
+export type AskedAgain = { question: string; /** Asked beside the spare, because there was no sure time left for one after the other. */ beside?: true; /** No service was asked, so there was no answer to wait for. */ notAsked?: true } & ({ state: "answered"; service: string; page: Found | null } | { state: "failed"; why: string });
 
 /** No page means "no page found" in a search index. It never means "free". */
 export interface PlaceFact {

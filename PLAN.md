@@ -342,6 +342,10 @@ known to be abandoned; a website whose domain is this name, unless that domain i
 counted; a page on a chosen place that passed the rule above; 5 or more separate websites with a page
 titled exactly so, while no holder is known; 3 or more of .dev .io .app .ai that cannot be registered.
 
+A page that only offers a domain of the name, or says that it is parked, shows nobody who uses the name (`src/domain-offer.ts`). It is a
+remark and no use, and it is read only from whole parts of the title, or from the first words of a page titled with nothing but its
+address. The address is taken, so the advice is "Look closer" and nothing says that it can be registered, whatever the registrar said.
+
 A website counts once, however many of its pages were found. When a holder is known (a company on the name's own
 domain, a website or an encyclopedia entry of this name, or any strong clash), pages of others are taken to be about it
 and are no uses. "Name.Cool", "Name Help" and "What is Name?" are not the name: while nobody is known they make one

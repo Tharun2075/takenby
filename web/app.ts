@@ -116,14 +116,17 @@ function price(d: DomainFact): string {
   const renewal = d.renewal !== d.price ? `, then $${d.renewal?.toFixed(2)}` : "";
   return `, $${d.price?.toFixed(2)} ${years}${renewal}${d.premium ? ", premium" : ""}`;
 }
-const domainRow = (d: DomainFact, taken: string[] = []) => item(link(d.domain, d.url), ": ", ...(
-  d.state === "free" ? [word("can be registered", "free"), price(d)]
+/** `offered`: a page there only offers the domain, or says that it is parked. Then it is taken, whatever the registrar says. */
+type DomainShown = DomainFact & { offered?: string | undefined };
+const domainRow = (d: DomainShown, taken: string[] = []) => item(link(d.domain, d.url), ": ", ...(
+  d.offered && d.state !== "held" ? [word(d.offered, "weak")]
+  : d.state === "free" ? [word("can be registered", "free"), price(d)]
   : d.state === "held" ? [word("cannot be registered", "weak"), taken.includes(d.domain) ? ", has a website" : ""]
   : [word("could not check", "unknown")]));
 /** `taken`: a website is known there. That is known only when the other checks have answered. */
-const domainNodes = (domains: DomainFact[], taken: string[] = [], heldFirst = false): Node[] => [
+const domainNodes = (domains: DomainShown[], taken: string[] = [], heldFirst = false): Node[] => [
   el("ul", {}, ...domains.filter((d) => !d.domain.endsWith(".in")).sort((a, b) => (heldFirst ? Number(b.state === "held") - Number(a.state === "held") : 0)).map((d) => domainRow(d, taken)), item(".in: ", word("not checked", "unknown"))),
-  ...(domains.some((d) => d.state === "held" && !taken.includes(d.domain)) ? [quiet("\"Cannot be registered\" is the registrar's answer. It can also mean that the registrar could not confirm the domain just then.")] : []),
+  ...(domains.some((d) => d.state === "held" && !d.offered && !taken.includes(d.domain)) ? [quiet("\"Cannot be registered\" is the registrar's answer. It can also mean that the registrar could not confirm the domain just then.")] : []),
 ];
 const countries = new Intl.DisplayNames("en", { type: "region", fallback: "code" });
 const country = (code: string) => (/^[A-Z]{2}$/.test(code) ? (countries.of(code) ?? code) : code);
@@ -688,7 +691,7 @@ function showAnswer(answer: FullAnswer): void {
   showStates(answer);
   showVerdict(verdict.shown, verdict.line, verdict.label ? VERDICTS[verdict.label]! : "unknown", ...foundSaid(verdict));
   showThree(verdict);
-  if (answer.checks.domains.state === "answered") tile("domains").querySelector(".domain-list")!.replaceChildren(...domainNodes(answer.checks.domains.facts.domains, verdict.taken, verdict.cells.domains.state === "clash"));
+  if (answer.checks.domains.state === "answered") tile("domains").querySelector(".domain-list")!.replaceChildren(...domainNodes(answer.checks.domains.facts.domains.map((d) => ({ ...d, offered: verdict.offered?.[d.domain] })), verdict.taken, verdict.cells.domains.state === "clash"));
   arrange(answer);
   // The box below says it, with the button.
   get("not-run").hidden = !verdict.notRun || verdict.notRun.includes(ROUTER_DOWN);

@@ -4,12 +4,13 @@
  * use; a shape we do not know is a failure, never "nothing found".
  */
 import { z } from "zod";
-import type { CheckId, DomainFact, FactsOf, Link, MeaningsFacts, PlaceFact, ReadBackFacts, RepoFacts, SameKindFacts } from "./facts.ts";
+import type { CheckId, DomainFact, FactsOf, Found, Link, MeaningsFacts, PlaceFact, ReadBackFacts, RepoFacts, SameKindFacts } from "./facts.ts";
 import { type Item, itemsOf } from "./items.ts";
 import { PAGE_START, readEntries, type Searched, WIKI } from "./entry-search.ts";
 import { byWeight, ENTRY_TAGS, isEncyclopediaPage, isGame, kindOfPage, type Meaning, movedTo, namesHolder, type OrdinaryPage, phraseOf, readItem, readMeanings, readOrdinaryPage, readStart } from "./meanings.ts";
 import { timeOf, withTime } from "./former.ts";
 import { isNearSpelling, isSameCompany, isSameWriting, domainLabel, mentions, type Name, sameName, spellingsOf, titleKey, webLink, withoutHidden, wordsOf } from "./names.ts";
+import { offerOf } from "./domain-offer.ts";
 import { CODE_PLACE, type Said, type Way } from "./needs.ts";
 import { MOST_ASKED } from "./page-lines.ts";
 import { isNameWithKind, partsOf, saysItIs, whatPageSays } from "./kind.ts";
@@ -461,15 +462,16 @@ export const webMentions: Reader<Name, FactsOf["web"]> = {
     for (const item of items) {
       const url = new URL(item.url);
       const title = titleOf(item.title, url);
-      const link = { title, url: url.href };
+      const offer = offerOf({ title: item.title, url, text: textOf(item.from) }, name.display, labels);
+      const link: Found = { title, url: url.href, ...(offer && { offer }) };
       // Not a part of it, such as a customer's page or the help pages.
       const isSite = labels.some((label) => domainLabel(url.hostname) === label && url.hostname.replace(/^www\./, "").startsWith(`${label}.`));
       // A copy of the encyclopedia at another host has the same addresses and titles.
       const page = readable(url.pathname).match(/^\/wiki\/(.+) \(([^()]+)\)$/);
       const isEntry = page !== null && (/(^|\.)wikipedia\.org$/.test(url.hostname) || title.startsWith(`${page[1]} (${page[2]})`));
-      if (isSite) facts.site ??= { title: url.hostname.replace(/^www\./, ""), url: `${url.origin}/` };
+      if (isSite && !offer) facts.site ??= { title: url.hostname.replace(/^www\./, ""), url: `${url.origin}/` };
       if (isEntry && sameName(page[1]!, name.display) && namesHolder(page[2]!)) facts.entry ??= link;
-      if (isSite || mentions(title, name.display) || projectAt(url, name.display)) facts.mentions.push(link);
+      if (isSite || offer || mentions(title, name.display) || projectAt(url, name.display)) facts.mentions.push(link);
       else facts.nearNames++;
     }
     return facts;
@@ -488,12 +490,15 @@ const dotCom = (name: Name) => `${spellingsOf(name.display)[0] ?? ""}.com`;
 export const missingQuestion = ({ id, name }: MissingInput): string => (id === "domains" ? `pages on ${dotCom(name)}` : ASK_WEB[id](`"${name.display.replaceAll('"', "")}"`));
 
 /** Only a page on the name's own address, or one titled with exactly the name, is an answer. */
-export const missingPage: Reader<MissingInput, { page: Link | null }> = {
+export const missingPage: Reader<MissingInput, { page: Found | null }> = {
   say: (input) => ({ text: input.id === "domains" ? input.name.display : missingQuestion(input), count: 10, sites: [dotCom(input.name)] }),
   read: (body, { id, name }) => {
     const items = id === "domains" ? onlyOn(dotCom(name), listOf(body)) : listOf(body).map((item) => ({ ...item, url: new URL(item.url) }));
-    const page = items.find(({ title, url }) => id === "domains" || titleIs(title, name.display) || (id === "code" && projectAt(url, name.display) !== null));
-    return { page: page ? { title: titleOf(page.title, page.url), url: page.url.href } : null };
+    const pages = items.filter(({ title, url }) => id === "domains" || titleIs(title, name.display) || (id === "code" && projectAt(url, name.display) !== null))
+      .map((page) => ({ page, offer: offerOf({ title: page.title, url: page.url, text: textOf(page.from) }, name.display, spellingsOf(name.display)) }));
+    // A page that only offers the domain is told when there is no other.
+    const { page, offer } = pages.find((p) => !p.offer) ?? pages[0] ?? {};
+    return { page: page ? { title: titleOf(page.title, page.url), url: page.url.href, ...(offer && { offer }) } : null };
   },
 };
 
