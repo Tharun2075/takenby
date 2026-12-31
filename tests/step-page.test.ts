@@ -38,59 +38,58 @@ async function onPage(width: number, options: WorldOptions, work: (page: Page, w
   }
 }
 
-for (const width of [1280, 375, 320]) {
-  test(`SP1 at ${width} px the advice stands first, the step comes at its own place, nothing moves, and the result is said once`, { skip }, () => onPage(width, { override: slowly(150) }, async (page, w, go, until) => {
-    await go("Velmora");
-    await until(`!document.getElementById("step").hidden && !document.getElementById("now").hidden`);
-    assert.match(await page.js(text("verdict")), /^Avoid\. Velmora is already well known: Team chat software/);
-    assert.equal(await page.js(text("known")), "Velmora is known as “team chat software” (en.wikipedia.org), so we also look where such things are listed.");
-    assert.equal(await page.js(`document.querySelector("#known a").href`), "https://en.wikipedia.org/wiki/Velmora");
-    assert.match(await page.js(text("say-kind")), /^Not naming that\? Choose another kind\.$/);
-    assert.equal(await page.js(`document.getElementById("go").disabled`), false, "another check may start at once");
-    await until(`document.getElementById("step-said").textContent !== ""`);
-    await pause(100);
-    assert.deepEqual(await page.js("said"), ["The name on 3 sites: no page with exactly this name found; no call failed. The advice stays as it is."]);
-    assert.deepEqual(await page.js("moved"), []);
-    assert.deepEqual(await page.js(`[document.documentElement.scrollWidth <= innerWidth, document.querySelectorAll("#place-tiles .tile").length, document.getElementById("kind").value, sessionStorage.getItem("kinds")]`), [true, 3, "", null], "no kind is put into the visitor's mouth");
-    assert.equal(new Set(await page.js(`heads.filter((h) => !/^Checking/.test(h) && !/Still/.test(h))`)).size >= 1, true);
-    assert.equal(w.sent.filter((s) => / called /.test(s.body?.query ?? "")).length, 3);
-  }));
+const WIDTHS = [1280, 375, 320];
+for (const width of WIDTHS) test(`SP1 at ${width} px the advice stands first, the step comes at its own place, nothing moves, and the result is said once`, { skip }, () => onPage(width, { override: slowly(150) }, async (page, w, go, until) => {
+  await go("Velmora");
+  await until(`!document.getElementById("step").hidden && !document.getElementById("now").hidden`);
+  assert.match(await page.js(text("verdict")), /^Avoid\. Velmora is already well known: Team chat software/);
+  assert.equal(await page.js(text("known")), "Velmora is known as “team chat software” (en.wikipedia.org), so we also look where such things are listed.");
+  assert.equal(await page.js(`document.querySelector("#known a").href`), "https://en.wikipedia.org/wiki/Velmora");
+  assert.match(await page.js(text("say-kind")), /^Not naming that\? Choose another kind\.$/);
+  assert.equal(await page.js(`document.getElementById("go").disabled`), false, "another check may start at once");
+  await until(`document.getElementById("step-said").textContent !== ""`);
+  await pause(100);
+  assert.deepEqual(await page.js("said"), ["The name on 3 sites: no page with exactly this name found; no call failed. The advice stays as it is."]);
+  assert.deepEqual(await page.js("moved"), []);
+  assert.deepEqual(await page.js(`[document.documentElement.scrollWidth <= innerWidth, document.querySelectorAll("#place-tiles .tile").length, document.getElementById("kind").value, sessionStorage.getItem("kinds")]`), [true, 3, "", null], "no kind is put into the visitor's mouth");
+  assert.equal(new Set(await page.js(`heads.filter((h) => !/^Checking/.test(h) && !/Still/.test(h))`)).size >= 1, true);
+  assert.equal(w.sent.filter((s) => / called /.test(s.body?.query ?? "")).length, 3);
+}));
 
-  test(`SP2 at ${width} px a page of exactly this name changes the advice: the top is drawn once, and it is said once what changed it`, { skip }, () => onPage(width, { override: slowly(250) }, async (page, _w, go, until) => {
-    await go("Quillhaven");
-    await until(`!document.getElementById("step").hidden && !document.getElementById("now").hidden`);
-    assert.match(await page.js(text("verdict")), /^Look closer\./);
-    // Somebody has gone on to the tiles meanwhile. The page brings a new result up by itself, so first it must stand still.
-    for (let still = 0, was = -1; still < 3; await pause(30)) { const y = await page.js("scrollY"); still = y === was ? still + 1 : 0; was = y; }
-    await page.js(`document.getElementById("tiles").scrollIntoView({ block: "start", behavior: "instant" })`);
-    const top = await page.js(`document.getElementById("tiles").getBoundingClientRect().top`);
-    await until(`document.getElementById("step-said").textContent !== ""`);
-    await pause(100);
-    assert.deepEqual(await page.js("said"), ["boardbarn.example has a page titled Quillhaven. This changed the advice from “Look closer” to “Avoid”."]);
-    const now = await page.js(`document.getElementById("tiles").getBoundingClientRect().top`);
-    assert.ok(Math.abs(now - top) <= 2, `the tiles went from ${top} to ${now}`);
-    assert.match(await page.js(text("verdict")), /^Avoid\. Boardbarn\.example|^Avoid\. boardbarn\.example/);
-    assert.equal(await page.js(`document.getElementById("verdict").getAttribute("aria-live")`), "off", "it is read aloud from one place only");
-    assert.ok(await page.js(`[...document.querySelectorAll("#reasons > li")].some((li) => /2018 board game/.test(li.innerText))`), "the first holder is still there");
-    assert.equal(await page.js("document.documentElement.scrollWidth <= innerWidth"), true);
-  }));
+for (const width of WIDTHS) test(`SP2 at ${width} px a page of exactly this name changes the advice: the top is drawn once, and it is said once what changed it`, { skip }, () => onPage(width, { override: slowly(250) }, async (page, _w, go, until) => {
+  await go("Quillhaven");
+  await until(`!document.getElementById("step").hidden && !document.getElementById("now").hidden`);
+  assert.match(await page.js(text("verdict")), /^Look closer\./);
+  // Somebody has gone on to the tiles meanwhile. The page brings a new result up by itself, so first it must stand still.
+  for (let still = 0, was = -1; still < 3; await pause(30)) { const y = await page.js("scrollY"); still = y === was ? still + 1 : 0; was = y; }
+  await page.js(`document.getElementById("tiles").scrollIntoView({ block: "start", behavior: "instant" })`);
+  const top = await page.js(`document.getElementById("tiles").getBoundingClientRect().top`);
+  await until(`document.getElementById("step-said").textContent !== ""`);
+  await pause(100);
+  assert.deepEqual(await page.js("said"), ["boardbarn.example has a page titled Quillhaven. This changed the advice from “Look closer” to “Avoid”."]);
+  const now = await page.js(`document.getElementById("tiles").getBoundingClientRect().top`);
+  assert.ok(Math.abs(now - top) <= 2, `the tiles went from ${top} to ${now}`);
+  assert.match(await page.js(text("verdict")), /^Avoid\. Boardbarn\.example|^Avoid\. boardbarn\.example/);
+  assert.equal(await page.js(`document.getElementById("verdict").getAttribute("aria-live")`), "off", "it is read aloud from one place only");
+  assert.ok(await page.js(`[...document.querySelectorAll("#reasons > li")].some((li) => /2018 board game/.test(li.innerText))`), "the first holder is still there");
+  assert.equal(await page.js("document.documentElement.scrollWidth <= innerWidth"), true);
+}));
 
-  test(`SP3 at ${width} px another kind is chosen while the step runs: the step stops, and nothing of it comes later`, { skip }, () => onPage(width, { override: slowly(250) }, async (page, w, go, until) => {
-    await go("Velmora");
-    await until(`!document.getElementById("sites").hidden`);
-    // Watched from the press on, and in one go with it: until then the lines of the step are right.
-    await page.js(`(() => { [...document.querySelectorAll("#kinds button")].find((b) => b.textContent === "Font").click(); const words = () => /team chat|chatlist|softbarn|teamtools/.exec(document.querySelector("main").innerText)?.[0]; window.late = [words()].filter(Boolean);
-      new MutationObserver(() => { if (words()) late.push(words()); }).observe(document.querySelector("main"), { childList: true, subtree: true }); })()`);
-    const before = w.sent.filter((s) => /chatlist|softbarn|teamtools/.test(JSON.stringify(s))).length;
-    await until(`document.getElementById("kinds").hidden && /Sites found for “font”/.test(document.getElementById("sites").innerText) && !/^Checking/.test(document.getElementById("verdict").innerText)`);
-    await pause(600);
-    assert.deepEqual(await page.js("late"), [], "no word of the step is on the page");
-    assert.deepEqual(await page.js(`[document.getElementById("step").hidden, document.getElementById("known").hidden, document.activeElement.id, new URLSearchParams(location.search).get("kind"), document.querySelectorAll("#place-tiles .tile").length]`), [true, true, "outcome", "font", 2]);
-    // The three searches that were on their way may end. What had no turn yet is not sent.
-    assert.ok(w.sent.filter((s) => /chatlist|softbarn|teamtools/.test(JSON.stringify(s))).length <= before);
-    assert.equal(await page.js("document.documentElement.scrollWidth <= innerWidth"), true);
-  }));
-}
+for (const width of WIDTHS) test(`SP3 at ${width} px another kind is chosen while the step runs: the step stops, and nothing of it comes later`, { skip }, () => onPage(width, { override: slowly(250) }, async (page, w, go, until) => {
+  await go("Velmora");
+  await until(`!document.getElementById("sites").hidden`);
+  // Watched from the press on, and in one go with it: until then the lines of the step are right.
+  await page.js(`(() => { [...document.querySelectorAll("#kinds button")].find((b) => b.textContent === "Font").click(); const words = () => /team chat|chatlist|softbarn|teamtools/.exec(document.querySelector("main").innerText)?.[0]; window.late = [words()].filter(Boolean);
+    new MutationObserver(() => { if (words()) late.push(words()); }).observe(document.querySelector("main"), { childList: true, subtree: true }); })()`);
+  const before = w.sent.filter((s) => /chatlist|softbarn|teamtools/.test(JSON.stringify(s))).length;
+  await until(`document.getElementById("kinds").hidden && /Sites found for “font”/.test(document.getElementById("sites").innerText) && !/^Checking/.test(document.getElementById("verdict").innerText)`);
+  await pause(600);
+  assert.deepEqual(await page.js("late"), [], "no word of the step is on the page");
+  assert.deepEqual(await page.js(`[document.getElementById("step").hidden, document.getElementById("known").hidden, document.activeElement.id, new URLSearchParams(location.search).get("kind"), document.querySelectorAll("#place-tiles .tile").length]`), [true, true, "outcome", "font", 2]);
+  // The three searches that were on their way may end. What had no turn yet is not sent.
+  assert.ok(w.sent.filter((s) => /chatlist|softbarn|teamtools/.test(JSON.stringify(s))).length <= before);
+  assert.equal(await page.js("document.documentElement.scrollWidth <= innerWidth"), true);
+}));
 
 test("SP4 two holders of different kinds are both named, and the buttons stay as they are", { skip }, () => onPage(375, {}, async (page, w, go, until) => {
   await go("Orbelin");
