@@ -390,6 +390,10 @@ Each has an id used in the test names. A step is done when its checks pass.
 - C9 A lookup that failed is not told a second time as one that is running, while its place is being given back: the sentence
   has no number for what is running.
 - Q8 Two processes share the slots and the failures.
+- RF1 to RF5 (`tests/refused.test.ts`) The paid services answer 401 or 403, or the router itself does, over HTTP through the real
+  client: the page says who refused, the free checks are shown, no name reads as free, nothing is called used up, and no
+  call is sent twice. After 8 the page and `/healthz` say that they were refused, but not when one failure was another
+  one, nor after a restart.
 - CR1 (`tests/companies-room.test.ts`) A companies call starts only while more than 2 failures are left, those on their
   way counted. One that is held back is not counted. All other calls use the whole room.
 - CR2 Five names while the companies service refuses every call, with a spare that answers, fails, is unreadable or is
@@ -581,6 +585,14 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
 - H11 A cache that cannot be read or written only makes a check slower. Answers stay in memory, and the
   log says once that they could not be written.
 - H12 Only GET reaches a service. `/healthz` answers without asking any.
+
+- LS1 to LS3 (`tests/settings.test.ts`) `render.yaml`, `.env.example`, `docs/DETAILS.md` and the code name the same limits, and the
+  README and the page name none of them. The start command is `node` itself.
+- LE1 to LE7 (`tests/edges.test.ts`) Call 110 and 111 of a day, 440 and 441 of the event, the 30 kept for plain names, and
+  the step at each of these edges. With 45 the second and third name of a visitor get the step and the fourth does not. Two
+  people behind one address share the 45. All visitors together get the step 7 times a day.
+- SG1 and SG2 (`tests/stop.test.ts`) The app is started by the command in `render.yaml` and gets a SIGTERM while 5 paid calls
+  are on their way: it ends with 0 and all are written down, also when the visitors have left.
 
 ## Brand
 - B1 The tokens are exactly those of `brand/BRAND.lock`, light and dark.

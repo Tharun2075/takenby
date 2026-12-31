@@ -22,6 +22,7 @@ import { parsePlaces } from "../src/places.ts";
 import { Planner } from "../src/planner.ts";
 import { RouterClient } from "../src/router.ts";
 import { runCheck, type SavedRun, type StreamLine } from "../src/server.ts";
+import { LIMITS } from "../src/settings.ts";
 import { linesWithoutAccounts } from "./without-accounts.ts";
 
 const { PRODUCK_API_KEY: key, FAIL: failureSwitch } = process.env;
@@ -33,7 +34,7 @@ const name = parseName(typed);
 const places = parsePlaces(sites);
 const tools = new McpTools("https://agentic.tryproduck.com/mcp", key);
 // The same count as the server's, so these calls are part of the day's limit.
-const credits = new Credits(countStore({}), { daily: Number(process.env.DAILY_CREDITS ?? 60), event: Number(process.env.EVENT_CREDITS ?? 300) }, undefined, GATE);
+const credits = new Credits(countStore({}), { daily: Number(process.env.DAILY_CREDITS ?? LIMITS.daily), event: Number(process.env.EVENT_CREDITS ?? LIMITS.event) }, undefined, GATE);
 const router = new RouterClient({ tools, credits, faults: parseFaults(failureSwitch, "script") });
 const checker = new Checker({ router, planner: new Planner(router), cache: new AnswerCache() });
 

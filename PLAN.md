@@ -448,7 +448,7 @@ saved and costs nothing. Rules in `src/shortlist.ts`:
   the time of its check. A slot ends by itself after 30 s, so a process that dies keeps none. Each paid call that was
   sent and did not end in a usable answer counts for 24 hours, kept by the hour, so for up to 25. Paid calls rest when
   25 x (failed + on their way + 1) is more than `HELD_BALANCE`. With fewer than 3 more failures left there is no second
-  try. After `out_of_credits` they rest for 10 minutes, and then a single call finds out. The 25 credits are what we
+  try. The process remembers which failures it wrote were refusals (401, 402 or 403); when that is all of them, the reason says so. After `out_of_credits` they rest for 10 minutes, and then a single call finds out. The 25 credits are what we
   were told on 30 December 2026 about another team's account; we have not seen it on ours.
 - **Finishing** (`src/finish.ts`): a check of which some calls got no turn, or had no time left, is asked for once more by
   the page. `onlyWaited` reads the answers and the record of all calls: every gap must carry `waited`, and no call or

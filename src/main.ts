@@ -8,6 +8,7 @@ import { McpTools } from "./mcp.ts";
 import { Planner } from "./planner.ts";
 import { RouterClient } from "./router.ts";
 import { createApp, NO_KEY } from "./server.ts";
+import { LIMITS } from "./settings.ts";
 
 const { NODE_ENV, FAIL } = process.env;
 const setting = (name: string) => process.env[name]?.trim() || undefined;
@@ -24,7 +25,7 @@ const cacheFolder = new URL("../.cache/", import.meta.url).pathname;
 const faults = parseFaults(FAIL, NODE_ENV);
 const counts = countStore(process.env);
 if (counts.problem) console.error(counts.problem);
-const credits = new Credits(counts, { daily: whole("DAILY_CREDITS", 60), event: whole("EVENT_CREDITS", 300), plain: whole("PLAIN_CREDITS", 20) }, undefined, { atOnce: whole("PAID_AT_ONCE", GATE.atOnce), balance: whole("HELD_BALANCE", GATE.balance) });
+const credits = new Credits(counts, { daily: whole("DAILY_CREDITS", LIMITS.daily), event: whole("EVENT_CREDITS", LIMITS.event), plain: whole("PLAIN_CREDITS", LIMITS.plain) }, undefined, { atOnce: whole("PAID_AT_ONCE", GATE.atOnce), balance: whole("HELD_BALANCE", GATE.balance) });
 
 const key = setting("PRODUCK_API_KEY");
 let checker: Checker | undefined;
@@ -37,7 +38,7 @@ if (key) {
 
 const port = whole("PORT", 3000);
 const server = createApp({
-  checker, credits, counts, visitorSecret: setting("VISITOR_SECRET"), visitorCredits: whole("VISITOR_CREDITS", 30), visitorPlainCredits: whole("VISITOR_PLAIN_CREDITS", 10), visitorChecks: whole("VISITOR_CHECKS", 100),
+  checker, credits, counts, visitorSecret: setting("VISITOR_SECRET"), visitorCredits: whole("VISITOR_CREDITS", LIMITS.visitor), visitorPlainCredits: whole("VISITOR_PLAIN_CREDITS", LIMITS.visitorPlain), visitorChecks: whole("VISITOR_CHECKS", LIMITS.visitorChecks),
 addressHeader: setting("ADDRESS_HEADER"),
 });
 server.listen(port, async () => {
@@ -52,7 +53,11 @@ void checker?.warm();
 
 // A host stops the server with SIGTERM. Checks under way are paid for, so they may end first.
 process.once("SIGTERM", () => {
-  server.close(() => process.exit(0));
+  server.close(async () => {
+    // Who has left the page may still have calls on their way. How they end is written down first.
+    while (credits.underWay > 0) await new Promise((done) => setTimeout(done, 20));
+    process.exit(0);
+  });
   server.closeIdleConnections();
   setTimeout(() => process.exit(0), 20_000).unref();
 });

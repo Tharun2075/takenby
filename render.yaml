@@ -20,7 +20,8 @@ services:
     plan: free
     region: oregon
     buildCommand: npm ci --omit=dev
-    startCommand: npm start
+    # Not "npm start": npm ends before the app does, so paid calls on their way would never be written down.
+    startCommand: node --disable-warning=ExperimentalWarning src/main.ts
     healthCheckPath: /healthz
     autoDeployTrigger: "off"
     envVars:
@@ -41,12 +42,12 @@ services:
         generateValue: true
       # Most paid calls in a UTC day, and in the whole event.
       - key: DAILY_CREDITS
-        value: "60"
+        value: "110"
       - key: EVENT_CREDITS
-        value: "300"
+        value: "440"
       # The part of both that comparisons and website searches must leave for plain names.
       - key: PLAIN_CREDITS
-        value: "20"
+        value: "30"
       # Paid calls on their way at once, and the credits that failed and unfinished ones may hold (25 for each).
       - key: PAID_AT_ONCE
         value: "5"
@@ -54,7 +55,7 @@ services:
         value: "200"
       # For one visitor: paid calls a day, the part of them kept for plain names, and new names a day.
       - key: VISITOR_CREDITS
-        value: "30"
+        value: "45"
       - key: VISITOR_PLAIN_CREDITS
         value: "10"
       - key: VISITOR_CHECKS

@@ -130,7 +130,7 @@ test("C3 failures up to the limit stop paid calls and leave the free checks work
   const body = await get("/api/check?name=Zuvaqen");
   assert.equal(seen.paid, 8);
   for (const id of ["domains", "legal", "encyclopedia", "code"]) assert.equal(body.checks[id].state, "answered", id);
-  assert.match(body.checks.web.why, /^8 limited lookups failed in the last 24 hours, so we send no more until some of them are a day old$/);
+  assert.match(body.checks.web.why, /^8 limited lookups failed in the last 24 hours, all of them because the paid services or the router refused us, so we send no more until some of them are a day old$/);
   assert.equal(body.checks.web.startsAgain, "2026-12-31T13:00:00.000Z");
   assert.equal((await credits.left()).left, 0, "so a comparison is told beforehand");
 

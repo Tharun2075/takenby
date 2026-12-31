@@ -5,7 +5,7 @@ For developers. The [README](../README.md) says what TakenBy does and shows one 
 Three numbers. The first is from the saved test output, [test-output.txt](test-output.txt), the others from
 [the saved run](../runs/saved-run.json):
 
-- **734** automatic tests, and none fails
+- **751** automatic tests, and none fails
 - **1 of 1** failed searches in the saved run was answered by another service (a refusal that we did
   not cause)
 - **4** paid calls for that whole check, three chosen websites included
@@ -291,8 +291,11 @@ server starts no more paid calls for it. A call that is on its way ends and is c
 then 1 or 2 for each website. The step never makes more than 13, second tries included: 3 searches, 2 for each of 3 websites,
 and 4 more tries. What is saved is not paid again. The step starts only when its highest cost is left beside the part that is
 kept for plain names, for the day, the event and the visitor. It uses at most 3 of the 5 places, and never the last 4 of the 8 failures that fit
-([src/purse.ts:66](../src/purse.ts#L66)). Otherwise the page says that these websites were not looked at, and why. With the limits below, one
-visitor gets this step for about one new name a day, and all visitors together for about four.
+([src/purse.ts:66](../src/purse.ts#L66)). Otherwise the page says that these websites were not looked at, and why.
+
+**How often.** A check with its step usually makes 10 paid calls. With the limits below, one visitor then gets the step for 3 new
+names a day, and all visitors together for 7 a day and 40 in the whole event. The third name just fits: when the first two made
+more than 20 together, it gets no step, and the page says why.
 
 ## Run it
 
@@ -318,15 +321,16 @@ Open http://localhost:3000. All settings are explained in `.env.example`.
 
 ## Limits
 
-- **Per visitor:** 30 paid calls in a UTC day (`VISITOR_CREDITS`), second tries included. A plain name makes 2, or 5 to 11
+- **Per visitor:** 45 paid calls in a UTC day (`VISITOR_CREDITS`), second tries included. A plain name makes 2, or 5 to 11
   with the step that may follow by itself; finding the websites for a new kind makes 3, and each website 1, or 2 when its page is opened. A service that fails, or a check that has to wait and is
   asked again, may make it more. At the limit the free checks
-  still run. The address is never kept, only a keyed hash that is forgotten at midnight.
-- **Per day and for the event:** 60 and 300 paid calls (`DAILY_CREDITS`, `EVENT_CREDITS`), each counted before
+  still run. Two people behind one address, as in one home or office, count as one visitor and share the 45. The address is
+  never kept, only a keyed hash that is forgotten at midnight.
+- **Per day and for the event:** 110 and 440 paid calls (`DAILY_CREDITS`, `EVENT_CREDITS`), each counted before
   it is made ([src/router.ts:94](../src/router.ts#L94)). At the stop the free checks still run, and the page says
   which ones rest and why.
-- **A part is kept for plain names:** comparisons and website searches stop 20 calls before the end of the day and 10
-  before the end of a visitor's share (`PLAIN_CREDITS`, `VISITOR_PLAIN_CREDITS`). A plain name may use all of it.
+- **A part is kept for plain names:** comparisons and website searches stop 30 calls before the end of the day and of the
+  event, and 10 before the end of a visitor's share (`PLAIN_CREDITS`, `VISITOR_PLAIN_CREDITS`). A plain name may use all of it.
 - **A comparison that does not fit** runs its free checks for every name alike, and says what is missing.
 - **At the same moment:** 5 paid calls for the whole app (`PAID_AT_ONCE`). More wait their turn within the time of
   their check. One that gets no turn is named as not checked, and does not count.
@@ -338,7 +342,9 @@ Open http://localhost:3000. All settings are explained in `.env.example`.
 - **After failures:** paid calls rest when 25 credits for each one that failed in the last 24 hours, is on its way or
   comes next would be more than 200 (`HELD_BALANCE`). We were told on 30 December 2026, about another team's account,
   that a paid call holds 25 credits until it is settled and a failed one for a day. We have not seen this ourselves,
-  so this is only a precaution ([src/gate.ts:124](../src/gate.ts#L124)).
+  so this is only a precaution ([src/gate.ts:133](../src/gate.ts#L133)). When every one of these failures was a refusal (401, 402
+  or 403, from a service or from the router), the page and `/healthz` say that we were refused. Only the running server knows
+  that, so after a restart they only say how many failed.
 - **Companies stop earlier:** a call to the two companies services starts only when more than 2 of these failures are
   left, with the calls on their way counted. So when those services refuse everything, the web questions of the other
   names are still sent. The companies check then says that it was not asked, and why.
@@ -360,6 +366,8 @@ Open http://localhost:3000. All settings are explained in `.env.example`.
 deploys by itself, and we have not deployed it.
 
 1. Create a Blueprint from this repository. When asked, type in `PRODUCK_API_KEY`.
+   The start command is `node` itself and not `npm start`. When a host stops the app, npm ends before the paid calls on their
+   way do, and those would never be written down. Started directly the app waits for them, for 20 seconds at most.
 2. Open the count of paid calls. A new store is empty, and an empty store is closed: the app cannot tell a new one
    from one that lost its count. In the store's settings let your own address in, copy its external URL, and run on
    your computer `npm run open-count -- --used 0 --store`, with the number of paid calls made so far in place of 0.

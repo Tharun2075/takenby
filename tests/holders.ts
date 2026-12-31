@@ -5,11 +5,12 @@ import type { AnswerCache } from "../src/cache.ts";
 import { type CountStore, MemoryCounts } from "../src/counts.ts";
 import { Credits } from "../src/credits.ts";
 import { GATE, type GateLimits } from "../src/gate.ts";
+import { LIMITS } from "../src/settings.ts";
 import { createApp, type FullAnswer, type StepResult, type StreamLine } from "../src/server.ts";
 import { answers, opened, reply, type Sent, setup } from "./helpers.ts";
 
 export const PAID = /^(exa|tavily|firecrawl|companyenrich):/;
-export const DEFAULTS = { daily: 60, event: 300, plain: 20, visitor: 30, visitorPlain: 10 };
+export const DEFAULTS = LIMITS;
 export const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 interface Holder {
@@ -64,6 +65,35 @@ export const LISTED: Record<string, string[]> = {
 };
 
 const wikiPage = (title: string) => `https://en.wikipedia.org/wiki/${title.replaceAll(" ", "_")}`;
+/**
+ * Names of which each has a kind of its own, and websites that make the check cost what is usual: 2 paid calls for the six
+ * checks, 3 searches for websites, 3 for the name on them, and 2 pages read again, because the first one does not open.
+ */
+export const USUAL: Record<string, string> = {
+  Qorvane: "Recipe planning software", Belquist: "Password storage software", Drelmoor: "Photo editing software", Fenwicke: "Train driving video game",
+  Garrowby: "Choir practice software", Hollinve: "Tax filing software", Jundrix: "Language learning software", Kestrand: "Budget planning software",
+};
+/** The answers for these names. It counts what it was asked, so each world has its own. */
+export function usual(): (sent: Sent) => unknown {
+  const read = new Map<string, number>();
+  const named = (text: unknown) => Object.keys(USUAL).find((n) => JSON.stringify(text ?? "").toLowerCase().includes(n.toLowerCase()));
+  return ({ route_id: route, path_params: params, body }) => {
+    const name = named(params) ?? named(body);
+    if (name && route.includes("/page/summary/")) return reply(200, { type: "standard", title: name, description: USUAL[name], extract: `${name} is a ${USUAL[name]!.toLowerCase()}.`, content_urls: { desktop: { page: wikiPage(name) } } });
+    if (name && route.includes("/page/html/")) return reply(404, {});
+    const [, kind, word] = /^(.+) called (.+)$/.exec(body?.query ?? "") ?? [];
+    const at = Object.values(USUAL).findIndex((k) => k.toLowerCase() === kind?.toLowerCase());
+    if (at >= 0) return reply(200, { results: ["one", "two", "three"].map((n) => ({ title: `${word} on ${n}`, url: `https://shelf${at}${n}.example/${word}` })) });
+    const [site] = body?.include_domains ?? body?.includeDomains ?? [];
+    if (name && /^shelf\d(?:one|two)\.example$/.test(site ?? "")) return reply(200, { results: [{ title: name, url: `https://${site}/${name.toLowerCase()}` }] });
+    if (name && route.startsWith("firecrawl") && /shelf\d/.test(body.url)) {
+      read.set(name, (read.get(name) ?? 0) + 1);
+      return reply(200, { success: true, data: { markdown: `# ${name}`, metadata: { statusCode: read.get(name) === 1 ? 404 : 200, title: name, url: body.url } } });
+    }
+    return undefined;
+  };
+}
+
 /** The answer of the invented world, or undefined for the recorded one. */
 export function answerOf(sent: Sent): unknown {
   const { route_id: route, path_params: params, body, query } = sent;

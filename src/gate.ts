@@ -35,8 +35,8 @@ export const NOT_FOR_COMPANIES = 2;
 export const NOT_FOR_STEP = 4;
 export const LEFT_FREE = 2;
 
-/** `not_run`: it was never sent, or the router refused it. `empty`: refused, because no credits are left. */
-export type Ended = "ok" | "failed" | "not_run" | "empty";
+/** `refused`: a failure, because the service or the router denied us access. `not_run`: it was never sent. `empty`: refused, because no credits are left. */
+export type Ended = "ok" | "failed" | "refused" | "not_run" | "empty";
 export interface Resting { why: string; until: number | null }
 type Hours = { hour: number; n: number }[];
 const sumOf = (failures: Hours) => failures.reduce((sum, { n }) => sum + n, 0);
@@ -58,6 +58,8 @@ export class Gate {
   readonly #limits: GateLimits;
   readonly #now: () => number;
   readonly #sleep: (ms: number) => Promise<void>;
+  /** By the hour: the refusals that this process has written down, and whether the store has other failures too. A restart forgets it. */
+  readonly #seen = new Map<number, { refused: number; others: boolean }>();
 
   constructor(store: CountStore, limits: GateLimits, now: () => number = Date.now, sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))) {
     this.#store = store;
@@ -91,7 +93,14 @@ export class Gate {
     // It opens again when enough of the oldest are forgotten.
     let left = all;
     const last = failures.find(({ n }) => (left -= n) + 1 <= this.#most);
-    return { why: `${all} limited lookups failed in the last 24 hours, so we send no more until some of them are a day old`, until: last && all > 0 ? (last.hour + KEPT_HOURS + 1) * HOUR : null };
+    return { why: `${all} limited lookups failed in the last 24 hours${this.#allRefused(failures) ? ", all of them because the paid services or the router refused us" : ""}, so we send no more until some of them are a day old`, until: last && all > 0 ? (last.hour + KEPT_HOURS + 1) * HOUR : null };
+  }
+  /** Whether this process has seen every one of these failures, and each was a refusal. */
+  #allRefused(failures: Hours): boolean {
+    return sumOf(failures) > 0 && failures.every(({ hour, n }) => {
+      const seen = this.#seen.get(hour);
+      return n === 0 || (seen !== undefined && !seen.others && n <= seen.refused);
+    });
   }
   /** Throws when a call that may not use up the last `keep` failures cannot start. The reason comes from the same reading as the number. Gives how many failed. */
   #mustFit(failures: Hours, keep: number): number {
@@ -166,20 +175,30 @@ export class Gate {
 
   /** Gives the slot back, and remembers a failure. */
   async leave(slot: number, how: Ended): Promise<void> {
-    if (how === "failed") await this.failed();
+    if (how === "failed" || how === "refused") await this.failed(how === "refused");
     if (how === "empty") {
       // All paid calls rest, and then one is tried.
       await this.#store.claim(DOUBT, null);
       await this.#store.claim(OUT, this.#now() + EMPTY_MS);
     }
     // Whatever came back, the router ran it, so there are credits.
-    if (how === "ok" || how === "failed") await this.#store.release(DOUBT);
+    if (how === "ok" || how === "failed" || how === "refused") await this.#store.release(DOUBT);
     await this.#store.release(slotKey(slot));
   }
 
-  async failed(): Promise<void> {
+  async failed(refused = false): Promise<void> {
     const hour = Math.floor(this.#now() / HOUR);
-    await this.#store.add(failedKey(hour), 1, (hour + KEPT_HOURS + 1) * HOUR);
+    for (const old of this.#seen.keys()) if (old < hour - KEPT_HOURS) this.#seen.delete(old);
+    const seen = this.#seen.get(hour) ?? { refused: 0, others: false };
+    this.#seen.set(hour, seen);
+    if (refused) seen.refused++;
+    else seen.others = true;
+    const total = await this.#store.add(failedKey(hour), 1, (hour + KEPT_HOURS + 1) * HOUR).catch((error: unknown) => {
+      seen.others = true;
+      throw error;
+    });
+    // With more than this process wrote, some are from before its start, and nobody knows what they were.
+    if (total === undefined || total > seen.refused) seen.others = true;
   }
 
   /** A second try may fail too, so near the limit there is none. */

@@ -36,6 +36,8 @@ export class Credits {
   readonly #limits: CreditLimits;
   readonly #now: () => number;
   readonly #gate: Gate | null;
+  /** Paid calls that have their turn and of which the end is not written down yet. */
+  underWay = 0;
 
   constructor(store: CountStore, limits: CreditLimits, now: () => number = Date.now, gate: GateLimits | null = null) {
     this.#gate = gate && new Gate(store, gate, now);
@@ -82,9 +84,11 @@ export class Credits {
     } catch (error) {
       throw error instanceof CallError ? error : stop(whyClosed(error));
     }
+    this.underWay++;
     const leave = async (how: Ended) => {
       // When the store is away, the slot ends by itself.
       if (slot !== null) await this.#gate!.leave(slot, how).catch(() => {});
+      this.underWay--;
     };
     let giveBack: () => Promise<void>;
     try {

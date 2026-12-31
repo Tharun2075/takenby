@@ -97,7 +97,7 @@ export class RouterClient {
       after: async (error) => {
         // The router refused it, so nothing was paid.
         if (error?.kind === "out_of_credits") paid--;
-        await turn?.end(!error ? (useless ? "failed" : "ok") : error.kind === "out_of_credits" ? "empty" : "failed");
+        await turn?.end(!error ? (useless ? "failed" : "ok") : error.kind === "out_of_credits" ? "empty" : error.kind === "auth" ? "refused" : "failed");
       },
       mayRetry: () => spender.mayTryAgain(),
     } : {};

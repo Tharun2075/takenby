@@ -257,7 +257,7 @@ etsy.com or producthunt.com. Busy places fill the answer, so a place could wrong
 read "no page found". We therefore make one paid search per place. We did not spend a
 further call to prove that a search of only etsy.com or producthunt.com finds
 Duolingo. A check with five places costs up to 8 paid calls, still under the daily
-ceiling (`DAILY_CREDITS`, 60 by default). The recording is in
+ceiling (`DAILY_CREDITS`). The recording is in
 `tests/fixtures/places.json`.
 
 ## Ninth session, 30 December 2026: 15 paid calls
