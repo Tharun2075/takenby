@@ -380,6 +380,10 @@ Each has an id used in the test names. A step is done when its checks pass.
 - W13 Both times are shown as one check, with each call once.
 - W14 A check that had to wait for nothing is answered and shown as before.
 - W15 Two visitors with two names each at 5 at once: all four names complete without a press.
+- W16 The price of a comparison is true for whichever paid call has to wait: more than its number are made only when a service
+  fails or a check has to wait, and it says both.
+- W17 When the second result is drawn, what is being read stays at its place on the screen, and the first line is not written
+  a second time when it says the same.
 
 ## A missing answer (`tests/missing.test.ts`)
 - J30 A check that ends without an answer sends the router's search a new goal, for the missing fact. It names no service.

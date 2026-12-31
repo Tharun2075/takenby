@@ -5,7 +5,7 @@ For developers. The [README](../README.md) says what TakenBy does and shows one 
 Three numbers. The first is from the saved test output, [test-output.txt](test-output.txt), the others from
 [the saved run](../runs/saved-run.json):
 
-- **554** automatic tests, and none fails
+- **556** automatic tests, and none fails
 - **1 of 1** failed searches in the saved run was answered by another service (a refusal that we did
   not cause)
 - **4** paid calls for that whole check, three chosen websites included
@@ -196,14 +196,15 @@ Open http://localhost:3000. All settings are explained in `.env.example`.
   Most of them are looked up in a web search index, not in the site's own list, so "no page found" does
   not mean that nobody uses the name there. `PLACES_COUNT=off` keeps them out of the verdict.
 - **Shortlist:** 2 to 5 names separated by commas, compared side by side. The page says how many
-  paid calls that may use before it starts. For agents: `/api/shortlist?names=Linear,Zuvaqen`, and
+  paid calls that may use before it starts, and when it may be more. For agents: `/api/shortlist?names=Linear,Zuvaqen`, and
   `/api/shortlist/cost?names=…` for the cost alone.
 - **Line by line:** with `Accept: application/x-ndjson` each result is sent as soon as it lands.
 
 ## Limits
 
 - **Per visitor:** 30 paid calls in a UTC day (`VISITOR_CREDITS`), second tries included. A plain name makes 2, finding
-  the websites for a new kind 3, and each website 1, or 2 when its page is opened. At the limit the free checks
+  the websites for a new kind 3, and each website 1, or 2 when its page is opened. A service that fails, or a check that has to wait and is
+  asked again, may make it more. At the limit the free checks
   still run. The address is never kept, only a keyed hash that is forgotten at midnight.
 - **Per day and for the event:** 60 and 300 paid calls (`DAILY_CREDITS`, `EVENT_CREDITS`), each counted before
   it is made ([src/router.ts:89](../src/router.ts#L89)). At the stop the free checks still run, and the page says

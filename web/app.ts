@@ -728,7 +728,9 @@ function showShortlist(shortlist: Omit<FullShortlist, "cost" | "about">, wish: W
     if (sites.state === "failed" && sites.resting) hintResting();
   }
   const whole = (name: string) => el("a", { href: `/?${query(name, wish)}` }, name);
-  setHeading("why", ...withAddresses(why));
+  // It is read aloud, so the same sentence is not written a second time.
+  const heading = get("why");
+  if (heading.textContent !== why) setHeading("why", ...withAddresses(why));
   // Names that miss the same checks share one sentence.
   const idle = Map.groupBy(names.filter((n) => n.notRun), (n) => n.notRun!);
   get("list-not-run").hidden = idle.size === 0;
@@ -789,9 +791,14 @@ function finish<Line extends { type: string }>(first: MayFinish, mine: number, i
     show: (lines) => stayingPut(() => show(lines)),
   });
 }
-/** Draws a result anew while somebody reads it: what they opened stays open, and the page does not jump. */
+/** Every part of the result that is still the same one after it is drawn anew, from top to bottom. */
+const partsShown = () => [...document.querySelectorAll<HTMLElement>("main [id], .tile")].filter((part) => part.getClientRects().length > 0)
+  .map((part) => ({ name: part.id || (part.dataset.check ?? part.dataset.place)!, top: part.getBoundingClientRect().top }));
+/** Draws a result anew while somebody reads it: what they opened stays open, and what they read stays where it is on the screen. */
 function stayingPut(draw: () => void): void {
   const at = scrollY;
+  // What begins last above the upper fifth of the screen is being read. If it is gone afterwards, the part before it counts.
+  const read = partsShown().filter(({ top }) => top <= innerHeight / 5).sort((a, b) => b.top - a.top);
   const folds = [...document.querySelectorAll<HTMLDetailsElement>("details[id]")].map((fold) => ({ fold, open: fold.open }));
   const more = document.querySelector<HTMLDetailsElement>("details.more")?.open;
   draw();
@@ -799,6 +806,10 @@ function stayingPut(draw: () => void): void {
   const now = document.querySelector<HTMLDetailsElement>("details.more");
   if (now && more) now.open = true;
   scrollTo({ top: at, behavior: "instant" });
+  if (at === 0) return; // nothing above moves it
+  const tops = new Map(partsShown().map(({ name, top }) => [name, top]));
+  const same = read.find(({ name }) => tops.has(name));
+  if (same) scrollBy({ top: tops.get(same.name)! - same.top, behavior: "instant" });
 }
 
 /** On a phone the form fills the screen, so the answer is brought up. */

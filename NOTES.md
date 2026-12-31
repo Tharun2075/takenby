@@ -392,6 +392,12 @@ answered by the recorded test answers.
 Most of it was the table "What ran", with one row for each route passed over: 1,995 rows in the 60 recorded searches, now 211.
 The 417 services named there are the same.
 
+## Where the page stands when the second result is drawn, 31 December 2026
+
+Px from the top of the screen, before and after, in a browser with invented answers. Read were the domains, the services on
+the chosen websites, and the web mentions. Before this change they moved by up to 460 at 1280 px and by up to 243 at 375 px.
+Now none of them moves.
+
 ## Recorded answers
 
 `tests/fixtures/answers.json` holds real answers, cut down to the fields we read.

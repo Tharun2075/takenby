@@ -108,7 +108,7 @@ export function rank(all: Judged[], before: RanRow[] = []): Shortlist {
 }
 
 export interface Cost {
-  /** Paid calls when every service answers at the first try. */
+  /** Paid calls when every service answers at the first try and none has to wait. A check that waits asks another question meanwhile, and is then asked again. */
   paid: number;
   left: number;
   enough: boolean;
@@ -128,10 +128,10 @@ export function costOf(each: number[], left: number, why: string | null, saved: 
   if (paid === 0) {
     return { paid, left, enough, text: saved
       ? `Comparing ${each.length} names asks nothing new: their answers are saved from earlier checks.`
-      : `Comparing ${each.length} names needs free checks only, unless a service fails and another one is asked instead.` };
+      : `Comparing ${each.length} names needs free checks only, unless a service fails or a check has to wait, and another service is asked instead.` };
   }
   if (enough) {
-    return { paid, left, enough, text: `Comparing ${each.length} names may use ${lookups(paid)}, and more only if a service fails and is asked again. ${left} are left for comparisons.` };
+    return { paid, left, enough, text: `Comparing ${each.length} names may use ${lookups(paid)}, and more only if a service fails or a check has to wait, and is asked again. ${left} are left for comparisons.` };
   }
   let fit = 0;
   for (let sum = 0; fit < each.length && sum + each[fit]! <= left; fit++) sum += each[fit]!;

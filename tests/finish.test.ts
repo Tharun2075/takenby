@@ -300,6 +300,40 @@ test("W12 the page asks only when the server allows it, and never for a visitor 
   for (const id of ["finishing", "list-finishing"]) assert.match(readFileSync(new URL("../web/index.html", import.meta.url), "utf8"), new RegExp(`<p id="${id}" class="finishing" role="status"></p>`));
 });
 
+test("W16 the price of a comparison holds for whichever paid call has to wait: the page then asks a second time, and the sentence says so", async () => {
+  const names = "names=Aqo,Bqo&kind=zindle";
+  const count = async (...wait: number[]) => {
+    let first = true;
+    // The recorded answer about domains is given for the name that is asked.
+    const answer = (s: Sent) => (s.route_id.startsWith("vercel") ? JSON.parse(JSON.stringify(answerTo(s)).replaceAll("zuvaqen", s.body.domains[0].split(".")[0])) : answering(s));
+    const w = await world({ answer, turn: (n) => !first || !wait.includes(n) });
+    const { paid, text } = await w.get<{ paid: number; text: string }>(`/api/shortlist/cost?${names}`);
+    const list = await w.get<FullShortlist>(`/api/shortlist?${names}`);
+    first = false;
+    let last: FullShortlist = list;
+    await finishOnce<FullShortlist>(list, { current: () => true, say: () => {}, show: (l) => { last = l; }, ask: () => w.get<FullShortlist>(`/api/shortlist?${names}&finish=1`) });
+    return { said: paid, text, used: w.paid().length, waited: last !== list, failed: last.failures.length };
+  };
+  const smooth = await count();
+  assert.ok(smooth.used <= smooth.said, `${smooth.used} of ${smooth.said}`);
+  const all = await Promise.all(Array.from({ length: smooth.used }, (_, i) => count(i)));
+  const more = all.flatMap(({ used, said }, i) => (used > said ? [i] : []));
+  assert.ok(more.length > 1, "a check that waits may cost more");
+  all.push(await count(...more));
+  assert.equal(all.at(-1)!.used, smooth.said + more.length, "one more for each");
+  for (const { said, text, used, waited, failed } of all) {
+    assert.match(text, new RegExp(`may use ${said} limited lookups, and more only if a service fails or a check has to wait, and is asked again\\.`));
+    assert.ok(used <= said || (waited && failed === 0), `${used} of ${said}, and nothing had to wait`);
+  }
+});
+
+test("W17 the page keeps what is being read in its place, and does not write the same sentence twice", () => {
+  const page = readFileSync(new URL("../web/app.ts", import.meta.url), "utf8");
+  assert.match(page, /const heading = get\("why"\);\s+if \(heading\.textContent !== why\) setHeading\("why"/);
+  assert.match(page, /show: \(lines\) => stayingPut\(/);
+  assert.match(page, /scrollBy\(\{ top: tops\.get\(same\.name\)! - same\.top, behavior: "instant" \}\)/, "measured in a browser, NOTES.md");
+});
+
 test("W13 both times together are shown as one check: each call once, and an answer used again as the answer of this check", async () => {
   const stream = async (path: string, w: { checker: Checker; app: Partial<AppOptions> }) => {
     const server = createApp({ checker: w.checker, visitorCredits: 1000, ...w.app });
