@@ -55,7 +55,7 @@ test("F5 every service failed: an answer still comes, every part says why, and t
   const all = ["vercel", "gleif", "wikipedia", "companyenrich", "exa", "tavily", "firecrawl", "github"].map((s) => `${s}:500`).join(",");
   const answer = await setup({ fail: all }).checker.check(NAME, undefined, ["etsy.com"]);
   const verdict = judge(answer);
-  assert.deepEqual([verdict.label, verdict.restsOn, verdict.missing.length], [null, 0, 6]);
+  assert.deepEqual([verdict.label, verdict.restsOn, verdict.missing.length], [null, null, 6]);
   assert.ok(verdict.missing.every((m) => /had an error \(500\)/.test(m.why)));
   assert.equal(answer.places![0]!.state, "failed", "could not check, never not found");
   assert.ok(Object.values(verdict.cells).every((cell) => cell.state === "unknown"));

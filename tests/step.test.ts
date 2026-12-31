@@ -1,8 +1,5 @@
 /** The step that follows by itself when the first answers say what kind of thing has the name. All names and answers are invented. */
 import assert from "node:assert/strict";
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { after, test } from "node:test";
 import { FileCounts, MemoryCounts } from "../src/counts.ts";
 import type { CallRow } from "../src/facts.ts";
@@ -13,6 +10,7 @@ import { parseName } from "../src/names.ts";
 import { type Spender } from "../src/purse.ts";
 import { onClock, opened, reply, type Sent, setup } from "./helpers.ts";
 import { answerOf, DEFAULTS, HOLDERS, invented, NO_STEP, PAID, pause, type WorldOptions } from "./holders.ts";
+import { ownFile } from "./temp.ts";
 
 const open: { close(): void }[] = [];
 after(() => open.forEach((w) => w.close()));
@@ -302,7 +300,7 @@ test("ST17 two visitors with one name at once: both get their step, and the coun
 });
 
 test("ST18 a restart in the middle of the step: the count goes on where it was, and the limits hold", async () => {
-  const file = join(mkdtempSync(join(tmpdir(), "takenby-")), "counts.json");
+  const file = ownFile("counts.json");
   const before = await world({ store: opened(new FileCounts(file)) });
   await before.check("name=Velmora&step=1", { each: (line) => { if (line.type === "sites") before.close(); } }).catch(() => {});
   await pause(200);

@@ -443,7 +443,11 @@ saved and costs nothing. Rules in `src/shortlist.ts`:
   share. There is one count. Larger work (a comparison, or finding and searching websites) stops that much earlier.- **Per day and for the event** (`src/credits.ts`): each call is counted before it is made. The file is
   written to a temporary file and renamed. A file that exists but cannot be read, or cannot be
   written, stops paid calls.
-- **Time**: a check ends after 18.5 seconds at the latest. The page shows each step while it runs.
+- **Time**: a check ends after 18.5 seconds at the latest, counted from the moment its routes are known; from its start when
+  the router answers nothing at all. The page shows each step while it runs.
+- **Nothing answered** (`src/unchecked.ts`): the result is that the name could not be checked now, which says nothing about
+  it, and the reason once. When the router itself refused, that alone is the reason. `/healthz` reports what the router's last answers
+  were (`src/heard.ts`) and changes nothing.
 - **The gate** (`src/gate.ts`), in the same store: a paid call takes one of `PAID_AT_ONCE` slots, or waits for one within
   the time of its check. A slot ends by itself after 30 s, so a process that dies keeps none. Each paid call that was
   sent and did not end in a usable answer counts for 24 hours, kept by the hour, so for up to 25. Paid calls rest when

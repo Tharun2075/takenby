@@ -5,7 +5,7 @@ For developers. The [README](../README.md) says what TakenBy does and shows one 
 Three numbers. The first is from the saved test output, [test-output.txt](test-output.txt), the others from
 [the saved run](../runs/saved-run.json):
 
-- **762** automatic tests, and none fails
+- **771** automatic tests, and none fails
 - **1 of 1** failed searches in the saved run was answered by another service (a refusal that we did
   not cause)
 - **4** paid calls for that whole check, three chosen websites included
@@ -65,7 +65,7 @@ used. The new question, asked when a check has no answer, has no such route.
 For a website, a service that belongs to it by its address comes first. Otherwise the router's ranking decides
 ([src/planner.ts:199](../src/planner.ts#L199)). The routes kept in the code come last ([src/planner.ts:406](../src/planner.ts#L406)).
 The searches run when the server starts
-([src/checker.ts:547](../src/checker.ts#L547)) and are kept for 10 minutes. After a quiet
+([src/checker.ts:574](../src/checker.ts#L574)) and are kept for 10 minutes. After a quiet
 time an older plan, of up to 6 hours, is used at once, and a new search runs for the next visitor. The page then names the
 day and time of the old one. A plan for a website comes from two searches, and each is shown with its own time. Once a
 route of a plan has failed or refused us, no later check uses that plan when it is older than 10 minutes.
@@ -116,17 +116,17 @@ you are naming is used for a free lookup in the encyclopedia, "Name (kind)".
 
 ### Execute: which answer starts which next call
 
-Six checks and the chosen websites start at the same time ([src/checker.ts:295](../src/checker.ts#L295)):
+Six checks and the chosen websites start at the same time ([src/checker.ts:322](../src/checker.ts#L322)):
 domains, company register, encyclopedia, companies, code projects, web mentions. Then:
 
 | This answer | starts this call |
 | --- | --- |
-| .com cannot be registered | prices for four variants, such as get- and -hq ([src/checker.ts:299](../src/checker.ts#L299)) |
-| the encyclopedia has an entry | the page that lists all meanings of the word ([src/checker.ts:319](../src/checker.ts#L319)) |
-| the encyclopedia's entry of that name is about something else, and there is no such list | entries titled with the name and a kind: the kind you typed, "Name (kind)", and "Name (software)", "(company)", "(app)", until one is found ([src/checker.ts:651](../src/checker.ts#L651)) |
-| the encyclopedia answered, and you said what you are naming | the page titled with the name and your own words, "Name (your words)"; it counts only if its own text says that it is one ([src/checker.ts:665](../src/checker.ts#L665)) |
-| a code project has exactly the name | its stars, last change and archived state ([src/checker.ts:333](../src/checker.ts#L333)) |
-| a page for exactly the name on a chosen website | that page is read again, to see that the link works ([src/checker.ts:591](../src/checker.ts#L591)) |
+| .com cannot be registered | prices for four variants, such as get- and -hq ([src/checker.ts:326](../src/checker.ts#L326)) |
+| the encyclopedia has an entry | the page that lists all meanings of the word ([src/checker.ts:346](../src/checker.ts#L346)) |
+| the encyclopedia's entry of that name is about something else, and there is no such list | entries titled with the name and a kind: the kind you typed, "Name (kind)", and "Name (software)", "(company)", "(app)", until one is found ([src/checker.ts:678](../src/checker.ts#L678)) |
+| the encyclopedia answered, and you said what you are naming | the page titled with the name and your own words, "Name (your words)"; it counts only if its own text says that it is one ([src/checker.ts:692](../src/checker.ts#L692)) |
+| a code project has exactly the name | its stars, last change and archived state ([src/checker.ts:360](../src/checker.ts#L360)) |
+| a page for exactly the name on a chosen website | that page is read again, to see that the link works ([src/checker.ts:618](../src/checker.ts#L618)) |
 
 Only a page that passes the last step may move the verdict ([src/place-rule.ts:16](../src/place-rule.ts#L16)).
 
@@ -139,29 +139,35 @@ them. A failure that **we caused ourselves** is in a second run, labelled so; se
 
 - **Sign-in.** The key stays on the server and is sent only to the router ([src/mcp.ts:89](../src/mcp.ts#L89)).
   401, 402 and 403 mean "refused access" and are never tried again ([src/reliability.ts:105](../src/reliability.ts#L105)).
-  GitHub's 403 "rate limit exceeded" is named as a rate limit ([src/router.ts:137](../src/router.ts#L137)).
-- **Two layers.** The router can fail ([src/router.ts:59](../src/router.ts#L59)), and so can the service behind
-  it, inside a good router answer ([src/router.ts:135](../src/router.ts#L135)). Both are read.
+  GitHub's 403 "rate limit exceeded" is named as a rate limit ([src/router.ts:156](../src/router.ts#L156)).
+- **Two layers.** The router can fail ([src/router.ts:64](../src/router.ts#L64)), and so can the service behind
+  it, inside a good router answer ([src/router.ts:154](../src/router.ts#L154)). Both are read.
 - **One retry**, only for 429, 5xx, a timeout or a broken connection
   ([src/reliability.ts:75](../src/reliability.ts#L75), [src/reliability.ts:132](../src/reliability.ts#L132)). Retry-After is
   respected; if it asks for more than 3 seconds we stop ([src/reliability.ts:204](../src/reliability.ts#L204)).
 - **Next service.** When a service still fails, the next one the search returned is used
-  ([src/checker.ts:824](../src/checker.ts#L824)). Web, code and website searches have two or three, the
+  ([src/checker.ts:851](../src/checker.ts#L851)). Web, code and website searches have two or three, the
   encyclopedia has three, its list of meanings and the second reading of a page have two, companies have one and a spare, and the other needs have one.
 - **A new question.** When a check still has no answer, the app asks the router's search for the missing fact in new
   words, and puts a new question to a service that has not just failed
-  ([src/checker.ts:694](../src/checker.ts#L694)). Today that is a web search. What it finds narrows the gap and never
+  ([src/checker.ts:721](../src/checker.ts#L721)). Today that is a web search. What it finds narrows the gap and never
   closes it: the check still counts as missing, and the advice names it.
-- **A time limit for the whole check:** 18.5 seconds. What has no answer by then is named as not checked.
+- **A time limit for the whole check:** 18.5 seconds. What has no answer by then is named as not checked. The time counts
+  from the moment the routes are known. When the router gives no answer at all, waiting for the routes is part of it.
+- **When nothing at all answers,** nothing was looked at, so nothing is said about the name: "NAME could not be checked now.
+  This says nothing about the name." Then the reason, once. There is no advice, no kind to choose and no count, and the saved
+  result of the first screen stands under it with its date. A comparison says it once for all names, and in the JSON answer
+  `unchecked` holds both sentences while `label`, `advice` and `restsOn` are null ([src/unchecked.ts:15](../src/unchecked.ts#L15)). As soon
+  as one check of a name has answered, the result reads as usual.
 - **A pause when we are asked for one.** After a 429 a service is left alone for as long as it says, or for one
-  minute, and the names that follow go to the next service at once ([src/checker.ts:937](../src/checker.ts#L937)). The page
+  minute, and the names that follow go to the next service at once ([src/checker.ts:964](../src/checker.ts#L964)). The page
   says so. Calls to the encyclopedia start a quarter of a second apart, and no question is sent twice in one check,
   unless its answer arrived cut short.
 - **An answer cut short.** The encyclopedia is asked once more. If the page of meanings is cut again, only the part that
   arrived is used, and the page says which list is incomplete.
 - **No winner while something is missing.** A comparison puts no name first while a check has no full answer, also when
   it is missing for every name.
-- **Paid calls.** Each try is counted before it is sent, a second try too ([src/router.ts:94](../src/router.ts#L94)).
+- **Paid calls.** Each try is counted before it is sent, a second try too ([src/router.ts:112](../src/router.ts#L112)).
   Routes labelled `instant`, and all of a service we know to cost money, count as paid. We found nothing from
   Produck on what a `ready` route costs, so we count `public` and `ready` routes as unpaid by assumption.
 - **No credits left at the router.** An answer with `out_of_credits` is not tried again, and every paid service rests
@@ -259,7 +265,7 @@ about 37 good ones. We tried it on texts it was not made with, 1,054 description
 543 kinds read, we judged 2 and about 9 to be wrong or to say nothing.
 
 **Who is named first.** For a name typed alone, holders stand in this order. The headline names the first one, and the
-others stay in the list ([src/verdict.ts:145](../src/verdict.ts#L145)).
+others stay in the list ([src/verdict.ts:152](../src/verdict.ts#L152)).
 
 1. The encyclopedia's own article under exactly this name, about something made or run that is still there.
 2. The company on the name's .com.
@@ -327,7 +333,7 @@ Open http://localhost:3000. All settings are explained in `.env.example`.
   still run. Two people behind one address, as in one home or office, count as one visitor and share the 45. The address is
   never kept, only a keyed hash that is forgotten at midnight.
 - **Per day and for the event:** 110 and 440 paid calls (`DAILY_CREDITS`, `EVENT_CREDITS`), each counted before
-  it is made ([src/router.ts:94](../src/router.ts#L94)). At the stop the free checks still run, and the page says
+  it is made ([src/router.ts:112](../src/router.ts#L112)). At the stop the free checks still run, and the page says
   which ones rest and why.
 - **A part is kept for plain names:** comparisons and website searches stop 30 calls before the end of the day and of the
   event, and 10 before the end of a visitor's share (`PLAIN_CREDITS`, `VISITOR_PLAIN_CREDITS`). A plain name may use all of it.
@@ -351,6 +357,8 @@ Open http://localhost:3000. All settings are explained in `.env.example`.
 - **Companies stop earlier:** a call to the two companies services starts only when more than 2 of these failures are
   left, with the calls on their way counted. So when those services refuse everything, the web questions of the other
   names are still sent. The companies check then says that it was not asked, and why.
+- **What we have to do is not told to a visitor.** The page and the JSON answer say what is missing and why. How to add the
+  key or open the count stands in the server's log, once each time, and in `/healthz`.
 - **What did not run is said first:** the result names those checks and the reason above everything else, and no
   name reads as free or without a match because of them.
 - **Cost:** the limits count calls, not credits. We measured 0.5 credit per paid call on 30 December 2026. That is no
@@ -382,6 +390,10 @@ deploys by itself, and we have not deployed it.
 3. Open `/healthz`; it answers `{"ok":true,"paidLookups":"open"}`. It asks only the store of counts, for one second at
    most. While paid lookups rest, or the store is slow, it stays a 200, and the field says `resting:` and why. When it
    says that the store refuses to count, waiting does not help: the server's log has the store's own word for it.
+   It also says when the router's last answers were refusals (`refused:`, for the key, the plan or the credits) or when none
+   came (`no answer:`), why, and since when, until the next good answer ([src/heard.ts:43](../src/heard.ts#L43)). A good answer to a free
+   call does not end a refusal that only paid calls met. This is only reported: it opens and closes no count, no call is made for
+   it, and checks are still tried. A server that has just started knows it from its first searches.
 4. Check the visitor's address. `ADDRESS_HEADER` is `cf-connecting-ip`, which Cloudflare sets in
    front of Render. Render does not document it and **we have not tried it there**. Do one new check
    from a computer and one from a phone on mobile data with `VISITOR_CREDITS=2`: both must be complete. If
@@ -400,9 +412,9 @@ Valkey store on our own computer, not on Render.
 
 On your own computer the count is the file `.cache/credits.json`, for one server at a time. When it is lost or cannot be
 read, no paid call is made. Look at it, move it away, and open the count again with the number already made. When a
-program stopped while it was writing, `.cache/credits.json.lock` stays behind and no paid call is made either: the page
-names that file. Delete it if no other TakenBy is running; the count itself is whole. When the process that made the
-file still runs, the page says that instead, with the number of the process. We never delete the file ourselves. With `NODE_ENV=production` a file
+program stopped while it was writing, `.cache/credits.json.lock` stays behind and no paid call is made either: the log and `/healthz`
+name that file, and the page only says that the count is locked. Delete it if no other TakenBy is running; the count itself is whole. When
+the process that made the file still runs, they say that instead, with the number of the process. We never delete the file ourselves. With `NODE_ENV=production` a file
 is not used at all.
 
 ## Test it

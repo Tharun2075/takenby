@@ -20,6 +20,7 @@ import { madeFor } from "./code-project.ts";
 import { projectAt } from "./place-rule.ts";
 import { NOT_FOR_COMPANIES } from "./gate.ts";
 import { howFound, noneLeftSaid, withAges } from "./place-said.ts";
+import type { Trouble } from "./heard.ts";
 import { LEAST_PAID_MS, type RouteAnswer, type RouterClient } from "./router.ts";
 
 interface Job<Input, Facts> {
@@ -81,6 +82,8 @@ export interface Naming {
   last?: (ask: () => Promise<void>) => void;
   /** The same check was made a moment ago, and some of it had to wait. */
   finishing?: boolean | undefined;
+  /** When the request came, when it is one of several names. A time of performance.now(). */
+  since?: number;
   /** The one search that is made anew for all names together. */
   anew?: Promise<AskedAnew | null>;
 }
@@ -93,8 +96,6 @@ interface AskedAnew { need: CheckId; before: Planned; joined: boolean; since: nu
 const ANEW_MS: Partial<Record<CheckId, number>> = { domains: 1500, legal: 3000, code: 3000 };
 /** Free checks. The encyclopedia is left out: its service limits all users of the router together. */
 const MAY_BE_ANEW = ["domains", "legal", "code"] as const;
-/** When a check must be done, as a time of performance.now(). */
-interface Limit { until: number; pricing?: Pricing }
 /** Longer than any plan takes. The planner has limits of its own. */
 const PLANS_MS = 600_000;
 /**
@@ -117,6 +118,30 @@ class Pricing {
   }
   turn(at: number): Promise<void> | undefined {
     return this.done ? undefined : new Promise((go) => this.#waiting.push({ at, go }));
+  }
+}
+/**
+ * When a check must be done, as a time of performance.now(). Its time counts from the moment at which all is priced. But a
+ * router that has answered nothing at all since the request came gets no time beside that: the whole ends then.
+ */
+class Limit {
+  pricing?: Pricing;
+  readonly #since: number;
+  readonly #ms: number;
+  readonly #isSilent: () => boolean;
+  #until: number;
+  constructor(ms: number, since: number, isSilent: () => boolean, priced?: Promise<unknown>) {
+    this.#since = since;
+    this.#ms = ms;
+    this.#isSilent = isSilent;
+    this.#until = performance.now() + (priced ? PLANS_MS : ms);
+    if (priced) this.pricing = new Pricing(priced, () => { this.#until = performance.now() + ms; });
+  }
+  get until(): number {
+    return this.#isSilent() ? Math.min(this.#until, this.#since + this.#ms) : this.#until;
+  }
+  atLeast(ms: number): void {
+    this.#until = Math.max(this.#until, performance.now() + ms);
   }
 }
 /** What is being named, and all names of the check when it is asked again. */
@@ -192,16 +217,18 @@ export class Checker {
     } };
   }
 
+  /** Why no paid call can run, as the router's last answers told. For /healthz only. */
+  trouble(): Trouble | null {
+    return this.#router.trouble();
+  }
+
   /** For one request, from its price to its end. */
   plans(): Plans {
     return this.#planner.forOne();
   }
 
-  /** The time of a check is that for its calls, so it counts from the moment at which it is priced. */
-  #limit(priced?: Promise<unknown>): Limit {
-    const limit: Limit = { until: performance.now() + (priced ? PLANS_MS : this.#checkMs) };
-    if (priced) limit.pricing = new Pricing(priced, () => { limit.until = performance.now() + this.#checkMs; });
-    return limit;
+  #limit(priced?: Promise<unknown>, since = performance.now()): Limit {
+    return new Limit(this.#checkMs, since, () => this.#router.silentSince(since), priced);
   }
   /** Says once that the router's search is asked, when there is something to wait for. */
   #tellPlans(report: Report): void {
@@ -228,7 +255,7 @@ export class Checker {
     const report: Report = Object.assign((event: CheckEvent) => {
       if (event.type === "ran") ran.push(event.row);
       listen(event);
-    }, { asked: new Map() as Asked, plans, purse, limit: this.#limit(priced), anew: naming?.finishing ? undefined : naming?.anew ?? this.askAnew([name]), others });
+    }, { asked: new Map() as Asked, plans, purse, limit: this.#limit(priced, naming?.since), anew: naming?.finishing ? undefined : naming?.anew ?? this.askAnew([name]), others });
     if (priced) this.#tellPlans(report);
     const jobs = this.#jobs(name);
     /** Domains tell the reason. Companies say only that they depend on it, so that it is told once. */
@@ -355,7 +382,7 @@ export class Checker {
       for (const ask of last) await ask();
     };
     if (last.length > 0 && naming?.last) naming.last(() => {
-      report.limit.until = Math.max(report.limit.until, performance.now() + LAST_MS);
+      report.limit.atLeast(LAST_MS);
       return askLast();
     });
     else await askLast();
@@ -873,7 +900,7 @@ export class Checker {
         started = performance.now();
         earlier = undefined;
         first = asked.get(sameCall);
-        const call = first ?? this.#router.call({ service, routeId, paid: route.paid, timeoutMs: route.way.timeoutMs ?? need.timeoutMs, args, isUseless, until: report.limit.until, spender: report.purse?.[ON_WEBSITES.includes(part) ? "sites" : "checks"], ...(need.id === "companies" && !job.missing && { keep: NOT_FOR_COMPANIES }) });
+        const call = first ?? this.#router.call({ service, routeId, paid: route.paid, timeoutMs: route.way.timeoutMs ?? need.timeoutMs, args, isUseless, until: () => report.limit.until, spender: report.purse?.[ON_WEBSITES.includes(part) ? "sites" : "checks"], ...(need.id === "companies" && !job.missing && { keep: NOT_FOR_COMPANIES }) });
         asked.set(sameCall, call);
         return wait(service, call);
       };

@@ -11,6 +11,7 @@ import type { Attempt } from "../src/reliability.ts";
 import type { CostLine, FullAnswer, FullShortlist, SavedRecords, SavedRun, ShortlistLine, ShownComparison, StepResult, StreamLine } from "../src/server.ts";
 import type { Cost } from "../src/shortlist.ts";
 import { gapLines, NAMES_ITSELF, onceEach } from "../src/told.ts";
+import type { Unchecked } from "../src/unchecked.ts";
 import type { Cell, Reason } from "../src/verdict.ts";
 
 /** A state is always a word; its colour only repeats the word. */
@@ -495,8 +496,16 @@ class Refusal extends Error {
     this.startsAgain = startsAgain;
   }
 }
-const refusalOf = ({ error, startsAgain }: { error?: string; startsAgain?: string | null }) =>
-  (startsAgain === undefined ? new Error(error) : new Refusal(error ?? "", startsAgain));
+/** Nothing can be checked at all, and why. */
+class CannotCheck extends Error {
+  readonly unchecked: Unchecked;
+  constructor(unchecked: Unchecked) {
+    super(unchecked.line);
+    this.unchecked = unchecked;
+  }
+}
+const refusalOf = ({ error, startsAgain, unchecked }: { error?: string; startsAgain?: string | null; unchecked?: Unchecked }) =>
+  (unchecked ? new CannotCheck(unchecked) : startsAgain === undefined ? new Error(error) : new Refusal(error ?? "", startsAgain));
 
 /** When it goes on, in the visitor's own time, and what can be opened until then. */
 async function restNodes(startsAgain: string | null): Promise<Node[]> {
@@ -650,6 +659,7 @@ function showReasons(reasons: Reason[]): void {
 
 function showAnswer(answer: FullAnswer): void {
   const { verdict } = answer;
+  if (verdict.unchecked) return showUnchecked(verdict.unchecked);
   showStates(answer);
   // Too few to weigh much, so the visitor gets them to look at, right beside the number.
   showVerdict(verdict.shown, verdict.line, verdict.label ? VERDICTS[verdict.label]! : "unknown", verdict.rest, ...(verdict.uses.length > 0 && VERDICTS[verdict.label ?? ""] !== "strong" && verdict.label !== "Crowded"
@@ -827,7 +837,7 @@ function setFolds(open: boolean, ...ids: string[]): void {
 /** Hands over each line of a streamed answer as it arrives. */
 async function readStream<Line extends { type: string }>(address: string, show: (line: Line) => void, signal: AbortSignal | null = null): Promise<void> {
   const response = await fetch(address, { headers: { accept: "application/x-ndjson" }, signal });
-  if (!response.ok || !response.body) throw refusalOf((await response.json()) as { error: string; startsAgain?: string | null });
+  if (!response.ok || !response.body) throw refusalOf((await response.json()) as Parameters<typeof refusalOf>[0]);
   let finished = false;
   let rest = "";
   for await (const chunk of response.body.pipeThrough(new TextDecoderStream())) {
@@ -879,10 +889,10 @@ function showShortlist(shortlist: Omit<FullShortlist, "cost" | "about">, wish: W
   // Numbers would put one name before another.
   get("order").classList.toggle("unranked", !shortlist.ranked);
   get("order").replaceChildren(...names.map((n) => item(
-    whole(n.name), ": ", ...lineNodes(n.shown, n.line, n.label ? VERDICTS[n.label]! : "unknown"),
+    whole(n.name), ...(n.unchecked ? [n.line.slice(n.name.length)] : [": ", ...lineNodes(n.shown, n.line, n.label ? VERDICTS[n.label]! : "unknown")]),
     el("p", { class: "quiet" }, n.rest),
     // What asked nobody stands above for all names, with its reason.
-    ...gapLines(n.missing.filter((m) => !n.notRun?.includes(m.why)).map((m) => ({ what: TITLES[m.check].toLowerCase(), why: m.why, then: m.then }))).map((text) => el("p", { class: "quiet" }, NAMES_ITSELF.test(text) ? text : `Could not check ${text}`)),
+    ...gapLines(n.missing.filter((m) => !n.unchecked && !n.notRun?.includes(m.why)).map((m) => ({ what: TITLES[m.check].toLowerCase(), why: m.why, then: m.then }))).map((text) => el("p", { class: "quiet" }, NAMES_ITSELF.test(text) ? text : `Could not check ${text}`)),
   )));
   get("side-head").replaceChildren(el("tr", {}, el("th", { scope: "col" }, "Check"), ...names.map((n) => el("th", { scope: "col" }, whole(n.name)))));
   const row = (title: string, cells: HTMLElement[], by = "") => el("tr", {}, el("th", { scope: "row" }, title, ...(by ? [el("span", { class: "by" }, by)] : [])), ...cells);
@@ -967,8 +977,22 @@ function bringUp(id: string): void {
   const top = get(id).getBoundingClientRect().top;
   if (top < 0 || top > innerHeight / 2) get(id).scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 }
+/** Nothing was looked at, so nothing is said about the name. Under it stands what the first screen shows: a saved result, with its label and date. */
+function showUnchecked({ line, reason }: Unchecked): void {
+  clear();
+  get("outcome").hidden = false;
+  get("not-run").hidden = true;
+  get("verdict").className = "verdict";
+  get("verdict").style.minHeight = "";
+  setHeading("verdict", ...withAddresses(line));
+  get("verdict-rest").textContent = reason;
+  get("outcome").after(get("hero"), get("compared"));
+  void showHero(false).catch(() => { get("hero").hidden = true; });
+  void showSavedComparison().catch(() => {});
+}
 /** Says why nothing was checked. The saved comparison stands under it, labelled. */
 async function refuse(error: unknown): Promise<void> {
+  if (error instanceof CannotCheck) return showUnchecked(error.unchecked);
   clear();
   get("notice").textContent = problemText(error);
   if (error instanceof Refusal) {
@@ -981,12 +1005,12 @@ const dated = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: 
 
 /** What the first screen shows before anybody has checked a name. */
 async function showSavedComparison(): Promise<void> {
+  const mine = turn;
   const response = await fetch("/saved-comparison.json");
-  if (!response.ok || button.disabled) return; // a check was started meanwhile
+  if (!response.ok) return;
   const run = (await response.json()) as ShownComparison;
-  if (button.disabled) return;
+  if (turn !== mine) return; // a check was started meanwhile
   showShortlist(run.shortlist, { places: [], kind: "" }, true);
-  if (run.note) get("notice").textContent = run.note;
   get("saved").hidden = false;
   get("saved").replaceChildren(el("strong", {}, "Saved comparison, not live."), ` ${dated(run.recordedAt)}: ${run.shortlist.names.length} names, ${run.services.length} services answered in ${run.seconds} s. `,
     el("a", { href: "/saved-run" }, "See a run in full"));
@@ -994,10 +1018,11 @@ async function showSavedComparison(): Promise<void> {
 
 const savedRecords = async () => (await (await fetch("/saved.json")).json()) as SavedRecords;
 /** The first thing a stranger sees: what one real run found, on sites that nobody had named, and what failed in it. All of it is read from the records. */
-async function showHero(): Promise<void> {
+async function showHero(alsoRouter = true): Promise<void> {
+  const mine = turn;
   const { kinds, router } = await savedRecords();
-  if (button.disabled) return;
-  get("router-line").hidden = !router;
+  if (turn !== mine) return;
+  get("router-line").hidden = !router || !alsoRouter;
   if (router) get("router-line").replaceChildren(`${routerSaid(router)} `, el("a", { href: "/saved-run" }, "See that run"));
   const first = kinds.find((k) => k.by);
   get("hero").hidden = !first;
@@ -1043,6 +1068,8 @@ async function compare(names: string[], wish: Wish, notice = ""): Promise<void> 
   const mine = turn;
   let first: FullShortlist | null = null;
   const showDone = (shortlist: FullShortlist) => {
+    if (shortlist.unchecked) return showUnchecked(shortlist.unchecked);
+    if (!get("outcome").hidden) clear(); // the first time nothing had answered
     const { names: done, sites } = shortlist;
     const rests = [...done.flatMap((n) => [...n.missing, ...(n.places ?? []).flatMap((p) => (p.state === "failed" ? [p] : []))]), ...(sites?.state === "failed" ? [sites] : [])].find((m) => m.resting);
     if (rests) void showRest(rests.startsAgain ?? null);
@@ -1057,7 +1084,7 @@ async function compare(names: string[], wish: Wish, notice = ""): Promise<void> 
         return showDone(line.shortlist);
       }
       progress(line.done);
-      get("order").append(item(`${line.name}: ${line.line}`));
+      get("order").append(item(line.line?.startsWith(`${line.name} could not`) ? line.line : `${line.name}: ${line.line}`));
     });
   } catch (error) {
     button.disabled = false;
@@ -1067,7 +1094,7 @@ async function compare(names: string[], wish: Wish, notice = ""): Promise<void> 
     button.disabled = false;
   }
   const before = first as FullShortlist | null; // set while the lines came in
-  finish<ShortlistLine>(before ?? {}, mine, "list-finishing", `/api/shortlist?${listQuery(names, wish)}`, (lines) => {
+  finish<ShortlistLine>(before ?? {}, mine, before?.unchecked ? "finishing" : "list-finishing", `/api/shortlist?${listQuery(names, wish)}`, (lines) => {
     for (const line of lines) if (line.type === "done") showDone(joinedList(before!, line.shortlist));
   });
 }
@@ -1213,6 +1240,7 @@ async function check(name: string, wish: Wish): Promise<void> {
     if (lines.length === 0) {
       button.disabled = false;
       const pressed = held !== null;
+      if (error instanceof CannotCheck) return letGo(() => showUnchecked(error.unchecked));
       letGo(() => {});
       const told = refuse(error);
       if (pressed) {

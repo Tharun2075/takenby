@@ -1,13 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { test } from "node:test";
 import { FileCounts } from "../src/counts.ts";
 import { creditsFor } from "./helpers.ts";
 import { parseFaults } from "../src/faults.ts";
 import { CallError } from "../src/reliability.ts";
 import { RouterClient, type RouterOptions } from "../src/router.ts";
+import { ownFile } from "./temp.ts";
 
 const noWait = { sleep: async () => {}, random: () => 0 };
 const answer = (status: number, body: unknown, extra: object = {}) =>
@@ -92,7 +90,7 @@ test("R9 the switch is off in production and refuses unknown modes", () => {
 });
 
 test("R10 paid tries are counted, the ceiling stops them, and the count survives a restart", async () => {
-  const file = join(mkdtempSync(join(tmpdir(), "takenby-")), "credits.json");
+  const file = ownFile();
   const { router, sent } = client(() => answer(500, {}), { credits: creditsFor(3, new FileCounts(file)) });
   // A try and its retry spend two credits; the next call's retry is refused by our own ceiling, which does not hide the error.
   await assert.rejects(router.call({ ...call, paid: true }), (e: CallError) => e.kind === "server_error" && e.paid === 2);

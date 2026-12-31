@@ -43,16 +43,22 @@ export interface CountStore {
 export class ClosedCount extends Error {
   /** For the page. The message itself is for the log and the command. */
   readonly said: string;
-  constructor(message: string, said: string) {
+  /** What we have to do about it, for /healthz. A visitor never reads it. */
+  readonly order: string | undefined;
+  constructor(message: string, said: string, order?: string) {
     super(message);
     this.said = said;
+    this.order = order;
   }
 }
 export class DamagedCount extends ClosedCount {}
 /** No person has opened this count, or its mark or its number was lost since. */
-export const notOpen = ({ howToOpen }: CountStore) => new ClosedCount("The count is not open.", howToOpen
-  ? `no count of limited lookups is open on this computer, so none is made. To open it, run ${howToOpen}`
-  : "our count of limited lookups is empty, so none is made until we have opened it again");
+export const notOpen = ({ howToOpen }: CountStore) => {
+  const order = `To open it, run ${howToOpen ?? `"${COMMAND} 0 --store" on your computer, with the number already made in place of 0`}.`;
+  return new ClosedCount(`The count of paid calls is not open, so none is made. ${order}`, howToOpen
+    ? "our count of limited lookups is not open, so none is made until we have opened it"
+    : "our count of limited lookups is empty, so none is made until we have opened it again", order);
+};
 
 /** The store answers, but it does not do what counting needs. `word` is its own word for that, such as NOPERM. */
 export const refusing = (word: string) => new ClosedCount(
@@ -250,7 +256,8 @@ export class FileCounts extends MemoryCounts {
       : holder === 0 ? ["has been there for longer than a moment, and it does not say who made it", "", "Delete that file if no other TakenBy is running"]
       : [`has been held for longer than a moment by process ${holder}, which still runs`, " until it lets go", `Delete that file only if process ${holder} is no TakenBy`];
     throw new DamagedCount(`${this.#lock} ${what}, so no paid call is made${until}. ${then}.`,
-      `a lock file, ${name}, ${what}, so no limited lookup can be counted and none is made${until}. ${then}`);
+      holder ? "another program holds our count of limited lookups, so none is made until it lets go" : "our count of limited lookups is locked, so none is made until we have unlocked it",
+      `The lock file, ${name}, ${what}. ${then}.`);
   }
   /** The process that made the lock and still runs, null when it has ended, and 0 when the file does not tell. */
   #holder(): number | null {
@@ -277,13 +284,14 @@ export class FileCounts extends MemoryCounts {
     }
   }
   #unwritable(): DamagedCount {
-    return new DamagedCount(`${this.file} cannot be written, so no paid call is made.`, UNUSABLE);
+    return new DamagedCount(`${this.file} cannot be written, so no paid call is made.`, UNUSABLE, REPAIR);
   }
   #damaged(): DamagedCount {
-    return new DamagedCount(`${this.file} exists but cannot be read, so no paid call is made. Look at it and move it away, then run ${this.howToOpen}.`, UNUSABLE);
+    return new DamagedCount(`${this.file} exists but cannot be read, so no paid call is made. Look at it and move it away, then run ${this.howToOpen}.`, UNUSABLE, REPAIR);
   }
 }
-const UNUSABLE = `our count of limited lookups cannot be read or written, so none is made. To open it again, look at .cache/credits.json, move it away, and run "${COMMAND} 0" with the number already made in place of 0`;
+const UNUSABLE = "our count of limited lookups cannot be read or written, so none is made until we have repaired it";
+const REPAIR = `To open it again, look at .cache/credits.json, move it away, and run "${COMMAND} 0" with the number already made in place of 0.`;
 
 /** No store at all: whoever asks learns that nothing can be counted. */
 class NoCounts implements CountStore {
@@ -293,7 +301,7 @@ class NoCounts implements CountStore {
     this.problem = problem;
   }
   #none = async (): Promise<never> => {
-    throw new ClosedCount(this.problem, "this server has no lasting store to count limited lookups in, so none is made");
+    throw new ClosedCount(this.problem, "this server has no lasting store to count limited lookups in, so none is made", this.problem);
   };
   add = this.#none;
   read = this.#none;

@@ -1,9 +1,7 @@
 /** The app itself, started by the command in render.yaml, gets the stop signal of a host while paid calls are on their way. The router and the store are stand-ins, and nothing is paid. */
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:fs";
-import { createServer } from "node:net";
-import { tmpdir } from "node:os";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -12,20 +10,10 @@ import { reply } from "./helpers.ts";
 import { PAID, pause } from "./holders.ts";
 import { standIn } from "./stand-in.ts";
 import { standInRouter } from "./stand-in-router.ts";
+import { freePort, ownCopy } from "./temp.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const COMMAND = /^ +startCommand: (.+)$/m.exec(readFileSync(join(root, "render.yaml"), "utf8"))![1]!;
-/** The system gives ports from 32768 on to the other tests, which run at the same time. So this one is taken from below. */
-const freePort = async (): Promise<number> => {
-  for (;;) {
-    const port = 12_000 + Math.floor(Math.random() * 18_000);
-    const server = createServer();
-    const free = await new Promise<boolean>((done) => { server.once("error", () => done(false)).listen(port, () => done(true)); });
-    if (free) await new Promise((done) => server.close(done));
-    if (free) return port;
-  }
-};
-
 /** Three visitors ask, and the app is stopped once 5 paid calls are on their way. Each takes 1.5 s and ends with `status`. */
 async function stopped(status: number, leave = false) {
   const router = await standInRouter(async (sent) => {
@@ -35,10 +23,7 @@ async function stopped(status: number, leave = false) {
   });
   const store = await standIn();
   await openCount(await store.connect(), 0);
-  // A copy, because the app keeps its answers beside its code.
-  const folder = mkdtempSync(join(tmpdir(), "takenby-stop-"));
-  for (const part of ["src", "web", "runs", "package.json"]) cpSync(join(root, part), join(folder, part), { recursive: true });
-  symlinkSync(join(root, "node_modules"), join(folder, "node_modules"));
+  const folder = ownCopy("takenby-stop-");
   const port = await freePort();
   const [file, ...words] = COMMAND.split(" ");
   const app = spawn(file!, words, { cwd: folder, stdio: ["ignore", "pipe", "pipe"], env: {
@@ -75,7 +60,6 @@ async function stopped(status: number, leave = false) {
     await ended;
     router.close();
     store.stop();
-    rmSync(folder, { recursive: true, force: true });
   }
 }
 

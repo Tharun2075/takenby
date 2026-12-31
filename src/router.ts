@@ -1,5 +1,6 @@
 import type { Credits, PaidCall } from "./credits.ts";
 import type { Faults } from "./faults.ts";
+import { Heard, type Trouble } from "./heard.ts";
 import { type Spender, spenderOf } from "./purse.ts";
 import { type Attempt, CallError, errorFromStatus, outOfCredits, type Policy, reliably, saysOutOfCredits } from "./reliability.ts";
 
@@ -22,11 +23,13 @@ export interface RouteCall {
   keep?: number | undefined;
   /** Whether a paid answer is of no use, although the call went well. Then it is a failure, written down before the place is given back. */
   isUseless?: ((answer: Pick<RouteAnswer, "body" | "truncated" | "warnings">) => boolean) | undefined;
-  /** When the check it belongs to must be done, as a time of performance.now(). */
-  until?: number | undefined;
+  /** When the check it belongs to must be done, as a time of performance.now(). It may move while the call runs. */
+  until?: number | (() => number) | undefined;
 }
 /** A paid call is not started when it would probably be cut off. Measured: one takes 2.0 to 5.2 s, and with 3.5 s left some were cut off after they were begun. */
 export const LEAST_PAID_MS = 5500;
+/** A search and its second try end within this time, so that a router which never answers cannot hold a check beyond its own limit. */
+const SEARCH_MS = 18_000;
 
 export interface RouteAnswer {
   body: unknown;
@@ -44,6 +47,8 @@ export interface RouterOptions {
   faults?: Faults;
   credits?: Pick<Credits, "begin"> & Partial<Pick<Credits, "broke" | "mayTryAgain">>;
   policy?: Partial<Policy>;
+  /** For our own log: when the router begins to refuse us or stops answering, once each time. */
+  log?: (text: string) => void;
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -62,9 +67,20 @@ function unwrap(payload: unknown): unknown {
 
 export class RouterClient {
   readonly #options: RouterOptions;
+  readonly #heard: Heard;
 
   constructor(options: RouterOptions) {
     this.#options = options;
+    this.#heard = new Heard(options.log);
+  }
+
+  /** Why no paid call can run, as the last answers told. It is only reported: nothing is asked and nothing is stopped. */
+  trouble(): Trouble | null {
+    return this.#heard.trouble();
+  }
+  /** Whether the router was asked since then, a time of performance.now(), and has answered nothing. */
+  silentSince(at: number): boolean {
+    return this.#heard.silentSince(at);
   }
 
   /** True when the failure switch is set for a service. */
@@ -77,7 +93,7 @@ export class RouterClient {
     return reliably(async (signal) => {
       const faked = await this.#fault("search");
       return faked ? this.#readAnswer(faked).body : unwrap(await this.#options.tools.run("search", code, signal));
-    }, { ...this.#options.policy, timeoutMs });
+    }, { ...this.#options.policy, timeoutMs, until: performance.now() + SEARCH_MS, after: async (error) => { if (!this.isFaulted("search")) this.#heard.tell("search", error); } });
   }
 
   /** Calls one route. Inner statuses of 400 and up are thrown as CallErrors. */
@@ -85,22 +101,25 @@ export class RouterClient {
     // JSON is valid JavaScript, so visitor text can only ever be a string here.
     const code = `async () => produck.call(${JSON.stringify({ route_id: call.routeId, ...call.args })})`;
     let paid = 0;
+    const until = () => (typeof call.until === "function" ? call.until() : call.until);
     const spender = call.spender ?? spenderOf(this.#options.credits);
     let turn: PaidCall | null = null;
     let useless = false;
+    const tell = (error: CallError | null) => { if (!this.isFaulted(call.service)) this.#heard.tell(call.paid ? "paid" : "free", error, call.service); };
     // A paid call waits for its turn, is counted before it is made, and tells how it ended, whatever happens to it.
     const paying: Partial<Policy> = call.paid && !this.isFaulted(call.service) ? {
       before: async () => {
-        turn = await spender.begin(Math.max(0, (call.until ?? performance.now() + call.timeoutMs) - performance.now() - LEAST_PAID_MS), call.keep);
+        turn = await spender.begin(Math.max(0, (until() ?? performance.now() + call.timeoutMs) - performance.now() - LEAST_PAID_MS), call.keep);
         paid++;
       },
       after: async (error) => {
         // The router refused it, so nothing was paid.
         if (error?.kind === "out_of_credits") paid--;
         await turn?.end(!error ? (useless ? "failed" : "ok") : error.kind === "out_of_credits" ? "empty" : error.kind === "auth" ? "refused" : "failed");
+        tell(error);
       },
       mayRetry: () => spender.mayTryAgain(),
-    } : {};
+    } : { after: async (error) => tell(error) };
     try {
       const { value, attempts } = await reliably(async (signal) => {
         const faked = await this.#fault(call.service);
@@ -108,7 +127,7 @@ export class RouterClient {
         // One that comes after its time is over says nothing about the next try.
         if (call.paid && !signal.aborted) useless = call.isUseless?.(answer) ?? false;
         return answer;
-      }, { ...this.#options.policy, timeoutMs: call.timeoutMs, until: call.until, ...(call.paid && { leastMs: LEAST_PAID_MS }), ...paying });
+      }, { ...this.#options.policy, timeoutMs: call.timeoutMs, until, ...(call.paid && { leastMs: LEAST_PAID_MS }), ...paying });
       let told = paid === 0 || useless;
       const broke = async () => {
         if (told) return;

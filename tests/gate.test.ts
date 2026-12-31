@@ -1,9 +1,6 @@
 /** How many paid calls may be on their way at once, and when they rest because too many failed. All answers are invented or recorded. */
 import assert from "node:assert/strict";
-import { mkdtempSync } from "node:fs";
 import type { AddressInfo } from "node:net";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { after, test } from "node:test";
 import { type CountStore, FileCounts, MemoryCounts } from "../src/counts.ts";
 import { Credits, NO_ANSWER } from "../src/credits.ts";
@@ -17,6 +14,7 @@ import { opened, recordedSearch, reply, type Sent, setup } from "./helpers.ts";
 import { AnswerCache } from "../src/cache.ts";
 import { Checker } from "../src/checker.ts";
 import { Planner } from "../src/planner.ts";
+import { ownFile } from "./temp.ts";
 
 const PAID = /^(exa|tavily|firecrawl|companyenrich):/;
 const HOUR = 3_600_000;
@@ -153,7 +151,7 @@ test("C3 calls on their way count too, so near the limit fewer are sent at once"
 });
 
 test("C3 a restart does not lose the count", async () => {
-  const file = join(mkdtempSync(join(tmpdir(), "takenby-")), "credits.json");
+  const file = ownFile();
   const before = await gated(new FileCounts(file));
   for (let i = 0; i < 8; i++) await (await before.begin()).end("failed");
   await assert.rejects((await gated(new FileCounts(file))).begin(), isKind("budget"));

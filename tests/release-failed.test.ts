@@ -4,9 +4,8 @@
  */
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync } from "node:fs";
+import { cpSync, readdirSync, readFileSync, rmSync, symlinkSync } from "node:fs";
 import type { AddressInfo } from "node:net";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -20,6 +19,7 @@ import { LIMITS } from "../src/settings.ts";
 import { VisitorLimit } from "../src/visitors.ts";
 import { setup } from "./helpers.ts";
 import { standIn } from "./stand-in.ts";
+import { ownFile, ownFolder } from "./temp.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const open: { close(): void }[] = [];
@@ -28,7 +28,7 @@ after(() => open.forEach((s) => s.close()));
 /** Each store, all that stands in it, and how a process that starts anew opens it. */
 const STORES: [string, () => Promise<{ connect: () => Promise<CountStore>; all: () => Record<string, unknown> }>][] = [
   ["file", async () => {
-    const file = join(mkdtempSync(join(tmpdir(), "takenby-")), "credits.json");
+    const file = ownFile();
     return { connect: async () => new FileCounts(file), all: () => JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown> };
   }],
   ["outside store", async () => {
@@ -138,7 +138,7 @@ for (const [kind, make] of STORES) test(`RL4 ${kind}: a call that fails at the s
 
 /** The command itself, in a copy, because its file stands beside the code. */
 async function command() {
-  const folder = mkdtempSync(join(tmpdir(), "takenby-release-"));
+  const folder = ownFolder("takenby-release-");
   for (const part of ["src", "scripts", "package.json"]) cpSync(join(root, part), join(folder, part), { recursive: true });
   symlinkSync(join(root, "node_modules"), join(folder, "node_modules"));
   const run = (args: string[], env: Record<string, string> = {}, typed = "") => new Promise<{ code: number | null; said: string }>((resolve) => {

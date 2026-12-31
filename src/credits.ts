@@ -21,7 +21,7 @@ export interface CreditLimits {
 export interface PaidCall { end(how: Ended): Promise<void> }
 
 /** What may still be spent, and why it is little. */
-export interface Allowance { left: number; why: string | null }
+export interface Allowance { left: number; why: string | null; /** What we have to do about it. For /healthz, never for a visitor. */ order?: string }
 type Limit = Counter & { why: string };
 const timeOf = (until: number | null) => (until === null ? null : new Date(until).toISOString());
 
@@ -36,10 +36,14 @@ export class Credits {
   readonly #limits: CreditLimits;
   readonly #now: () => number;
   readonly #gate: Gate | null;
+  readonly #log: (text: string) => void;
+  /** Why the count is closed, as it stands in the log already. */
+  #told = "";
   /** Paid calls that have their turn and of which the end is not written down yet. */
   underWay = 0;
 
-  constructor(store: CountStore, limits: CreditLimits, now: () => number = Date.now, gate: GateLimits | null = null) {
+  constructor(store: CountStore, limits: CreditLimits, now: () => number = Date.now, gate: GateLimits | null = null, /** For our own log: why the count is closed and what to do, once each time. */ log: (text: string) => void = () => {}) {
+    this.#log = log;
     this.#gate = gate && new Gate(store, gate, now);
     this.#store = store;
     this.#limits = limits;
@@ -53,13 +57,21 @@ export class Credits {
   async #mustBeOpen(): Promise<number> {
     const mark = await this.#store.read(OPEN);
     if (mark === undefined || !isCount(await this.#store.add(EVENT, 0, null, true))) throw notOpen(this.#store);
+    this.#told = "";
     return mark;
+  }
+  /** What the page says. What we have to do about it goes to the log. */
+  #whyClosed(error: unknown): { why: string; order?: string } {
+    if (!(error instanceof ClosedCount) || !error.order) return { why: whyClosed(error) };
+    if (this.#told !== error.message) this.#log(error.message);
+    this.#told = error.message;
+    return { why: error.said, order: error.order };
   }
 
   /** `larger` asks for a comparison or a website search, which must leave a part for plain names. */
   async left(larger = false): Promise<Allowance> {
-    const { left, why } = await this.#nearest(larger);
-    return { left, why: left === 0 ? why : null };
+    const { left, why, order } = await this.#nearest(larger);
+    return { left, why: left === 0 ? why : null, ...(order && { order }) };
   }
 
   /** When the limit that is nearest gives room again, as an ISO time. Null when nobody knows. */
@@ -118,7 +130,7 @@ export class Credits {
   }
 
   /** What leaves the least room. Of several the one that ends last, because nothing is made before that. Never throws. */
-  async #nearest(larger: boolean): Promise<{ left: number; why: string; until: number | null }> {
+  async #nearest(larger: boolean): Promise<{ left: number; why: string; until: number | null; order?: string }> {
     try {
       await this.#mustBeOpen();
       const [day, event] = this.#counters(larger);
@@ -128,7 +140,7 @@ export class Credits {
       if (all.some(({ left }) => Number.isNaN(left))) throw notOpen(this.#store);
       return all.reduce((a, b) => (b.left < a.left || (b.left === a.left && (b.until ?? Infinity) > (a.until ?? Infinity)) ? b : a));
     } catch (error) {
-      return { left: 0, why: whyClosed(error), until: null };
+      return { left: 0, ...this.#whyClosed(error), until: null };
     }
   }
 
@@ -148,7 +160,7 @@ export class Credits {
       // is emptied later had this call in its count. So no moment is left in which a wipe gives a call away.
       if (!full) await this.#mustBeOpen();
     } catch (error) {
-      throw stop(whyClosed(error));
+      throw stop(this.#whyClosed(error).why);
     }
     if (!full) return () => giveBackTo(this.#store, counters, 1, guard).catch(() => {});
     const rest = await this.resting(larger);

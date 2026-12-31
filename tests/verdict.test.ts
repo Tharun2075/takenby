@@ -164,7 +164,7 @@ test("V2 a failed check is named and never reads as clear", () => {
     assert.equal(verdict.label, null, failed.join());
     assert.equal(verdict.missing.length, failed.length);
   }
-  assert.equal(judge(answer({}, ["domains", "legal", "encyclopedia", "companies", "code", "web"])).restsOn, 0);
+  assert.equal(judge(answer({}, ["domains", "legal", "encyclopedia", "companies", "code", "web"])).restsOn, null, "no count with a zero");
 });
 
 test("V2 with a check missing, the gap is named and it is said that the advice may change", () => {

@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
-import { chmodSync, existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
 import { AnswerCache } from "../src/cache.ts";
@@ -12,6 +11,7 @@ import { CallError } from "../src/reliability.ts";
 import { createApp } from "../src/server.ts";
 import { VisitorLimit, visitorOf } from "../src/visitors.ts";
 import { creditsFor, opened, setup } from "./helpers.ts";
+import { ownFolder } from "./temp.ts";
 
 const open: { close(): void }[] = [];
 after(() => open.forEach((s) => s.close()));
@@ -31,7 +31,7 @@ async function start(options: Parameters<typeof setup>[0] & { visitor?: number; 
   };
   return { get, sent, port };
 }
-const folder = () => mkdtempSync(join(tmpdir(), "takenby-"));
+const folder = () => ownFolder();
 const isPaid = (s: { route_id: string }) => /^(exa|tavily|companyenrich|firecrawl):/.test(s.route_id);
 const from = (address: string) => ({ "cf-connecting-ip": address });
 

@@ -4,9 +4,8 @@
  */
 import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
-import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { chmodSync, existsSync, readFileSync, rmSync } from "node:fs";
 import type { AddressInfo } from "node:net";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
 import { NotOpened, openCount } from "../scripts/open-count.ts";
@@ -19,12 +18,13 @@ import { createApp } from "../src/server.ts";
 import { VisitorLimit } from "../src/visitors.ts";
 import { setup } from "./helpers.ts";
 import { standIn } from "./stand-in.ts";
+import { ownFile } from "./temp.ts";
 
 const LIMITS = { daily: 60, event: 300, plain: 20 };
 const HOUR = 3_600_000;
 const process_ = (store: CountStore, limits = LIMITS, now?: () => number) => new Credits(store, limits, now, GATE);
 const isStop = (e: unknown) => e instanceof CallError && e.kind === "budget";
-const file = () => join(mkdtempSync(join(tmpdir(), "takenby-")), "credits.json");
+const file = () => ownFile();
 async function made(credits: Credits, most = 400): Promise<number> {
   for (let n = 0; n < most; n++) {
     try {
@@ -84,7 +84,8 @@ test("Q17 the mark opens nothing without a whole number of 0 or more beside it",
     // The store itself refuses to count on from something that is no whole number.
     const why = number === undefined || /^-\d+$/.test(number) ? "our count of limited lookups is empty, so none is made until we have opened it again"
       : "the store that counts limited lookups refuses to count, so none is made. Waiting does not help: we have to repair it";
-    assert.deepEqual(await credits.left(), { left: 0, why }, `number ${number}`);
+    const { left, why: said } = await credits.left();
+    assert.deepEqual([left, said], [0, why], `number ${number}`);
     const { get, paid } = await start(await store.connect());
     assert.match((await get("/healthz")).body.paidLookups, /^resting: /);
     await get("/api/check?name=Zuvaqen");

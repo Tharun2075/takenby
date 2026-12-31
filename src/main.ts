@@ -24,13 +24,14 @@ function whole(name: string, fallback: number): number {
 const cacheFolder = new URL("../.cache/", import.meta.url).pathname;
 const faults = parseFaults(FAIL, NODE_ENV);
 const counts = countStore(process.env);
-if (counts.problem) console.error(counts.problem);
-const credits = new Credits(counts, { daily: whole("DAILY_CREDITS", LIMITS.daily), event: whole("EVENT_CREDITS", LIMITS.event), plain: whole("PLAIN_CREDITS", LIMITS.plain) }, undefined, { atOnce: whole("PAID_AT_ONCE", GATE.atOnce), balance: whole("HELD_BALANCE", GATE.balance) });
+/** Why nothing can be paid or asked, and what to do about it. The page says only what is missing. */
+const log = (text: string) => console.error(text);
+const credits = new Credits(counts, { daily: whole("DAILY_CREDITS", LIMITS.daily), event: whole("EVENT_CREDITS", LIMITS.event), plain: whole("PLAIN_CREDITS", LIMITS.plain) }, undefined, { atOnce: whole("PAID_AT_ONCE", GATE.atOnce), balance: whole("HELD_BALANCE", GATE.balance) }, log);
 
 const key = setting("PRODUCK_API_KEY");
 let checker: Checker | undefined;
 if (key) {
-  const router = new RouterClient({ tools: new McpTools("https://agentic.tryproduck.com/mcp", key), credits, faults });
+  const router = new RouterClient({ tools: new McpTools("https://agentic.tryproduck.com/mcp", key), credits, faults, log });
   checker = new Checker({
     router, planner: new Planner(router), cache: new AnswerCache(`${cacheFolder}answers.json`), placesCount: process.env.PLACES_COUNT !== "off",
   });
@@ -43,9 +44,9 @@ addressHeader: setting("ADDRESS_HEADER"),
 });
 server.listen(port, async () => {
   console.log(`TakenBy is on http://localhost:${port}`);
-  if (!key) return console.log(NO_KEY);
-  const { left, why } = await credits.left();
-  console.log(`Paid calls left for today: ${left}${why ? `, because ${why}` : ""}`);
+  if (!key) return log(NO_KEY);
+  const { left, why, order } = await credits.left(); // with an order, the reason stands in the log already
+  console.log(`Paid calls left for today: ${left}${why && !order ? `, because ${why}` : ""}`);
   for (const [service, mode] of faults) console.log(`Failure switch: ${service} answers with "${mode}"`);
 });
 // Find the routes now, so the first visitor does not wait for it.

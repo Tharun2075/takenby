@@ -144,7 +144,7 @@ test("PG15 in the saved records too: a call that is recorded as failed is never 
     }
   }
   const comparison = load<SavedComparison>("saved-comparison");
-  const lines = () => { const { shortlist } = shownComparison(comparison, null); return [comparedLine(shortlist, true), sideLine(shortlist, 0)]; };
+  const lines = () => { const { shortlist } = shownComparison(comparison); return [comparedLine(shortlist, true), sideLine(shortlist, 0)]; };
   for (const line of lines()) assert.match(line, NONE);
   for (const answer of comparison.answers) for (const [row, undo] of eachFailed(answer.ran)) {
     for (const line of lines()) assert.doesNotMatch(line, NONE, `${answer.name}: ${row.step} ${row.part}`);

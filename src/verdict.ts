@@ -10,6 +10,7 @@ import { codeCut, companiesCut, newQuestion, type Gap, LEFT_OUT, NOT_CONFIRMED, 
 import { countsForVerdict, projectAt, titleIs } from "./place-rule.ts";
 import { isOnPlace } from "./places.ts";
 import { wholeSite } from "./sites.ts";
+import { type Unchecked, uncheckedSaid, unansweredWhys } from "./unchecked.ts";
 
 export interface Reason {
   level: "strong" | "clash" | "note";
@@ -47,12 +48,17 @@ export const FEW_USES = "A few exact uses";
 /** For programs. What a person reads is `shown`: it never tells anybody to take a name. */
 export type Advice = "Take it" | "Look closer" | "Avoid";
 const NO_PAGE = "No exact page found";
+/** Nothing was looked at. */
+const NOTHING_ASKED = "Not checked";
 export interface Verdict {
   /** The grade by which names are compared. null means too little was answered. A person reads the advice. */
   label: typeof NO_MATCH | typeof FEW_USES | "Crowded" | "Avoid" | null;
-  advice: Advice;
+  /** null when nothing at all answered. */
+  advice: Advice | null;
+  /** Only when nothing at all answered: then nothing is said about the name. `line` and `reason` are the same. */
+  unchecked?: Unchecked;
   /** The first words of the line, which stand out: "Avoid", "Look closer" or "No exact page found". */
-  shown: "Avoid" | "Look closer" | typeof NO_PAGE;
+  shown: "Avoid" | "Look closer" | typeof NO_PAGE | typeof NOTHING_ASKED;
   /** The one reason, in a sentence. When no page was found, it names what was not checked. */
   reason: string;
   /** "Avoid. The reason.", or "No exact page found, but companies were not checked." */
@@ -71,7 +77,8 @@ export interface Verdict {
   caution: string;
   /** The official searches, for a person to use. */
   trademarks: typeof TRADEMARK_SEARCHES;
-  restsOn: number;
+  /** null when none answered. */
+  restsOn: number | null;
   of: number;
   reasons: Reason[];
   /** `resting` and `startsAgain` as in Failed. */
@@ -604,6 +611,11 @@ function weigh(answer: Answer, { compared = false }: JudgeOptions = {}): { verdi
     label, advice, shown, notRun, reason: `${reason}.`, line: noPage && but ? `${NO_PAGE}, but ${but}.` : `${shown}. ${reason}.`, rest, taken, uses, look, caution: CAUTION, trademarks: TRADEMARK_SEARCHES, restsOn, of: CHECK_IDS.length, reasons, missing, settled, cells, tiles,
     notChecked: doubtful ? [...NOT_CHECKED, NOT_CONFIRMED] : NOT_CHECKED,
   };
+  const whys = unansweredWhys(answer);
+  if (whys) {
+    const unchecked = uncheckedSaid([answer.name], whys);
+    return { verdict: { ...verdict, ...unchecked, unchecked, label: null, advice: null, shown: NOTHING_ASKED, notRun: null, rest: unchecked.reason, restsOn: null }, leading: null };
+  }
   // Without these three answers a holder that stands higher may be hidden. Only over the article nobody stands.
   const isSure = sorted[0]?.holds?.rung === "article" || !(["encyclopedia", "companies", "code"] as const).some(isMissing);
   return { verdict, leading: alone && isSure ? leads(sorted) : null };

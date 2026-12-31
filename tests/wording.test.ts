@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { NameError, parseName } from "../src/names.ts";
 import { LIMITED, needOf } from "../src/needs.ts";
 import { placePages, webMentions } from "../src/readers.ts";
-import { createApp, type ShownComparison } from "../src/server.ts";
+import { createApp, NO_KEY, type ShownComparison } from "../src/server.ts";
 import { rank } from "../src/shortlist.ts";
 import { judge } from "../src/verdict.ts";
 import { noCodeSearch, reply, setup } from "./helpers.ts";
@@ -101,12 +101,13 @@ async function firstScreen(withKey = true) {
   }
 }
 
-test("T12 without a key the page still shows what is saved, says how to add a key, and never pretends to check", async () => {
+test("T12 without a key what is saved stands alone, a name is never checked in pretence, and the way to add a key is told to us only", async () => {
   const { shown, sent, check, run } = await firstScreen(false);
   assert.ok(shown.shortlist.names.length >= 2);
-  assert.equal(shown.note, "This copy has no Produck key, so it cannot check a new name. To add one, start it with: PRODUCK_API_KEY=your-key npm start");
-  assert.deepEqual([check.status, check.body.error, run, sent.length], [503, shown.note, 200, 0]);
-  assert.equal((await firstScreen()).shown.note, null);
+  assert.deepEqual(shown, (await firstScreen()).shown, "the first screen is the same with and without a key");
+  assert.deepEqual([check.status, run, sent.length], [503, 200, 0]);
+  assert.equal(check.body.error, "Zuvaqen could not be checked now. This says nothing about the name. The reason: this server has no key for the router. Every check goes through Produck’s router.");
+  assert.match(NO_KEY, /PRODUCK_API_KEY=your-key npm start$/);
 });
 
 test("T7 the first screen shows the saved comparison: with its date, in order, and without asking any service", async () => {

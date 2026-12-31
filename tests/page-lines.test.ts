@@ -116,7 +116,7 @@ test("PG9 a basic check that failed is named in the closed line, also one that a
 });
 
 test("PG7 the closed lines of a comparison name the result and what failed", async () => {
-  const saved = shownComparison(comparison, null).shortlist;
+  const saved = shownComparison(comparison).shortlist;
   assert.equal(comparedLine(saved, true), "Saved comparison of 3 names: Veltromi has the weakest conflicts, no check failed");
   assert.equal(sideLine(saved, 0), "Side by side: 6 checks for 3 names, none failed");
   const live = rank([await checked("One"), await checked("Two")]);

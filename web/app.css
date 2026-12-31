@@ -85,9 +85,9 @@ section > h2 + * { margin-top: 8px; }
 
 /* The first screen: the form, and a finished result beside it. Without the result the form stands alone. */
 .first { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 32px; align-items: start; margin-top: 24px; }
-.first:has(> [hidden]) { display: block; margin-top: 0; }
+.first:not(:has(> .hero:not([hidden]))) { display: block; margin-top: 0; }
 .first > * { margin-top: 0; }
-.first:has(> [hidden]) > form { margin-top: 24px; }
+.first:not(:has(> .hero:not([hidden]))) > form { margin-top: 24px; }
 .hero { min-height: 320px; border-color: var(--accent); }
 .hero p + p { margin-top: 12px; }
 .hero-label { color: var(--muted); font-size: 0.875rem; }
@@ -171,7 +171,7 @@ th, td { padding: 8px 12px 8px 0; text-align: left; vertical-align: top; border-
   .first > #hero { margin-top: 24px; }
   .hero { min-height: 380px; }
   .hero .verdict { font-size: 1.625rem; }
-  form, .first > form, .first:has(> [hidden]) > form { margin-top: 12px; gap: 4px 8px; }
+  form, .first > form, .first:not(:has(> .hero:not([hidden]))) > form { margin-top: 12px; gap: 4px 8px; }
   form label + input + p + label { margin-top: 4px; }
   form > button { flex: 1 1 auto; margin-top: 4px; }
   input, form > button { height: 44px; }

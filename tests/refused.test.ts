@@ -70,7 +70,7 @@ test("RF1 a paid call is refused: the answer says by whom, the free checks are t
 });
 
 test("RF2 once 8 were refused no more is sent, and the page and /healthz say that they were refused", async () => {
-  await Promise.all(CASES.map(async ([what, does]) => {
+  await Promise.all(CASES.map(async ([what, does, why]) => {
     const { check, get, router } = await app(() => does);
     for (const name of ["Zuvaqen", "Velmora", "Quillhaven"]) await check(name);
     assert.equal(router.paid().length, 8, what);
@@ -80,7 +80,9 @@ test("RF2 once 8 were refused no more is sent, and the page and /healthz say tha
     isHonest(body, what);
     for (const id of ["companies", "web"]) assert.equal(body.checks[id].why, REFUSED, `${what}: ${id}`);
     assert.equal(body.verdict.notRun, `Not checked: companies and web pages. The reason: ${REFUSED}. What they would have found is not known.`);
-    assert.deepEqual(await get("/healthz"), { ok: true, paidLookups: `resting: ${REFUSED}` });
+    const { ok, paidLookups } = await get("/healthz");
+    assert.equal(ok, true);
+    assert.match(paidLookups, new RegExp(`^resting: ${REFUSED}; refused: ${why.replace(/[()]/g, "\\$&")}, since 2\\d{3}-\\d\\d-\\d\\dT[\\d:.]+Z$`));
     // A holder that a free check finds is still named, and a comparison names no winner.
     assert.equal((await check("Velmora")).verdict.advice, "Avoid");
     const list = await get("/api/shortlist?names=Zuvaqen,Marl");
@@ -93,14 +95,14 @@ test("RF3 when one failure was another one, or this server does not know what th
   const mixed = await app((_, n) => (n === 3 ? { service: reply(400, null) } : { service: reply(401, null) }));
   for (const name of ["Zuvaqen", "Velmora", "Quillhaven"]) await mixed.check(name);
   assert.equal(mixed.router.paid().length, 8);
-  assert.equal((await mixed.get("/healthz")).paidLookups, `resting: ${TODAY}`);
+  assert.ok((await mixed.get("/healthz")).paidLookups.startsWith(`resting: ${TODAY}`));
 
   // A restart after all 8, and one after 5 of them.
   const before = await app(() => ({ router: 401 }));
   for (const name of ["Zuvaqen", "Velmora", "Quillhaven"]) await before.check(name);
-  assert.equal((await before.get("/healthz")).paidLookups, `resting: ${REFUSED}`);
+  assert.ok((await before.get("/healthz")).paidLookups.startsWith(`resting: ${REFUSED}`));
   const restarted = await app(() => ({ router: 401 }), before.store);
-  assert.equal((await restarted.get("/healthz")).paidLookups, `resting: ${TODAY}`);
+  assert.ok((await restarted.get("/healthz")).paidLookups.startsWith(`resting: ${TODAY}`));
   assert.equal((await restarted.check("Zuvaqen")).checks.web.why, TODAY);
   const half = await app(() => ({ router: 401 }));
   await half.check("Zuvaqen");
@@ -109,17 +111,18 @@ test("RF3 when one failure was another one, or this server does not know what th
   const rest = await app(() => ({ router: 401 }), half.store);
   for (const name of ["Velmora", "Quillhaven", "Marl"]) await rest.check(name);
   assert.equal(failed + rest.router.paid().length, 8);
-  assert.equal((await rest.get("/healthz")).paidLookups, `resting: ${TODAY}`);
+  assert.ok((await rest.get("/healthz")).paidLookups.startsWith(`resting: ${TODAY}`));
 });
 
 test("RF4 the router refuses everything, also its search and the connection: every check says so, and nothing reads as free", async () => {
   const { check, get } = await app(() => undefined, undefined, 401);
   const body = await check("Zuvaqen");
   isHonest(body, "closed");
+  assert.equal(body.verdict.line, "Zuvaqen could not be checked now. This says nothing about the name.");
   for (const [id, result] of Object.entries<any>(body.checks)) assert.deepEqual([result.state, result.why], ["failed", "the router refused access (401)"], id);
   await check("Velmora");
   await check("Quillhaven");
-  assert.equal((await get("/healthz")).paidLookups, `resting: ${REFUSED}`);
+  assert.ok((await get("/healthz")).paidLookups.startsWith(`resting: ${REFUSED}`));
 });
 
 test("RF5 on the page: first who refused, then that all 8 were refused, with the free checks beside it", { skip: found ? false : "no Chromium is installed here" }, async () => {

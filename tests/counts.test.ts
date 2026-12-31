@@ -1,8 +1,6 @@
 /** The count of paid calls must outlast this process, and nobody may slip past it. See also closed-count.test.ts. */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync, writeFileSync } from "node:fs";
 import { test } from "node:test";
 import { openCount } from "../scripts/open-count.ts";
 import { type CountStore, DamagedCount, FileCounts, MemoryCounts, takeFrom } from "../src/counts.ts";
@@ -10,10 +8,11 @@ import { Credits } from "../src/credits.ts";
 import { CallError } from "../src/reliability.ts";
 import { VisitorLimit } from "../src/visitors.ts";
 import { standIn } from "./stand-in.ts";
+import { ownFile } from "./temp.ts";
 
 const NOON = Date.parse("2026-12-30T12:00:00Z");
 const LIMITS = { daily: 60, event: 300 };
-const file = () => join(mkdtempSync(join(tmpdir(), "takenby-")), "credits.json");
+const file = () => ownFile();
 const isStop = (e: unknown) => e instanceof CallError && e.kind === "budget";
 /** Spends until it is refused. */
 async function spendAll(credits: Credits, most = 1000): Promise<number> {

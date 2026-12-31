@@ -330,7 +330,7 @@ Each has an id used in the test names. A step is done when its checks pass.
 - T10 A project whose account is left out reads "A code project named …".
 - T11 The saved comparison shows all three verdicts, and says under each name what weighs most.
 - T13 The name of a route is cut only after "/" or ":", never inside a word.
-- T12 Without a key the page shows what is saved, says how to add a key, and answers a new check with 503.
+- T12 Without a key the first screen is the same as with one, a new check gets a 503 that says the name could not be checked, and only we read how to add a key.
 
 ## Shortlist
 - L1 Two to five names. Six, or a bad name, are refused by page and API before any call.
@@ -555,7 +555,7 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
 - Q12 A count is opened once. After that only a higher number is taken. The command never prints the store's address.
 - Q13 Fifty requests at the same moment with 5 calls left make 5.
 - Q14 With `NODE_ENV=production` a file is no store. An address that cannot be read stops only paid calls.
-- Q15 On one's own computer a missing, lost or damaged file closes paid calls, and the page says how to open them.
+- Q15 On one's own computer a missing, lost or damaged file closes paid calls. The page says that, and `/healthz` how to open them.
 - Q16 `/healthz` stays a 200 and says in one field whether paid lookups rest. The saved runs open in every such state.
 - Q17 The mark opens nothing without a whole number of 0 or more beside it, also when only the numbers are lost, at any
   step on the way to a call. Giving back never makes a number that was not there.
@@ -568,8 +568,8 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
   answers is kept.
 - Q23 A folder that cannot be written closes paid calls, and `/healthz` says so.
 - Q25 A call that is not made never lowers a number that a person has set since, nor today's count for one of yesterday.
-- Q26 A lock file left behind is told as the reason, by its name, on the page, in `/healthz`, at the start and by the
-  command. A lock of a moment is no fault.
+- Q26 A lock file left behind is told by its name in `/healthz`, in the log and by the command. The page only says that
+  the count is locked. A lock of a moment is no fault.
 - Q28 A lock that a living process holds for longer is told as that, with the number of the process. Neither is ever deleted.
 - Q27 A store that answers and refuses to count is told as that, and nobody is told to wait. Its own first word is in the
   log once, and no address.
@@ -597,6 +597,14 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
   outside store: 8 invented refusals close paid calls, and a release opens them for a running server at its next check. Restarts
   before, in between and after change nothing, and neither do two people or a failing call at the same moment. Paid counts stay as they
   are, each refusal of the command changes nothing, and nobody reaches it from the web.
+
+- UC1 to UC5 (`tests/unchecked.test.ts`) Nothing can be asked, in five cases: no key, the key refused at the connection, the
+  router's credits at 0, a router that never answers (on a made-up clock), a refusal inside the answer. For one name, three names and
+  given websites, as JSON and on the page at 1280 and 375 px: the name could not be checked and nothing is said about it, no count
+  with a zero, the reason once, no order for us, the saved result with its date in full under it, the reason once in the log, and
+  `/healthz` not open. In the hanging case the check ends within its time, and what the free checks found stays.
+- UC6 With one good answer everything reads as before. UC7 and UC8 `/healthz` says since when we are refused and is open again after the
+  next good answer; it asks nobody and changes no count. UC9 Reasons that differ are each said once.
 
 ## Brand
 - B1 The tokens are exactly those of `brand/BRAND.lock`, light and dark.

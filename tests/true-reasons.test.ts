@@ -5,10 +5,8 @@
  */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { after, test } from "node:test";
 import { NotOpened, openCount } from "../scripts/open-count.ts";
 import { type CountStore, FileCounts, MemoryCounts } from "../src/counts.ts";
@@ -17,9 +15,10 @@ import { GATE } from "../src/gate.ts";
 import { createApp } from "../src/server.ts";
 import { setup } from "./helpers.ts";
 import { standIn } from "./stand-in.ts";
+import { ownFile } from "./temp.ts";
 
 const LIMITS = { daily: 200, event: 300, plain: 20 };
-const file = () => join(mkdtempSync(join(tmpdir(), "takenby-")), "credits.json");
+const file = () => ownFile();
 /** The number of a process that has ended. */
 const gone = () => spawnSync(process.execPath, ["-e", ""]).pid;
 const creditsOn =(store: CountStore, now?: () => number) => new Credits(store, LIMITS, now, GATE);
@@ -131,7 +130,7 @@ test("Q25 without a person in between a call that was not made is given back who
 
 // ---- A lock file that was left behind ----------------------------------------
 
-test("Q26 a lock file left behind is told as the reason, by its name, on the page, in /healthz, at the start and by the command", async () => {
+test("Q26 a lock file left behind is told as the reason, by its name, in /healthz, in the log and by the command, and the page only says that the count is locked", async () => {
   const at = file();
   const store = new FileCounts(at);
   await openCount(store, 0);
@@ -144,14 +143,13 @@ test("Q26 a lock file left behind is told as the reason, by its name, on the pag
   utimesSync(`${at}.lock`, old, old);
   const health = await get("/healthz");
   assert.equal(health.status, 200);
-  assert.match(health.body.paidLookups, /^resting: a lock file, .*credits\.json\.lock, was left behind/);
-  const { left, why } = await credits.left();
-  assert.equal(left, 0);
-  assert.match(why!, /credits\.json\.lock.*Delete that file if no other TakenBy is running/);
+  assert.match(health.body.paidLookups, /^resting: our count of limited lookups is locked, so none is made until we have unlocked it\. The lock file, .*credits\.json\.lock, was left behind by a program that stopped\. Delete that file if no other TakenBy is running\.$/);
+  assert.equal((await credits.left()).left, 0);
   assert.match(store.problem!, /credits\.json\.lock was left behind/);
   const { body } = await get("/api/check?name=Zuvaqen");
-  assert.match(body.verdict.notRun, /credits\.json\.lock/);
-  assert.doesNotMatch(body.verdict.notRun, /move it away/, "the count itself is whole");
+  assert.match(body.verdict.notRun, /is locked, so none is made until we have unlocked it/);
+  assert.doesNotMatch(JSON.stringify(body), /credits\.json|Delete|move it away/, "what we have to do is not told to a visitor");
+  assert.doesNotMatch(health.body.paidLookups, /move it away/, "the count itself is whole");
   assert.equal(paid(), 0);
   await assert.rejects(openCount(new FileCounts(at), 5), (e: Error) => /credits\.json\.lock was left behind/.test(e.message));
   assert.match(readFileSync(new URL("../docs/DETAILS.md", import.meta.url), "utf8"), /credits\.json\.lock/);
@@ -176,7 +174,7 @@ test("Q28 a lock that a living process holds for longer than a moment is not cal
   };
   assert.match(await seen(String(gone())), /credits\.json\.lock, was left behind by a program that stopped/);
   const held = await seen(String(process.pid));
-  assert.match(held, new RegExp(`^resting: a lock file, .*credits\\.json\\.lock, has been held for longer than a moment by process ${process.pid}, which still runs, so no limited lookup can be counted and none is made until it lets go\\.`));
+  assert.match(held, new RegExp(`^resting: another program holds our count of limited lookups, so none is made until it lets go\\. The lock file, .*credits\\.json\\.lock, has been held for longer than a moment by process ${process.pid}, which still runs\\. Delete that file only if process ${process.pid} is no TakenBy\\.$`));
   assert.doesNotMatch(held, /left behind|stopped/);
   // Nobody can tell whose it is.
   assert.doesNotMatch(await seen(""), /was left behind by a program that stopped|still runs/);

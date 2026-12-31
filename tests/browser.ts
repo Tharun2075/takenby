@@ -1,15 +1,16 @@
 /** A real browser, driven over its own protocol. For tests that are skipped where none is installed. */
 import { type ChildProcess, spawn } from "node:child_process";
-import { existsSync, globSync, mkdtempSync, rmSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { existsSync, globSync, rmSync } from "node:fs";
+import { homedir } from "node:os";
 import { join } from "node:path";
+import { ownFolder } from "./temp.ts";
 
 export const found = [process.env.CHROMIUM ?? "", ...globSync(join(homedir(), ".cache/ms-playwright/chromium_headless_shell-*/*/chrome-headless-shell")), "/usr/bin/chromium", "/usr/bin/google-chrome"].find((path) => path && existsSync(path));
 export const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 export interface Page { js: (expression: string) => Promise<any>; press: (x: number, y: number, count: number) => Promise<void>; open: (address: string, width: number, dark?: boolean) => Promise<void>; send: (method: string, params?: object) => Promise<any>; close: () => Promise<void> }
 export async function browser(): Promise<Page> {
-  const folder = mkdtempSync(join(tmpdir(), "takenby-"));
+  const folder = ownFolder();
   const chrome: ChildProcess = spawn(found!, ["--headless", "--no-sandbox", "--remote-debugging-port=0", `--user-data-dir=${folder}`, "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
   const gone = new Promise((done) => chrome.once("exit", done));
   const at = await new Promise<string>((done, failed) => {

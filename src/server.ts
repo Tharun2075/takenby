@@ -11,6 +11,7 @@ import { howFound, withAges } from "./place-said.ts";
 import { isOnPlace, parsePlaces, PlacesError } from "./places.ts";
 import { MOST_COMPARED, MOST_FOUND } from "./sites.ts";
 import { type Cost, costOf, type Judged, rank, type Shortlist } from "./shortlist.ts";
+import { withoutKey } from "./unchecked.ts";
 import { judge, leadingOf, type Reason, type Verdict } from "./verdict.ts";
 import type { Next } from "./known.ts";
 import type { CountStore } from "./counts.ts";
@@ -55,7 +56,7 @@ export interface SavedRun {
 /** A real comparison kept in runs/saved-comparison.json, written by scripts/save-comparison.ts. */
 export interface SavedComparison { recordedAt: string; seconds: number; paidCalls: number; answers: Answer[] }
 /** What the first screen shows of it: the answers as they came, put in order by the present rules. */
-export interface ShownComparison { recordedAt: string; seconds: number; paidCalls: number; shortlist: Shortlist; /** Every service that answered in it. */ services: string[]; /** Why this copy checks no new name. */ note: string | null }
+export interface ShownComparison { recordedAt: string; seconds: number; paidCalls: number; shortlist: Shortlist; /** Every service that answered in it. */ services: string[] }
 export interface FullShortlist extends Shortlist, MayFinish { cost: Cost; about: string; /** The sites found for what is being named. */ sites?: SitesResult }
 /** What a visitor asks for beside the names. `naming` is what was said. `kind` is the same, but empty when sites were chosen by hand: none are looked for then. `finishing`: it was checked a moment ago, and some of it had to wait. */
 interface Wish { places: string[]; kind: string; naming: string; finishing: boolean }
@@ -138,8 +139,8 @@ const HEADERS = {
   "x-content-type-options": "nosniff",
 };
 
-export const shownComparison = ({ answers, ...run }: SavedComparison, note: string | null): ShownComparison =>
-  ({ ...run, note, services: [...new Set(answers.flatMap((a) => a.ran.flatMap((r) => (r.step === "call" && r.outcome === "ok" ? [r.service] : []))))], shortlist: rank(answers.map((answer) => ({ name: answer.name, verdict: judge(answer, { compared: true }), ran: answer.ran }))) });
+export const shownComparison = ({ answers, ...run }: SavedComparison): ShownComparison =>
+  ({ ...run, services: [...new Set(answers.flatMap((a) => a.ran.flatMap((r) => (r.step === "call" && r.outcome === "ok" ? [r.service] : []))))], shortlist: rank(answers.map((answer) => ({ name: answer.name, verdict: judge(answer, { compared: true }), ran: answer.ran }))) });
 
 export interface SavedRecords {
   comparison: { recordedAt: string; names: string[] };
@@ -149,7 +150,7 @@ export interface SavedRecords {
   /** Which service answered, over all saved records. */
   who: Who;
   /** One name as two kinds: which sites the words led to. */
-  kinds: { path: string; recordedAt: string; name: string; kind: string; sites: string[]; advice: string; shown: string; reason: string;
+  kinds: { path: string; recordedAt: string; name: string; kind: string; sites: string[]; advice: string | null; shown: string; reason: string;
     /** What was found on each site, how many more came up, and the first call that failed. */
     found: SiteFound[]; notSearched: number; failed: Failure | null;
     /** The site that holds the name most plainly, what it says, and in how many of the example searches it came up. */
@@ -189,7 +190,7 @@ function presentRules(run: SavedRun): SavedRun {
 }
 
 /** The page's files, read once. The page script is TypeScript with its types taken out here. */
-function loadPage(note: string | null): Map<string, { type: string; body: string | Buffer }> {
+function loadPage(): Map<string, { type: string; body: string | Buffer }> {
   const bytes = (file: string) => readFileSync(new URL(`../web/${file}`, import.meta.url));
   const text = (file: string) => bytes(file).toString("utf8");
   const script = (file: string) => ({ type: "text/javascript; charset=utf-8", body: stripTypeScriptTypes(text(file)) });
@@ -201,7 +202,7 @@ function loadPage(note: string | null): Map<string, { type: string; body: string
     ["/saved-run.json", { type: "application/json; charset=utf-8", body: JSON.stringify(presentRules(JSON.parse(text("../runs/saved-run.json")))) }],
     ["/caused-failure", { type: "text/html; charset=utf-8", body: text("index.html") }],
     ["/caused-failure.json", { type: "application/json; charset=utf-8", body: JSON.stringify(presentRules(JSON.parse(text("../runs/caused-failure.json")))) }],
-    ["/saved-comparison.json", { type: "application/json; charset=utf-8", body: JSON.stringify(shownComparison(JSON.parse(text("../runs/saved-comparison.json")), note)) }],
+    ["/saved-comparison.json", { type: "application/json; charset=utf-8", body: JSON.stringify(shownComparison(JSON.parse(text("../runs/saved-comparison.json")))) }],
     ...kinds.flatMap(([path, run]) => [
       [path, { type: "text/html; charset=utf-8", body: text("index.html") }] as const,
       [`${path}.json`, { type: "application/json; charset=utf-8", body: JSON.stringify(presentRules(run)) }] as const,
@@ -230,7 +231,7 @@ export const paidIn = (answer: { ran: RanRow[] }) => answer.ran.reduce((sum, row
 
 const STILL = "Still checking the rest.";
 
-/** For somebody who runs a copy without a key of their own. */
+/** For us, in the log and at /healthz. A visitor reads only that nothing can be checked, and why. */
 export const NO_KEY = "This copy has no Produck key, so it cannot check a new name. To add one, start it with: PRODUCK_API_KEY=your-key npm start";
 
 export interface AppOptions {
@@ -251,7 +252,7 @@ export interface AppOptions {
 }
 
 export function createApp(options: AppOptions): Server {
-  const page = loadPage(options.checker ? null : NO_KEY);
+  const page = loadPage();
   const limit = new VisitorLimit(options.visitorCredits, options.counts, options.visitorSecret, undefined, { plain: options.visitorPlainCredits, checks: options.visitorChecks });
 
   const sendJson = (response: ServerResponse, status: number, body: object, headers: Record<string, string> = {}) => {
@@ -325,7 +326,7 @@ export function createApp(options: AppOptions): Server {
   };
 
   /** Checks the names, a few at a time, and puts them in order. */
-  async function compare(checker: Checker, names: Name[], wish: Wish, price: Cost, purse: Purse, visitor: string, plans: Plans, anew: NonNullable<Naming["anew"]>, line: (value: ShortlistLine) => void = () => {}): Promise<FullShortlist> {
+  async function compare(checker: Checker, names: Name[], wish: Wish, price: Cost, purse: Purse, visitor: string, plans: Plans, anew: NonNullable<Naming["anew"]>, since: number, line: (value: ShortlistLine) => void = () => {}): Promise<FullShortlist> {
     const { places, kind, naming, finishing } = wish;
     // The sites are looked for once, and every name is searched on the same ones.
     const before: RanRow[] = [];
@@ -342,7 +343,7 @@ export function createApp(options: AppOptions): Server {
     const worker = async () => {
       for (const [i, name] of waiting) {
         const before = last.length;
-        const answer = await checker.check(name, steps(name.display), places, { kind: naming, finishing, anew, ...(sites && { sites }), last: (ask) => last.push(ask) }, purse, plans);
+        const answer = await checker.check(name, steps(name.display), places, { kind: naming, finishing, anew, since, ...(sites && { sites }), last: (ask) => last.push(ask) }, purse, plans);
         answers[i] = answer;
         line({ type: "name", name: answer.name, ...(last.length === before && { line: judge(answer, { compared: true }).line }), done: ++done, of: names.length });
       }
@@ -350,7 +351,7 @@ export function createApp(options: AppOptions): Server {
     await Promise.all(Array.from({ length: AT_ONCE }, worker));
     await Promise.all(last.map((ask) => ask()));
     const judged = answers.map((answer): Judged => ({
-      name: answer.name, verdict: judge(answer, { compared: true }), ran: answer.ran, ...(answer.places && { places: answer.places }), ...(naming && { kind: naming }), ...(answer.sites?.state === "failed" && { unsought: { kind: answer.sites.kind, ...(answer.sites.notRun && { notRun: true as const }) } }),
+      name: answer.name, verdict: judge(answer, { compared: true }), ran: answer.ran, ...(answer.places && { places: answer.places }), ...(naming && { kind: naming }), ...(answer.sites?.state === "failed" && { unsought: { kind: answer.sites.kind, why: answer.sites.why, ...(answer.sites.notRun && { notRun: true as const }) } }),
     }));
     return { ...rank(judged, before), cost: price, about: ABOUT, ...(sites && { sites: await sites }), ...(await mayFinish(checker, names, wish, visitor, plans, answers, before)) };
   }
@@ -370,19 +371,26 @@ export function createApp(options: AppOptions): Server {
       // For the host to see that the server is up, and for a watcher to see that paid lookups rest.
       // Only the store of counts is asked, and never for longer than HEALTH_MS: a slow one must not get a healthy server restarted.
       if (path === "/healthz") {
-        const { left, why } = options.checker ? await soon<Allowance>(options.credits?.left() ?? { left: Infinity, why: null }, { left: 0, why: NO_ANSWER }) : { left: 0, why: "this copy has no Produck key" };
-        return sendJson(response, 200, { ok: true, paidLookups: left > 0 ? "open" : `resting: ${why}` });
+        const { left, why, order }: Allowance = options.checker ? await soon<Allowance>(options.credits?.left() ?? { left: Infinity, why: null }, { left: 0, why: NO_ANSWER }) : { left: 0, why: NO_KEY };
+        // What the router said last is only told here. It closes nothing, and checks are still tried.
+        const trouble = options.checker?.trouble();
+        const said = [...(left > 0 ? [] : [`resting: ${why}${order ? `. ${order}` : ""}`]), ...(trouble ? [`${trouble.kind}: ${trouble.why}, since ${new Date(trouble.since).toISOString()}`] : [])];
+        return sendJson(response, 200, { ok: true, paidLookups: said.join("; ") || "open" });
       }
       if (!["/api/check", "/api/shortlist", "/api/shortlist/cost"].includes(path)) return sendJson(response, 404, { error: "There is nothing at this address." });
       if (request.method !== "GET") return sendJson(response, 405, { error: "Only GET is allowed." }, { allow: "GET" });
       if (fromAnotherSite(request)) return sendJson(response, 403, { error: "This address does not answer requests made by another website. Open TakenBy itself, or call it from your own program." });
       const { checker } = options;
-      if (!checker) return sendJson(response, 503, { error: NO_KEY });
-
       const asked = new URLSearchParams(query);
       const places = parsePlaces(asked.getAll("places").join(","));
       const kind = parseKind(asked.get("kind") ?? "");
       const wish: Wish = { places, kind: places.length > 0 ? "" : kind, naming: kind, finishing: asked.get("finish") === "1" };
+      const typed = path === "/api/check" ? [parseName(asked.get("name") ?? "")] : parseNames(asked.getAll("names").join(","));
+      if (path !== "/api/check" && typed.length < 2) throw new NameError("Type at least two names to compare.");
+      if (!checker) {
+        const unchecked = withoutKey(typed.map((name) => name.display));
+        return sendJson(response, 503, { error: `${unchecked.line} ${unchecked.reason}`, unchecked });
+      }
       const streamed = request.headers.accept?.includes("application/x-ndjson");
       const visitor = visitorOf(request, options.addressHeader);
       const plans = checker.plans();
@@ -398,7 +406,7 @@ export function createApp(options: AppOptions): Server {
       };
 
       if (path === "/api/check") {
-        const name = parseName(asked.get("name") ?? "");
+        const name = typed[0]!;
         if (await refused([name])) return;
         const run = async (line?: (value: StreamLine) => void): Promise<FullAnswer> => {
           // It is chosen by the plans that are there, so before anything else asks for one.
@@ -427,8 +435,7 @@ export function createApp(options: AppOptions): Server {
         });
       }
 
-      const names = parseNames(asked.getAll("names").join(","));
-      if (names.length < 2) throw new NameError("Type at least two names to compare.");
+      const names = typed;
       const priced = (line?: (value: StepLine) => void) => toldOfPlans(cost(checker, names, wish, visitor, plans), line);
       if (path === "/api/shortlist/cost") {
         if (streamed) return await stream<CostLine>(response, async (line) => ({ type: "done", cost: await priced(line) }));
@@ -436,10 +443,11 @@ export function createApp(options: AppOptions): Server {
       }
       if (await refused(names)) return;
       const run = async (line?: (value: ShortlistLine) => void): Promise<FullShortlist> => {
+        const since = performance.now();
         const anew = askedAnew(checker, names, wish);
         const price = await priced(line);
         const purse = price.enough ? purseOf(visitor, limit, options.credits, true) : closedPurse(price.why ?? "too few limited lookups are left for all of these names", price.startsAgain ?? null);
-        return compare(checker, names, wish, price, purse, visitor, plans, anew, line);
+        return compare(checker, names, wish, price, purse, visitor, plans, anew, since, line);
       };
       if (streamed) return await stream<ShortlistLine>(response, async (line) => ({ type: "done", shortlist: await run(line) }));
       sendJson(response, 200, await run());

@@ -1,8 +1,6 @@
 /** "No exact match found" may be said only when no answer holds an exact use of the name. */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { AnswerCache } from "../src/cache.ts";
 import type { Answer, CallRow } from "../src/facts.ts";
@@ -15,6 +13,7 @@ import { rank } from "../src/shortlist.ts";
 import { gapLines } from "../src/told.ts";
 import { FEW_USES, judge, NO_MATCH } from "../src/verdict.ts";
 import { reply, repoBody, type Sent, setup } from "./helpers.ts";
+import { ownFile } from "./temp.ts";
 
 const NAME = parseName("zuva_qen");
 const isWeb = (s: Sent) => /^(tavily|exa):/.test(s.route_id) && !s.body.includeDomains && !s.body.include_domains;
@@ -209,7 +208,7 @@ test("Z9 compared, a name with such a check wins only as one with a missing chec
 });
 
 test("Z9 after a restart the saved answer says the same", async () => {
-  const file = join(mkdtempSync(join(tmpdir(), "takenby-")), "answers.json");
+  const file = ownFile("answers.json");
   const first = judge(await setup({ cache: new AnswerCache(file), override: lists(projects(10), firms(10)) }).checker.check(PLAIN));
   await new Promise((resolve) => setTimeout(resolve, 50));
   const { checker, sent } = setup({ cache: new AnswerCache(file) });

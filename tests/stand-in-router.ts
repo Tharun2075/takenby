@@ -10,14 +10,15 @@ import { answerOf, PAID } from "./holders.ts";
 /** What the stand-in does with one call: an answer of a service, or an HTTP status of the router itself. */
 export type Does = { service: unknown } | { router: number };
 
-export async function standInRouter(does: (sent: Sent) => Does | undefined | Promise<Does | undefined> = () => undefined, /** The router refuses everything with this status, also to connect. */ closed?: number) {
+export async function standInRouter(does: (sent: Sent) => Does | undefined | Promise<Does | undefined> = () => undefined, /** For everything, also to connect: the router refuses with this HTTP status, or takes the request and never answers. Or it connects, and answers each search and each call with this. */ closed?: number | "never" | { answer: unknown }) {
   const { answerTo } = setup();
   const sent: Sent[] = [];
   const say = (response: ServerResponse, id: number, result: object) =>
     response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ jsonrpc: "2.0", id, result }));
   const server = createServer(async (request, response) => {
     if (request.method !== "POST") return void response.writeHead(405).end();
-    if (closed) return void response.writeHead(closed).end();
+    if (closed === "never") return;
+    if (typeof closed === "number") return void response.writeHead(closed).end();
     let text = "";
     for await (const chunk of request) text += chunk;
     const { id, method, params } = JSON.parse(text) as { id?: number; method: string; params: { protocolVersion?: string; name?: string; arguments?: { code: string } } };
@@ -25,6 +26,7 @@ export async function standInRouter(does: (sent: Sent) => Does | undefined | Pro
     if (method !== "tools/call") return say(response, id, { protocolVersion: params.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: "stand-in", version: "1" } });
     const { code } = params.arguments!;
     const payload = (value: unknown) => say(response, id, { content: [{ type: "text", text: JSON.stringify(value) }] });
+    if (closed) return payload(closed.answer);
     if (params.name === "search") return payload(recordedSearch(code));
     const call = JSON.parse(code.slice(code.indexOf("(", 12) + 1, -1)) as Sent;
     sent.push(call);

@@ -115,8 +115,8 @@ export interface Policy {
   maxWaitMs: number;
   random: () => number;
   sleep: (ms: number) => Promise<void>;
-  /** When the whole check must be done, as a time of performance.now(). */
-  until?: number | undefined;
+  /** When the whole check must be done, as a time of performance.now(). It is read again before each try. */
+  until?: number | (() => number | undefined) | undefined;
   /** No try is started with less time than this before `until`. */
   leastMs: number;
   /** Before each try, outside its time limit. When it throws, nothing is tried, and an earlier try keeps its error. */
@@ -177,7 +177,7 @@ export async function reliably<T>(
   const attempts: Attempt[] = [];
   let waitedMs = 0;
   let last: CallError | undefined;
-  const left = (after = 0) => (policy.until === undefined ? Infinity : policy.until - performance.now() - after);
+  const left = (after = 0) => ((typeof policy.until === "function" ? policy.until() : policy.until) ?? Infinity) - performance.now() - after;
   if (left() < policy.leastMs) throw noTime();
   for (let n = 1; ; n++) {
     let started = performance.now();

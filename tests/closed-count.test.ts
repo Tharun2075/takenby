@@ -4,10 +4,8 @@
  */
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { after, test } from "node:test";
 import { NotOpened, openCount } from "../scripts/open-count.ts";
 import { type CountStore, countStore, FileCounts, MemoryCounts } from "../src/counts.ts";
@@ -17,6 +15,7 @@ import { CallError } from "../src/reliability.ts";
 import { createApp } from "../src/server.ts";
 import { setup } from "./helpers.ts";
 import { standIn } from "./stand-in.ts";
+import { ownFile } from "./temp.ts";
 
 const DAY = 86_400_000;
 const LIMITS = { daily: 60, event: 300, plain: 20 };
@@ -52,7 +51,7 @@ async function start(store: CountStore, limits = LIMITS) {
   };
   return { get, credits, paid: () => sent.filter((s) => PAID.test(s.route_id)).length };
 }
-const file = () => join(mkdtempSync(join(tmpdir(), "takenby-")), "credits.json");
+const file = () => ownFile();
 const COMMAND = "npm run open-count -- --used";
 
 test("Q2 a store wiped while the app runs closes paid calls at once, and stays closed on every later day", async () => {
@@ -63,7 +62,9 @@ test("Q2 a store wiped while the app runs closes paid calls at once, and stays c
   assert.equal(await made(running, 7), 7);
   store.wipe();
   assert.equal(await made(running), 0);
-  assert.deepEqual(await running.left(), { left: 0, why: "our count of limited lookups is empty, so none is made until we have opened it again" });
+  const { left, why, order } = await running.left();
+  assert.deepEqual([left, why], [0, "our count of limited lookups is empty, so none is made until we have opened it again"]);
+  assert.match(order!, /open-count -- --used 0 --store/);
   assert.equal(await running.startsAgain(), null, "nobody knows when");
   now += DAY;
   assert.equal(await made(running), 0, "nor on the next day");
@@ -263,17 +264,22 @@ test("Q15 on one's own computer a missing, lost or damaged file closes paid call
   const store = new FileCounts(at);
   const app = await start(store);
   const why = async () => (await app.get("/api/check?name=Zuvaqen")).body.checks.web.why as string;
-  assert.ok((await why()).includes(`${COMMAND} 0`), "a new copy");
+  /** A visitor reads why, and only we read what to do. */
+  const forUs = async (what: string) => {
+    assert.doesNotMatch(await why(), /npm|--used|\.cache/, what);
+    assert.ok((await app.get("/healthz")).body.paidLookups.includes(`${COMMAND} 0`), what);
+  };
+  await forUs("a new copy");
   assert.equal(app.paid(), 0);
   await openCount(store, 0);
   assert.equal(await made(app.credits, 4), 4);
   rmSync(at);
   assert.equal(await made(app.credits), 0, "lost");
-  assert.match(await why(), /^no count of limited lookups is open on this computer, so none is made/);
+  assert.match(await why(), /^our count of limited lookups is not open, so none is made until we have opened it$/);
   writeFileSync(at, "{ damaged");
   assert.equal(await made(app.credits), 0, "damaged");
-  assert.match(await why(), /cannot be read or written, so none is made/);
-  assert.ok((await why()).includes(COMMAND));
+  assert.match(await why(), /cannot be read or written, so none is made until we have repaired it$/);
+  await forUs("damaged");
   assert.ok(store.problem!.includes(COMMAND), "the log says it too");
   await assert.rejects(openCount(store, 4), /cannot be read/);
   assert.equal(readFileSync(at, "utf8"), "{ damaged", "it is left for a person to look at");

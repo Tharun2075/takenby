@@ -86,7 +86,7 @@ npm ci
 npm start
 ```
 
-Open http://localhost:3000. Without a key you see the saved results, each with its date and "not live". To check new names, add your Produck key:
+Open http://localhost:3000. Without a key you see the saved results, each with its date and "not live"; a new name then "could not be checked now". To check new names, add your Produck key:
 
 ```
 PRODUCK_API_KEY=your-key npm start
@@ -106,7 +106,7 @@ An agent can ask too, and gets JSON:
 curl "http://localhost:3000/api/check?name=Marrow&places=github.com"
 ```
 
-To test everything, run `npm run check`. It needs no key and costs nothing. The [saved output](docs/test-output.txt) shows **762** automatic tests, and none fails.
+To test everything, run `npm run check`. It needs no key and costs nothing. The [saved output](docs/test-output.txt) shows **771** automatic tests, and none fails.
 
 ## Read more
 
