@@ -2,8 +2,8 @@
 import { type Answer, CHECK_IDS, type CheckId, type CheckResult, type DomainFact, type FactsOf, type Failed, type Link, type PlaceResult, type SitesResult } from "./facts.ts";
 import { madeFor } from "./code-project.ts";
 import { articleSaid, hasNoPage, isUnopened, isUnsure, oneKind, saysItIs, titledWithKind, unopenedSaid, unsureSaid } from "./kind.ts";
-import { isSameKind, kindRead, type Known, type Leading, startOf } from "./known.ts";
-import { isGame, TECH_WORDS } from "./meanings.ts";
+import { isSameKind, isWhere, kindRead, type Known, type Leading, startOf } from "./known.ts";
+import { ENDS_PHRASE, isGame, kindOf } from "./meanings.ts";
 import { domainLabel, projectName, sameName, spellingsOf } from "./names.ts";
 import { CODE_PLACE } from "./needs.ts";
 import { codeCut, companiesCut, newQuestion, type Gap, LEFT_OUT, NOT_CONFIRMED, SPOKEN, type Weights } from "./page-lines.ts";
@@ -120,8 +120,37 @@ const TECH_TITLE = /\((?:[^()]*\b)?(?:software|apps?|application|website|web|sea
 /** How far the register's list was read. */
 export const firstRead = ({ read, total }: { read: number; total: number }): string =>
   (read === 0 ? `${total === 1 ? "the 1 registered name" : `none of the ${total} registered names`} containing the word was ${total === 1 ? "not " : ""}read` : `only the first ${read === 1 ? "" : `${read} `}of ${total} registered names containing the word ${read === 1 ? "was" : "were"} read`);
-/** Addresses that count, beside the words of a title. A visitor is only told the title. */
-const SOFTWARE_PATH = /\/(?:download|docs|api|sdk|changelog)(?:\/|$)/i;
+/**
+ * A title that plainly names software. A page that only speaks of an app or an interface does not: any firm may have those.
+ * "Software developer" alone is a job, and "your browser" is the reader's.
+ */
+const PLAIN_SOFTWARE = /\b(?:software(?! (?:engineers?|developers?|jobs?)\b(?! (?:kits?|platforms?|tools?|portal|docs|documentation|guides?)\b))|SDKs?|open[- ]source|operating system|(?:programming|scripting) language|(?:web|private|mobile) browser|browser (?:extension|plug-?in|add-?on)|(?<!\b(?:product|image|media|photo|press|recipe|dealer|customer|parts?) )databases?)\b/i;
+const APP_TITLE = /\b(?:apps?|(?:web|mobile|desktop) applications?|APIs?|changelog|developer (?:documentation|docs|guides?|portal|tools?))\b/i;
+/** Documentation of software, and no file that lies in such a folder. */
+const SOFTWARE_PATH = /^(?!.*\.(?:pdf|docx?|xlsx?|pptx?|zip|jpe?g|png)$).*\/(?:docs|documentation|api|sdk|changelog)(?:\/|$)/i;
+/** There an API is a substance. */
+const MEDICINE = /\b(?:ingredients?|excipients?|pharma\w*)\b/i;
+
+const FIRM = /^(?:compan(?:y|ies)|corporations?|firms?|conglomerates?|groups?|holdings?|business(?:es)?|brands?|enterprises?|start-?ups?|subsidiar(?:y|ies)|organi[sz]ations?|manufacturers?|makers?|suppliers?|distributors?|providers?|developers?|products?|services?)$/i;
+const SAYS_NO_TRADE = /^(?:an?|the|and|or|technology|tech|publicly|privately|traded|listed|held|owned|public|private|holding|parent|family-(?:owned|run)|state-owned|large|major|leading|small|independent|limited|new|young)$/i;
+/** Nouns that are a trade by themselves and that `kindOf` does not know. A noun that is missing here tells nothing: a protocol is no trade. */
+const TRADE = /(?:^|\s)(?:(?:hotel|restaurant) groups?|chains?|cooperatives?|co-operatives?|shops?|stores?|bakery|bakeries|restaurants?|hotels?|hospitals?|clinics?|pharmac(?:y|ies)|winery|wineries|dairy|dairies|farms?|\p{L}+makers?)$/iu;
+/**
+ * Whether a source's words name a trade. Null when the thing is no firm, or when they only say whose and how large it is:
+ * "American company", "a multinational technology group". Every other word before the firm is a trade.
+ */
+function tradeIn(words: string): "software" | "other" | null {
+  // An online shop for furniture sells furniture.
+  const said = words.replace(/\b(?:online|digital|web)\s/gi, "");
+  const kind = kindOf(said);
+  if (kind === "tech") return "software";
+  const head = said.split(ENDS_PHRASE)[0]!.trim();
+  if (TRADE.test(head)) return "other";
+  if (kind !== "holder") return null;
+  const main = head.replace(/[.,;:()"“”]/g, " ").trim().split(/\s+/);
+  const isGeneral = main.every((word) => FIRM.test(word) || SAYS_NO_TRADE.test(word) || isWhere(word));
+  return isGeneral && !/\b(?:makers?|manufacturers?|suppliers?|distributors?|providers?|developers?) of \S/i.test(said) ? null : "other";
+}
 
 /** "…/wiki/Name_(company)" is about something called Name. */
 function pageTitle(url: string | null): string {
@@ -188,11 +217,6 @@ function weigh(answer: Answer, { compared = false }: JudgeOptions = {}): { verdi
     const result = checks[id];
     return result.state === "answered" ? (result.facts as FactsOf[Id]) : null;
   };
-  /** No service tells us a firm's trade, but a page of its own website may, by its title or its address. */
-  const softwarePage = (domain: string) => facts("web")?.mentions.find((m) => {
-    const url = new URL(m.url);
-    return isOnPlace(url.hostname, domain) && (TECH_WORDS.test(m.title) || SOFTWARE_PATH.test(url.pathname));
-  });
   const isNamed = (title: string) => sameName(title.replace(/ \([^()]*\)$/, ""), answer.name);
   /** The kind by which websites were found: the visitor's own words, or those of a source. */
   const kindOfSites = answer.kind ?? answer.known?.kind ?? "";
@@ -376,14 +400,28 @@ function weigh(answer: Answer, { compared = false }: JudgeOptions = {}): { verdi
   }
 
   if (companies.length > 0) {
-    // On the name's own domain, whatever its ending, with a page that speaks of software.
-    const inSoftware = companies.find((c) => sameName(domainLabel(c.domain), answer.name) && softwarePage(c.domain));
+    // What the encyclopedia says of a holder with exactly this name. When that is another trade, no page makes the firm a software firm.
+    const said = [entry?.exact && !entry.near && !entry.past && !entry.unclear && entry.kind !== "word" && entry.kind !== "common" ? entry.description : "", ownPage?.past ? "" : (ownPage?.description ?? ""),
+      ...(meanings?.state === "answered" ? meanings.shown.filter((m) => m.exact && !m.past && !m.unclear && !m.loose && !isGame(m)).map((m) => m.description || (/ \(([^()]+)\)$/.exec(m.title)?.[1] ?? "")) : [])];
+    const isOther = (all: string[]) => { const trades = all.map(tradeIn); return trades.includes("other") && !trades.includes("software"); };
+    /** A page of a firm's own website that says that the thing is software: by a title that plainly says so, or else by one that speaks of an app or an interface, or by its address. */
+    const helpful = (c: (typeof companies)[number]) => {
+      const own = c.domain ? (facts("web")?.mentions.filter((m) => isOnPlace(new URL(m.url).hostname, c.domain)) ?? []) : [];
+      // A namesake's trade says nothing against a plain title. Only what is said of this very firm does.
+      const ofIt = c !== onCom ? [] : onComTrade ? [onComTrade] : said.slice(0, 1);
+      const plain = isOther(ofIt) ? undefined : own.find((m) => PLAIN_SOFTWARE.test(m.title));
+      if (plain || isOther(c === onCom && onComTrade ? ofIt : said)) return plain;
+      const others = own.filter((m) => !MEDICINE.test(m.title));
+      return others.find((m) => APP_TITLE.test(m.title)) ?? others.find((m) => SOFTWARE_PATH.test(new URL(m.url).pathname));
+    };
+    // On the name's own domain, whatever its ending, with a page that says it is software.
+    const inSoftware = companies.find((c) => sameName(domainLabel(c.domain), answer.name) && helpful(c));
     const named = [...new Set([onCom, inSoftware].filter((c) => c !== undefined))];
     const shown = named.length > 0 ? named : [companies[0]!];
     const others = companies.length - shown.length;
     shown.forEach((c, i) => {
       const more = i === shown.length - 1 && others > 0 ? `, and ${others} more company ${others === 1 ? "record has" : "records have"} the name` : "";
-      const page = c.domain ? softwarePage(c.domain) : undefined;
+      const page = helpful(c);
       const titled = page && page.title !== untitled(new URL(page.url)) ? page.title : "";
       const trade = c === onCom && onComTrade ? `: ${onComTrade}` : "";
       const who = sameName(c.name, answer.name) ? `The company ${c.name}` : c.name;

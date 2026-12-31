@@ -5,7 +5,7 @@ For developers. The [README](../README.md) says what TakenBy does and shows one 
 Three numbers. The first is from the saved test output, [test-output.txt](test-output.txt), the others from
 [the saved run](../runs/saved-run.json):
 
-- **792** automatic tests, and none fails
+- **799** automatic tests, and none fails
 - **1 of 1** failed searches in the saved run was answered by another service (a refusal that we did
   not cause)
 - **4** paid calls for that whole check, three chosen websites included
@@ -236,7 +236,7 @@ the kind of thing that already has the name are looked for, and then the name on
 
 **What it reads.** Only the answers of this check, or those kept from the last 24 hours, about a holder with exactly this
 name: the short description of the encyclopedia's article, an item of its list of meanings, or the description of a code
-project that begins with "a" or "an" ([src/known.ts:150](../src/known.ts#L150)). The kind is the noun that ends the phrase,
+project that begins with "a" or "an" ([src/known.ts:151](../src/known.ts#L151)). The kind is the noun that ends the phrase,
 with the words before it, four at most. "Swedish audio streaming service" gives "audio streaming service". Words that only
 say when, where, how big, how free or how good are left out. A word that belongs to the name of the thing stays: "fast food
 restaurant chain". The lists are in `src/known-words.ts`, and none leads from a name, a service or a word to a kind.
@@ -270,11 +270,11 @@ about 38 good ones. We tried it on texts it was not made with, 1,054 description
 535 kinds read, we judged 2 and about 9 to be wrong or to say nothing.
 
 **Who is named first.** For a name typed alone, holders stand in this order. The headline names the first one, and the
-others stay in the list ([src/verdict.ts:155](../src/verdict.ts#L155)).
+others stay in the list ([src/verdict.ts:184](../src/verdict.ts#L184)).
 
 1. The encyclopedia's own article under exactly this name, about something made or run that is still there.
 2. The company on the name's .com.
-3. A company with a page on its own domain whose title or address has a word such as "online", "app" or /download.
+3. A company with a page on its own domain whose title names software or an app, or that is documentation.
 4. A code project with 1,000 stars or more, changed within the last year.
 5. An article that only tells the year a thing came out, such as "1994 video game".
 6. An item of the encyclopedia's list of meanings.

@@ -48,7 +48,7 @@ const TECH_KIND = endsWith(`
 const HOLDER_KIND = endsWith(`
   compan(?:y|ies), corporations?, firms?, business(?:es)?, enterprises?, start-?ups?, conglomerates?, manufacturers?, makers?, vendors?,
   suppliers?, providers?, publishers?, developers?, retailers?, discounters?, distributors?, wholesalers?, insurers?, subsidiar(?:y|ies),
-  (?:store|shop|retail|hotel|restaurant|supermarket|pharmacy|grocery|food|cinema|clothing) chains?, (?:department|online|book|web) stores?,
+  (?:store|shop|retail|hotel|restaurant|supermarket|pharmacy|grocery|food|cinema|clothing) chains?, hotel groups?, (?:department|online|book|web) stores?,
   supermarkets?, banks?, airlines?, breweries, brewery, consultanc(?:y|ies), marketplaces?, record labels?, brands?, brand names?, trademarks?, marques?,
   products?, services?, phones?, tablets?, cameras?, printers?, cars?, automobiles?, motorcycles?, (?:animation|game|design|software) studios?,
   (?:telecommunications|network|telephone|mobile|satellite|cable) (?:operator|carrier)s?, (?:insurance|financial|commercial) organi[sz]ations?`);

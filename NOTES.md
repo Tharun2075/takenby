@@ -426,8 +426,8 @@ took 6.9 s, two at a time 20 s.
 A sweets maker whose own page is titled like "Velmora launches its online shop" was said to have a page that "points to
 software". The rule takes words such as "online" too, so the sentence was false. Now the page is quoted, `a page of its own
 website is titled "…"`, and nothing is said about the trade. A page without a title is not quoted: our own words "A page on
-velmora.com" stand in its place, and they are no title. The rule itself, and so every verdict, level and order, is that of tag
-step-10: such a shop is still a strong holder. `tests/step-10-levels.json` was made by the code of step-10 for the saved runs and 69
+velmora.com" stand in its place, and they are no title. In that step (branch words-17) the rule itself, and so every verdict, level and order,
+stayed that of tag step-10: such a shop was still a strong holder. The next section changes the rule. `tests/step-10-levels.json` was made by the code of step-10 for the saved runs and 69
 invented cases. Besides, all 31,376 judgements that the tests make were made by both versions, and none differed in more than
 that text. What was recorded in `runs/` is as it was; the page shows it in the new words.
 
@@ -435,6 +435,50 @@ Every sentence that prints a count was read with 0 and with 1. False or wrong be
 hours, so we keep the rest" (now how many are kept and for what), the same when the balance leaves room for no call, "1 limited
 lookups failed", "1 are left", "0 are left", "1 new names a day", "1 seconds", "1 warnings", "1 registered names contain it", "only the first 1
 of 3 … were read", and "1 limited lookups at most, and they are used up".
+
+## Which page of a firm's own website makes it a strong holder, 31 December 2026: no paid call
+
+Any word of `TECH_WORDS` was enough, also "online", "web" and "digital", so a sweets maker became strong by its online shop. Now there
+are two sorts of pages. **A plain title** names software: "software", "SDK", "open source", "operating system", "programming
+language", "database", "web browser", "browser extension". **A page that only may be of software** speaks of an app, an API, a changelog or
+developer documentation, or stands at /docs, /documentation, /api, /sdk or /changelog and is no file such as a PDF.
+One rule for both: another trade cancels the second sort whoever of this name it is told of, and cancels a plain title only when it is told of
+that very firm. That very firm is the one on the name's .com, by the encyclopedia's article or by the item of its list with the firm's own longer name.
+
+"Another trade" is every word before "company", "group", "brand" and the like, unless it only says where, how large or whose:
+"American", "multinational", "public", "technology". A few nouns are a trade by themselves: bakery, hospital, chain, watchmaker.
+
+What this misses:
+- A trade told by a noun that stands in no list ("law practice", "zoo") tells nothing, so a page of an app keeps the firm strong, as before.
+- "A Berlin company" counts as a trade, as "Berlin" is no word we know. The encyclopedia writes "in Berlin", which is right.
+- "Swiss company that makes watches" tells no trade: only what stands before the noun is read, and "maker of …".
+- "A payment company" is another trade, so its app does not make it strong. A page titled with "software" does.
+- A furniture maker that offers "planning software" on its site is strong when nothing tells its trade. So is a firm with a page "open source" about something else.
+- "Our database of fabrics" counts; "product database" and a few more do not. "Your browser is not supported" does not.
+- A plain word that is not in the list ("compiler", "spreadsheet") does not count by itself.
+
+Every place that rests on such words, and what a wrong hit makes the page say:
+
+| Place | A wrong hit | Done |
+| --- | --- | --- |
+| the page of a firm's own website in `src/verdict.ts` (was `TECH_WORDS`, `SOFTWARE_PATH`) | "its own page … points to software" about a shop, and "Avoid" because of it | repaired |
+| `TECH_TITLE` in `src/verdict.ts`: an encyclopedia entry found by the web search, "Name (online magazine)" | The entry is strong, and "The title of the entry does not say its trade." is left out. The sentence only names the entry with its title, so it stays true | left |
+| `kindOf` in `src/meanings.ts`: "an online furniture retailer" is read as technology | An item of the list with exactly this name is strong instead of a clash. The sentence quotes the encyclopedia's words | left |
+| `readItem` in `src/meanings.ts`: a vague noun with such a word in its bracket, "Name (digital system)" | The item counts as a holder and is strong. Its title and words are quoted | left |
+| `tech` of an item, in `byWeight` and for longer names | It stands earlier, or in the tile instead of in the number of further ones | left, it only sorts |
+
+Old cases that changed. No advice changed for a recorded name.
+
+| Case | Step-10 | Now |
+| --- | --- | --- |
+| Linear, `tests/fixtures/answers.json` | strong, by its page "Download Linear" | strong, by linear.app/docs; the title quoted is "Download Linear – Linear Docs" |
+| Zuvaqen on zuvaqen.io with the page /download, invented, test O6 | strong, Avoid | in use, Crowded; the same with /docs is strong and was added |
+| Velmora, invented: an online shop, a brochure under /download or /docs, a job for a software engineer | strong, Avoid | in use |
+| Velmora, invented: "Our app" and a furniture, automotive, pharmaceutical or food company or a bakery of this name | strong | in use |
+| Velmora, invented: "Velmora API", "Velmora SDK for Go", "Velmora developer documentation" | in use | strong, Avoid |
+
+The first version of this rule (branch words-16) also made real software firms weaker: a namesake's trade was laid on them, and "open source
+database", "web browser", "programming language" and "Software Developer Kit" were missing. OP5 to OP7 hold these.
 
 ## Recorded answers
 

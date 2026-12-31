@@ -97,6 +97,7 @@ test("O6 a name that is called Avoid in any case is Avoid too when the missing c
     { web: [soft] }, { web: [soft], company: "zuvaqen.com" }, { stars: 90_000 }, { stars: 90_000, web: [page("github.com", "other/zuvaqen")], codeOwn: 2 }, { stars: 90_000, web: [page("github.com", "someone/zuvaqen")] },
     { entry: "music album", firm: true, held: true }, { company: "zuvaqen.com", web: [page("a.example", "products/zuvaqen"), page("b.example", "company/zuvaqen"), page("c.example", "products/zuvaqen")] },
     { firm: true, held: true, company: "zuvaqen.io", web: [page("zuvaqen.io", "download")] },
+    { firm: true, held: true, company: "zuvaqen.io", web: [page("zuvaqen.io", "docs")] },
   ];
   const services = ["gleif", "wikipedia", "companyenrich", "github", "vercel", "exa,tavily"];
   let certain = 0;

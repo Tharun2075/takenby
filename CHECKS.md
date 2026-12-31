@@ -607,8 +607,10 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
 - UC6 With one good answer everything reads as before. UC7 and UC8 `/healthz` says since when we are refused and is open again after the
   next good answer; it asks nobody and changes no count. UC9 Reasons that differ are each said once.
 - TW1 to TW5 (`tests/title-words.test.ts`) A page of a company's own website is quoted by its title, and no text says from it what the
-  company makes: line, table row, details, what is said early, saved runs, README and details. Verdict, levels and order are those
-  recorded from tag step-10. A page without a title is not quoted.
+  company makes: line, table row, details, what is said early, saved runs, README and details. The saved runs are judged as by tag
+  step-10, and the test lists every sort of firm that is not. A page without a title is not quoted.
+- OP1 to OP7 (`tests/own-page.test.ts`) A company is a strong holder by a page of its own website only when that page names software:
+  no online shop, brochure or job; another trade wins over an app; an API is a substance in medicines; a namesake's trade is not laid on a firm that says "software".
 - CW1 to CW10 (`tests/counted-words.test.ts`) Every sentence that prints a count, with 0 and with 1. When nothing failed, the reason is
   how many limited lookups are kept and for what.
 

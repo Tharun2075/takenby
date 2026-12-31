@@ -62,7 +62,8 @@ const partsOf = (word: string) => small(word).split("-");
 const isOnSide = (word: string, before = "") => (partsOf(word).at(-1) === "side" && (before !== "" || word.includes("-")));
 /** Behind the phrase, in brackets or after a comma or a dash: "a chat server (deprecated)". */
 const STATE_AFTER = new RegExp(String.raw`(?:[(\[,;:]|\s[-–—])\s*(?:(?:now|currently|since|long|mostly|officially)[\s-]+)?(?:${[...STATE].join("|")})\b`, "i");
-const isWhere = (word: string) => /-(?:based|born)$/.test(word) ? /^\p{Lu}/u.test(word) && !/^(?:git|cloud|web|text|term|llm|ai)/i.test(word) : small(word).split("-").every((part) => WHERE.has(part));
+/** "American", "Berlin-based": it says where, and nothing about the thing. */
+export const isWhere = (word: string) => /-(?:based|born)$/.test(word) ? /^\p{Lu}/u.test(word) && !/^(?:git|cloud|web|text|term|llm|ai)/i.test(word) : small(word).split("-").every((part) => WHERE.has(part));
 const isWhen = (word: string) => WHEN.has(word) || /^(?:1\d|20)\d\ds?$/.test(word) || /^\d+(?:st|nd|rd|th)(?:-century)?$/.test(word) || word === "century";
 /** Of these names we know that they are names, wherever they stand. */
 const ownName = (word: string) => /^(?:Android|Windows|Linux|Mac|Unix)$/.test(word) || (MADE_WITH.has(small(word)) && !HOW.has(small(word)));

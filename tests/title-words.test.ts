@@ -1,4 +1,4 @@
-/** A page of a firm's own website is quoted by its title, and nobody is told that the firm makes software. The rule stays that of tag step-10. */
+/** A page of a firm's own website is quoted by its title, and nobody is told that the firm makes software. Where the level differs from tag step-10 is listed here. */
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
@@ -35,28 +35,38 @@ const answersIn = (part: unknown): Answer[] => (typeof part !== "object" || part
 const answersOf = (run: string) => answersIn(JSON.parse(readFileSync(new URL(`../runs/${run}`, import.meta.url), "utf8")));
 const FALSE = /points? to software|(?:makes?|offers?|sells?) software|software (?:firm|company)|about software/i;
 
-test("TW1 verdict, levels and order are those of step-10 for every saved run and for firms of every sort; only the one text differs", async () => {
+/** Judged otherwise than by step-10, each at velmora.shop and velmora.com where both were recorded. */
+const WEAKER = ["Velmora launches its online shop", "Velmora lança loja online integrada", "Velmora: digital platform and web store", "Velmora technology for sweets, download the catalogue", "Software engineer, Velmora careers", "Velmora brochure"];
+const STRONGER = ["Velmora API", "Velmora SDK for Go", "Velmora developer documentation"];
+const isWeaker = ({ title, path, article, listed }: Firm) => WEAKER.includes(title) || path === "download" && ["", "Velmora"].includes(title)
+  || (title === "Our app | Velmora" && /furniture|automotive|bakery|pharmaceutical|food/i.test(article ?? listed ?? ""));
+
+test("TW1 the saved runs are judged as by step-10, and so is every sort of firm but those listed: they were strong by a shop's words, or in another trade", async () => {
   assert.deepEqual(Object.entries(then.runs).map(([run, old]) => [run, old.length > 0]), readdirSync(new URL("../runs/", import.meta.url)).filter((f) => f.endsWith(".json")).sort().map((run) => [run, true]));
   for (const [run, old] of Object.entries(then.runs)) assert.deepEqual(answersOf(run).map((answer) => short(judge(answer))), old.map(inNewWords), run);
   const told = await Promise.all(then.firms.map(async ({ firm }) => short(judge(await world(firm).check(parseName("Velmora"))))));
-  then.firms.forEach(({ firm, shown }, i) => assert.deepEqual(told[i], inNewWords(shown), JSON.stringify(firm)));
-  assert.ok(then.firms.some(({ shown }) => /points to software/.test(shown.reason)) && then.firms.some(({ shown }) => !/points to software/.test(JSON.stringify(shown))));
+  const levelOf = ({ reasons }: Short) => reasons.find((r) => r.check === "companies")!.level;
+  then.firms.forEach(({ firm, shown }, i) => {
+    const change = isWeaker(firm) ? ["strong", "clash"] : STRONGER.includes(firm.title) ? ["clash", "strong"] : null;
+    if (change) assert.deepEqual([levelOf(shown), levelOf(told[i]!)], change, JSON.stringify(firm));
+    else assert.deepEqual(told[i], inNewWords(shown), JSON.stringify(firm));
+  });
 });
 
 test("TW2 no text that rests on such a page says what the firm makes: line, table row, details and what is said early", async () => {
-  for (const title of ["Velmora launches its online shop", "Velmora lança loja online integrada"]) for (const domain of ["velmora.com", "velmora.shop"]) {
+  for (const title of ["Velmora – accounting software", "Velmora app for sweets", "Velmora launches its online shop", "Velmora lança loja online integrada"]) for (const domain of ["velmora.com", "velmora.shop"]) {
     const lines: StreamLine[] = [];
     const { verdict } = await runCheck(world({ domain, path: "news", title }), parseName("Velmora"), [], (line) => lines.push(line));
-    assert.doesNotMatch(JSON.stringify(lines), FALSE, title);
-    const text = `The company Velmora is on ${domain}; a page of its own website is titled "${title}"`;
-    assert.doesNotMatch(JSON.stringify(verdict), FALSE, title);
+    const isQuoted = /software|app\b/.test(title);
+    const text = `The company Velmora is on ${domain}${isQuoted ? `; a page of its own website is titled "${title}"` : ""}`;
     assert.equal(verdict.reasons.find((r) => r.check === "companies")!.text, text);
-    assert.deepEqual(lines.filter((l) => l.type === "early"), [{ type: "early", reason: `${text}.`, line: `Avoid. ${text}. Still checking the rest.` }]);
+    assert.doesNotMatch(JSON.stringify([verdict, lines]).replaceAll(title, ""), FALSE, title);
+    assert.deepEqual(lines.filter((l) => l.type === "early"), isQuoted ? [{ type: "early", reason: `${text}.`, line: `Avoid. ${text}. Still checking the rest.` }] : []);
   }
 });
 
 test("TW3 a page without a title is not quoted", async () => {
-  const row = judge(await world({ domain: "velmora.com", path: "download", title: "" }).check(parseName("Velmora"))).reasons.find((r) => r.check === "companies")!;
+  const row = judge(await world({ domain: "velmora.com", path: "docs", title: "" }).check(parseName("Velmora"))).reasons.find((r) => r.check === "companies")!;
   assert.equal(row.text, "The company Velmora is on velmora.com");
 });
 
