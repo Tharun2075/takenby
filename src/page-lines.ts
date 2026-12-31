@@ -293,17 +293,19 @@ export function knownSaid(name: string, { known, also, level, starts, why }: Nex
 /** What was asked to find websites, when none came up. */
 const noSites = ({ kind, words, of }: Extract<SitesResult, { state: "answered" }>): string =>
   `We searched the web for ${spoken(words.map((word) => `“${kind} called ${word}”`))} and found no website that lists such things.${of < words.length ? ` Only ${of} of the ${words.length} searches got an answer.` : ""}`;
+const STAYS = "The advice stays as it is.";
+/** The same line without that sentence, for when something after the step has changed the advice. */
+export const withoutStays = (said: string): string => (said.endsWith(` ${STAYS}`) ? said.slice(0, -STAYS.length - 1) : said);
 /** What came of it. It is said once, and read aloud. `ran` is the record of the check. */
 export function stepSaid(name: string, { sites, places, changed }: Pick<StepResult, "sites" | "places" | "changed">, ran: RanRow[], followUps: Late = {}): string {
   if (changed) return `${changed.by.text}. ${changedSaid(changed)}`;
-  const stays = "The advice stays as it is.";
-  if (sites.state === "failed") return `We could not look for the websites: ${sites.why}. ${stays}`;
-  if (sites.sites.length === 0) return `${noSites(sites)} That does not mean that nobody uses ${name}. ${stays}`;
+  if (sites.state === "failed") return `We could not look for the websites: ${sites.why}. ${STAYS}`;
+  if (sites.sites.length === 0) return `${noSites(sites)} That does not mean that nobody uses ${name}. ${STAYS}`;
   // Nothing found and nothing missing: in one line what was searched, and what that does not say.
-  if (places.every((p) => stateOf(p, name, sites.kind) === "none") && sites.of === sites.words.length) return `We searched ${spoken(places.map((p) => p.place))} for ${name} and found no page with exactly this name. That does not mean that nobody uses it there. ${stays}`;
-  return `${chosenLine({ places, sites, name, kind: sites.kind, ran, followUps })}. ${stays}`;
+  if (places.every((p) => stateOf(p, name, sites.kind) === "none") && sites.of === sites.words.length) return `We searched ${spoken(places.map((p) => p.place))} for ${name} and found no page with exactly this name. That does not mean that nobody uses it there. ${STAYS}`;
+  return `${chosenLine({ places, sites, name, kind: sites.kind, ran, followUps })}. ${STAYS}`;
 }
-export const STEP_STOPPED = "The search for the websites stopped before it was done. The advice stays as it is.";
+export const STEP_STOPPED = `The search for the websites stopped before it was done. ${STAYS}`;
 
 /**
  * Kinds that take one press, under that line. Only those for which a real check found websites: the first two are the

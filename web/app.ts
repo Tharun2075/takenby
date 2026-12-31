@@ -4,7 +4,7 @@ import type {
 import { finishOnce, joined, joinedList, type MayFinish } from "../src/finish.ts";
 import { articleSaid, comparedSaid, isTitledWithKind, KindError, oneKind, parseKind, sitesSaid } from "../src/kind.ts";
 import { NameError, parseNames, projectName } from "../src/names.ts";
-import { AGAIN_NOW, againFrom, besideChecks, foundLater, type Late, hostOf, starsSaid, MEANING, type Piece, onePerSite, searchedOn, SILENT_MS, silentSaid, SITES_FOR_IT, containSaid, ASKING_AGAIN, outageOfNames, outageParts, outageSaid, tooEarly, KINDS_TO_PRESS, knownSaid, LAST_RESORT, STEP_STOPPED, stepSaid, comNext, comStopped, changedSaid, foundTooSaid, kindHow, kindNext, kindStopped, TITLES, addressParts, anewSaid, basicLine, byWeight, chosenLine, comparedLine, newQuestion, savedFrom, savedSaid, whySwitched, INDEX_ONLY, noCompany, noPage, noProject, notCheckedLine, offeredSaid, passedBefore, passedSaid, sayKind, searchedSaid, servicesSaid, sideLine, UNSURE, webRead, type Weights } from "../src/page-lines.ts";
+import { AGAIN_NOW, againFrom, besideChecks, foundLater, type Late, hostOf, starsSaid, MEANING, type Piece, onePerSite, searchedOn, SILENT_MS, silentSaid, SITES_FOR_IT, containSaid, ASKING_AGAIN, outageOfNames, outageParts, outageSaid, tooEarly, KINDS_TO_PRESS, knownSaid, LAST_RESORT, STEP_STOPPED, stepSaid, withoutStays, comNext, comStopped, changedSaid, foundTooSaid, kindHow, kindNext, kindStopped, TITLES, addressParts, anewSaid, basicLine, byWeight, chosenLine, comparedLine, newQuestion, savedFrom, savedSaid, whySwitched, INDEX_ONLY, noCompany, noPage, noProject, notCheckedLine, offeredSaid, passedBefore, passedSaid, sayKind, searchedSaid, servicesSaid, sideLine, UNSURE, webRead, type Weights } from "../src/page-lines.ts";
 import { parsePlaces, PlacesError } from "../src/places.ts";
 import { chosenSaid, noRouteSaid } from "../src/place-said.ts";
 import type { Attempt } from "../src/reliability.ts";
@@ -955,7 +955,7 @@ function reset({ places, kind }: Wish): void {
   kindOfSites = kind;
   early = false;
   get("step-said").textContent = "";
-  get("verdict").removeAttribute("aria-live");
+  for (const id of ["verdict", "step-said"]) get(id).removeAttribute("aria-live");
   get("outcome").hidden = false;
   get("not-run").hidden = true;
   setHeading("verdict", document.createTextNode("Checking, 0 of 6 done"));
@@ -1341,17 +1341,29 @@ function followStep(answer: FullAnswer, step: Step, mine: number, own: AbortCont
   let asked = !asking;
   let shown = answer.verdict;
   let stepped: StepResult | undefined;
+  /** What the line of the step says, and whether something else has changed the advice since the check. */
+  let said = "";
+  let isMoved = false;
+  const stand = (verdict: Verdict) => {
+    isMoved ||= verdict.shown !== shown.shown;
+    shown = verdict;
+  };
+  const stepLine = () => (isMoved ? withoutStays(said) : said);
   const isWhole = () => over && read && asked;
   const isDone = () => { if (isWhole()) [stepping, endStep] = [null, null]; };
   const end = (text: string) => {
     over = true;
     stopClock();
-    get("step-said").textContent = text;
+    said = text;
+    get("step-said").textContent = stepLine();
     isDone();
   };
-  /** Only when a page came late on a website where the step found none. */
+  /** Only when a page came late on a website where the step found none, or when the advice is another one now. It was read aloud already, so this is not. */
   const sayStepAgain = () => {
-    if (stepped && foundLater(stepped.places, answerNow?.followUps ?? {}).length > 0) get("step-said").textContent = stepSaid(name, stepped, ranNow, answerNow?.followUps);
+    if (stepped && foundLater(stepped.places, answerNow?.followUps ?? {}).length > 0) said = stepSaid(name, stepped, ranNow, answerNow?.followUps);
+    if (get("step-said").textContent === stepLine()) return;
+    get("step-said").setAttribute("aria-live", "off");
+    stayingPut(() => { get("step-said").textContent = stepLine(); });
   };
   const cut = endStep = () => {
     if (!over) end(STEP_STOPPED);
@@ -1367,7 +1379,7 @@ function followStep(answer: FullAnswer, step: Step, mine: number, own: AbortCont
     if (line.type === "com") {
       read = true;
       stayingPut(() => showLine(line, name));
-      shown = showInWords(shown, line.verdict, { com: line.result });
+      stand(showInWords(shown, line.verdict, { com: line.result }));
       sayStepAgain();
       return isDone();
     }
@@ -1376,10 +1388,10 @@ function followStep(answer: FullAnswer, step: Step, mine: number, own: AbortCont
       stayingPut(() => showLine(line, name));
       if (line.changed) {
         showNewAdvice(shown, line.verdict);
-        shown = line.verdict;
+        stand(line.verdict);
         showBeside({ kindAsked: line.result }, line.verdict);
         get("one-more-said").append(el("p", {}, changedSaid(line.changed)));
-      } else shown = showInWords(shown, line.verdict, { kindAsked: line.result });
+      } else stand(showInWords(shown, line.verdict, { kindAsked: line.result }));
       sayStepAgain();
       return isDone();
     }
@@ -1390,7 +1402,7 @@ function followStep(answer: FullAnswer, step: Step, mine: number, own: AbortCont
       stepped = line.result;
       return end(stepSaid(name, line.result, ranNow));
     }
-    if (line.type === "domains" && line.verdict) shown = showInWords(shown, line.verdict, {});
+    if (line.type === "domains" && line.verdict) stand(showInWords(shown, line.verdict, {}));
     if (line.type === "error") return cut();
     if (line.type === "sites") {
       kindOfSites = line.result.kind;
