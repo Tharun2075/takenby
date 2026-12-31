@@ -157,6 +157,8 @@ Each has an id used in the test names. A step is done when its checks pass.
   with a link to the list, and never that none is listed.
 - PO2 The same for a list that arrived only in part. PO3 A company that we recognise is shown, without that sentence. PO4 It stands nowhere else.
 - PO5 and PO6 The other sentences about an answer that we read say what we did, wherever our reading can miss something.
+- PO7 to PO9 What we never look for is told as that, and not as something that the source does not say: who runs a page, whether an entry, a company
+  and a domain have one owner, and the trade of a company from the spare service. The usual service gives no trade, so there the old sentence stays.
 
 ## The page "Name (kind)" (`tests/name-and-kind.test.ts`)
 - O20 A page under the name and the visitor's kind, whose own words say that it is one, is a strong holder with its link.

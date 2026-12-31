@@ -13,8 +13,8 @@ import { invented } from "./holders.ts";
 import { ALONE, AMONG, answering, BIRD, checkerOf, type ListWorld, NAME, UNCHANGED, wiki } from "./list-worlds.ts";
 
 const skip = found ? false : "no Chromium is installed here";
-/** Made by the code of tag step-11a: the whole verdict of each world that must stay as it was, for one name and in a comparison. */
-const before = JSON.parse(readFileSync(new URL("./step-11a-verdicts.json", import.meta.url), "utf8")) as Record<string, { alone: Verdict; compared: Verdict }>;
+/** Made by the code of tag step-11a: the whole verdict of each world that must stay as it was, for one name and in a comparison. One sentence has other words since. */
+const before = JSON.parse(readFileSync(new URL("./step-11a-verdicts.json", import.meta.url), "utf8").replaceAll("The source does not say who runs these pages.", "We did not look for who runs these pages.")) as Record<string, { alone: Verdict; compared: Verdict }>;
 
 const said = (pieces: Piece[] = []) => pieces.map((p) => (typeof p === "string" ? p : p.text)).join("");
 const links = (pieces: Piece[] = []) => pieces.flatMap((p) => (typeof p === "string" ? [] : [decodeURIComponent(p.url)]));

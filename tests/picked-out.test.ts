@@ -114,3 +114,40 @@ test("PO6 an entry whose title says its trade is not told as one that does not s
   const { checker } = setup({ override: (s) => (/company, product or app/.test(s.body?.query ?? "") ? reply(200, { results: [{ title: "Zuvaqen (bank)", url: `${WIKI}Zuvaqen_(bank)`, content: "x", text: "x" }] }) : undefined) });
   assert.equal(judge(await checker.check(NAME)).reasons.find((r) => r.check === "web")!.aside, "We picked out no trade from the title of the entry.");
 });
+
+/** All the text of a verdict, for a name whose answers are changed by `override`. */
+async function toldOf(override: (sent: Sent) => unknown) {
+  const { checker } = setup({ override });
+  const verdict = judge(await checker.check(NAME));
+  return { verdict, all: JSON.stringify(verdict) };
+}
+
+test("PO7 who runs a page is not looked for, and the page may say it in its title", async () => {
+  for (const title of ["Zuvaqen | Quillon Lamps Ltd", "Zuvaqen - a product of Bergmann GmbH"]) {
+    const { all } = await toldOf((s) => (/company, product or app/.test(s.body?.query ?? "") ? reply(200, { results: [{ title, url: "https://quillon.example/lamps", content: "x", text: "x" }] }) : undefined));
+    assert.ok(all.includes(title), all);
+    assert.ok(all.includes("We did not look for who runs these pages."), all);
+    assert.doesNotMatch(all, /does not say who runs/);
+  }
+});
+
+test("PO8 whether the entry, the company and the domain have one owner is not checked, and the entry may say it", async () => {
+  const { verdict, all } = await toldOf((s) => {
+    if (s.route_id.includes("/page/summary/")) return s.path_params.title === "Zuvaqen" ? reply(200, { type: "standard", title: "Zuvaqen", description: "Parcel locker scheme", extract: "Zuvaqen is a parcel locker scheme developed by Zuvaqen Ltd, which owns the website zuvaqen.com.", content_urls: { desktop: { page: `${WIKI}Zuvaqen` } } }) : reply(404, null);
+    if (s.route_id.startsWith("gleif")) return reply(200, { meta: { pagination: { total: 1 } }, data: [{ id: "A".repeat(20), attributes: { entity: { legalName: { name: "ZUVAQEN LTD" }, status: "ACTIVE", legalAddress: { country: "GB" } } } }] });
+    return s.route_id.startsWith("vercel") ? reply(200, { results: s.body.domains.map((domain: string) => ({ domain, available: false })) }) : undefined;
+  });
+  assert.equal(verdict.reasons[0]!.aside, "We did not check whether the entry, the company and the domain belong to the same owner.");
+  assert.doesNotMatch(all, /do not say whether/);
+});
+
+test("PO9 the spare for companies may say a trade that we do not read; the usual service gives none, so there the sentence stays", async () => {
+  const asideOf = async (url: string, usual: boolean) => {
+    const { verdict } = await toldOf((s) => (s.route_id.startsWith("companyenrich:") ? (usual ? reply(200, { companies: [{ name: "Zuvaqen", domain: new URL(url).hostname }] }) : reply(401, null))
+      : s.route_id.startsWith("exa:") && s.body.category !== undefined ? reply(200, { results: [{ title: "Zuvaqen | Bakery in Ohio", url, entities: [{ type: "company", properties: { name: "Zuvaqen" } }] }] }) : undefined));
+    return verdict.reasons.find((r) => r.check === "companies")!.aside;
+  };
+  // With a website of its own, on the name's .com and elsewhere, and without one.
+  for (const url of ["https://zuvaqen.com/", "https://zuvaqenbakes.com/", "https://zuvaqen.com/en/home"]) assert.equal(await asideOf(url, false), "We picked out no trade from the answer.", url);
+  for (const url of ["https://zuvaqen.com/", "https://zuvaqenbakes.com/"]) assert.equal(await asideOf(url, true), "The source does not say a company's trade.", url);
+});
