@@ -86,6 +86,11 @@ test("Z3 the code search is asked for names only, and a name with signs stands i
   assert.deepEqual(await Promise.all(["zuva_qen", "zuva-qen", "zuva.qen", "user:zuva"].map(asked)), ['"zuva_qen" in:name', '"zuva-qen" in:name', '"zuva.qen" in:name', '"user:zuva" in:name']);
   assert.deepEqual(await Promise.all(["Zuvaqen", "Zuva Qen", "obsidian", "my_name", "Zuva's", 'Zuva"qen'].map(asked)),
     ["Zuvaqen in:name", "Zuva Qen in:name", "obsidian in:name", '"my_name" in:name', '"Zuva\'s" in:name', '"Zuvaqen" in:name']);
+  // The code host reads the three words as operators only in capitals, and only when they stand alone.
+  assert.deepEqual(await Promise.all(["DO NOT DISTURB", "Salt AND Straw", "NOW OR NEVER", "Zuva NOT", "NOT Zuva"].map(asked)),
+    ['"DO NOT DISTURB" in:name', '"Salt AND Straw" in:name', '"NOW OR NEVER" in:name', '"Zuva NOT" in:name', '"NOT Zuva" in:name']);
+  assert.deepEqual(await Promise.all(["do not disturb", "Salt and Straw", "Now Or Never", "NOTION", "ORLIVANE", "ANDROMEDA LAND", "KNOT FOR"].map(asked)),
+    ["do not disturb in:name", "Salt and Straw in:name", "Now Or Never in:name", "NOTION in:name", "ORLIVANE in:name", "ANDROMEDA LAND in:name", "KNOT FOR in:name"]);
 });
 
 test("Z5 a chosen github.com is asked with the same question, and another site with the name alone", async () => {
@@ -113,7 +118,9 @@ test("Z7 a full list without the name says how far it was read, and a shorter on
   };
   assert.equal(noProject(read(10)), "None of the first 10 projects found has exactly this name.");
   assert.equal(noProject(read(9)), "The code search listed no project with this name.");
-  assert.equal(noProject(read(10, "someone/other-1")), "The code search listed no project with this name.", "ten pages of nine projects are no ten projects");
+  assert.equal(noProject(read(10, "someone/other-1")), "None of the first 10 projects found has exactly this name.", "a full list, also when a project stands in it twice");
+  assert.equal(noProject(read(9, "someone/other-1")), "The code search listed no project with this name.", "nine are no full list");
+  assert.equal(read(10, "someone/other-1").noneOf, 10);
   assert.equal(read(10, "someone/zuvaqen").noneOf, undefined, "one has the name");
   assert.equal(noPage({ site: null, entry: null, mentions: [], nearNames: 10 }), "None of the first 10 pages found has this name in its title.");
   assert.equal(noPage({ site: null, entry: null, mentions: [], nearNames: 9 }), "No page that names it.");

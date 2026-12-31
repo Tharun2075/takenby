@@ -353,23 +353,24 @@ function repoFacts(repo: z.infer<typeof repoBody>, now: number): RepoFacts {
 /**
  * For every name, plain words too: the code host looks in descriptions as well, so known projects that only speak of
  * the name push those with exactly this name out of the first results. "obsidian" gave none of them in the first ten,
- * and "obsidian in:name" gave eight. It also reads "my_name" as "my name" and takes "a:b" for a command, so a
- * name with such a sign stands in quotes.
+ * and "obsidian in:name" gave eight. It also reads "my_name" as "my name" and takes "a:b" for a command, and
+ * AND, OR and NOT in capitals for operators, so a name with such a sign or word stands in quotes.
  */
-const asOneName = (display: string) => `${/[^\p{L}\p{N}\s]/u.test(display) ? `"${display.replaceAll('"', "")}"` : display} in:name`;
+const asOneName = (display: string) => `${/[^\p{L}\p{N}\s]|(?<!\S)(?:AND|OR|NOT)(?!\S)/u.test(display) ? `"${display.replaceAll('"', "")}"` : display} in:name`;
 
 export const codeProjects: Reader<{ name: Name; now: number }, FactsOf["code"]> = {
   // A project search wants the name alone; a web search needs to be told what kind of thing it is.
   say: ({ name }, way) => ({ text: way.own ? asOneName(name.display) : `${name.display} code repository`, sites: [CODE_PLACE], count: MOST_ASKED }),
   read: (body, { name, now }) => {
-    const seen = new Set<string>();
+    /** Results that are projects. One that stands there twice filled two places of the list. */
+    let read = 0;
     const repos = new Map<string, FactsOf["code"]["repos"][number]>();
     let account: Link | null = null;
     let nearNames = 0;
     for (const { url, from } of onlyOn(CODE_PLACE, listOf(body))) {
       const at = accountAndRepo(url);
       if (!at) continue;
-      if (at.repo) seen.add(`${at.owner}/${at.repo}`.toLowerCase());
+      if (at.repo) read++;
       const sameOwner = sameName(at.owner, name.display);
       const sameRepoName = at.repo !== undefined && sameName(at.repo, name.display);
       if (!sameOwner && !sameRepoName) {
@@ -386,8 +387,8 @@ export const codeProjects: Reader<{ name: Name; now: number }, FactsOf["code"]> 
     // A repository with the name itself comes before other work of the same account, then the best known.
     const stars = (r: { details?: RepoFacts }) => r.details?.stars ?? 0;
     // A full list without the name does not say that there is no such project.
-    const cut = seen.size >= MOST_ASKED && ![...repos.values()].some((r) => r.sameRepoName);
-    return { repos: [...repos.values()].sort((a, b) => Number(b.sameRepoName) - Number(a.sameRepoName) || stars(b) - stars(a)), account, nearNames, ...(cut && { noneOf: seen.size }) };
+    const cut = read >= MOST_ASKED && ![...repos.values()].some((r) => r.sameRepoName);
+    return { repos: [...repos.values()].sort((a, b) => Number(b.sameRepoName) - Number(a.sameRepoName) || stars(b) - stars(a)), account, nearNames, ...(cut && { noneOf: read }) };
   },
 };
 
