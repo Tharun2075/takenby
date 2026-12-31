@@ -12,7 +12,7 @@ import { parseName } from "../src/names.ts";
 import { needOf } from "../src/needs.ts";
 import { UNSURE } from "../src/page-lines.ts";
 import { refusedAt } from "../src/place-rule.ts";
-import { missingPage, webMentions } from "../src/readers.ts";
+import { loadedPage, missingPage, placePages, webMentions } from "../src/readers.ts";
 import type { FullAnswer, StreamLine } from "../src/server.ts";
 import { judge } from "../src/verdict.ts";
 import { browser, found as chromium, pause } from "./browser.ts";
@@ -308,6 +308,8 @@ async function threeWays(given: World, look: (answer: FullAnswer, how: string) =
 }
 const APART = { title: "Zuvaqen.com is for sale | HugeDomains", url: "https://www.hugedomains.com/domain_profile.cfm?d=zuvaqen&e=com" };
 const UNNAMED = { title: "Zuvaqen - Domain name for sale | Sedo", url: "https://sedo.com/offer/4711" };
+/** The name stands behind the signs that are shown. */
+const LATE = { title: `${"Lamps by hand, ".repeat(12)}Zuvaqen`, url: "https://lamps.example/zq" };
 const SHOP = { title: "Zuvaqen: lamps", url: COM };
 const WHICH = "not certain: a page offers a domain of this name for sale";
 
@@ -419,7 +421,7 @@ test("OA12 what is read of a title at the .com changes nothing in the number of 
   }
 });
 
-test("OA17 a title from a search is cut to the 120 signs of one that we read ourselves, before any rule reads it, and what was cut off is told nowhere", async () => {
+test("OA17 a title from a search is cut to the 120 signs of one that we read ourselves, before it is read as an offer or a refusal", async () => {
   const lamps = `Zuvaqen: ${"fine lamps made by hand, ".repeat(6)}`;
   const input = { id: "web", name: parseName("Zuvaqen") } as const;
   const way = needOf("web").ways[0]!;
@@ -434,18 +436,36 @@ test("OA17 a title from a search is cut to the 120 signs of one that we read our
       assert.equal(answer.verdict.line, "Look closer. zuvaqen.com cannot be registered and has a website.", how);
     });
   }
-  // The name itself stands in what was cut off.
-  assert.deepEqual(read(`${"Lamps by hand, ".repeat(12)}Zuvaqen`, "https://lamps.example/").mentions, []);
+  // The name itself stands in what was cut off: the page writes it all the same, and what is shown stays cut.
+  const { mentions: [late], nearNames } = read(LATE.title, LATE.url);
+  assert.deepEqual([late?.url, late?.title.endsWith("…"), [...late!.title].length <= 120, nearNames], [LATE.url, true, true, 0]);
   assert.equal(read("zuvaqen.com  is\nfor sale").mentions[0]!.offer?.own, "zuvaqen.com", "a short one is read whole");
   for (const part of ["a ", "buy ", "- ", "zuvaqen.com - buy now ", "“Zuvaqen” ", "出售 ", "x"]) {
     const title = part.repeat(10_000 / part.length).slice(0, 10_000);
-    for (const [who, reads] of [["web", () => read(title)], ["a new question", () => missingPage.read({ results: [{ title, url: COM }] }, input, way)], ["opened", () => readCom("zuvaqen.com", "Zuvaqen", { title, url: COM, status: 200 }, { service: "a", cached: false })]] as const) {
+    for (const [who, reads] of [["web", () => read(title)], ["a new question", () => missingPage.read({ results: [{ title, url: COM }] }, input, way)], ["opened", () => readCom("zuvaqen.com", "Zuvaqen", { title, url: COM, status: 200 }, { service: "a", cached: false })],
+      ["at another address", () => read(title, LATE.url)], ["on a website", () => placePages.read({ results: [{ title, url: LATE.url }] }, { name: input.name, place: "lamps.example" }, way)]] as const) {
       const from = performance.now();
       reads();
       const took = performance.now() - from;
       assert.ok(took < 50, `${who}, ${JSON.stringify(part)}: ${took.toFixed(0)} ms`);
     }
   }
+});
+
+test("OA18 a page that has the name only behind the 120 signs is one that writes the name: the full answer does not deny it", async () => {
+  await threeWays({ results: [LATE] }, (answer, how) => {
+    const { verdict } = answer;
+    assert.equal(verdict.advice, "Look closer", how);
+    assert.match(verdict.line, /^Look closer\. Only one small use was found: 1 website writes about the name, for example "Lamps by hand, .*…"\.$/, how);
+    assert.doesNotMatch(JSON.stringify([verdict.line, verdict.reason, verdict.rest, verdict.reasons, verdict.lines, verdict.cells.web]), NONE, how);
+    assert.doesNotMatch(JSON.stringify([verdict.line, verdict.reason, verdict.rest, verdict.reasons]), /no page|can be registered/i, how);
+  });
+  // The same on a website that the visitor chose, and when a search reads a page again of which the site's own service gave the name.
+  const name = parseName("Zuvaqen");
+  const placed = placePages.read({ results: [LATE] }, { name, place: "lamps.example" }, needOf("web").ways[0]!);
+  assert.deepEqual([placed.page?.url, placed.page?.title.endsWith("…"), placed.exact], [LATE.url, true, false]);
+  const bySearch = { needs: ["contents"] } as unknown as Parameters<typeof loadedPage.read>[2];
+  assert.equal(loadedPage.read({ results: [LATE] }, { name, place: "lamps.example", url: LATE.url, named: true }, bySearch).works, true);
 });
 
 test("OA3 the wide reading is that of the first page at the own address only, and where the address led to says it too", () => {

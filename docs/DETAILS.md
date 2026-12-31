@@ -5,7 +5,7 @@ For developers. The [README](../README.md) says what TakenBy does and shows one 
 Three numbers. The first is from the saved test output, [test-output.txt](test-output.txt), the others from
 [the saved run](../runs/saved-run.json):
 
-- **1004** automatic tests, and none fails
+- **1005** automatic tests, and none fails
 - **1 of 1** failed searches in the saved run was answered by another service (a refusal that we did
   not cause)
 - **4** paid calls for that whole check, three chosen websites included
@@ -172,7 +172,7 @@ For a single name whose .com cannot be registered, the page says who is there, a
   first page of the name's own address a title is read widely: "Domain for sale", "Make an offer" or "Premium domain broker service" are offers there when nothing but the name or a market stands beside them.
   So is a title that speaks of the domain itself and of a sale, a lease or an auction in any order, that has nothing but the name or its address and "for sale", that asks whether it is for sale, or that names a known market such as Sedo beside the name. A title with the whole address and only words of a deal beside it ("name.com - Buy Now") is an offer, or in doubt when no clear word of an offer is in it. Two words of a deal and nothing else ("Buy & Sell") are in doubt too, because a real trade says that of itself. A title that speaks only of the trade in domains ("Domain Brokers", "Premium domains", "Parked"), or that says too little ("Expired", "Get name.com"), names nobody and is not denied:
   we quote it and say that it was not confirmed that somebody uses the name. "Fine lamps", "Insurance brokers" or "Parking garages" beside the name are a user of it like any other. These are lists of words of our own,
-  in English, German, French and Spanish, those of a deal also in Italian, Portuguese and Dutch, and a few for a domain for sale in Chinese, Japanese, Russian, Polish, Turkish, Swedish and Danish, so a page may be taken for another sort. The title is quoted beside it, so you can see for yourself; of a longer one we read and quote the first 120 signs.
+  in English, German, French and Spanish, those of a deal also in Italian, Portuguese and Dutch, and a few for a domain for sale in Chinese, Japanese, Russian, Polish, Turkish, Swedish and Danish, so a page may be taken for another sort. The title is quoted beside it, so you can see for yourself; of a longer one we read and quote the first 120 signs, and only whether it has the name is decided on all of it.
 - **A page that did not let us in denies nobody.** When it refused us (401, 403, 407, 429, 451), did not work just then (5xx), is down for maintenance or gives another status, the line says so,
   and that we did not see who is there. Only 404 and 410 say that there is no page.
 - **A page seen there is a page seen at that domain.** So the .com, and another domain of the name that it leads to, is never told as one that can be registered, by the one rule for

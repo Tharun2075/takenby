@@ -41,10 +41,12 @@ function parse<T>(schema: z.ZodType<T>, body: unknown): T {
   if (!parsed.success) throw oddShape();
   return parsed.data;
 }
-function listOf(body: unknown): Item[] {
+/** `whole` is the title before it was cut. It decides only whether the page writes the name, or a page that does would be denied. */
+type Listed = Item & { whole: string };
+function listOf(body: unknown): Listed[] {
   const items = itemsOf(body);
   if (!items) throw oddShape();
-  return items.map((item) => ({ ...item, title: cutTitle(item.title) }));
+  return items.map((item) => ({ ...item, title: cutTitle(item.title), whole: item.title }));
 }
 
 // ---- Domains -------------------------------------------------------------
@@ -372,7 +374,7 @@ const titleOf = (title: string, url: URL): string =>
   (!title.trim() || /^(?:https?:\/\/|www\.)\S*$|^[\w-]+(?:\.[\w-]+)+\/\S*$/i.test(title.trim()) ? untitled(url) : title);
 
 /** When none of the things found is on the website asked about, another question was answered. */
-function onlyOn(place: string, items: Item[]): (Omit<Item, "url"> & { url: URL })[] {
+function onlyOn(place: string, items: Listed[]): (Omit<Listed, "url"> & { url: URL })[] {
   const here = items.map((item) => ({ ...item, url: new URL(item.url) })).filter(({ url }) => isOnPlace(url.hostname, place));
   if (items.length > 0 && here.length === 0) throw somethingElse();
   return here;
@@ -486,7 +488,7 @@ export const webMentions: Reader<Name, FactsOf["web"]> = {
       const isEntry = page !== null && (/(^|\.)wikipedia\.org$/.test(url.hostname) || title.startsWith(`${page[1]} (${page[2]})`));
       if (isSite && !offer && !refused) facts.site ??= { title: url.hostname.replace(/^www\./, ""), url: `${url.origin}/` };
       if (isEntry && sameName(page[1]!, name.display) && namesHolder(page[2]!)) facts.entry ??= link;
-      if (isSite || offer || refused || mentions(title, name.display) || projectAt(url, name.display)) facts.mentions.push(link);
+      if (isSite || offer || refused || mentions(titleOf(item.whole, url), name.display) || projectAt(url, name.display)) facts.mentions.push(link);
       else {
         facts.nearNames++;
         left.push({ title: item.title, url });
@@ -563,7 +565,7 @@ export const placePages: Reader<PlaceInput, PlaceFact> = {
     let mentioned: PlaceFact | null = null;
     /** "Name Kind" tells more than any other page that only mentions the name. */
     let withKind: PlaceFact | null = null;
-    for (const { title, url, from } of items) {
+    for (const { title, whole, url, from } of items) {
       if (isSearchPage(url)) continue;
       const text = textOf(from);
       const titled = kind === undefined ? undefined : whatPageSays([title], url, { name: name.display, kind, place, usual, text });
@@ -578,7 +580,7 @@ export const placePages: Reader<PlaceInput, PlaceFact> = {
       // "Name by Maker" may be the name or a longer one. The page's own heading tells, so the page is read again.
       else if (!quoted && titled && isExactPage(title.replace(/\s+by\s.+$/i, ""), url, name, place, kind)) exact ??= { ...fact, exact: true };
       // The place's own name is left out of the address, or a site's own name would be found on it.
-      else if (mentions(title, name.display) || mentions(readableAddress(url, place), name.display)) {
+      else if (mentions(whole, name.display) || mentions(readableAddress(url, place), name.display)) {
         const only = { ...fact, exact: false, ...(titled && { titled: { ...titled, exact: false } }) };
         mentioned ??= only;
         if (quoted) withKind ??= only;
@@ -650,7 +652,7 @@ export const loadedPage: Reader<ReadBackInput, ReadBackFacts> = {
       const page = listOf(body).find((item) => sameAddress(item.url, url));
       if (!page) throw unreadable("a search of the address gave no such page, which does not prove that the link is dead");
       const heading = typeof page.from.text === "string" ? page.from.text.split("\n").find((line) => line.trim())?.replace(/^#+\s*/, "").trim() : "";
-      return judgeReadBack({ status: 200, url: page.url, title: page.title, heading: heading ?? "" }, name, place, named, kind, url);
+      return judgeReadBack({ status: 200, url: page.url, title: page.title, whole: page.whole, heading: heading ?? "" }, name, place, named, kind, url);
     }
     const { markdown, metadata } = parse(loadedBody, body).data;
     return judgeReadBack({

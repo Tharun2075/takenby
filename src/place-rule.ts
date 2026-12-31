@@ -203,7 +203,7 @@ function onlyOfSite({ title, heading }: { title: string; heading: string }, name
  * Judges the page as it was read again, which was looked for at `asked`. `named` means that the site's own service gave the thing
  * exactly this name, so its page only has to show it: a page title there may read "Site - owner/name".
  */
-export function judgeReadBack(page: { status: number; url: string; title: string; heading: string }, name: Name, place: string, named: boolean, kind?: string, asked = page.url): ReadBackFacts {
+export function judgeReadBack(page: { status: number; url: string; title: string; whole?: string; heading: string }, name: Name, place: string, named: boolean, kind?: string, asked = page.url): ReadBackFacts {
   const unread = unreadWhy(page, name.display, place);
   if (unread) return { works: false, why: unread, unread: true };
   if (page.status < 200 || page.status > 299) return { works: false, why: `the link answers ${page.status}` };
@@ -211,7 +211,7 @@ export function judgeReadBack(page: { status: number; url: string; title: string
   if (isSignIn(page.url, name.display) && !isSignIn(asked, name.display)) return { works: false, why: "the site asked us to sign in", unread: true };
   if (!isOnPlace(URL.parse(page.url)?.hostname ?? "", place)) return { works: false, why: "the link now leads to another site" };
   const carries = (text: string) => titleIs(text, name.display) || (named && mentions(text, name.display));
-  if (!carries(page.title) && !carries(page.heading)) {
+  if (!carries(page.whole ?? page.title) && !carries(page.heading)) {
     const why = onlyOfSite(page, name.display, place);
     return why ? { works: false, why, unread: true } : { works: false, why: "the page itself does not carry exactly this name" };
   }
