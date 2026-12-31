@@ -405,7 +405,7 @@ export class Planner {
     const known = need.known.filter((k) => !routes.some((r) => r.routeId === k.routeId)).map((k): PlannedRoute =>
       ({ ...k, way: { ...k.way, trusted: true }, origin: "pinned", why: `it is written down in our code as ${k.way.spare ? "a spare, for when the one before it fails" : "the last resort"}`, detail: k.way.name }));
     const isSpare = (r: PlannedRoute) => r.way.spare === true;
-    const pinnedBecause = problem || (routes.every(isSpare) ? "search found no route that fits" : "");
+    const pinnedBecause = problem || (routes.length === 0 ? "search found no route that fits" : routes.every(isSpare) ? `search found only our spare, ${routes[0]!.service}` : "");
     return {
       need: need.id, words: [...need.words, ...(need.shared?.words ?? [])], services: facts?.services ?? [], routes: [...routes, ...known].sort((a, b) => Number(isSpare(a)) - Number(isSpare(b))), skipped, ...rest, ...(pinnedBecause && { pinnedBecause }),
     };

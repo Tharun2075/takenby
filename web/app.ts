@@ -4,7 +4,7 @@ import type {
 import { finishOnce, joined, joinedList, type MayFinish } from "../src/finish.ts";
 import { articleSaid, comparedSaid, isTitledWithKind, KindError, oneKind, parseKind, sitesSaid } from "../src/kind.ts";
 import { NameError, parseNames, projectName } from "../src/names.ts";
-import { KINDS_TO_PRESS, LAST_RESORT, TITLES, addressParts, anewSaid, basicLine, byWeight, chosenLine, comparedLine, newQuestion, savedFrom, whySwitched, failedSaid, INDEX_ONLY, leftSaid, noCompany, noPage, noProject, notCheckedLine, offeredSaid, passedBefore, passedSaid, routerSaid, sayKind, searchedSaid, servicesSaid, sideLine, siteSaid, triedSaid, webRead, type Weights } from "../src/page-lines.ts";
+import { KINDS_TO_PRESS, LAST_RESORT, TITLES, addressParts, anewSaid, basicLine, byWeight, chosenLine, comparedLine, newQuestion, savedFrom, savedSaid, whySwitched, failedSaid, INDEX_ONLY, leftSaid, noCompany, noPage, noProject, notCheckedLine, offeredSaid, passedBefore, passedSaid, routerSaid, sayKind, searchedSaid, servicesSaid, sideLine, siteSaid, triedSaid, webRead, type Weights } from "../src/page-lines.ts";
 import { parsePlaces, PlacesError } from "../src/places.ts";
 import { chosenSaid, noRouteSaid } from "../src/place-said.ts";
 import type { Attempt } from "../src/reliability.ts";
@@ -399,7 +399,7 @@ function searchLines(row: SearchRow): Node[] {
   const anew = anewSaid(row, clock, moment);
   const lines: Node[] = [...(anew ? [anew] : []), ...searchedSaid(row, clock, moment)].map((text) => item(text));
   if (row.attempts.some((a) => a.outcome !== "ok")) lines.push(...tryLines(row.attempts));
-  if (row.pinnedBecause) lines.push(item(`No route came from the search: it ${noRouteSaid(row.pinnedBecause)}`));
+  if (row.pinnedBecause) lines.push(item(`The route did not come from the search: it ${noRouteSaid(row.pinnedBecause)}`));
   else lines.push(item(`It returned, best first: ${row.servicesFound.join(", ")}`));
   const [chosen] = row.picked;
   if (chosen) lines.push(item(`Chose ${chosen.service}: ${chosen.why}`, route(chosen.routeId)));
@@ -411,7 +411,7 @@ function searchLines(row: SearchRow): Node[] {
 }
 
 function callLines(row: CallRow): Node[] {
-  if (row.source === "saved") return [item(`Saved answer from ${row.service}, at most a day old. Nothing was searched or called for it in this run`)];
+  if (row.source === "saved") return [item(savedSaid(row, ranNow))];
   if (row.source === "shared") return [item(`The same question was already on its way to${row.service ? "" : " a service"}${row.service && ` ${row.service}`}; ${row.outcome === "ok" || row.outcome === "not_found" ? "its answer is used here" : "it got no answer"}`)];
   const what = row.part === "places" ? ` to look for the name on ${row.place}` : row.part === "readback" ? (row.routeId.endsWith("/search") ? " to search for the page's address and read a fresh copy" : " to read the page again")
     : row.part === "meanings" && row.routeId.includes("/summary/") ? ` to look for an entry titled ${row.about ? `“${row.about}”` : "with the name and its kind, such as “Name (company)”"}`

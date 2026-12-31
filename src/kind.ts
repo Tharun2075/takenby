@@ -280,7 +280,7 @@ export function sitesSaid(result: SitesResult, name: string, places: PlaceResult
   const asked = spoken(words.map((word) => `“${kind} called ${word}”`));
   const lost = of < words.length ? ` Only ${of} of the ${words.length} searches got an answer.` : "";
   const first = result.cached
-    ? `We did not know the sites beforehand. An earlier check asked a web search (${result.service}) for ${asked}, and the result is kept for a day. Nothing was asked for them now.`
+    ? `We did not know the sites beforehand. An earlier check asked a web search (${result.service}) for ${asked}, and the result is kept for a day. ${result.afterWaiting ? "It is used here, because not every search of this check got a turn." : "Nothing was asked for them now."}`
     : `We did not know the sites beforehand. ${lost ? `We looked for them with a web search (${result.service}):` : `We asked a web search (${result.service}) for`} ${asked}.${lost}`;
   if (sites.length === 0) return [first, "No site came up for two of the three words, so no site was added."];
   const second = `Sites that came up again and again: ${spoken(sites.map((s) => `${s.site} (${s.times} of ${of})`))}.${more > 0 ? ` ${more} more came up too, but ${more === 1 ? "is" : "are"} not searched.` : ""}`;

@@ -2,17 +2,20 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import type { Answer, AskedAgain, CallRow, RanRow, SearchRow } from "../src/facts.ts";
-import { joined } from "../src/finish.ts";
+import type { Answer, AskedAgain, CallRow, RanRow, SearchRow, SitesResult } from "../src/facts.ts";
+import { joined, joinedList } from "../src/finish.ts";
 import { sitesSaid } from "../src/kind.ts";
 import { isNearSpelling, isSameCompany, parseName } from "../src/names.ts";
 import { needOf } from "../src/needs.ts";
-import { failedSaid, failuresIn, newQuestion, noCompany, noPage, noProject, savedFrom, searchedSaid, servicesSaid, whySwitched } from "../src/page-lines.ts";
-import { chosenSaid, howFound, withAges } from "../src/place-said.ts";
+import { failedSaid, failuresIn, newQuestion, noCompany, noPage, noProject, savedFrom, savedSaid, searchedSaid, servicesSaid, whySwitched } from "../src/page-lines.ts";
+import { chosenSaid, howFound, noneLeftSaid, noRouteSaid, withAges } from "../src/place-said.ts";
+import { Planner } from "../src/planner.ts";
 import { companiesByName, legalRegister } from "../src/readers.ts";
-import type { StreamLine } from "../src/server.ts";
+import { CallError } from "../src/reliability.ts";
+import type { RouterClient } from "../src/router.ts";
+import { runCheck, type StreamLine } from "../src/server.ts";
 import { judge } from "../src/verdict.ts";
-import { creditsFor, reply, type Sent, setup } from "./helpers.ts";
+import { creditsFor, plans, reply, type Sent, setup } from "./helpers.ts";
 
 const script = readFileSync(new URL("../web/app.ts", import.meta.url), "utf8");
 const BEGAN = Date.parse("2026-12-30T10:00:00Z");
@@ -142,4 +145,122 @@ test("TS3 whole checks: a closed count after the site's own service failed, and 
   const { companies } = followUps.again ?? {};
   assert.ok(checks.companies.state === "failed");
   assert.ok(!companies || (companies.state === "failed" && companies.notAsked));
+});
+
+test("TS4 a list that is empty because services were taken out of it is not called a list in which nothing was found", async () => {
+  const only = (...services: string[]) => ({ routes: services.map((service) => ({ service })) });
+  const spareOnly = structuredClone(plans.companies.result);
+  spareOnly.services = ["exa"];
+  spareOnly.routes = spareOnly.routes.filter((r: { service: string }) => r.service === "exa");
+  const planner = new Planner({ search: async () => ({ value: spareOnly, attempts: [] }) } as unknown as RouterClient);
+  const { plan } = await planner.plan("companies");
+  const pinned = search({ part: "companies", servicesFound: plan.services, pinnedBecause: plan.pinnedBecause!, picked: plan.routes.map((r) => ({ service: r.service, routeId: r.routeId, why: "", detail: "", ...(r.origin === "pinned" && { pinned: true as const }), ...(r.way.spare && { spare: true as const }) })) });
+  holds([
+    ["one was found and never asked", noneLeftSaid(only("tavily", "exa"), [broke("tavily"), noCount("exa")]), /^the search found exa, which was not asked, because our count of limited lookups is empty$/, /no other service/],
+    ["two were found and never asked", noneLeftSaid(only("a", "b"), [noCount("a"), noCredit("b")]), /^the search found a, which was not asked, because our count .* is empty, and b, which was not asked, because our credits at the router are used up$/],
+    ["all that were found had been asked", noneLeftSaid(only("a", "b"), [broke("a"), namedNone("b")]), /^the search found only a and b, which we had asked already$/, /no other service|not asked/],
+    ["nothing was found", noneLeftSaid({ routes: [], pinnedBecause: "search found no route that fits" }, [broke("a")]), /^the search found no other service that is open to us$/],
+    ["the search failed", noneLeftSaid({ routes: [], pinnedBecause: "search failed: the router had an error (500)" }, []), /^the search for another service failed: the router had an error \(500\)$/],
+    ["only the spare was found", noRouteSaid(plan.pinnedBecause!), /^gave only our spare, exa$/, /no service that fits/],
+    ["the same in the tile and in What ran", `${chosenSaid([pinned, call("companyenrich", "ok", "", { part: "companies" })])} || ${servicesSaid([pinned]).join(" ")}`, /gave only our spare, exa, so we took companyenrich, which is written in our code\..* \|\| .*it gave only our spare, exa, so we took one that is written in our code/, /no service that fits/],
+  ]);
+  assert.doesNotMatch(script, /No route came from the search/);
+
+  const answers: [string, () => unknown, number[]][] = [
+    ["unreadable", () => reply(200, { odd: true }), [1, 2]], ["402", () => reply(402, null), [1, 2]], ["400", () => reply(400, null), [1, 2]], ["empty", () => reply(200, {}), [1, 2]],
+    ["500", () => reply(500, null), [1, 2, 3]], ["429", () => reply(429, null), [1, 2, 3]], ["thrown", () => { throw new Error("made up"); }, [1, 2, 3]],
+  ];
+  for (const [what, answer, left] of answers) for (const n of left) {
+    const checked = await setup({ credits: creditsFor(n), override: (s: Sent) => (s.route_id.startsWith("tavily:") ? answer() : undefined) }).checker.check(parseName("Zorblat"));
+    const { then } = judge(checked).missing.find((m) => m.check === "web")!;
+    holds([
+      [`${what}, ${n} left`, then!, /^A new question was to be asked, but it was not: .*, because (?:the search found exa, which was not asked, because )?the limited lookups today are used up/, /no other service/],
+      [`${what}, ${n} left, What ran`, servicesSaid(checked.ran).join(" "), /exa was not asked for web mentions, because the limited lookups today are used up/],
+    ]);
+  }
+});
+
+test("TS5 a check that was finished by a second request is one check: its own answers are not called saved, and those of others are", async () => {
+  const PLACE = "a.example";
+  const onPlace = { part: "places" as const, place: PLACE };
+  const reading = { part: "readback" as const, place: PLACE };
+  const busy = (service: string, over: Partial<CallRow>) => call(service, "busy", "too many checks were running at once", over);
+  const saved = (service: string, over: Partial<CallRow>) => call(service, "ok", "saved from an earlier check, at most a day old", { source: "saved", attempts: [], paid: 0, ...over });
+  const found = { place: PLACE, service: "a", ms: 5, cached: false, how: "", state: "answered", page: { title: "N", url: "https://a.example/n" }, exact: true, own: false };
+  const failed = { place: PLACE, service: "", ms: 5, cached: false, how: "", state: "failed", why: "w", waited: true };
+  const works = { state: "answered", works: true };
+  const lines = (rows: RanRow[], place: object, sites?: object) => [...rows.map((row) => ({ type: "ran", row })), { type: "done", answer: { checks: {}, places: [place], followUps: {}, ran: rows, sites } }] as unknown as StreamLine[];
+  /** Both requests, 20 seconds apart, and what the page then has: the website's sentence, the check's sentence, and what ran. */
+  const both = (first: [RanRow[], object], second: [RanRow[], object]) => {
+    const all = joined(lines(...first), lines(second[0].map((r) => withAges(r, BEGAN + 20_000)), second[1]));
+    const rows = all.flatMap((l) => (l.type === "ran" ? [l.row] : []));
+    const { places } = (all.at(-1) as { answer: Answer }).answer;
+    return { how: places![0]!.how, ran: servicesSaid(rows).join(" "), web: chosenSaid(rows.filter((r) => r.part === "web")), rows };
+  };
+  const siteSearch = search(onPlace);
+  const again = { ...siteSearch, source: "kept" as const };
+  const readSearch = search({ ...reading, servicesFound: ["f", "e"], picked: picked("f", "e") });
+  const read = both([[siteSearch, call("a", "ok", "", onPlace), readSearch, busy("f", reading), busy("e", reading)], { ...found, readBack: { state: "failed", why: "w", waited: true } }],
+    [[saved("a", onPlace), { ...readSearch, source: "kept" }, call("f", "ok", "", reading)], { ...found, cached: true, savedAt: at(5), readBack: works }]);
+  const readElsewhere = both([[siteSearch, call("a", "ok", "", onPlace), readSearch, busy("f", reading)], { ...found, readBack: { state: "failed", why: "w", waited: true } }],
+    [[saved("a", onPlace), saved("f", reading)], { ...found, cached: true, savedAt: at(5), readBack: works }]);
+  const asked = both([[siteSearch, busy("a", onPlace), busy("b", onPlace)], failed], [[again, call("a", "ok", "", onPlace)], { ...found, readBack: null }]);
+  const elsewhere = both([[siteSearch, busy("a", onPlace)], failed], [[saved("a", onPlace)], { ...found, cached: true, savedAt: at(10), readBack: null }]);
+  const shared = both([[siteSearch, busy("a", onPlace)], failed], [[again, call("a", "ok", "", { ...onPlace, source: "shared" })], { ...found, readBack: null }]);
+  const before = both([[saved("a", onPlace), readSearch, busy("f", reading)], { ...found, cached: true, savedAt: at(-600), readBack: { state: "failed", why: "w", waited: true } }],
+    [[saved("a", onPlace), call("f", "ok", "", reading)], { ...found, cached: true, savedAt: at(-600), readBack: works }]);
+  const web = both([[search(), busy("a", {}), busy("b", {})], found], [[{ ...search(), source: "kept" }, call("a")], found]);
+  const webElsewhere = both([[search(), busy("a", {})], found], [[saved("a", {})], found]);
+  const background = both([[search({ source: "kept", searchedAt: at(-60), ageMs: 60_000 }), busy("a", {})], found], [[{ ...search({ ...reading, searchedAt: at(10) }) }, call("f", "ok", "", reading)], found]);
+  holds([
+    ["the page reading got no turn, then it was read", read.how, /^Produck's search offered 3 services, we took a, .* Searched during this check\.$/, /saved answer|nothing was searched|was not asked/i],
+    ["the same, in What ran", read.ran, /a answered for a\.example\./, /earlier answer is saved/],
+    ["the page was read for another check meanwhile", readElsewhere.how, /we took a, .*f was not asked, because .*, so what f read for another check is used\.$/, /A saved answer|f read it/],
+    ["the website got no turn, then it was asked", asked.how, /we took a, .* Searched during this check\.$/, /not asked|saved|before this check/],
+    ["the website was asked by another check meanwhile", elsewhere.how, /Searched during this check\. It was not asked, because .*, so a saved answer from a is used\.$/, /nothing was searched/],
+    ["the same, in What ran", elsewhere.ran, /not asked again for a\.example, as its earlier answer is saved/],
+    ["the same, in the steps", savedSaid(saved("a", onPlace), [siteSearch]), /^Saved answer from a, at most a day old\. It was not called for it in this run$/, /Nothing was searched/],
+    ["saved, and nothing was searched", savedSaid(saved("a", onPlace), [search()]), /Nothing was searched or called for it in this run$/],
+    ["another check was asking when this one asked again", shared.how, /^The same question was already on its way to a, so its answer is used here\.$/, /saved|not asked/],
+    ["it was saved before the first request", before.how, /^A saved answer from a, at most a day old, so nothing was searched or called for it now\.$/],
+    ["a check got no turn, then it was asked", web.web, /we took a, .* Searched during this check\.$/, /not asked|before this check/],
+    ["a check was answered for another visitor meanwhile", webElsewhere.web, /It was not asked, because .*, so a saved answer from a is used\.$/, /nothing was searched/],
+  ]);
+  assert.ok(background.rows.every((r) => r.step === "call" || !r.underWay), "a search since the first request began is one of this check, not of another one");
+
+  const kept = { kind: "game", words: ["x", "y", "z"], of: 3, service: "exa", ms: 1, cached: true, savedAt: at(9), state: "answered" as const, sites: [], more: 0 };
+  const sites = (then: object) => sitesSaid(joinedList({ sites: then as SitesResult }, { sites: kept as SitesResult }).sites!, "N", [])[0]!;
+  holds([
+    ["websites found in the first request", sites({ ...kept, cached: false, savedAt: undefined }), /We asked a web search \(exa\)/, /earlier check/],
+    ["websites found by another check, after our searches got no turn", sites({ ...failed, kind: "game", words: ["x", "y", "z"] }), /An earlier check asked .* It is used here, because not every search of this check got a turn\./, /Nothing was asked/],
+    ["websites kept from before the first request", sites(kept), /An earlier check asked .* Nothing was asked for them now\./],
+  ]);
+});
+
+test("TS5 whole requests: the page on a website got no turn in the first, and is read in the second", async () => {
+  const PLACE = "a.example";
+  let [n, isFirst] = [0, true];
+  const begin = async () => {
+    if (isFirst && n++ >= 3) throw new CallError("busy", "too many checks were running at once");
+    return { end: async () => {} };
+  };
+  const { checker } = setup({ credits: { begin, mayTryAgain: async () => true, broke: async () => {} } as never, override: (s: Sent) =>
+    ((s.body?.include_domains ?? s.body?.includeDomains)?.[0] === PLACE ? reply(200, { results: [{ title: "Zorblat", url: `https://${PLACE}/zorblat` }] })
+      : s.route_id.startsWith("firecrawl:") ? reply(200, { success: true, data: { markdown: "# Zorblat", metadata: { statusCode: 200, title: "Zorblat", url: s.body.url } } }) : undefined) });
+  const request = async (finishing: boolean) => {
+    const lines: StreamLine[] = [];
+    const answer = await runCheck(checker, parseName("Zorblat"), [PLACE], (l) => lines.push(l), "", undefined, finishing);
+    lines.push({ type: "done", answer });
+    return lines;
+  };
+  const first = await request(false);
+  isFirst = false;
+  const all = joined(first, await request(true));
+  const end = all.at(-1)!;
+  assert.ok(end.type === "done");
+  const [place] = end.answer.places!;
+  assert.ok(place!.state === "answered" && place!.readBack?.state === "answered" && place!.readBack.works);
+  assert.match(place!.how, /^Produck's search offered \d+ services, we took tavily, .* Searched during this check\.$/);
+  const ran = all.flatMap((l) => (l.type === "ran" ? [l.row] : []));
+  assert.doesNotMatch(servicesSaid(ran).join(" "), /earlier answer is saved/);
 });

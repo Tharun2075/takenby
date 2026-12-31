@@ -18,7 +18,7 @@ import { CallError, noTime, outlasting } from "./reliability.ts";
 import { usualSaid } from "./page-lines.ts";
 import { madeFor } from "./code-project.ts";
 import { projectAt } from "./place-rule.ts";
-import { howFound, noRouteSaid, withAges } from "./place-said.ts";
+import { howFound, noneLeftSaid, withAges } from "./place-said.ts";
 import { LEAST_PAID_MS, type RouteAnswer, type RouterClient } from "./router.ts";
 
 interface Job<Input, Facts> {
@@ -41,7 +41,7 @@ interface Job<Input, Facts> {
   /** Only a free route that gives one page by its title. When its service has asked us to wait, it is not asked at all. */
   freeByTitle?: true;
   /** A new question for the fact that this check could not get, not to be put to the services that failed. */
-  missing?: { id: CheckId; not: string[]; lately: string[]; plan?: Promise<Planned> | undefined };
+  missing?: { id: CheckId; not: string[]; ended: CallRow[]; lately: string[]; plan?: Promise<Planned> | undefined };
   /** Told just before the spare is asked, with the longest that one try of it takes. */
   onSpare?: (service: string, waitMs: number) => void;
   /** A cut answer is not asked for again at once: a CutShort is thrown, and given back here when the time has come. */
@@ -663,10 +663,11 @@ export class Checker {
   async #askAgain(input: MissingInput, ran: RanRow[], report: Report, beside?: { spare: string; plan: Promise<Planned> }): Promise<AskedAgain> {
     const { id, name } = input;
     const question = missingQuestion(input);
-    const not = ran.flatMap((r) => (r.step === "call" && r.part === id && r.outcome !== "ok" ? [r.service] : []));
+    const ended = ran.filter((r): r is CallRow => r.step === "call" && r.part === id && r.outcome !== "ok");
+    const not = ended.map((r) => r.service);
     const lately = ran.flatMap((r) => (r.step === "call" && r.part === id && r.outcome === "ok" ? [r.service] : [])).concat(beside?.spare ?? []);
     const job: Job<MissingInput, { page: Link | null }> = {
-      need: id, about: question, cacheKey: `missing ${name.key}`, cacheHours: 24, input, reader: missingPage, missing: { id, not, lately, plan: beside?.plan },
+      need: id, about: question, cacheKey: `missing ${name.key}`, cacheHours: 24, input, reader: missingPage, missing: { id, not, ended, lately, plan: beside?.plan },
     };
     const asked = { question, ...(beside && { beside: true as const }) };
     try {
@@ -782,7 +783,7 @@ export class Checker {
     const left = plan.routes.filter((r) => r.routeId !== waiting?.route.routeId &&!job.missing?.not.includes(r.service) && (!job.freeByTitle || (!r.paid && r.way.byTitle)));
     // Another service sees more than the one that has just answered in part.
     if (job.missing) left.sort((a, b) => Number(job.missing!.lately.includes(a.service)) - Number(job.missing!.lately.includes(b.service)));
-    if (job.missing && left.length === 0) throw new CallError("bad_request", plan.pinnedBecause && noRouteSaid(plan.pinnedBecause) !== noRouteSaid("") ? `the search for another service ${noRouteSaid(plan.pinnedBecause)}` : "the search found no other service that is open to us");
+    if (job.missing && left.length === 0) throw new CallError("bad_request", noneLeftSaid(plan, job.missing.ended));
     if (job.freeByTitle && left.every((r) => this.#pausedUntil(r.service) ?? this.#pausedUntil(r.service, this.#pausedExtras))) throw new CallError("bad_request", left.length > 0 ? `${left[0]!.service} has asked us to wait` : "no free service for it is open to us");
     while (waiting || left.length > 0) {
       if (last && performance.now() >= report.limit.until) break; // the first reason says more than "no time left"

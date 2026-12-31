@@ -3,7 +3,7 @@
  * whether anything else than waiting stands behind a gap. The page runs `finishOnce`. It is loaded by both.
  */
 import type { Answer, CheckResult, PlaceResult, RanRow, SitesResult } from "./facts.ts";
-import { howFound } from "./place-said.ts";
+import { howFound, withAges } from "./place-said.ts";
 import type { FullShortlist, StreamLine } from "./server.ts";
 
 export const FINISHING = "Finishing the checks that had to wait.";
@@ -57,6 +57,7 @@ function asFirst<T extends { state: string; cached: boolean; ms: number; savedAt
   const { savedAt: _, ...rest } = now;
   return { ...rest, cached: then.cached, ms: then.ms, ...(then.savedAt && { savedAt: then.savedAt }) } as T;
 }
+const sitesOfBoth = (now: SitesResult, then: SitesResult | undefined): SitesResult => (now.cached && then?.state === "failed" ? { ...now, afterWaiting: true } : asFirst(now, then));
 const samePlace = (now: PlaceResult, then: PlaceResult | undefined): PlaceResult => {
   const place = asFirst(now, then);
   const read = (p: PlaceResult | undefined) => JSON.stringify(p?.state === "answered" ? p.readBack : null);
@@ -68,17 +69,18 @@ export function joined(first: StreamLine[], second: StreamLine[]): StreamLine[] 
   const answerIn = (lines: StreamLine[]) => lines.flatMap((line) => (line.type === "done" ? [line.answer] : [])).at(-1);
   const [then, now] = [answerIn(first), answerIn(second)];
   if (!then || !now) return second;
-  // For the visitor both times are one check, so what the first time searched was searched during it.
-  const times = new Set(first.flatMap((line) => (line.type === "ran" && line.row.step === "search" ? [line.row, ...(line.row.beside ? [line.row.beside] : [])] : [])).flatMap((s) => (s.source === "live" || s.inCheck ? [s.searchedAt] : [])));
-  const inBoth = <S extends { source: string; searchedAt: string }>(s: S): S => (s.source === "kept" && times.has(s.searchedAt) ? { ...s, inCheck: true as const } : s);
-  second = second.map((line) => (line.type === "ran" && line.row.step === "search" ? { ...line, row: { ...inBoth(line.row), ...(line.row.beside && { beside: inBoth(line.row.beside) }) } } : line));
-  const rows = second.flatMap((line) => (line.type === "ran" ? [line.row] : []));
+  // For the visitor both times are one check, so what the first time searched or was answered belongs to it.
+  const calls = first.filter((line) => line.type === "ran");
+  const searches = calls.flatMap(({ row }) => (row.step === "search" ? [row, ...(row.beside ? [row.beside] : [])] : []));
+  /** When the first time began: a kept search tells it by its age. Without one it is the first search that was made in it. */
+  const began = Math.min(...searches.flatMap((s) => (s.ageMs !== undefined ? [Date.parse(s.searchedAt) + s.ageMs] : s.underWay ? [] : [Date.parse(s.searchedAt)])));
+  const had = (row: RanRow, step: RanRow["step"]) => calls.some(({ row: r }) => r.step === step && r.part === row.part && r.place === row.place && (r.step === "search" || row.step === "search" || row.part !== "sites" || r.about === row.about) && (r.step === "search" || r.outcome === "ok" || r.outcome === "not_found"));
+  const told = (row: RanRow) => (row.source === "saved" && had(row, "call")) || (row.source === "kept" && had(row, "search"));
+  const ran = [...calls, ...second.flatMap((line) => (line.type === "ran" && !told(line.row) ? [Number.isFinite(began) ? { ...line, row: withAges(line.row, began) } : line] : []))];
+  const rows = ran.map((line) => line.row);
   const place = (p: PlaceResult) => samePlace({ ...p, how: howFound(p.place, rows) || p.how }, then.places?.find((other) => other.place === p.place));
   const check = (result: CheckResult) => asFirst(result, then.checks[result.id]);
-  const sites = (result: SitesResult) => asFirst(result, then.sites);
-  const calls = first.filter((line) => line.type === "ran");
-  const told = (row: RanRow) => row.source === "saved" || (row.source === "kept" && calls.some(({ row: r }) => r.step === "search" && r.part === row.part && r.place === row.place));
-  const ran = [...calls, ...second.filter((line) => line.type === "ran" && !told(line.row))];
+  const sites = (result: SitesResult) => sitesOfBoth(result, then.sites);
   const checks = Object.fromEntries(Object.entries(now.checks).map(([id, result]) => [id, check(result)])) as unknown as Answer["checks"];
   return [
     ...second.flatMap((line): StreamLine[] => (line.type === "ran" || line.type === "done" ? [] : line.type === "check" ? [{ ...line, result: check(line.result) }]
@@ -89,4 +91,4 @@ export function joined(first: StreamLine[], second: StreamLine[]): StreamLine[] 
 }
 
 /** The same for a comparison: websites that were found the first time were found in this check. */
-export const joinedList = <L extends Pick<FullShortlist, "sites">>(first: L, second: L): L => (second.sites ? { ...second, sites: asFirst(second.sites, first.sites) } : second);
+export const joinedList = <L extends Pick<FullShortlist, "sites">>(first: L, second: L): L => (second.sites ? { ...second, sites: sitesOfBoth(second.sites, first.sites) } : second);

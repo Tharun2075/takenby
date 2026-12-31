@@ -428,7 +428,9 @@ Each has an id used in the test names. A step is done when its checks pass.
 - CH3 Two searches made at two times keep a time each. A saved or a shared answer claims no search.
 - TS1 Each sentence on when something was searched, saved or answered is true for a search that serves several websites or names, for one that another visitor's check had just begun, for a check that the page finishes by itself, and for a saved run that is opened later.
 - TS2 Each sentence on why two names are the same, similar or lead to another is true for digits, Roman numerals, sizes, "and" and "&", accents and hyphens. The usual company service, its spare and the register use one rule. Where only the exact writing is looked at, the sentence says "exactly".
-- TS3 "Failed", "refused", "was not asked" and "answered, but" are said only where the record of the run shows exactly that. All three are tables in `tests/true-sentences.test.ts`.
+- TS3 "Failed", "refused", "was not asked" and "answered, but" are said only where the record of the run shows exactly that.
+- TS4 Where a list of services is empty because some were taken out of it, the sentence names the one that was there and why it was not asked, and does not say that none was found.
+- TS5 A check that the page finishes by a second request is one check. An answer of the first request is not called a saved one, and an answer that another check gave between the two is. All five are tables in `tests/true-sentences.test.ts`.
 - CH7 "Before this check" is said only of a search made before the check began. One that another website or name of the same check had made is "during this check", and when both times read the same it is said once.
 - CH4 In saved runs the age counts up to the day of the run, and old records are said in today's words.
 - CH6 When our own route was taken, the line says why: the search failed, it did not answer in time, or it answered and nothing fitted.

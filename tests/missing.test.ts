@@ -58,7 +58,7 @@ test("J32 when the registrar does not answer, a website on the .com still shows 
 test("J33 a service that just failed is not asked the new question, and at the limit no new question is asked", async () => {
   const { checker, sent } = setup({ fail: "tavily:500,exa:500" });
   const { followUps } = await checker.check(NAME);
-  assert.ok(followUps.again!.web!.state === "failed" && /no other service that is open to us/.test(followUps.again!.web!.why));
+  assert.ok(followUps.again!.web!.state === "failed" && /^the search found only .+, which we had asked already$/.test(followUps.again!.web!.why));
   assert.ok(!sent.some((s) => /pages about/.test(s.body?.query ?? "")));
   const credits = creditsFor(0);
   assert.equal((await setup({ credits }).checker.check(NAME)).followUps.again, undefined);

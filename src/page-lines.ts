@@ -271,6 +271,9 @@ export function searchedSaid(row: Pick<SearchRow, "source" | "old" | "searchedAt
   return [said(row), ...(row.beside ? [said(row.beside)] : [])];
 }
 
+/** A saved answer in the record. In a check that the page finished by itself a search may have come before it. */
+export const savedSaid = ({ service, part, place }: CallRow, before: RanRow[]): string =>
+  `Saved answer from ${service}, at most a day old. ${before.some((r) => r.step === "search" && r.part === part && r.place === place) ? "It was not called" : "Nothing was searched or called"} for it in this run`;
 /** Why the next service was asked, from what became of the one before it. */
 export function whySwitched(from: string, before: RanRow[], { part, place, about }: CallRow): string {
   const row = before.findLast((r): r is CallRow => r.step === "call" && r.service === from && r.part === part && r.place === place && r.about === about);
