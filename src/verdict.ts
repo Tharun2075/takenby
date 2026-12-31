@@ -98,7 +98,7 @@ export interface Verdict {
 export interface Lines {
   /** Who has the name, each once, with its source. Never a list of meanings, which holds no name. */
   who: Piece[];
-  /** The encyclopedia's list of meanings, when it is not named in `who` as all there is. */
+  /** The encyclopedia's list of meanings, when it is the source of an item that would stand among the holders. When it is all there is, `who` names it. */
   listed?: Piece[];
   /** What is missing in this check, and what is never looked at. */
   lacks: string;
@@ -660,16 +660,17 @@ function weigh(answer: Answer, { compared = false }: JudgeOptions = {}): { verdi
   const holding = uses.filter(isHolding);
   /** The list that would stand among the holders, as the source of an item without a page of its own. */
   const [cited] = (holders.length > 0 ? holders.map((r) => r.source) : holding.map((u) => u.url)).flatMap((url) => listAt(url) ?? []);
-  /** Beside a page about one thing of this name the list is only named when it is a source. */
+  /** Beside a page about one thing of this name, or beside other holders, the list is only named when it is a source. */
   const hasArticle = [entry && !entry.near ? entry.url : "", ownPage?.url ?? "", webEntry ?? "", ...(meanings?.state === "answered" ? meanings.shown.map((m) => (m.exact || isNamed(pageTitle(m.url)) ? m.url ?? "" : "")) : [])].some((url) => url !== "" && !listAt(url));
-  const list = cited ?? (hasArticle ? undefined : listPages.find((l) => isNamed(l.title)));
   const named = holders.filter((r) => !listAt(r.source));
   const small = holding.filter((u) => !listAt(u.url));
   const isUnclear = !denied || unsure.length > 0;
-  const onlyList = list !== undefined && named.length + small.length === 0 && !isUnclear;
+  const onlyList = named.length + small.length > 0 || isUnclear ? undefined : cited ?? (hasArticle ? undefined : listPages.find((l) => isNamed(l.title)));
+  /** The headline names a thing of the list already, so it is not followed by "We name no holder". */
+  const isInHeadline = found.some((r) => r.check === "encyclopedia" && r.place < HOLDERS.length && listAt(r.source) && inReason(r.text));
   const lines: Lines = {
-    who: onlyList ? ["We name no holder. The encyclopedia ", { text: "lists this name with several meanings", url: list.url }, "."] : whoSaid(named, small.map((u) => (found.some((r) => r.source === u.url && r.check === "web") && u.title !== untitled(new URL(u.url)) ? { ...u, title: `${hostOf(u.url)}, titled “${u.title}”` } : u)), isUnclear ? "Not clear yet. Open the page that was found and see for yourself." : gaps.length + missing.length > 0 ? "Nobody with exactly this name was found in the checks that answered." : "Nobody with exactly this name was found."),
-    ...(list && !onlyList && { listed: [{ text: list.title, url: list.url }, ", a list in the encyclopedia."] }),
+    who: onlyList ? [`${isInHeadline ? "" : "We name no holder. "}The encyclopedia `, { text: "lists this name with several meanings", url: onlyList.url }, "."] : whoSaid(named, small.map((u) => (found.some((r) => r.source === u.url && r.check === "web") && u.title !== untitled(new URL(u.url)) ? { ...u, title: `${hostOf(u.url)}, titled “${u.title}”` } : u)), isUnclear ? "Not clear yet. Open the page that was found and see for yourself." : gaps.length + missing.length > 0 ? "Nobody with exactly this name was found in the checks that answered." : "Nobody with exactly this name was found."),
+    ...(cited && !onlyList && { listed: [{ text: cited.title, url: cited.url }, ", a list in the encyclopedia."] }),
     lacks: [
       ...(open ? [`${capital(open)}, ${settled ? "which can only add to this" : "so this may change"}.`] : []),
       ...(unread.length > 0 ? [`${spoken(unread)} could not be checked.`] : []),

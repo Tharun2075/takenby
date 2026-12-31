@@ -37,10 +37,13 @@ const linked = (title: string, rest: string) => `<a rel="mw:WikiLink" href="./${
 const FIRM = { description: "Danish furniture company", text: `${NAME} is a furniture company based in Aarhus.` };
 const WORD = { description: "Species of bird", text: `The ${NAME} is a species of bird of the falcon family.` };
 
-/** The encyclopedia has a list, and no page about one holder. The list is all there is, or others hold the name too. */
-export const LISTS: Record<string, { world: ListWorld; alone: boolean; title: string }> = Object.fromEntries([BRACKETS, NAME].flatMap((title) =>
-  ([["an item without a link", [UNLINKED]], ["a former one without a link", [`${NAME}, a defunct software company`]], ["only a river", [`${NAME}, a river`]], ["only longer names", [`${NAME} Motors, a car manufacturer`]]] as const).flatMap(([what, items]) =>
-    [true, false].map((alone) => [`${title}, ${what}, ${alone ? "alone" : "with others"}`, { title, alone, world: { list: { title, atName: true as const, items: [...items] }, ...(!alone && OTHERS) } }]))));
+const ITEMS = { "an item without a link": UNLINKED, "a former one without a link": `${NAME}, a defunct software company`, "only a river": `${NAME}, a river`, "only longer names": `${NAME} Motors, a car manufacturer` };
+const listed = (alone: boolean, items: string[]): Record<string, { world: ListWorld; title: string }> => Object.fromEntries([BRACKETS, NAME].flatMap((title) => Object.entries(ITEMS).filter(([, item]) => items.includes(item)).map(([what, item]) =>
+  [`${title}, ${what}, ${alone ? "alone" : "with others"}`, { title, world: { list: { title, atName: true, items: [item] }, ...(!alone && OTHERS) } }])));
+/** The encyclopedia has a list, and no page about one holder: the list is all there is. */
+export const ALONE = listed(true, Object.values(ITEMS));
+/** Others hold the name too, and the list stood among them, as the source of an item. */
+export const AMONG = listed(false, [UNLINKED]);
 
 /** Here the list never stood among the holders: the whole verdict is the one of before. */
 export const UNCHANGED: Record<string, ListWorld> = {
@@ -54,6 +57,7 @@ export const UNCHANGED: Record<string, ListWorld> = {
   "others only": OTHERS,
   "a word": { article: WORD },
   "a word, and others": { article: WORD, ...OTHERS },
+  ...Object.fromEntries(Object.entries(listed(false, Object.values(ITEMS).filter((item) => item !== UNLINKED))).map(([what, { world }]) => [what, world])),
   "pages of the web": { web: [{ title: `${NAME} review`, url: "https://news.example/zuvaqen" }, { title: NAME, url: "https://shop.example/zuvaqen" }] },
 };
 /** As in the sentence that was false: the bare name is a bird, and an item of its list has no link. */

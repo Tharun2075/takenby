@@ -626,9 +626,10 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
   load it is never shown and nothing moves. Without JavaScript another line stands there at once.
 - CW11 (`tests/counted-words.test.ts`) With `HELD_BALANCE` at 0, 25, 50, 75, 100, 150 and 200, one test each: what is said of the lookups that are
   kept is true, and never more are kept than there are. CW12 A project with one star reads "1 star".
-- LM1 to LM8 (`tests/list-page.test.ts`) The encyclopedia's list of meanings never stands after "Who holds it", with "(disambiguation)" in its title or without, alone and beside
-  other holders, for one name, in a comparison, in the saved runs and in a real browser. It keeps its link on a line of its own; alone, the line says that we name no holder.
-  A real page stays a holder. For names with a real page or with neither the whole verdict is that of tag step-11a, to the letter (`tests/step-11a-verdicts.json`).
+- LM1 to LM9 (`tests/list-page.test.ts`) The encyclopedia's list of meanings never stands after "Who holds it", with "(disambiguation)" in its title or without, alone and beside
+  other holders, for one name, in a comparison, in the saved runs and in a real browser. Where it stood among the holders it keeps its link on a line of its own; where it did not, there is
+  no such line. Alone, the line says that we name no holder and that the encyclopedia lists the name; below a headline that names a thing of the list only the second.
+  A real page stays a holder. For names with a real page, with neither, or with a list that did not stand among the holders, the whole verdict is that of tag step-11a, to the letter (`tests/step-11a-verdicts.json`).
 - SW1 to SW3 (`tests/saved-words.test.ts`) No file in `runs/` holds a derived sentence that the code of today would not write. An old one is found wherever it
   stands. `node scripts/rejudge-runs.ts` writes them again from the recorded answers, and no answer, time, date or number of calls changes.
 - WT1 (`tests/waiting.test.ts`) Three names before services that never answer take about 37 seconds, the number in DETAILS.md.

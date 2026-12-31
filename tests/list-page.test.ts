@@ -10,7 +10,7 @@ import { judge, type Lines, type Verdict } from "../src/verdict.ts";
 import { browser, found, pause } from "./browser.ts";
 import { reply, type Sent, setup } from "./helpers.ts";
 import { invented } from "./holders.ts";
-import { answering, BIRD, checkerOf, LISTS, type ListWorld, NAME, UNCHANGED, wiki } from "./list-worlds.ts";
+import { ALONE, AMONG, answering, BIRD, checkerOf, type ListWorld, NAME, UNCHANGED, wiki } from "./list-worlds.ts";
 
 const skip = found ? false : "no Chromium is installed here";
 /** Made by the code of tag step-11a: the whole verdict of each world that must stay as it was, for one name and in a comparison. */
@@ -21,24 +21,25 @@ const links = (pieces: Piece[] = []) => pieces.flatMap((p) => (typeof p === "str
 const answerOf = (world: ListWorld) => checkerOf(world).check(parseName(NAME));
 const linesOf = async (world: ListWorld) => judge(await answerOf(world)).lines;
 const OTHERS = "zuvaqen.shop (company), ZUVAQEN LTD (registered company).";
-const NOBODY = "We name no holder. The encyclopedia lists this name with several meanings.";
+const LISTED = "The encyclopedia lists this name with several meanings.";
+const NOBODY = `We name no holder. ${LISTED}`;
 const listedAs = (title: string) => `${title}, a list in the encyclopedia.`;
-/** Nothing after "Who holds it" leads to the list, unless the line says that it names nobody. */
-function isRight({ who, listed }: Lines, title: string, alone: boolean): void {
-  assert.equal(said(who), alone ? NOBODY : OTHERS);
+/** Nothing after "Who holds it" leads to the list, unless the line says what it is. `alone` is that line, when the list is all there is. */
+function isRight({ who, listed }: Lines, title: string, alone = ""): void {
+  assert.equal(said(who), alone || OTHERS);
   assert.equal(said(listed), alone ? "" : listedAs(title));
   assert.deepEqual(links(alone ? who : listed), [wiki(title)], "the link stays");
   if (!alone) assert.ok(!links(who).includes(wiki(title)));
 }
 
-for (const [what, { world, title, alone }] of Object.entries(LISTS)) test(`LM1 a list of meanings is no holder: ${what}`, async () => {
+for (const [what, { world, title }] of Object.entries({ ...ALONE, ...AMONG })) test(`LM1 a list of meanings is no holder: ${what}`, async () => {
   const answer = await answerOf(world);
-  for (const compared of [false, true]) isRight(judge(answer, { compared }).lines, title, alone);
+  for (const compared of [false, true]) isRight(judge(answer, { compared }).lines, title, what in AMONG ? "" : /an item/.test(what) ? LISTED : NOBODY);
 });
 
 test("LM2 a word with a page of its own, whose list has an item without a link: the list is named apart, and alone no holder is named", async () => {
-  isRight(await linesOf(BIRD), BIRD.list!.title, false);
-  isRight(await linesOf({ article: BIRD.article!, list: BIRD.list! }), BIRD.list!.title, true);
+  isRight(await linesOf(BIRD), BIRD.list!.title);
+  isRight(await linesOf({ article: BIRD.article!, list: BIRD.list! }), BIRD.list!.title, LISTED);
 });
 
 test("LM3 a real page stays a holder when a list beside it is the source of another line", async () => {
@@ -70,14 +71,27 @@ for (const [what, world] of Object.entries(UNCHANGED)) test(`LM6 the whole verdi
   assert.equal(JSON.stringify(judge(answer, { compared: true })), JSON.stringify(before[what]!.compared));
 });
 
-test("LM7 of the saved runs only that of Marrow names a list, and there it is below the holders", () => {
+test("LM7 no saved run names the list: in none it stood among the holders, also not in that of Marrow, whose page is a list", () => {
   const answersIn = (part: unknown): Answer[] => (typeof part !== "object" || part === null ? [] : "checks" in part && "followUps" in part ? [part as Answer] : Object.values(part).flatMap(answersIn));
-  const named = savedFiles().flatMap((file) => answersIn(JSON.parse(readFileSync(new URL(`../runs/${file}`, import.meta.url), "utf8"))).flatMap((answer) => {
+  const all = savedFiles().flatMap((file) => answersIn(JSON.parse(readFileSync(new URL(`../runs/${file}`, import.meta.url), "utf8"))));
+  assert.ok(all.some((a) => a.name === "Marrow" && a.checks.encyclopedia.state === "answered" && a.checks.encyclopedia.facts.entry?.kind === "common"));
+  for (const answer of all) {
     const { who, listed } = judge(answer).lines;
-    assert.ok(!said(who).includes("(disambiguation)"));
-    return listed ? [[file, answer.name, said(listed), links(who).includes(links(listed)[0]!)]] : [];
-  }));
-  assert.deepEqual(named, [["saved-comparison.json", "Marrow", listedAs("Marrow"), false], ["saved-run.json", "Marrow", listedAs("Marrow"), false]]);
+    assert.deepEqual([listed, /list/.test(said(who))], [undefined, false], answer.name);
+  }
+});
+
+test("LM9 below a headline that names a thing of the list, and only there, the line does not say that we name no holder", async () => {
+  const list = (item: string) => ({ list: { title: NAME, atName: true as const, items: [item] } });
+  for (const [world, headline, who] of [
+    [list(`${NAME}, a messaging app`), `Avoid. ${NAME}, a messaging app.`, LISTED],
+    [list(`${NAME}, a furniture company`), `Look closer. ${NAME}, a furniture company.`, LISTED],
+    [list(`${NAME}, a river`), "Look closer. A common word with several meanings, so it is hard to own.", NOBODY],
+    [list(`${NAME}, a defunct software company`), "Look closer. A common word with several meanings, so it is hard to own.", NOBODY],
+  ] as const) {
+    const { line, lines } = judge(await answerOf(world));
+    assert.deepEqual([line, said(lines.who), links(lines.who)], [headline, who, [wiki(NAME)]]);
+  }
 });
 
 test("LM8 on the page the list has a line of its own below the holders with its link, and no line where there is none", { skip }, async () => {
@@ -85,10 +99,12 @@ test("LM8 on the page the list has a line of its own below the holders with its 
   try {
     for (const [world, who, listed] of [
       [BIRD, `Who holds it: ${OTHERS}`, `Listed with several meanings: ${listedAs(`${NAME} (disambiguation)`)}`],
-      [LISTS[`${NAME}, an item without a link, alone`]!.world, `Who holds it: ${NOBODY}`, ""],
+      [ALONE[`${NAME}, an item without a link, alone`]!.world, `Who holds it: ${LISTED}`, ""],
+      [ALONE[`${NAME}, only a river, alone`]!.world, `Who holds it: ${NOBODY}`, ""],
+      [UNCHANGED[`${NAME}, only a river, with others`]!, `Who holds it: ${OTHERS}`, null],
       [UNCHANGED["a firm's page"]!, `Who holds it: ${NAME} (encyclopedia).`, ""],
       [UNCHANGED.nothing!, "Who holds it: Nobody with exactly this name was found.", ""],
-    ] as [ListWorld, string, string][]) {
+    ] as [ListWorld, string, string | null][]) {
       const w = await invented({ limits: { daily: 1000, event: 1000, visitor: 1000 }, override: answering(world) });
       try {
         for (const width of [1280, 375]) {
@@ -98,7 +114,7 @@ test("LM8 on the page the list has a line of its own below the holders with its 
           assert.deepEqual(seen.map((l) => l.id), listed ? ["who", "listed", "lacks", "next"] : ["who", "lacks", "next"]);
           assert.equal(seen[0]!.text, who);
           if (listed) assert.deepEqual([seen[1]!.text, seen[1]!.links], [listed, [wiki(world.list!.title)]]);
-          else if (world.list) assert.deepEqual(seen[0]!.links, [wiki(world.list.title)]);
+          else if (listed === "" && world.list) assert.deepEqual(seen[0]!.links, [wiki(world.list.title)]);
           assert.ok(await page.js("document.documentElement.scrollWidth <= innerWidth"), `${width} px`);
         }
       } finally {
