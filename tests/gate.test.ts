@@ -111,7 +111,7 @@ test("C2 each paid call that ended badly counts for 24 hours; one that was refus
   assert.equal(await left(() => reply(200, { results: [] })), 0);
   assert.equal(await left(() => reply(401, null)), 1);
   assert.equal(await left(() => reply(500, null)), 2, "and its second try");
-  assert.equal(await left(() => new Promise(() => {})), 1, "ended by us; the second one without an answer belongs to the same run");
+  assert.equal(await left(() => new Promise(() => {})), 2, "ended by us, and its second try: one service alone is no outage");
   assert.equal(await left(() => ({ nonsense: true })), 1);
   assert.equal(await left(() => reply(402, { error: "out_of_credits" })), 0);
   assert.equal(await left(() => reply(200, "no list"), async (v) => { await v.broke(); await v.broke(); }), 1, "an answer that could not be used, once");
@@ -128,7 +128,7 @@ test("C3 failures up to the limit stop paid calls and leave the free checks work
   const body = await get("/api/check?name=Zuvaqen");
   assert.equal(seen.paid, 8);
   for (const id of ["domains", "legal", "encyclopedia", "code"]) assert.equal(body.checks[id].state, "answered", id);
-  assert.match(body.checks.web.why, /^8 limited lookups failed in the last 24 hours, all of them because the paid services or the router refused us, so we send no more until some of them are a day old$/);
+  assert.match(body.checks.web.why, /^8 failures of limited lookups were counted in the last 24 hours, all of them because the paid services or the router refused us, so we send no more until some of them are a day old$/);
   assert.equal(body.checks.web.startsAgain, "2026-12-31T13:00:00.000Z");
   assert.equal((await credits.left()).left, 0, "so a comparison is told beforehand");
 
@@ -194,7 +194,7 @@ test("C6 what did not run is said first, by name, and no name reads as free or w
   for (let i = 0; i < 8; i++) await credits.broke();
   const { checker } = timed(credits, 1);
   const verdict = judge(await checker.check(parseName("Zuvaqen"), undefined, ["etsy.com"]));
-  assert.match(verdict.notRun!, /^Not checked: companies, .+ and the search on etsy\.com\. The reason: 8 limited lookups failed .*\. What they would have found is not known\.$/);
+  assert.match(verdict.notRun!, /^Not checked: companies, .+ and the search on etsy\.com\. The reason: 8 failures of limited lookups were counted .*\. What they would have found is not known\.$/);
   assert.equal(verdict.label, null);
   assert.equal(verdict.advice, "Look closer");
   assert.match(verdict.reason, /^No page with exactly this name was found, but companies, .+ and etsy\.com were not checked\.$/);
@@ -267,7 +267,7 @@ test("C7 in a check the failure of an unreadable answer is written down before i
 
 /** Paid calls rest, and say until when. */
 const isResting = (e: CallError & { onlyThis?: boolean }) => {
-  assert.equal(e.message, "8 limited lookups failed in the last 24 hours, so we send no more until some of them are a day old");
+  assert.equal(e.message, "8 failures of limited lookups were counted in the last 24 hours (an outage counts as one), so we send no more until some of them are a day old");
   assert.deepEqual([e.kind, e.noMorePaid, e.onlyThis], ["budget", true, false]);
   assert.match(e.startsAgain ?? "", /^20\d\d-.*Z$/);
   return true;
@@ -303,7 +303,7 @@ test("C8 when the 8th failure is written between two looks at the count, a call 
     assert.equal(ended?.kind, "busy", `${who}: at first it only waits`);
     assert.ok(isResting((await at(failed, looks, keep, 0, taken)).ended!), `${who}, ${failed} failed and ${taken} on the way`);
     if (keep > 0 && taken === 1) {
-      assert.match(ended!.message, /^5 limited lookups failed in the last 24 hours, and others may still have been running, so we keep the rest for other questions$/);
+      assert.match(ended!.message, /^5 failures of limited lookups were counted in the last 24 hours \(an outage counts as one\), and others may still have been running, so we keep the rest for other questions$/);
     } else assert.equal(ended!.message, NO_TURN);
   }
 });
@@ -316,11 +316,11 @@ test("C8 the words on what is kept are said only while something is, with the nu
     for (let i = 0; i < failed; i++) await gate.failed();
     const what = `${who}, ${failed} failed, ${onWay} on the way`;
     const ended = await gate.enter(0, keep).then(() => null, (e: CallError) => e);
-    if (failed >= 8) assert.match(ended!.message, new RegExp(`^${failed} limited lookups failed .* so we send no more until`), what);
-    else if (8 - failed <= keep) assert.equal(ended!.message, `${failed} limited lookups failed in the last 24 hours, so we keep the rest for other questions`, what);
+    if (failed >= 8) assert.match(ended!.message, new RegExp(`^${failed} failures of limited lookups were counted .* so we send no more until`), what);
+    else if (8 - failed <= keep) assert.equal(ended!.message, `${failed} failures of limited lookups were counted in the last 24 hours (an outage counts as one), so we keep the rest for other questions`, what);
     else if (onWay < Math.min(5, 8 - failed - keep)) assert.equal(ended, null, what);
     else if (onWay >= Math.min(5, 8 - failed)) assert.equal(ended!.message, NO_TURN, what);
-    else assert.equal(ended!.message, `${failed} limited lookups failed in the last 24 hours, and others may still have been running, so we keep the rest for other questions`, what);
+    else assert.equal(ended!.message, `${failed} failures of limited lookups were counted in the last 24 hours (an outage counts as one), and others may still have been running, so we keep the rest for other questions`, what);
   }
 });
 
@@ -345,7 +345,7 @@ test("C9 a lookup that failed is not counted a second time as one that is runnin
   const failing = router.call(CALL).catch(() => {});
   await held;
   const during = await credits.begin(false, 0, NOT_FOR_COMPANIES).then(() => null, (e: CallError) => e);
-  assert.equal(during?.message, "5 limited lookups failed in the last 24 hours, and others may still have been running, so we keep the rest for other questions");
+  assert.equal(during?.message, "5 failures of limited lookups were counted in the last 24 hours (an outage counts as one), and others may still have been running, so we keep the rest for other questions");
   assert.deepEqual(during!.message.match(/\d+/g), ["5", "24"], "5 failed and none was running, so no other number is said");
   giveBack();
   await failing;

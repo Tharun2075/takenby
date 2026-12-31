@@ -35,11 +35,11 @@ test("CW1 with no failure the reason is what is kept and for what, and never tha
 });
 
 test("CW2 with one failure it says one, and that this is the reason", async () => {
-  assert.equal(await (await gate(1, 3)).kept(NOT_FOR_COMPANIES), "1 limited lookup failed in the last 24 hours, so we keep the rest for other questions");
+  assert.equal(await (await gate(1, 3)).kept(NOT_FOR_COMPANIES), "1 failure of limited lookups was counted in the last 24 hours (an outage counts as one), so we keep the rest for other questions");
 });
 
 test("CW3 when paid calls rest: 1 failure is one, and a balance without room for a call is not told as 0 failures", async () => {
-  assert.equal((await (await gate(1, 1)).resting())!.why, "1 limited lookup failed in the last 24 hours, so we send no more until it is a day old");
+  assert.equal((await (await gate(1, 1)).resting())!.why, "1 failure of limited lookups was counted in the last 24 hours (an outage counts as one), so we send no more until it is a day old");
   assert.deepEqual(await (await gate(0, 0)).resting(), { why: "the balance set for this server leaves no room for a limited lookup, so none is sent", until: null });
 });
 

@@ -236,7 +236,7 @@ test("Q20 the reason that has no end wins: the event before the day, and the day
   assert.equal((await thrown(today))![0], day);
   await daily.add(`takenby:failed:${failed}`, 8, null);
   const [why, again] = (await thrown(today))!;
-  assert.match(why!, /failed in the last 24 hours/);
+  assert.match(why!, /counted in the last 24 hours/);
   assert.equal(again, new Date((failed + 25) * HOUR).toISOString());
   assert.deepEqual([(await today.left()).why, await today.startsAgain()], [why, again]);
   // The router's credits have no known end either.

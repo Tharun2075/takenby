@@ -63,7 +63,7 @@ for (const [kind, make] of STORES) test(`RL1 ${kind}: 8 refusals close paid call
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   open.push(server);
   const health = async () => ((await (await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/healthz`)).json()) as { paidLookups: string }).paidLookups;
-  assert.match(await health(), /^resting: 8 limited lookups failed/);
+  assert.match(await health(), /^resting: 8 failures of limited lookups were counted/);
   await assert.rejects(credits.begin(), /refused us/);
   const before = paidCounts(all());
   assert.equal(Object.keys(before).length, 4, "the mark, the event, the day and a visitor");
@@ -79,7 +79,7 @@ for (const [kind, make] of STORES) test(`RL1 ${kind}: 8 refusals close paid call
 for (const [kind, make] of STORES) test(`RL2 ${kind}: a restart before, in between and after changes nothing, and the record stays`, async () => {
   const { connect, all } = await make();
   const { given } = await closed(connect);
-  assert.match((await process_(await connect()).resting())!.why, /^8 limited lookups failed/);
+  assert.match((await process_(await connect()).resting())!.why, /^8 failures of limited lookups were counted/);
   const counts = paidCounts(all());
   await release(await connect(), { ...given, failed: 3 });
   assert.equal((await process_(await connect()).resting()), null, "5 stand, so two more fit");

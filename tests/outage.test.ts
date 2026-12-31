@@ -8,15 +8,16 @@ import { type CountStore, MemoryCounts } from "../src/counts.ts";
 import { Credits, dayCount, EVENT } from "../src/credits.ts";
 import type { FullAnswer, FullShortlist } from "../src/server.ts";
 import { failuresIn, GATE, HOUR } from "../src/gate.ts";
+import { Heard } from "../src/heard.ts";
 import { McpTools } from "../src/mcp.ts";
 import { Planner } from "../src/planner.ts";
-import { ROUTER_DOWN } from "../src/reliability.ts";
+import { CallError, ROUTER_DOWN } from "../src/reliability.ts";
 import { RouterClient } from "../src/router.ts";
 import { createApp } from "../src/server.ts";
 import { LIMITS } from "../src/settings.ts";
 import { browser, found, type Page, pause } from "./browser.ts";
-import { opened, reply, type Sent } from "./helpers.ts";
-import { PAID } from "./holders.ts";
+import { opened, recordedSearch, reply, type Sent, setup } from "./helpers.ts";
+import { answerOf, PAID } from "./holders.ts";
 import { type Does, standInRouter } from "./stand-in-router.ts";
 
 const closing: (() => void)[] = [];
@@ -219,7 +220,107 @@ test("OT11 when 8 failures are the reason, that is what is said, also while the 
   const answer = await w.get(ONE);
   assert.equal(w.paid(), 0);
   const { web } = answer.checks;
-  assert.ok(web.state === "failed" && web.resting && /^8 limited lookups failed in the last 24 hours/.test(web.why), JSON.stringify(web));
+  assert.ok(web.state === "failed" && web.resting && /^8 failures of limited lookups were counted in the last 24 hours/.test(web.why), JSON.stringify(web));
+});
+
+/** The real app on a clock that runs 20 times as fast, before services of which some never answer. The clock of the counts may be put forward. */
+async function hanging(never: RegExp, work: (h: { get: <T = FullAnswer>(path: string) => Promise<T>; health: () => Promise<string>; sent: Sent[]; failures: () => Promise<number>; later: (ms: number) => void; only: (never: RegExp) => void }) => Promise<void>): Promise<void> {
+  const FASTER = 20;
+  const { setTimeout: timer } = globalThis;
+  const now = performance.now.bind(performance);
+  let [ahead, silent] = [0, never];
+  const clock = () => Date.now() + ahead;
+  const store = opened(new MemoryCounts(clock));
+  const credits = new Credits(store, LIMITS, clock, GATE);
+  const { answerTo } = setup();
+  const sent: Sent[] = [];
+  const client = new RouterClient({ credits, tools: { run: async (tool, code) => {
+    if (tool === "search") return recordedSearch(code);
+    const call = JSON.parse(code.slice(code.indexOf("(", 12) + 1, -1)) as Sent;
+    sent.push(call);
+    return silent.test(call.route_id) ? new Promise(() => {}) : answerOf(call) ?? answerTo(call);
+  } } });
+  const checker = new Checker({ router: client, planner: new Planner(client), cache: new AnswerCache(), spacingMs: 0 });
+  const server = createApp({ checker, credits, counts: store, visitorCredits: 1000, visitorChecks: 100 });
+  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+  const get = async <T,>(path: string) => (await (await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}${path}`)).json()) as T;
+  const start = now();
+  globalThis.setTimeout = Object.assign((run: (...args: unknown[]) => void, ms = 0, ...args: unknown[]) => timer(run, ms / FASTER, ...args), timer) as unknown as typeof setTimeout;
+  performance.now = () => start + (now() - start) * FASTER;
+  try {
+    await work({ get, sent, health: async () => (await get<{ paidLookups: string }>("/healthz")).paidLookups, later: (ms) => { ahead += ms; }, only: (never) => { silent = never; },
+      failures: async () => (await failuresIn(store, clock())).reduce((sum, { n }) => sum + n, 0) });
+  } finally {
+    globalThis.setTimeout = timer;
+    performance.now = now;
+    server.closeAllConnections();
+    server.close();
+  }
+}
+const calls = (sent: Sent[], service: string) => sent.filter((s) => s.route_id.startsWith(`${service}:`)).length;
+
+test("OT14 only the first web search service hangs: the second one answers, no pause and no word about Produck, and paid calls rest at 8 failures with the true reason", () => hanging(/^tavily:/, async ({ get, health, sent, failures, later }) => {
+  const list = await get<FullShortlist>(THREE);
+  assert.equal(list.outage, undefined);
+  assert.ok(calls(sent, "tavily") >= 3 && calls(sent, "exa") >= 3, `${calls(sent, "tavily")} and ${calls(sent, "exa")}`);
+  const said = [JSON.stringify(list)];
+  let rested = false;
+  for (const name of ["Tamberly", "Quillhaven", "Orbelin", "Zindlebarn", "Farrowmere"]) {
+    later(70_000);
+    const before = await failures();
+    const [timedOut, answered] = [calls(sent, "tavily"), calls(sent, "exa")];
+    const answer = await get(`/api/check?name=${name}`);
+    said.push(JSON.stringify(answer));
+    assert.equal(answer.outage, undefined, name);
+    assert.equal(await failures(), before + calls(sent, "tavily") - timedOut, "each time-out is a failure of its own");
+    const { web } = answer.checks;
+    if (before < 7) assert.ok(web.state === "answered" && calls(sent, "exa") > answered, `${name}: ${before} failures, ${JSON.stringify(web)}`);
+    if (before >= 8) {
+      rested = true;
+      assert.ok(web.state === "failed" && web.resting && /^8 failures of limited lookups were counted in the last 24 hours \(an outage counts as one\), so we send no more/.test(web.why), JSON.stringify(web));
+    }
+    assert.doesNotMatch(await health(), /paused|no answer/, name);
+  }
+  assert.ok(rested);
+  assert.equal(await failures(), 8);
+  assert.match(await health(), /^resting: 8 failures of limited lookups were counted/);
+  assert.doesNotMatch(said.join(), new RegExp(`${ROUTER_DOWN}|the router did not answer`));
+}));
+
+test("OT15 all paid calls hang: a pause and the true sentence, and all time-outs of the row are one failure, also those before it was clear", () => hanging(PAID, async ({ get, health, sent, failures, later, only }) => {
+  const list = await get<FullShortlist>(THREE);
+  assert.ok(list.outage && list.names.every((n) => n.missing.length > 0));
+  assert.ok(JSON.stringify(list).includes(ROUTER_DOWN));
+  assert.match(await health(), /paused: the router did not answer/);
+  assert.ok(sent.filter((s) => PAID.test(s.route_id)).length >= 3);
+  assert.equal(await failures(), 1);
+  for (const name of ["Tamberly", "Quillhaven", "Orbelin", "Zindlebarn"]) {
+    later(70_000);
+    assert.ok((await get(`/api/check?name=${name}`)).outage, name);
+    assert.equal(await failures(), 1, name);
+  }
+  only(/^$/);
+  later(70_000);
+  assert.equal((await get("/api/check?name=Farrowmere")).outage, undefined);
+  assert.deepEqual([await health(), await failures()], ["open", 1]);
+}));
+
+test("OT17 when all paid calls hung and then only one service goes on hanging, the pauses end by themselves", () => hanging(PAID, async ({ get, health, later, only }) => {
+  await get(ONE);
+  assert.match(await health(), /paused/);
+  only(/^tavily:/);
+  let rounds = 0;
+  for (; rounds < 5 && (await health()) !== "open"; rounds++) {
+    later(70_000);
+    await get(`/api/check?name=${["Tamberly", "Quillhaven", "Orbelin", "Zindlebarn", "Farrowmere"][rounds]}`);
+  }
+  assert.ok(rounds <= 4, `${rounds}: ${await health()}`);
+}));
+
+test("OT16 time-outs speak for the router when three in a row went to more than one service or to its search, never when one service alone is silent", () => {
+  const late = new CallError("timeout", "no answer within 8 s");
+  const last = (...to: string[]) => { const heard = new Heard(); return to.map((service) => heard.tell(service ? "paid" : "search", late, service)).at(-1); };
+  assert.deepEqual([last("a", "a", "a", "a", "a"), last("a", "b"), last("a", "a", "b"), last("", "", ""), last("b", "a", "a", "a")], [false, false, true, true, false]);
 });
 
 const skip = found ? false : "no Chromium is installed here";

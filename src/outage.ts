@@ -7,6 +7,7 @@
  * failures from the first one until a paid call is answered again are one run, and a run counts once (gate.ts).
  */
 import { type CountStore, MemoryCounts } from "./counts.ts";
+import { failedIn, HOUR } from "./gate.ts";
 import { CallError, ROUTER_DOWN } from "./reliability.ts";
 
 /** So long no paid call is sent after the last time the router did not answer. */
@@ -87,6 +88,18 @@ export class Outage {
         return;
       }
     } catch { /* The store is away, and so no paid call is made. */ }
+  }
+
+  /** Time-outs that were written down one by one before it was clear that the router is silent. With all others of this run they are one failure. Never throws. */
+  async gather(alone: { at: number; ended: Promise<void> }[]): Promise<void> {
+    if (alone.length === 0) return;
+    try {
+      await Promise.all(alone.map(({ ended }) => ended));
+      for (const { at } of alone.slice((await joinsRun(this.#store)) ? 0 : 1)) {
+        const { key, until } = failedIn(Math.floor(at / HOUR));
+        await this.#store.add(key, -1, until, true);
+      }
+    } catch { /* Then they stay counted. */ }
   }
 
   /** A paid call was answered, with whatever. One that was sent before the pause does not shorten it. Never throws. */

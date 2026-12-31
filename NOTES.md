@@ -496,8 +496,11 @@ The router answered 503 for about a minute. Failures of 24 hours used, and paid 
 | up after 30 seconds, asked again | 8 (8) | 1 (2) |
 | up after 70 seconds, asked again | 7 (9) | 1 (4) |
 
-A slow service and a router that hangs look the same from here. So a paid call that times out belongs to the same run of failures as the one before it, until one is
-answered. That lets a service that only hangs count once, too; each of its calls still counts for the day.
+A slow service and a router that hangs look the same from one call. At first three time-outs in a row were an outage, whatever they were sent to, so one web search service
+that hung stopped the paid calls of everybody again and again. Now they must have gone to more than one service, or to a search of the router. With a stand-in, only Tavily
+hanging, three names and then five more: before, a pause each time and no call to Exa; now no pause, Exa answers, and paid calls rest at 8 failures. For that a paid
+time-out has no second try when it would leave no time for the next service: twice 8 seconds left none of the 18.5. If all hang first and only one goes on hanging, up to
+three more pauses may pass before that is clear.
 
 ## The page in fewer words, 31 December 2026: words and layout, no paid call
 

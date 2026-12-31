@@ -610,6 +610,8 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
   for paid calls, halfway through a check, for three names, for two visitors at once, up again after 30 and after 70 seconds. No outage counts for more than
   one failure, ten pauses in a row neither, a second outage after an answered call is a second one. Two instances or a restart send no burst. Each paid call
   still counts for the day. An error of one service keeps its second try and its spare.
+- OT14 Only the first web search service hangs, for three names and then five more: the second one answers, no pause, no word about Produck on the page or in
+  `/healthz`, rest at 8 failures with the true reason. OT15 All paid calls hang: a pause, the true sentence, one failure. OT16 Which time-outs speak for the router. OT17 When all hung and then only one goes on hanging, the pauses end by themselves.
 - OT12 at 1280, 375 and 320 px and OT13 "Try again" in a real browser: pressed too early it sends nothing, says how long and moves nothing; then the
   full result comes while what was found stays, for one name, for a comparison, and when nothing at all had answered.
 - FS1 to FS8 (`tests/first-screen.test.ts`) In a real browser. The form holds the name and the kind of the saved result beside it; Check opens that run
@@ -617,6 +619,8 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
   by 667 and 320 by 568 px the saved advice is on the first screen, and at every width, light and dark, nothing of the page appears late. A result has its
   three lines first, "taken" is said at no moment, each website stands once with its title as a title, no sentence stands twice, and a missing check is
   seen without a press. What a word means stands apart from the holders. When no line comes for 60 seconds the page says so and keeps what was found.
+- FS9 (`tests/first-screen.test.ts`) Check, Enter and the live button do nothing before the script runs, held back for 3 seconds; then Check opens the saved run without a call.
+  FS10 They also work when what the page loads later fails.
 - CW11 (`tests/counted-words.test.ts`) With `HELD_BALANCE` at 0, 25, 50, 75, 100, 150 and 200, one test each: what is said of the lookups that are
   kept is true, and never more are kept than there are. CW12 A project with one star reads "1 star".
 - SW1 to SW3 (`tests/saved-words.test.ts`) No file in `runs/` holds a derived sentence that the code of today would not write. An old one is found wherever it

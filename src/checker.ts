@@ -910,7 +910,7 @@ export class Checker {
         started = performance.now();
         earlier = undefined;
         first = asked.get(sameCall);
-        const call = first ?? this.#router.call({ service, routeId, paid: route.paid, timeoutMs: route.way.timeoutMs ?? need.timeoutMs, args, isUseless, until: () => report.limit.until, spender: report.purse?.[ON_WEBSITES.includes(part) ? "sites" : "checks"], ...(need.id === "companies" && !job.missing && { keep: NOT_FOR_COMPANIES }) });
+        const call = first ?? this.#router.call({ service, routeId, paid: route.paid, timeoutMs: route.way.timeoutMs ?? need.timeoutMs, args, isUseless, hasNext: left.some((r) => !r.way.spare), until: () => report.limit.until, spender: report.purse?.[ON_WEBSITES.includes(part) ? "sites" : "checks"], ...(need.id === "companies" && !job.missing && { keep: NOT_FOR_COMPANIES }) });
         asked.set(sameCall, call);
         return wait(service, call);
       };

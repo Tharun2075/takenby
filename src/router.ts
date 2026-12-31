@@ -26,6 +26,8 @@ export interface RouteCall {
   keep?: number | undefined;
   /** Whether a paid answer is of no use, although the call went well. Then it is a failure, written down before the place is given back. */
   isUseless?: ((answer: Pick<RouteAnswer, "body" | "truncated" | "warnings">) => boolean) | undefined;
+  /** Whether another service can be asked when this one fails. After a time-out there is no second try that would leave no time for it. */
+  hasNext?: boolean | undefined;
   /** When the check it belongs to must be done, as a time of performance.now(). It may move while the call runs. */
   until?: number | (() => number) | undefined;
 }
@@ -72,6 +74,10 @@ export class RouterClient {
   readonly #options: RouterOptions;
   readonly #heard: Heard;
   readonly #outage: Outage;
+  /** When time-outs last showed that the router is silent. */
+  #silentAt = -Infinity;
+  /** Paid time-outs since the last paid answer that were written down one by one, because each may be one slow service. */
+  #alone: { at: number; ended: Promise<void> }[] = [];
 
   constructor(options: RouterOptions) {
     this.#options = options;
@@ -87,12 +93,15 @@ export class RouterClient {
   isPaused(): Promise<boolean> {
     return this.#outage.isResting();
   }
-  /** After each try, whatever it was for. A time-out alone may be one slow service. It is the router's when several tries in a row had no answer. */
+  /** After each try, whatever it was for. A time-out may be one slow service. It is the router's when several in a row went to more than one, or to its search. */
   async #tell(channel: Channel, error: CallError | null, began: number, service?: string): Promise<void> {
     if (error?.kind === "timeout" && this.#options.tools.isConnected?.() === false) error.unreached = true;
-    this.#heard.tell(channel, error, service);
-    if (error?.kind === "timeout" && this.#heard.trouble()?.kind === "no answer") error.unreached = true;
+    if (this.#heard.tell(channel, error, service)) this.#silentAt = this.#outage.now;
+    // One that was on its way at that moment belongs to the same row.
+    const isSilent = error?.kind === "timeout" && began <= this.#silentAt;
+    if (isSilent) error.unreached = true;
     if (error?.down) await this.#outage.begin(error.message, error.kind === "timeout" ? began : undefined);
+    if (isSilent) await this.#outage.gather(this.#alone.splice(0));
   }
 
   /** Why no paid call can run, as the last answers told. It is only reported: nothing is asked and nothing is stopped. */
@@ -129,6 +138,7 @@ export class RouterClient {
     let turn: PaidCall | null = null;
     let useless = false;
     let pass: Pass | null = null;
+    let wasLate = false;
     let began = this.#outage.now;
     const tell = async (error: CallError | null) => { if (!this.isFaulted(call.service)) await this.#tell(call.paid ? "paid" : "free", error, began, call.service); };
     // A paid call waits for its turn, is counted before it is made, and tells how it ended, whatever happens to it.
@@ -152,15 +162,20 @@ export class RouterClient {
       after: async (error) => {
         // First of all, because giving the place back lets the next one go.
         await tell(error);
-        // A service that is slow for once and a router that is down look the same from here, until a paid call is answered.
-        const isSilent = error !== null && (error.down || error.kind === "timeout");
-        if (!isSilent) await this.#outage.answered();
+        const [isSilent, isLate] = [error?.down === true, error?.kind === "timeout"];
+        wasLate = isLate;
+        if (!isSilent && !isLate) {
+          this.#alone = [];
+          await this.#outage.answered();
+        }
         // The router refused it, so nothing was paid.
         if (error?.kind === "out_of_credits") paid--;
-        await turn?.end(!error ? (useless ? "failed" : "ok") : error.kind === "out_of_credits" ? "empty" : error.kind === "auth" ? "refused" : isSilent ? "silent" : "failed", error?.kind === "timeout" ? began : undefined);
+        const ended = turn?.end(!error ? (useless ? "failed" : "ok") : error.kind === "out_of_credits" ? "empty" : error.kind === "auth" ? "refused" : isSilent ? "silent" : "failed", isLate ? began : undefined);
+        if (ended && isLate && !isSilent) this.#alone.push({ at: this.#outage.now, ended });
+        await ended;
         await pass?.end();
       },
-      mayRetry: async () => (await this.#outage.state()) === null && spender.mayTryAgain(),
+      mayRetry: async () => !(wasLate && call.hasNext && (until() ?? Infinity) - performance.now() < call.timeoutMs + LEAST_PAID_MS) && (await this.#outage.state()) === null && spender.mayTryAgain(),
     } : { after: tell };
     try {
       const { value, attempts } = await reliably(async (signal) => {

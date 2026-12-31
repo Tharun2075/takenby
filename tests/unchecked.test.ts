@@ -294,10 +294,12 @@ test("UC8 what the last answers mean: a free answer does not open what is closed
   assert.equal(services.trouble(), null);
 
   const slow = heard();
-  for (let i = 0; i < 2; i++) slow.tell("paid", late);
+  for (let i = 0; i < 2; i++) slow.tell("paid", late, "one");
   assert.equal(slow.trouble(), null);
   slow.tell("free", null);
-  slow.tell("paid", late);
+  slow.tell("paid", late, "one");
+  assert.equal(slow.trouble(), null, "one service alone, however often");
+  slow.tell("paid", late, "two");
   assert.equal(slow.trouble()!.why, "the paid services do not answer");
   slow.tell("paid", errorFromStatus(500, "inner"));
   assert.equal(slow.trouble(), null);
@@ -306,9 +308,9 @@ test("UC8 what the last answers mean: a free answer does not open what is closed
 test("UC9 reasons that differ are each said once, with what they stand behind; when it is the router itself, that is the whole reason", () => {
   const failed = (why: string) => ({ service: "", ms: 0, cached: false, state: "failed" as const, why });
   const reason = (free: string) => {
-    const checks = Object.fromEntries((["domains", "legal", "encyclopedia", "companies", "code", "web"] as const).map((id) => [id, { id, ...failed(id === "companies" || id === "web" ? "8 limited lookups failed" : free) }]));
+    const checks = Object.fromEntries((["domains", "legal", "encyclopedia", "companies", "code", "web"] as const).map((id) => [id, { id, ...failed(id === "companies" || id === "web" ? "8 failures of limited lookups were counted" : free) }]));
     return judge({ name: "Velmora", checks: checks as any, followUps: { meanings: null, repo: null, variants: null }, ran: [] }).reason;
   };
-  assert.equal(reason("the service had an error (500)"), "For domains, the company register, the encyclopedia and code projects: the service had an error (500). For companies and web pages: 8 limited lookups failed.");
+  assert.equal(reason("the service had an error (500)"), "For domains, the company register, the encyclopedia and code projects: the service had an error (500). For companies and web pages: 8 failures of limited lookups were counted.");
   assert.equal(reason("the router refused access (401)"), "The reason: the router refused access (401). Every check goes through Produck’s router.");
 });

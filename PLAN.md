@@ -457,17 +457,17 @@ saved and costs nothing. Rules in `src/shortlist.ts`:
   it, and the reason once. When the router itself refused, that alone is the reason. `/healthz` reports what the router's last answers
   were (`src/heard.ts`).
 - **The router itself is down** (`src/outage.ts`, in the same store): it answers 5xx, cannot be reached, or lets three tries in a row
-  hang. Then no paid call is sent for 60 seconds, in any check and any process: no second try, no spare, no website search. Free
+  time out that went to more than one service or to its search. One service that hangs alone is no outage: its time-outs are failures of that service. Then no paid call is sent for 60 seconds, in any check and any process: no second try, no spare, no website search. Free
   calls keep their second try. After that one paid call goes first; the others wait for it, and go when it was answered. When it fails,
   the pause starts again. An error of one service inside a good answer of the router is not meant.
-- **One outage is one failure**: all paid calls without an answer, from the first until one is answered again, count once in the
+- **One outage is one failure**: all paid calls without an answer, from the first until one is answered again, also the time-outs before it was clear, count once in the
   failures of 24 hours, whoever made them. In the counts of the day, the event and the visitor each still counts.
 - **The page says** that Produck did not answer, that this says nothing about the name, what was checked and what was not, with a
   button "Try again". In the pause it sends nothing and says in how many seconds. After it, it asks only for what is missing.
 - **The gate** (`src/gate.ts`), in the same store: a paid call takes one of `PAID_AT_ONCE` slots, or waits for one within
   the time of its check. A slot ends by itself after 30 s, so a process that dies keeps none. Each paid call that was
   sent and did not end in a usable answer counts for 24 hours, kept by the hour, so for up to 25. Paid calls rest when
-  25 x (failed + on their way + 1) is more than `HELD_BALANCE`. With fewer than 3 more failures left there is no second
+  25 x (failures counted + on their way + 1) is more than `HELD_BALANCE`. With fewer than 3 more failures left there is no second
   try. The process remembers which failures it wrote were refusals (401, 402 or 403); when that is all of them, the reason says so. After `out_of_credits` they rest for 10 minutes, and then a single call finds out. The 25 credits are what we
   were told on 30 December 2026 about another team's account; we have not seen it on ours.
 - **Finishing** (`src/finish.ts`): a check of which some calls got no turn, or had no time left, is asked for once more by
@@ -539,7 +539,7 @@ come for 60 seconds the page stops waiting, says so, and keeps what was found. O
 - Node 22 runs the TypeScript directly, and the server takes the types out of the
   page script when it starts. There is no build step.
 - `node:http`, no web framework. Direct packages: the MCP SDK, zod and parse5 (all MIT).
-- One retry, only for 429, 5xx, a timeout and network faults, and none for a paid call while the router itself is down. A second try of a paid call
+- One retry, only for 429, 5xx, a timeout and network faults, and none for a paid call while the router itself is down, or after a timeout when no time would be left for the next service. A second try of a paid call
   counts as one more credit, as the first one may have gone through. A try or a service that never got its turn, or was
   stopped by our own limit, never hides the error of the one before it.
 - The credit price of a route is not published. The limits count each try of an `instant` route as one call and

@@ -27,8 +27,8 @@ const CASES: [string, Does, string][] = [
   ["the router answers 403", { router: 403 }, "the router refused access (403)"],
   ["the router answers 200 and tells of a 401", { service: { result: null, error: { status: 401 } } }, "the router refused access (401)"],
 ];
-const TODAY = "8 limited lookups failed in the last 24 hours, so we send no more until some of them are a day old";
-const REFUSED = "8 limited lookups failed in the last 24 hours, all of them because the paid services or the router refused us, so we send no more until some of them are a day old";
+const TODAY = "8 failures of limited lookups were counted in the last 24 hours (an outage counts as one), so we send no more until some of them are a day old";
+const REFUSED = "8 failures of limited lookups were counted in the last 24 hours, all of them because the paid services or the router refused us, so we send no more until some of them are a day old";
 const FREE = ["domains", "legal", "encyclopedia", "code"];
 
 /** The app as main.ts makes it, before a router that answers paid calls with `does`. */

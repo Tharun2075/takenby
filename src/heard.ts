@@ -12,7 +12,9 @@ const SILENT_TRIES = 3;
 const SILENT = "the router does not answer";
 
 interface Refusal { why: string; since: number; /** Something that asks for less was refused too, so it was no matter of paying. */ below: boolean }
-interface Unanswered { tries: number; since: number }
+interface Unanswered { tries: number; since: number; /** What the last time-outs in a row were sent to: a service, or "" for a search of the router. */ late: string[]; /** It is the router, and not one slow service. */ router: boolean }
+/** Time-outs speak for the router only when they went to more than one service, or to its own search. */
+const isRouter = (late: string[]) => late.length === SILENT_TRIES && (late.includes("") || new Set(late).size > 1);
 export interface Trouble { kind: "refused" | "no answer"; why: string; since: number }
 
 export class Heard {
@@ -39,12 +41,17 @@ export class Heard {
     return this.#last < at && this.#lastUnanswered >= at;
   }
 
-  /** After each try: null when a good answer came. */
-  tell(channel: Channel, error: CallError | null, service = ""): void {
+  /** After each try: null when a good answer came. Gives whether this was a time-out that, with those before it, speaks for the router. */
+  tell(channel: Channel, error: CallError | null, service = ""): boolean {
+    let silent = false;
     const nothing = error?.kind === "timeout" || error?.kind === "network" || (error?.kind === "server_error" && error.layer === "outer");
     if (nothing) {
       this.#lastUnanswered = performance.now();
-      const more = (had: Unanswered | null) => ({ tries: (had?.tries ?? 0) + 1, since: had?.since ?? this.#now() });
+      const more = (had: Unanswered | null): Unanswered => {
+        const late = error?.kind === "timeout" ? [...(had?.late ?? []), service].slice(-SILENT_TRIES) : [];
+        silent ||= isRouter(late);
+        return { tries: (had?.tries ?? 0) + 1, since: had?.since ?? this.#now(), late, router: had?.router || late.length === 0 || isRouter(late) };
+      };
       this.#unanswered = more(this.#unanswered);
       if (channel === "paid") this.#paidUnanswered = more(this.#paidUnanswered);
     } else {
@@ -59,11 +66,12 @@ export class Heard {
     }
     const trouble = this.trouble();
     const text = trouble ? `${trouble.kind}: ${trouble.why}` : "";
-    if (text === this.#said) return;
+    if (text === this.#said) return silent;
     this.#said = text;
     this.#log(!trouble ? "The router answers again." : trouble.kind === "refused"
       ? `No paid call can run: ${trouble.why}. Look at the key (PRODUCK_API_KEY), the plan and the credits in the Produck dashboard. Checks are still tried.`
       : `No paid call can run: ${trouble.why}. None is sent for a while.`);
+    return silent;
   }
 
   /** Why no paid call can run, as far as the last answers tell. Null when nothing speaks against it. */
@@ -71,8 +79,8 @@ export class Heard {
     const refused = CHANNELS.flatMap((c) => this.#refused[c] ?? []);
     const last = refused.at(-1);
     if (last) return { kind: "refused", why: last.why, since: Math.min(...refused.map((r) => r.since)) };
-    if (this.#unanswered && this.#unanswered.tries >= SILENT_TRIES) return { kind: "no answer", why: SILENT, since: this.#unanswered.since };
-    if (this.#paidUnanswered && this.#paidUnanswered.tries >= SILENT_TRIES) return { kind: "no answer", why: "the paid services do not answer", since: this.#paidUnanswered.since };
+    if (this.#unanswered?.router && this.#unanswered.tries >= SILENT_TRIES) return { kind: "no answer", why: SILENT, since: this.#unanswered.since };
+    if (this.#paidUnanswered?.router && this.#paidUnanswered.tries >= SILENT_TRIES) return { kind: "no answer", why: "the paid services do not answer", since: this.#paidUnanswered.since };
     return null;
   }
 

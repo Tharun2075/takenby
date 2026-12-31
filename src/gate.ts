@@ -46,11 +46,14 @@ const stopped = ({ why, until }: Resting) => Object.assign(new CallError("budget
 export const NO_TURN = "too many checks were running at once, and its turn did not come in time";
 /** With a small balance fewer fit than are to be kept. Then every one of them is kept, and no higher number is said. */
 const lastOf = (keep: number, most: number) => (most === 1 ? "it is" : keep < most ? `the last ${keep === 1 ? "of them is" : `${keep} of them are`}` : most === 2 ? "both are" : `all ${most} are`);
+/** The number is that of the failures we count, not of the lookups that failed: all of one outage are one. */
+const countedSaid = (n: number) => `${n} failure${n === 1 ? "" : "s"} of limited lookups ${n === 1 ? "was" : "were"} counted in the last 24 hours`;
+const AS_ONE = "an outage counts as one";
 /** A failure is written down before its place is given back, so for a moment one lookup is in both counts. No number is said for what is running, only that something may be. */
 const keptSaid = (failed: number, keep: number, most: number, mayRun = false) => (failed === 0 || most <= keep
   // Nothing failed, or so few fit that all are kept anyway. So a failure is not the reason. The number is what the balance leaves room for.
   ? `at most ${most} limited lookup${most === 1 ? "" : "s"} may fail in 24 hours${mayRun ? ", others may still have been running" : ""}, and ${lastOf(keep, most)} kept for ${keep >= NOT_FOR_STEP ? "what visitors ask for themselves" : "the web search"}`
-  : `${failed} limited lookup${failed === 1 ? "" : "s"} failed in the last 24 hours, ${mayRun ? "and others may still have been running, " : ""}so we keep the rest for other questions`);
+  : `${countedSaid(failed)} (${AS_ONE}), ${mayRun ? "and others may still have been running, " : ""}so we keep the rest for other questions`);
 const EMPTY = "our credits at the router are used up";
 
 const slotKey = (i: number) => `takenby:slot:${i}`;
@@ -105,7 +108,7 @@ export class Gate {
     const last = failures.find(({ n }) => (left -= n) + 1 <= this.#most);
     // Then the balance is too small for a single one, whatever happened before.
     if (this.#most < 1) return { why: "the balance set for this server leaves no room for a limited lookup, so none is sent", until: null };
-    return { why: `${all} limited lookup${all === 1 ? "" : "s"} failed in the last 24 hours${this.#allRefused(failures) ? `, ${all === 1 ? "" : "all of them "}because the paid services or the router refused us` : ""}, so we send no more until ${all === 1 ? "it is" : "some of them are"} a day old`, until: last && all > 0 ? (last.hour + KEPT_HOURS + 1) * HOUR : null };
+    return { why: `${countedSaid(all)}${this.#allRefused(failures) ? `, ${all === 1 ? "" : "all of them "}because the paid services or the router refused us` : ` (${AS_ONE})`}, so we send no more until ${all === 1 ? "it is" : "some of them are"} a day old`, until: last && all > 0 ? (last.hour + KEPT_HOURS + 1) * HOUR : null };
   }
   /** Whether this process has seen every one of these failures, and each was a refusal. */
   #allRefused(failures: Hours): boolean {

@@ -178,7 +178,7 @@ test("ST10 failed lookups: with 4 of the 8 that fit left the step does not start
     const w = await world({ store, limits: { daily: 1000, event: 1000, visitor: 1000 } });
     const { next } = await w.check("name=Velmora&step=1");
     assert.equal(next?.starts, starts, `${failed} failed: ${next?.why}`);
-    if (!starts) assert.match(next!.why!, new RegExp(`^${failed} limited lookups failed in the last 24 hours, so we (keep the rest for other questions|send no more)`));
+    if (!starts) assert.match(next!.why!, new RegExp(`^${failed} failures of limited lookups were counted in the last 24 hours \\(an outage counts as one\\), so we (keep the rest for other questions|send no more)`));
   }
   const store = opened(new MemoryCounts());
   const w = await world({ store, limits: { daily: 1000, event: 1000, visitor: 1000 }, override: (s) => (isOnSites(s) && PAID.test(s.route_id) ? reply(500, null) : undefined) });

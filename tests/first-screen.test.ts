@@ -83,6 +83,53 @@ test("FS3 four samples open saved results without a call, each says what it show
   assert.equal(w.sent.length, before, "nobody was asked");
 }));
 
+test("FS9 pressed before the script runs, neither Check nor Enter nor the live button sends anything; after it Check opens the saved run", { skip }, () => onPage({}, async (page, w) => {
+  // The page comes through a server that holds back its script for 3 seconds.
+  const asked: string[] = [];
+  const slow = createServer(async (request, response) => {
+    asked.push(request.url!);
+    if (request.url === "/app.js") await pause(3000);
+    const from = await fetch(`${w.base}${request.url}`);
+    response.writeHead(from.status, { "content-type": from.headers.get("content-type")! }).end(Buffer.from(await from.arrayBuffer()));
+  });
+  await new Promise<void>((done) => slow.listen(0, "127.0.0.1", done));
+  try {
+    const before = w.sent.length;
+    const base = `http://127.0.0.1:${(slow.address() as AddressInfo).port}`;
+    await page.open(`${base}/`, 1280);
+    await until(page, `document.readyState === "interactive" && document.getElementById("example") !== null`);
+    for (const id of ["go", "example"]) {
+      const [x, y] = await page.js(`(() => { const r = document.getElementById("${id}").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
+      await page.press(x, y, 1);
+    }
+    for (const id of ["name", "kind"]) {
+      await page.js(`document.getElementById("${id}").focus()`);
+      for (const type of ["keyDown", "keyUp"]) await page.send("Input.dispatchKeyEvent", { type, key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, ...(type === "keyDown" && { text: "\r" }) });
+    }
+    await pause(200);
+    assert.deepEqual(await page.js(`[document.readyState, location.pathname + location.search, document.getElementById("go").disabled]`), ["interactive", "/", true], "the script has not run yet");
+    await until(page, STARTED);
+    assert.deepEqual([asked.filter((path) => path === "/" || /^\/(?:\?|api)/.test(path)), await page.js("location.search")], [["/"], ""], "one page and no check");
+    assert.deepEqual(await page.js(`["go", "example"].map((id) => document.getElementById(id).disabled)`), [false, false]);
+    await page.js(click("go"));
+    await until(page, `location.pathname === "/saved-one-kind" && ${DONE}`);
+    assert.equal(w.sent.length, before, "nobody was asked");
+  } finally {
+    slow.closeAllConnections();
+    slow.close();
+  }
+}));
+
+test("FS10 the buttons work also when what the page loads after its start fails", { skip }, () => onPage({}, async (page, w) => {
+  await page.send("Network.enable");
+  await page.send("Network.setBlockedURLs", { urls: ["*/saved.json", "*/saved-comparison.json"] });
+  await page.open(`${w.base}/`, 1280);
+  await until(page, `document.readyState === "complete" && document.getElementById("compared").hidden`);
+  assert.deepEqual(await page.js(`["go", "example"].map((id) => document.getElementById(id).disabled)`), [false, false]);
+  await page.js(click("go"));
+  await until(page, `location.pathname === "/saved-one-kind"`);
+}));
+
 test("FS4 on a small phone the advice of the saved result stands on the first screen, and nothing of the page moves while it starts", { skip }, () => onPage({}, async (page, w) => {
   for (const [width, height] of [[1280, 900], [375, 667], [320, 568]] as const) for (const dark of [false, true]) {
     await page.open("about:blank", width, dark);

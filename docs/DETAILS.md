@@ -5,7 +5,7 @@ For developers. The [README](../README.md) says what TakenBy does and shows one 
 Three numbers. The first is from the saved test output, [test-output.txt](test-output.txt), the others from
 [the saved run](../runs/saved-run.json):
 
-- **838** automatic tests, and none fails
+- **844** automatic tests, and none fails
 - **1 of 1** failed searches in the saved run was answered by another service (a refusal that we did
   not cause)
 - **4** paid calls for that whole check, three chosen websites included
@@ -139,13 +139,13 @@ them. A failure that **we caused ourselves** is in a second run, labelled so; se
 
 - **Sign-in.** The key stays on the server and is sent only to the router ([src/mcp.ts:93](../src/mcp.ts#L93)).
   401, 402 and 403 mean "refused access" and are never tried again ([src/reliability.ts:116](../src/reliability.ts#L116)).
-  GitHub's 403 "rate limit exceeded" is named as a rate limit ([src/router.ts:209](../src/router.ts#L209)).
-- **Two layers.** The router can fail ([src/router.ts:67](../src/router.ts#L67)), and so can the service behind
-  it, inside a good router answer ([src/router.ts:207](../src/router.ts#L207)). Both are read.
+  GitHub's 403 "rate limit exceeded" is named as a rate limit ([src/router.ts:224](../src/router.ts#L224)).
+- **Two layers.** The router can fail ([src/router.ts:69](../src/router.ts#L69)), and so can the service behind
+  it, inside a good router answer ([src/router.ts:222](../src/router.ts#L222)). Both are read.
 - **One retry**, only for 429, 5xx, a timeout or a broken connection
   ([src/reliability.ts:86](../src/reliability.ts#L86), [src/reliability.ts:143](../src/reliability.ts#L143)). Retry-After is
   respected; if it asks for more than 3 seconds we stop ([src/reliability.ts:215](../src/reliability.ts#L215)).
-- **Next service.** When a service still fails, the next one the search returned is used
+- **Next service.** After a timeout of a paid call there is no second try when it would leave no time for the next service. When a service still fails, the next one the search returned is used
   ([src/checker.ts:861](../src/checker.ts#L861)). Web, code and website searches have two or three, the
   encyclopedia has three, its list of meanings and the second reading of a page have two, companies have one and a spare, and the other needs have one.
 - **A new question.** When a check still has no answer, the app asks the router's search for the missing fact in new
@@ -168,7 +168,7 @@ them. A failure that **we caused ourselves** is in a second run, labelled so; se
   arrived is used, and the page says which list is incomplete.
 - **No winner while something is missing.** A comparison puts no name first while a check has no full answer, also when
   it is missing for every name.
-- **Paid calls.** Each try is counted before it is sent, a second try too ([src/router.ts:140](../src/router.ts#L140)).
+- **Paid calls.** Each try is counted before it is sent, a second try too ([src/router.ts:150](../src/router.ts#L150)).
   Routes labelled `instant`, and all of a service we know to cost money, count as paid. We found nothing from
   Produck on what a `ready` route costs, so we count `public` and `ready` routes as unpaid by assumption.
 - **No credits left at the router.** An answer with `out_of_credits` is not tried again, and every paid service rests
@@ -339,7 +339,7 @@ Open http://localhost:3000. All settings are explained in `.env.example`.
   still run. Two people behind one address, as in one home or office, count as one visitor and share the 45. The address is
   never kept, only a keyed hash that is forgotten at midnight.
 - **Per day and for the event:** 110 and 440 paid calls (`DAILY_CREDITS`, `EVENT_CREDITS`), each counted before
-  it is made ([src/router.ts:140](../src/router.ts#L140)). At the stop the free checks still run, and the page says
+  it is made ([src/router.ts:150](../src/router.ts#L150)). At the stop the free checks still run, and the page says
   which ones rest and why.
 - **A part is kept for plain names:** comparisons and website searches stop 30 calls before the end of the day and of the
   event, and 10 before the end of a visitor's share (`PLAIN_CREDITS`, `VISITOR_PLAIN_CREDITS`). A plain name may use all of it.
@@ -351,15 +351,17 @@ Open http://localhost:3000. All settings are explained in `.env.example`.
   wait, no call was refused or failed, and enough limited lookups are left. The page then sends the same request with
   `finish=1`, which counts like any other: each paid call, and one more of the new names a visitor may check a day. The
   answers that are there are used again. There is never a third time.
-- **When the router itself is down** (it answers 5xx, cannot be reached, or three tries in a row get no answer), no paid call is sent for
+- **When the router itself is down** (it answers 5xx, cannot be reached, or three tries in a row time out that went to more than one service or to its search), no paid call is sent for
   60 seconds, whoever asks, also by another instance or after a restart. Then one goes first, and the others follow when it is answered.
   The page says that Produck did not answer and that this says nothing about the name, and shows a button "Try again" that asks only for
   what is missing. In those 60 seconds it sends nothing and says how long is left. All paid calls that one outage hits count as **one** failure in the
-  next point; for the limits of the day, the event and the visitor each one still counts ([src/outage.ts:13](../src/outage.ts#L13)).
-- **After failures:** paid calls rest when 25 credits for each one that failed in the last 24 hours, is on its way or
-  comes next would be more than 200 (`HELD_BALANCE`), so after 8 failures. We were told on 30 December 2026, about another team's account,
+  next point, also the time-outs before it was clear; for the limits of the day, the event and the visitor each one still counts ([src/outage.ts:14](../src/outage.ts#L14)).
+- **When one service hangs** and the others answer, that is no outage: each of its time-outs is a failure of its own, and the next service is asked.
+- **After failures:** paid calls rest when 25 credits for each failure counted in the last 24 hours, for each call on its way and for the
+  next one would be more than 200 (`HELD_BALANCE`), so after 8 failures. The page and `/healthz` name the number that is counted, and that an outage counts as one, so more
+  lookups than that may have failed. We were told on 30 December 2026, about another team's account,
   that a paid call holds 25 credits until it is settled and a failed one for a day. We have not seen this ourselves,
-  so this is only a precaution ([src/gate.ts:145](../src/gate.ts#L145)). When every one of these failures was a refusal (401, 402
+  so this is only a precaution ([src/gate.ts:148](../src/gate.ts#L148)). When every one of these failures was a refusal (401, 402
   or 403, from a service or from the router), the page and `/healthz` say that we were refused. Only the running server knows
   that, so after a restart they only say how many failed.
 - **To release failed calls by hand,** when a service refused us and works again: `npm run release-failed` lists them by hour, with
@@ -402,7 +404,7 @@ deploys by itself, and we have not deployed it.
    most. While paid lookups rest, or the store is slow, it stays a 200, and the field says `resting:` and why. When it
    says that the store refuses to count, waiting does not help: the server's log has the store's own word for it.
    It also says when the router's last answers were refusals (`refused:`, for the key, the plan or the credits) or when none
-   came (`no answer:`), why, and since when, until the next good answer ([src/heard.ts:43](../src/heard.ts#L43)). A good answer to a free
+   came (`no answer:`), why, and since when, until the next good answer ([src/heard.ts:45](../src/heard.ts#L45)). A good answer to a free
    call does not end a refusal that only paid calls met. This opens and closes no count, and no call is made for it. While the router is
    down it says `paused:`, since when, and when the next paid call goes first. A server that has just started knows it from its first searches.
 4. Check the visitor's address. `ADDRESS_HEADER` is `cf-connecting-ip`, which Cloudflare sets in
