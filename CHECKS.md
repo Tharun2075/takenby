@@ -617,6 +617,8 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
   by 667 and 320 by 568 px the saved advice is on the first screen, and at every width, light and dark, nothing of the page appears late. A result has its
   three lines first, "taken" is said at no moment, each website stands once with its title as a title, no sentence stands twice, and a missing check is
   seen without a press. What a word means stands apart from the holders. When no line comes for 60 seconds the page says so and keeps what was found.
+- CW11 (`tests/counted-words.test.ts`) With `HELD_BALANCE` at 0, 25, 50, 75, 100, 150 and 200, one test each: what is said of the lookups that are
+  kept is true, and never more are kept than there are. CW12 A project with one star reads "1 star".
 - WT1 (`tests/waiting.test.ts`) Three names before services that never answer take about 37 seconds, the number in DETAILS.md.
 - TW1 to TW5 (`tests/title-words.test.ts`) A page of a company's own website is quoted by its title, and no text says from it what the
   company makes: line, table row, details, what is said early, saved runs, README and details. The saved runs are judged as by tag

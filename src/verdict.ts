@@ -6,7 +6,7 @@ import { isSameKind, isWhere, kindRead, type Known, type Leading, startOf } from
 import { ENDS_PHRASE, isGame, kindOf } from "./meanings.ts";
 import { domainLabel, projectName, sameName, spellingsOf } from "./names.ts";
 import { CODE_PLACE } from "./needs.ts";
-import { codeCut, companiesCut, hostOf, newQuestion, type Gap, LEFT_OUT, NOT_CONFIRMED, type Piece, SPOKEN, type Weights } from "./page-lines.ts";
+import { codeCut, companiesCut, hostOf, newQuestion, type Gap, LEFT_OUT, NOT_CONFIRMED, type Piece, SPOKEN, starsSaid, type Weights } from "./page-lines.ts";
 import { countsForVerdict, projectAt, titleIs } from "./place-rule.ts";
 import { isOnPlace } from "./places.ts";
 import { untitled, wholeSite } from "./sites.ts";
@@ -468,7 +468,7 @@ function weigh(answer: Answer, { compared = false }: JudgeOptions = {}): { verdi
       const where = "host" in repo && repo.host !== CODE_PLACE ? ` on ${repo.host}` : "";
       add("clash", "code", nameless ? `${who} exists${found}` : `${who}${where} is a code project with this name${found}`, repo.url);
     } else {
-      const text = `${nameless ? who : `${who}, a code project with this name,`} is ${details.life}, with ${details.stars.toLocaleString("en")} ${details.stars === 1 ? "star" : "stars"}, last changed ${details.pushedAt.slice(0, 10)}${found}`;
+      const text = `${nameless ? who : `${who}, a code project with this name,`} is ${details.life}, with ${starsSaid(details.stars)}, last changed ${details.pushedAt.slice(0, 10)}${found}`;
       const strong = details.stars >= STRONG_STARS && details.life === "alive";
       if (details.life === "abandoned") addUse("code", text, repo.url, repo.path);
       else if (details.stars < STARS_FOR_CLASH) addUse("code", `${text}; too few stars to count against the name`, repo.url, repo.path);

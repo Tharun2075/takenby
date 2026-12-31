@@ -548,4 +548,6 @@ export const SILENT_MS = 60_000;
 export const silentSaid = (hasSome: boolean): string => `Nothing has come from the server for ${SILENT_MS / 1000} seconds, so this page has stopped waiting. ${hasSome ? "What was found until then stays here. " : ""}Press Check to ask again.`;
 /** An ordinary word. It is nobody who holds the name, so the page keeps it apart from those who do. */
 export const MEANING = "What the word means";
+/** "1 star", "21,500 stars" */
+export const starsSaid = (stars: number): string => `${stars.toLocaleString("en")} ${stars === 1 ? "star" : "stars"}`;
 export const hostOf = (url: string): string => (URL.canParse(url) ? new URL(url).hostname.replace(/^www\./, "") : url);

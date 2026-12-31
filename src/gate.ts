@@ -44,10 +44,12 @@ const sumOf = (failures: Hours) => failures.reduce((sum, { n }) => sum + n, 0);
 const stopped = ({ why, until }: Resting) => Object.assign(new CallError("budget", why), { startsAgain: until === null ? null : new Date(until).toISOString() });
 
 export const NO_TURN = "too many checks were running at once, and its turn did not come in time";
+/** With a small balance fewer fit than are to be kept. Then every one of them is kept, and no higher number is said. */
+const lastOf = (keep: number, most: number) => (most === 1 ? "it is" : keep < most ? `the last ${keep === 1 ? "of them is" : `${keep} of them are`}` : most === 2 ? "both are" : `all ${most} are`);
 /** A failure is written down before its place is given back, so for a moment one lookup is in both counts. No number is said for what is running, only that something may be. */
-const keptSaid = (failed: number, keep: number, most: number, mayRun = false) => (failed === 0
-  // Nothing failed, so that is not the reason. The number is what the balance leaves room for.
-  ? `at most ${most} limited lookup${most === 1 ? "" : "s"} may fail in 24 hours${mayRun ? ", others may still have been running" : ""}, and the last ${keep} of them ${keep === 1 ? "is" : "are"} kept for ${keep >= NOT_FOR_STEP ? "what visitors ask for themselves" : "the web search"}`
+const keptSaid = (failed: number, keep: number, most: number, mayRun = false) => (failed === 0 || most <= keep
+  // Nothing failed, or so few fit that all are kept anyway. So a failure is not the reason. The number is what the balance leaves room for.
+  ? `at most ${most} limited lookup${most === 1 ? "" : "s"} may fail in 24 hours${mayRun ? ", others may still have been running" : ""}, and ${lastOf(keep, most)} kept for ${keep >= NOT_FOR_STEP ? "what visitors ask for themselves" : "the web search"}`
   : `${failed} limited lookup${failed === 1 ? "" : "s"} failed in the last 24 hours, ${mayRun ? "and others may still have been running, " : ""}so we keep the rest for other questions`);
 const EMPTY = "our credits at the router are used up";
 

@@ -5,7 +5,7 @@ For developers. The [README](../README.md) says what TakenBy does and shows one 
 Three numbers. The first is from the saved test output, [test-output.txt](test-output.txt), the others from
 [the saved run](../runs/saved-run.json):
 
-- **823** automatic tests, and none fails
+- **831** automatic tests, and none fails
 - **1 of 1** failed searches in the saved run was answered by another service (a refusal that we did
   not cause)
 - **4** paid calls for that whole check, three chosen websites included
@@ -359,7 +359,7 @@ Open http://localhost:3000. All settings are explained in `.env.example`.
 - **After failures:** paid calls rest when 25 credits for each one that failed in the last 24 hours, is on its way or
   comes next would be more than 200 (`HELD_BALANCE`), so after 8 failures. We were told on 30 December 2026, about another team's account,
   that a paid call holds 25 credits until it is settled and a failed one for a day. We have not seen this ourselves,
-  so this is only a precaution ([src/gate.ts:143](../src/gate.ts#L143)). When every one of these failures was a refusal (401, 402
+  so this is only a precaution ([src/gate.ts:145](../src/gate.ts#L145)). When every one of these failures was a refusal (401, 402
   or 403, from a service or from the router), the page and `/healthz` say that we were refused. Only the running server knows
   that, so after a restart they only say how many failed.
 - **To release failed calls by hand,** when a service refused us and works again: `npm run release-failed` lists them by hour, with
