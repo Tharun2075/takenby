@@ -179,6 +179,8 @@ Each has an id used in the test names. A step is done when its checks pass.
 - Z5 A chosen github.com is asked with the same question. Other sites are asked with the name alone.
 - Z6 For a plain common word the projects with exactly that name are found, the best known first.
 - Z7 A full list without the name says how many were read ("None of the first 10 …"). A shorter one says what it said before.
+- Z9 A full list of code projects or companies without the name is read only in part, so the check is missing in part and is
+  named. The web is never counted so, but its tile says how many results were read.
 - Z8 When nobody said what is being named, one line under the advice says what that would add. Not on saved runs, not with a
   kind or chosen sites, and not while paid lookups rest.
 

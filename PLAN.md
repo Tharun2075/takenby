@@ -313,8 +313,8 @@ exactly this name, also when the code search did not list it.
 - Otherwise **no verdict**, and the line names the checks that could not be confirmed.
 
 A check that answered only in part does not count as done and is named with its reason: the .com of
-which the registrar says nothing, a register read only in part without a match, an unread list of
-meanings, and a project whose details failed, because its stars could make it a strong holder.
+which the registrar says nothing, a register read only in part without a match, a full list of
+code projects or companies without the name, an unread list of meanings, and a project whose details failed, because its stars could make it a strong holder.
 
 "All 6 checks answered" is about the six checks. A chosen website that could not be checked, or whose page could not
 be read again, is named right after it.

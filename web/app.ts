@@ -4,12 +4,12 @@ import type {
 import { finishOnce, joined, joinedList, type MayFinish } from "../src/finish.ts";
 import { articleSaid, comparedSaid, isTitledWithKind, KindError, oneKind, parseKind, sitesSaid } from "../src/kind.ts";
 import { NameError, parseNames, projectName } from "../src/names.ts";
-import { addressParts, basicLine, chosenLine, comparedLine, failedSaid, INDEX_ONLY, leftSaid, noCompany, noPage, noProject, notCheckedLine, passedBefore, passedSaid, routerSaid, sayKind, sideLine, siteSaid, triedSaid } from "../src/page-lines.ts";
+import { addressParts, basicLine, chosenLine, comparedLine, failedSaid, INDEX_ONLY, leftSaid, noCompany, noPage, noProject, notCheckedLine, passedBefore, passedSaid, routerSaid, sayKind, sideLine, siteSaid, triedSaid, webRead } from "../src/page-lines.ts";
 import { parsePlaces, PlacesError } from "../src/places.ts";
 import type { Attempt } from "../src/reliability.ts";
 import type { FullAnswer, FullShortlist, SavedRecords, SavedRun, ShortlistLine, ShownComparison, StreamLine } from "../src/server.ts";
 import type { Cost } from "../src/shortlist.ts";
-import { gapLines, onceEach } from "../src/told.ts";
+import { gapLines, NAMES_ITSELF, onceEach } from "../src/told.ts";
 import type { Cell, Reason } from "../src/verdict.ts";
 
 const TITLES: Record<CheckId, string> = {
@@ -152,7 +152,7 @@ const BODIES: { [Id in CheckId]: (facts: FactsOf[Id]) => Node[] } = {
   ],
   web: (facts) => [
     ...(facts.site ? [el("p", {}, "Website: ", link(facts.site.title, facts.site.url))] : []),
-    ...(facts.mentions.length ? list(facts.mentions, linkRow) : [el("p", {}, noPage(facts))]), ...nearNames(facts.nearNames),
+    ...(facts.mentions.length ? list(facts.mentions, linkRow) : [el("p", {}, noPage(facts))]), ...(webRead(facts) ? [quiet(webRead(facts))] : []), ...nearNames(facts.nearNames),
   ],
 };
 
@@ -743,7 +743,7 @@ function showShortlist(shortlist: Omit<FullShortlist, "cost" | "about">, wish: W
     whole(n.name), ": ", ...lineNodes(n.shown, n.line, n.label ? VERDICTS[n.label]! : "unknown"),
     el("p", { class: "quiet" }, n.rest),
     // What asked nobody stands above for all names, with its reason.
-    ...gapLines(n.missing.filter((m) => !n.notRun?.includes(m.why)).map((m) => ({ what: TITLES[m.check].toLowerCase(), why: m.why, then: m.then }))).map((text) => el("p", { class: "quiet" }, `Could not check ${text}`)),
+    ...gapLines(n.missing.filter((m) => !n.notRun?.includes(m.why)).map((m) => ({ what: TITLES[m.check].toLowerCase(), why: m.why, then: m.then }))).map((text) => el("p", { class: "quiet" }, NAMES_ITSELF.test(text) ? text : `Could not check ${text}`)),
   )));
   get("side-head").replaceChildren(el("tr", {}, el("th", { scope: "col" }, "Check"), ...names.map((n) => el("th", { scope: "col" }, whole(n.name)))));
   const row = (title: string, cells: HTMLElement[], by = "") => el("tr", {}, el("th", { scope: "row" }, title, ...(by ? [el("span", { class: "by" }, by)] : [])), ...cells);

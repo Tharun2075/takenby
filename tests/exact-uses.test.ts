@@ -1,14 +1,18 @@
 /** "No exact match found" may be said only when no answer holds an exact use of the name. */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
+import { AnswerCache } from "../src/cache.ts";
 import type { Answer, CallRow } from "../src/facts.ts";
 import { parseName } from "../src/names.ts";
 import { needOf } from "../src/needs.ts";
-import { noCompany, noPage, noProject, sayKind } from "../src/page-lines.ts";
+import { noCompany, noPage, noProject, sayKind, webRead } from "../src/page-lines.ts";
 import { projectAt } from "../src/place-rule.ts";
 import { codeProjects } from "../src/readers.ts";
 import { rank } from "../src/shortlist.ts";
+import { gapLines } from "../src/told.ts";
 import { FEW_USES, judge, NO_MATCH } from "../src/verdict.ts";
 import { reply, repoBody, type Sent, setup } from "./helpers.ts";
 
@@ -115,11 +119,10 @@ test("Z7 a full list without the name says how far it was read, and a shorter on
   assert.equal(noPage({ site: null, entry: null, mentions: [], nearNames: 9 }), "No page that names it.");
   assert.equal(noCompany({ companies: [], nearNames: 10 }), "None of the first 10 companies found has this name.");
   assert.equal(noCompany({ companies: [], nearNames: 0 }), "No company with this name.");
-  // The advice counts such a check as answered, as before.
   const items = Array.from({ length: 10 }, (_, i) => ({ name: `other-${i}`, full_name: `someone/other-${i}`, html_url: `https://github.com/someone/other-${i}`, url: "https://api.github.com/x", stargazers_count: 1, pushed_at: "2026-12-01T00:00:00Z", archived: false }));
   const { checker } = setup({ override: (s) => (s.route_id === "github:get:/search/repositories" ? reply(200, { total_count: 300, items }) : undefined) });
   const answer = await checker.check(parseName("Zuvaqen"));
-  assert.match(judge(answer).rest, /^All 6 checks answered\./);
+  assert.match(judge(answer).rest, /^5 of 6 checks answered in full\./);
   assert.equal(answer.checks.code.state === "answered" && noProject(answer.checks.code.facts), "None of the first 10 projects found has exactly this name.");
 });
 
@@ -147,4 +150,63 @@ test("Z4 in a comparison a few uses stand between none and crowded, and the firs
 test("Z5 the record of a run still tells which service answered", async () => {
   const answer: Answer = await run([page(1)]);
   assert.ok((answer.ran.filter((r) => r.step === "call") as CallRow[]).every((r) => r.service));
+});
+
+const projects = (n: number, exact = false) => ({ total_count: 300, items: Array.from({ length: n }, (_, i) => (exact && i === 0 ? "someone/zuvaqen" : `someone/other-${i}`)).map((path) => ({
+  name: path.split("/")[1], full_name: path, html_url: `https://github.com/${path}`, url: `https://api.github.com/repos/${path}`, stargazers_count: 1, pushed_at: "2026-12-01T00:00:00Z", archived: false })) });
+const firms = (n: number, exact = false) => ({ companies: Array.from({ length: n }, (_, i) => (exact && i === 0 ? { name: "Zuvaqen", domain: "zuvaqen.com" } : { name: `Zuvaqen ${i} Works`, domain: `zuvaqen-works-${i}.example` })) });
+const lists = (code: object, companies: object = firms(0)) => (s: Sent) => (s.route_id === "github:get:/search/repositories" ? reply(200, code)
+  : s.route_id.startsWith("companyenrich:") ? reply(200, companies) : undefined);
+const PLAIN = parseName("Zuvaqen");
+const ALL = "All 6 checks answered.";
+
+test("Z9 a full list without the name is read only in part, and the check is not counted as whole", async () => {
+  const seen = async (code: object, companies?: object) => {
+    const verdict = judge(await setup({ override: lists(code, companies) }).checker.check(PLAIN));
+    return { rest: verdict.rest.match(/^[^.]*\./)![0], missing: gapLines(verdict.missing.map((m) => ({ what: m.check, why: m.why }))), advice: verdict.advice, label: verdict.label };
+  };
+  const whole = await seen(projects(0));
+  assert.deepEqual([whole.rest, whole.missing, whole.advice], [ALL, [], "Take it"], "an empty list is whole");
+  assert.deepEqual(await seen(projects(9), firms(9)), whole, "and so is a short one");
+  const code = await seen(projects(10));
+  assert.deepEqual([code.rest, code.missing, code.advice, code.label], ["5 of 6 checks answered in full.", ["Of the code projects, only the first 10 were read."], "Look closer", null]);
+  assert.deepEqual((await seen(projects(0), firms(10))).missing, ["Of the companies, only the first 10 were read."]);
+  const both = await seen(projects(10), firms(10));
+  assert.deepEqual([both.rest, both.missing.length], ["4 of 6 checks answered in full.", 2]);
+  // With the name in the part that was read, nothing changes.
+  for (const [n, m] of [[projects(10, true), firms(0)], [projects(0), firms(10, true)]] as const) assert.deepEqual([(await seen(n, m)).rest, (await seen(n, m)).missing], [ALL, []]);
+});
+
+test("Z9 an account of exactly this name is a use, and the web is never counted this way, but its tile says how far it was read", async () => {
+  const account = { ...projects(10), items: projects(10).items.map((item, i) => (i === 0 ? { ...item, full_name: "zuvaqen/tools", html_url: "https://github.com/zuvaqen/tools" } : item)) };
+  assert.match(judge(await setup({ override: lists(account) }).checker.check(PLAIN)).rest, /^All 6 checks answered\./);
+  const link = { title: "Zuvaqen", url: "https://a.example/" };
+  const web = (mentions: number, nearNames: number) => ({ site: null, entry: null, mentions: Array(mentions).fill(link), nearNames });
+  assert.deepEqual([[4, 6], [1, 0], [0, 3], [0, 0], [0, 10]].map(([m, n]) => webRead(web(m!, n!))), ["10 results were read.", "1 result was read.", "3 results were read.", "The search gave no result.", ""]);
+  assert.match(noPage(web(0, 10)), /first 10/, "there the sentence says it");
+  const answer = await setup({ override: lists(projects(0)) }).checker.check(PLAIN);
+  assert.ok(answer.checks.web.state === "answered" && answer.checks.web.facts.nearNames === 10);
+  assert.match(judge(answer).rest, /^All 6 checks answered\./);
+});
+
+test("Z9 compared, a name with such a check wins only as one with a missing check does", async () => {
+  const both = async (code: object) => {
+    const name = async (text: string, own: object) => { const answer = await setup({ override: lists(own) }).checker.check(PLAIN); return { name: text, verdict: judge(answer), ran: answer.ran }; };
+    return rank([await name("Zuvaqen", code), await name("Tavoriq", projects(0))]);
+  };
+  const list = await both(projects(10));
+  assert.deepEqual([list.ranked, list.top], [false, []]);
+  assert.equal(list.why, "No winner: the names were not checked equally. Not checked in full for Zuvaqen: code projects.");
+  assert.equal((await both(projects(9))).ranked, true);
+});
+
+test("Z9 after a restart the saved answer says the same", async () => {
+  const file = join(mkdtempSync(join(tmpdir(), "takenby-")), "answers.json");
+  const first = judge(await setup({ cache: new AnswerCache(file), override: lists(projects(10), firms(10)) }).checker.check(PLAIN));
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  const { checker, sent } = setup({ cache: new AnswerCache(file) });
+  const again = await checker.check(PLAIN);
+  assert.ok(again.checks.code.cached && again.checks.companies.cached && !sent.some((s) => s.route_id === "github:get:/search/repositories"));
+  assert.deepEqual([judge(again).rest, judge(again).missing], [first.rest, first.missing]);
+  assert.match(first.rest, /^4 of 6/);
 });

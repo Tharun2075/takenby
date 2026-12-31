@@ -5,7 +5,7 @@ import { articleSaid, hasNoPage, isUnopened, isUnsure, oneKind, saysItIs, titled
 import { isGame, TECH_WORDS } from "./meanings.ts";
 import { domainLabel, projectName, sameName, spellingsOf } from "./names.ts";
 import { CODE_PLACE } from "./needs.ts";
-import { type Gap, LEFT_OUT, NOT_CONFIRMED, SPOKEN } from "./page-lines.ts";
+import { codeCut, companiesCut, type Gap, LEFT_OUT, NOT_CONFIRMED, SPOKEN } from "./page-lines.ts";
 import { countsForVerdict, projectAt, titleIs } from "./place-rule.ts";
 import { isOnPlace } from "./places.ts";
 import { wholeSite } from "./sites.ts";
@@ -215,6 +215,11 @@ export function judge(answer: Answer): Verdict {
       add("note", "legal", `Only the first ${legal.read} of ${legal.total} registered names containing the word were read`, "https://search.gleif.org/", { holder: false, tileOnly: true });
     }
   }
+
+  // A full list without the name says nothing about what comes after it.
+  const cut = { code: checks.code.state === "answered" && codeCut(checks.code.facts), companies: checks.companies.state === "answered" && companiesCut(checks.companies.facts) };
+  if (cut.code) partly.code = partly.code ? `${partly.code}; ${cut.code}` : cut.code;
+  if (cut.companies) partly.companies = cut.companies;
 
   const heldCom = domains?.find((d) => d.domain.endsWith(".com") && d.state === "held");
   const activeFirm = legal?.entities.find((e) => e.active);

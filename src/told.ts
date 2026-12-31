@@ -2,6 +2,8 @@
 
 export interface Untold { what: string; why: string; /** What was tried after it. */ then?: string | undefined }
 
+/** "of the code projects, only the first 10 were read" says itself what is missing. */
+export const NAMES_ITSELF = /^of the /i;
 /** One line per reason, with everything that is missing for it. */
 export function gapLines(gaps: Untold[]): string[] {
   const groups = new Map<string, Untold[]>();
@@ -12,6 +14,7 @@ export function gapLines(gaps: Untold[]): string[] {
   }
   return [...groups.values()].map((same) => {
     const [{ why, then }] = same as [Untold];
+    if (NAMES_ITSELF.test(why)) return `${why[0]!.toUpperCase()}${why.slice(1)}.${then ? ` ${then}.` : ""}`;
     const what = same.map((g) => g.what).join(", ").replace(/, ([^,]*)$/, " and $1");
     return `${what}: ${why}.${then ? ` ${then}.` : ""}`;
   });

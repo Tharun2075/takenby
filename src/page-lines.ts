@@ -210,6 +210,15 @@ export const noProject = ({ noneOf }: FactsOf["code"]): string =>
 export const noPage = ({ nearNames: n }: FactsOf["web"]): string => (n >= MOST_ASKED ? `None of the first ${n} pages found has this name in its title.` : "No page that names it.");
 export const noCompany = ({ nearNames: n }: FactsOf["companies"]): string => (n >= MOST_ASKED ? `None of the first ${n} companies found has this name.` : "No company with this name.");
 
+/** A list that came back full, without the name in the part we read, is read only in part. It may stand further down. */
+export const codeCut = ({ noneOf, account }: FactsOf["code"]): string | null => (noneOf && !account ? `of the code projects, only the first ${noneOf} were read` : null);
+export const companiesCut = ({ companies, nearNames: n }: FactsOf["companies"]): string | null => (companies.length === 0 && n >= MOST_ASKED ? `of the companies, only the first ${n} were read` : null);
+/** A search of the web has no end, so it is never called whole or cut. Its tile says how far it was read. */
+export const webRead = ({ mentions, nearNames: near }: FactsOf["web"]): string => {
+  const n = mentions.length + near;
+  return n === 0 ? "The search gave no result." : mentions.length === 0 && n >= MOST_ASKED ? "" : `${count(n, "result")} ${n === 1 ? "was" : "were"} read.`;
+};
+
 /** Under the advice, when nobody said what is being named. Not while such a search would be refused: then it would be false. */
 export const sayKind = ({ kind, places, saved, resting }: { kind: string; places: number; saved: boolean; resting: boolean }): string =>
   (kind || places > 0 || saved || resting ? "" : "Say what you are naming, and we also look for the websites of that kind to check.");
