@@ -8,6 +8,7 @@
  * Setting PLACES_COUNT=off turns the rule off: then no page is read again, so none counts.
  */
 import type { PlaceResult, ReadBackFacts } from "./facts.ts";
+import { partsOf } from "./kind.ts";
 import { mentions, type Name, sameName } from "./names.ts";
 import { CODE_HOSTS } from "./needs.ts";
 import { isOnPlace } from "./places.ts";
@@ -74,13 +75,47 @@ export function isExactPage(title: string, url: URL, name: Name, place: string, 
   return titleIs(title, name.display) && mentions(readableAddress(url, place), name.display) && mayHold(url, kind);
 }
 
+/** What a site shows in place of a page, as a whole part of its title or heading, and what we say of it. */
+type InItsPlace = "robot check" | "refused" | "failing" | "login";
+const IN_ITS_PLACE: [InItsPlace, RegExp, string][] = [
+  ["robot check", /^(?:just a moment|one moment,? please|please wait|attention required|one more step|(?:security|robot|bot|browser|human) (?:check|checkpoint|verification)|vercel security checkpoint|client challenge|captcha|ddos-guard|pardon our interruption|(?:checking your browser|(?:please )?(?:verify|verifying|confirm|making sure|checking)(?: that| if)? you(?:['’]re| are)(?: an?| not an?)? (?:human|robot|bot)|are you (?:an? )?(?:human|robot|bot)|robot or human)\b.*)$/i, "the site showed us a robot check"],
+  ["refused", /^(?:(?:(?:http )?(?:error )?(?:401|403|429)(?: error)?:? )?(?:access (?:is )?(?:denied|forbidden|blocked|restricted)|forbidden|unauthori[sz]ed|not authori[sz]ed|permission denied|too many requests|request blocked|you have been blocked)|(?:http )?error (?:401|403|429)|access to this (?:page|site|website) (?:has been|is) (?:denied|blocked|restricted))$/i, "the site refused to show us the page"],
+  ["failing", /^(?:(?:(?:http )?(?:error )?5\d\d(?: error)?:? )?(?:service (?:temporarily )?unavailable|temporarily unavailable|internal server error|bad gateway|gateway time-?out)|(?:http )?error 5\d\d)$/i, "the site showed us an error"],
+  ["login", /^(?:please |member |account |user )?(?:log|sign)[ -]?(?:in|on)(?: (?:to|or|with|and|required)\b.*)?$|^authentication required$/i, "the site asked us to sign in"],
+];
+/** What these parts of a title or heading say, when they stand in place of a page: `kind` for the page at the .com, `why` for one that was found. */
+export function inItsPlace(parts: string[]): { kind: InItsPlace; why: string } | null {
+  const [kind, , why] = IN_ITS_PLACE.find(([, words]) => parts.some((part) => words.test(part.replace(/[\s.…!?]+$/, "")))) ?? [];
+  return kind && why ? { kind, why } : null;
+}
+/** The three dots are only ever those of the robot check, also when the name is such words. */
+export const isJustAMoment = (title: string): boolean => /^just a moment\s*(?:\.{3}|…)/i.test(title);
+const SIGN_IN = /^(?:(?:wp-)?log[-_]?in|sign[-_]?in|authwall|sso)(?:\.\w+)?$/i;
+export const isSignIn = (address: string, name: string): boolean => {
+  const url = URL.parse(address);
+  return url !== null && (/^(?:log-?in|sign-?in|accounts|auth|sso)\./i.test(url.hostname) || /\/sessions?\/new\/?$/i.test(url.pathname)
+    || url.pathname.split("/").some((part) => SIGN_IN.test(part) && !sameName(part, name)));
+};
+/** Why nothing is known of the page that was asked for, or null when we saw one. 404 and 410 say that it is gone. */
+function unreadWhy({ status, title, heading }: { status: number; title: string; heading: string }, name: string): string | null {
+  if (status === 404 || status === 410) return null;
+  if (status < 200 || status > 299) return `the site ${status >= 400 && status < 500 ? "refused to" : "did not"} show us the page (${status})`;
+  if (!title.trim() && !heading.trim()) return "the page came back empty";
+  // The name itself may be such a word: a game called Forbidden.
+  const shown = isJustAMoment(title) ? [title] : titleIs(title, name) ? [] : [title, heading].filter((text) => !titleIs(text, name));
+  return inItsPlace(shown.flatMap(partsOf))?.why ?? null;
+}
+
 /**
- * Judges the page as it was read again. `named` means that the site's own service gave the thing
+ * Judges the page as it was read again, which was looked for at `asked`. `named` means that the site's own service gave the thing
  * exactly this name, so its page only has to show it: a page title there may read "Site - owner/name".
  */
-export function judgeReadBack(page: { status: number; url: string; title: string; heading: string }, name: Name, place: string, named: boolean, kind?: string): ReadBackFacts {
+export function judgeReadBack(page: { status: number; url: string; title: string; heading: string }, name: Name, place: string, named: boolean, kind?: string, asked = page.url): ReadBackFacts {
+  const unread = unreadWhy(page, name.display);
+  if (unread) return { works: false, why: unread, unread: true };
   if (page.status < 200 || page.status > 299) return { works: false, why: `the link answers ${page.status}` };
   if (!page.url) throw new CallError("unreadable", "the service did not say where the link ends, so the page could not be confirmed", { layer: "inner" });
+  if (isSignIn(page.url, name.display) && !isSignIn(asked, name.display)) return { works: false, why: "the site asked us to sign in", unread: true };
   if (!isOnPlace(URL.parse(page.url)?.hostname ?? "", place)) return { works: false, why: "the link now leads to another site" };
   const carries = (text: string) => titleIs(text, name.display) || (named && mentions(text, name.display));
   if (!carries(page.title) && !carries(page.heading)) return { works: false, why: "the page itself does not carry exactly this name" };

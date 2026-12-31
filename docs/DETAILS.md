@@ -5,7 +5,7 @@ For developers. The [README](../README.md) says what TakenBy does and shows one 
 Three numbers. The first is from the saved test output, [test-output.txt](test-output.txt), the others from
 [the saved run](../runs/saved-run.json):
 
-- **938** automatic tests, and none fails
+- **953** automatic tests, and none fails
 - **1 of 1** failed searches in the saved run was answered by another service (a refusal that we did
   not cause)
 - **4** paid calls for that whole check, three chosen websites included
@@ -90,7 +90,8 @@ pause, a web search limited to wikipedia.org gives the entry with the start of i
 third loads the entry's ordinary page, because a search cannot prove that there is no entry. A page of the encyclopedia
 that arrives cut short is asked for once more. A page found on a
 website is read again by Firecrawl; if that fails, Exa is asked for a fresh copy of exactly that address. When Exa has
-none, the page says that we do not know whether the link works. Domains, the company register and repository
+none, the page says that we do not know whether the link works. When the site itself refuses to show the page, or shows a robot
+check, a sign-in page or nothing, no other service is asked, and the page is told as found and not confirmed. Domains, the company register and repository
 details have one usable service each: there the search confirms the route and finds no other. Companies have one too, and a spare.
 
 **The spare for companies.** CompanyEnrich is always asked first. Exa's `POST /search` with the category "company" is
@@ -126,12 +127,12 @@ domains, company register, encyclopedia, companies, code projects, web mentions.
 | the .com of a single name cannot be registered, and neither the companies check nor the web check has anything at that address | the page there is read, after the advice and after the step that may follow ([src/checker.ts:437](../src/checker.ts#L437)) |
 | the kind of thing is known, for a single name | the name and the kind, as one question to the web, after the advice and after the websites ([src/checker.ts:478](../src/checker.ts#L478)) |
 | the encyclopedia has an entry | the page that lists all meanings of the word ([src/checker.ts:364](../src/checker.ts#L364)) |
-| the encyclopedia's entry of that name is about something else, and there is no such list | entries titled with the name and a kind: the kind you typed, "Name (kind)", and "Name (software)", "(company)", "(app)", until one is found ([src/checker.ts:828](../src/checker.ts#L828)) |
-| the encyclopedia answered, and you said what you are naming | the page titled with the name and your own words, "Name (your words)"; it counts only if its own text says that it is one ([src/checker.ts:842](../src/checker.ts#L842)) |
+| the encyclopedia's entry of that name is about something else, and there is no such list | entries titled with the name and a kind: the kind you typed, "Name (kind)", and "Name (software)", "(company)", "(app)", until one is found ([src/checker.ts:830](../src/checker.ts#L830)) |
+| the encyclopedia answered, and you said what you are naming | the page titled with the name and your own words, "Name (your words)"; it counts only if its own text says that it is one ([src/checker.ts:845](../src/checker.ts#L845)) |
 | a code project has exactly the name | its stars, last change and archived state ([src/checker.ts:378](../src/checker.ts#L378)) |
 | a page for exactly the name on a chosen website | that page is read again, to see that the link works ([src/checker.ts:768](../src/checker.ts#L768)) |
 
-Only a page on a chosen or found website that passes the last step may move the verdict ([src/place-rule.ts:16](../src/place-rule.ts#L16)), and a page that the question about the kind found, by the same rule.
+Only a page on a chosen or found website that passes the last step may move the verdict ([src/place-rule.ts:17](../src/place-rule.ts#L17)), and a page that the question about the kind found, by the same rule.
 
 ### One more question about the kind
 
@@ -165,7 +166,8 @@ For a single name whose .com cannot be registered, the page says who is there, a
 - **It claims no more.** A title proves no owner and no company. The advice, its reason and the order of names never change by it. The
   .com stands under "Who holds it" only when the title has exactly this name.
 - **What names nobody** is said as what it looks like: for sale, parked, without content yet, an error, a login, a check for robots, a title
-  that only says "Home" or the address ([src/com-page.ts:38](../src/com-page.ts#L38)). These are lists of words of our own, mostly English, so a page may be
+  that only says "Home" or the address ([src/com-page.ts:39](../src/com-page.ts#L39)). Offers and refusals are read by the same rules as for every
+  page that was found ([src/domain-offer.ts:19](../src/domain-offer.ts#L19), [src/place-rule.ts:78](../src/place-rule.ts#L78)); only here it also counts where the address led to. These are lists of words of our own, mostly English, so a page may be
   taken for another sort. The title is quoted beside it, so you can see for yourself.
 - **It comes last:** after the advice, the step and the question about the kind. When the most that this question and the page may cost is left, both run side by side. So it takes no paid call that one of them could need. It
   makes at most 2, second tries included, leaves the part for plain names, the last 4 failures and 2 of the 5 places to others, and ends within the time
@@ -187,11 +189,11 @@ them. A failure that **we caused ourselves** is in a second run, labelled so; se
   ([src/reliability.ts:86](../src/reliability.ts#L86), [src/reliability.ts:143](../src/reliability.ts#L143)). Retry-After is
   respected; if it asks for more than 3 seconds we stop ([src/reliability.ts:215](../src/reliability.ts#L215)).
 - **Next service.** After a timeout of a paid call there is no second try when it would leave no time for the next service. When a service still fails, the next one the search returned is used
-  ([src/checker.ts:1003](../src/checker.ts#L1003)). Web, code and website searches have two or three, the
+  ([src/checker.ts:1006](../src/checker.ts#L1006)). Web, code and website searches have two or three, the
   encyclopedia has three, its list of meanings and the second reading of a page have two, companies have one and a spare, and the other needs have one.
 - **A new question.** When a check still has no answer, the app asks the router's search for the missing fact in new
   words, and puts a new question to a service that has not just failed
-  ([src/checker.ts:871](../src/checker.ts#L871)). Today that is a web search. What it finds narrows the gap and never
+  ([src/checker.ts:874](../src/checker.ts#L874)). Today that is a web search. What it finds narrows the gap and never
   closes it: the check still counts as missing, and the advice names it.
 - **A time limit for the whole check:** 18.5 seconds. What has no answer by then is named as not checked. The time counts
   from the moment the routes are known. When the router gives no answer at all, waiting for the routes is part of it. A check of three names can take up to about 37 seconds
@@ -202,7 +204,7 @@ them. A failure that **we caused ourselves** is in a second run, labelled so; se
   `unchecked` holds both sentences while `label`, `advice` and `restsOn` are null ([src/unchecked.ts:16](../src/unchecked.ts#L16)). As soon
   as one check of a name has answered, the result reads as usual.
 - **A pause when we are asked for one.** After a 429 a service is left alone for as long as it says, or for one
-  minute, and the names that follow go to the next service at once ([src/checker.ts:1116](../src/checker.ts#L1116)). The page
+  minute, and the names that follow go to the next service at once ([src/checker.ts:1120](../src/checker.ts#L1120)). The page
   says so. Calls to the encyclopedia start a quarter of a second apart, and no question is sent twice in one check,
   unless its answer arrived cut short.
 - **An answer cut short.** The encyclopedia is asked once more. If the page of meanings is cut again, only the part that
@@ -313,7 +315,7 @@ about 38 good ones. We tried it on texts it was not made with, 1,054 description
 535 kinds read, we judged 2 and about 9 to be wrong or to say nothing.
 
 **Who is named first.** For a name typed alone, holders stand in this order. The headline names the first one, and the
-others stay in the list ([src/verdict.ts:200](../src/verdict.ts#L200)).
+others stay in the list ([src/verdict.ts:203](../src/verdict.ts#L203)).
 
 1. The encyclopedia's own article under exactly this name, about something made or run that is still there.
 2. The company on the name's .com.

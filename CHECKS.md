@@ -598,6 +598,7 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
   companies check or the web check has something at exactly that address; the advice waits for none of it.
 - CP5 to CP9 What is said: the title is quoted and no owner is claimed; another host is named; a page for sale, parked, empty, with an error, a login or a check for robots names nobody; the advice, the
   headline and the reasons stay; the record and the JSON answer have the call; hostile titles come as one line of text and cannot end the quotation.
+- CP21 An offer and a refusal are read by one rule, whether the web search, a found website or the page at the .com shows them.
 - CP10 to CP14 and CP20 The money: 3 calls, 12 with the usual step, 2 at most for the page; it comes after the step and takes nothing from it; each limit, the count, the failures and the places, with nothing sent; the numbers in the details.
 - CP15 to CP18 Services that never answer, an outage, a second visitor at the same time and later, one who leaves, and a name with two spellings.
 - CP19 In a real browser at 1280 and 320 px (skipped where no Chromium is installed): the place is there with the advice, and the title is text.
@@ -646,6 +647,13 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
   load it is never shown and nothing moves. Without JavaScript another line stands there at once.
 - CW11 (`tests/counted-words.test.ts`) With `HELD_BALANCE` at 0, 25, 50, 75, 100, 150 and 200, one test each: what is said of the lookups that are
   kept is true, and never more are kept than there are. CW12 A project with one star reads "1 star".
+- NR1 to NR6 (`tests/not-read.test.ts`) A page that was found and that its site did not show us (any status but 2xx, 404 and 410, a robot check, "access
+  denied", a sign-in page, an empty page) is told as found and not confirmed, on a chosen site and on one found for the kind, in the advice, the lines, a
+  comparison and "What ran", and costs no more paid calls than a page that is gone. That one, and a page seen under another name, are told as before. A robot
+  check in place of an entry of the encyclopedia, and a code search that ran out of time, do not say that there is none.
+- DO1 to DO8 (`tests/domain-offer.test.ts`) A page that only offers a domain of the name, on the name's own address or elsewhere, is told as that. It counts as no
+  use, the advice is "Look closer", and nothing says that the name or the address is free, also when the registrar said so: in the advice, the tiles, a
+  comparison and a real browser. 22 titles of firms with broker, domain, sale or parked in them are no offers and keep the words they had.
 - LM1 to LM9 (`tests/list-page.test.ts`) The encyclopedia's list of meanings never stands after "Who holds it", with "(disambiguation)" in its title or without, alone and beside
   other holders, for one name, in a comparison, in the saved runs and in a real browser. Where it stood among the holders it keeps its link on a line of its own; where it did not, there is
   no such line. Alone, the line says that we name no holder and that the encyclopedia lists the name; below a headline that names a thing of the list only the second.

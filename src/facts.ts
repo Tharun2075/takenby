@@ -21,6 +21,10 @@ export interface DomainFact {
   url: string;
 }
 export interface Link { title: string; url: string }
+/** The page only offers a domain (domain-offer.ts): `own` is the name's own address at which it stands, `named` the domain it speaks of when that is another. */
+export interface Offer { own?: string; named?: string; /** It says only that the domain is parked. */ parked?: true }
+/** A page that a search found. */
+export type Found = Link & { offer?: Offer };
 
 export interface FactsOf {
   /** `spelled` says which spellings were checked, when a domain cannot hold the name as typed. */
@@ -61,8 +65,8 @@ export interface FactsOf {
     similar?: string[];
   };
   /** `details` are there when the search itself told them. */
-  code: { repos: { path: string; url: string; sameRepoName: boolean; details?: RepoFacts }[]; account: Link | null; nearNames: number; /** So many projects came back, as many as asked for, and none has exactly this name. */ noneOf?: number };
-  web: { site: Link | null; entry: Link | null; mentions: Link[]; nearNames: number };
+  code: { repos: { path: string; url: string; sameRepoName: boolean; details?: RepoFacts }[]; account: Link | null; nearNames: number; /** So many projects came back, as many as asked for, and none has exactly this name. */ noneOf?: number; /** The search ran out of time, says its answer, and what it gave has no such project. */ timedOut?: true };
+  web: { /** Never a page that only offers the domain. */ site: Link | null; entry: Link | null; mentions: Found[]; nearNames: number };
 }
 
 /** `savedAt` is when a saved answer was given. */
@@ -97,6 +101,8 @@ export interface MeaningsFacts {
   partly?: true;
   /** The page itself arrived only in part, and asking once more did not give the whole. */
   cut?: true;
+  /** Something came back that is no page of the encyclopedia, so nothing is known. This is why. */
+  unread?: string;
 }
 export type MeaningsFollowUp = ({ state: "answered" } & MeaningsFacts) | NotRead;
 /** The encyclopedia's page titled "Name (kind)", with the visitor's own words. `title` is the one asked for. */
@@ -111,7 +117,7 @@ export type RepoFollowUp =({ state: "answered" } & RepoFacts) | (NotRead & { pat
 export type VariantsFollowUp = { state: "answered"; tried: string[]; free: DomainFact[] } | NotRead;
 
 /** The page at an address, as a service read it: its status, its title, and where it led to. `copy`: from a search service, which did not open it for us. */
-export interface PageAt { status: number; title: string; url: string; copy?: true }
+export interface PageAt { status: number; title: string; url: string; copy?: true; /** Its first heading, or the start of its text. */ start?: string }
 /** What the title and the status say of a page. Only "title" may name somebody. */
 export type PageSays = "title" | "no title" | "empty title" | "for sale" | "parked" | "not ready" | "error" | "login" | "robot check";
 /**
@@ -135,7 +141,7 @@ export type KindAsked = { kind: string; question: string; said: Piece[][] } & (
   | (Failed & { /** What went wrong: the router's search, or the question itself. */ at: "search" | "question" }));
 
 /** A new question for a fact that a check could not get. It never completes the check. */
-export type AskedAgain = { question: string; /** Asked beside the spare, because there was no sure time left for one after the other. */ beside?: true; /** No service was asked, so there was no answer to wait for. */ notAsked?: true } & ({ state: "answered"; service: string; page: Link | null } | { state: "failed"; why: string });
+export type AskedAgain = { question: string; /** Asked beside the spare, because there was no sure time left for one after the other. */ beside?: true; /** No service was asked, so there was no answer to wait for. */ notAsked?: true } & ({ state: "answered"; service: string; page: Found | null } | { state: "failed"; why: string });
 
 /** No page means "no page found" in a search index. It never means "free". */
 export interface PlaceFact {
@@ -148,7 +154,7 @@ export interface PlaceFact {
   titled?: TitleSays;
 }
 /** What came back when the found page was read again. `titles` only for a found site. */
-export type ReadBackFacts = { works: true; titles?: string[] } | { works: false; why: string };
+export type ReadBackFacts = { works: true; titles?: string[] } | { works: false; why: string; /** The site did not show us the page, so nothing is known about it. */ unread?: true };
 /** `spared`: not read, because the page found on the site `by` works and settles it already. */
 export type ReadBack = ({ state: "answered" } & ReadBackFacts) | { state: "spared"; by: string } | Failed;
 /** One website the visitor chose. `readBack` is null when there was no exact page to read, or the rule is off. */

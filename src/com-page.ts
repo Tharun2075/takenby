@@ -2,9 +2,12 @@
  * Who is at the name's own .com. It quotes how the page there calls itself, or what a check of ours has found there already,
  * and claims no more: a title proves neither an owner nor a company. So nothing here changes the advice or the headline.
  */
+import { offerOf } from "./domain-offer.ts";
 import type { Answer, ComPage, Failed, PageAt, PageSays } from "./facts.ts";
-import { mentions, sameName, webLink, withoutHidden } from "./names.ts";
+import { partsOf } from "./kind.ts";
+import { mentions, sameName, spellingsOf, webLink, withoutHidden } from "./names.ts";
 import { hostOf, type Piece } from "./page-lines.ts";
+import { inItsPlace, isJustAMoment, isSignIn } from "./place-rule.ts";
 import { untitled } from "./sites.ts";
 
 /** The most paid tries for it, the second try and another service included. */
@@ -22,30 +25,34 @@ export function quotable(text: string, most = LONGEST): string {
 /** Where names are offered for sale, or stand until somebody uses them. */
 const SELLERS = ["sedo.com", "sedoparking.com", "dan.com", "afternic.com", "hugedomains.com", "godaddy.com", "undeveloped.com", "brandbucket.com", "squadhelp.com", "atom.com", "buydomains.com",
   "domainmarket.com", "efty.com", "above.com", "bodis.com", "parkingcrew.net", "namecheap.com", "porkbun.com", "dynadot.com", "uniregistry.com", "domainnamesales.com", "spaceship.com"];
-const FOR_SALE = /(?:\S\.[a-z]{2,}|\bdomain(?: names?)?)(?: (?:is|are|may|might|be|now|domain|name|premium))* (?:for sale|available)\b|\b(?:buy|purchase|own|get) this domain\b|\b(?:buy|purchase) \S+\.[a-z]{2,}(?!\S)|\bdomain .*\b(?:zu verkaufen|zum verkauf)\b|\bdomaine? .*à vendre\b|\bdominio .*en venta\b/i;
-const PARKED = /\b(?:domain|page|website|site) (?:is )?parked\b|\bparked (?:domain|page|website|free|by|at|with)\b|\b(?:domain|web) parking\b|\bparking page\b|^registered (?:at|with|by) \S+\.\S+|\bthis domain (?:is|has been) registered\b/i;
 const NOT_READY = /\b(?:coming soon|under construction|launching soon|opening soon)\b|^(?:welcome to (?:nginx|openresty|centos|apache)\b.*|apache2? .*default page.*|iis (?:windows|\d).*|it works!?|(?:web ?site |web ?server(?:'s)? |plesk |cpanel )?default (?:web ?)?(?:page|site)|test page.*|future home of .*|index of \/.*|hello,? world!?|(?:just )?another wordpress site)$/i;
-const ROBOT = /^(?:just a moment|one moment,? please|please wait|attention required|checking your browser|verif(?:y|ying) (?:that )?you|are you (?:a )?(?:human|robot)|human verification|bot (?:check|verification)|ddos[- ]guard|robot or human)\b|\bsecurity (?:checkpoint|verification)\b|\bcaptcha\b/i;
-const BROKEN = /^(?:(?:(?:http |error )*[45]\d\d[:,]? ?)?(?:error|(?:the )?(?:page|site|website|file)? ?(?:was |is )?not found|(?:access |403 )?(?:forbidden|denied)|(?:service |site |website |page |temporarily )*(?:un|not )available|bad gateway|gateway time-?out|internal server error|unauthori[sz]ed|(?:account|website|site|domain) (?:is |has been )?(?:suspended|expired|disabled)|(?:site |website )?(?:is )?(?:down for |under )?maintenance(?: mode)?)|(?:http |error )*[45]\d\d)[.!]?$/i;
-const LOGIN = /^(?:please )?(?:log ?in|sign ?in|log ?on|sign ?on|member login|login required|authentication required)\b/i;
+/** An error that is no refusal: no such page, or a website that is switched off. */
+const BROKEN = /^(?:(?:(?:http |error )*[45]\d\d[:,]? ?)?(?:error|(?:the )?(?:page|site|website|file)? ?(?:was |is )?not found|denied|(?:service |site |website |page |temporarily )*(?:un|not )available|(?:account|website|site|domain) (?:is |has been )?(?:suspended|expired|disabled)|(?:site |website )?(?:is )?(?:down for |under )?maintenance(?: mode)?)|(?:http |error )*[45]\d\d)[.!]?$/i;
 /** A title that stands on any page. */
 const EMPTY = /^(?:home(?: ?page)?|index|welcome!?|untitled(?: (?:document|page|site))?|web ?site|web ?page|document|page|main|start|new tab|loading\.*|\W*)$/i;
 const ADDRESS = /^(?:https?:\/\/)?(?:[\w-]+\.)+[a-z]{2,}\/?$/i;
 
-/** The parts of a title: "Log in | Kestrel" has two. */
-const partsOf = (title: string): string[] => title.split(/\s+[-–—|·•]\s+|\s*:\s+/).map((part) => part.trim());
-/** What a title says of its page. When it looks like none of these, it is a title. `name` may be such a word itself. */
-export function readTitle({ title, url, status }: Pick<PageAt, "title" | "url" | "status">, domain: string, name: string): PageSays {
-  const has = (what: RegExp) => partsOf(title).some((part) => what.test(part));
-  if (ROBOT.test(title) || has(ROBOT)) return "robot check";
+/**
+ * What a page says of itself. When it looks like none of these, it is a title. An offer and a refusal are read by the rules for every
+ * page that was found (domain-offer.ts, place-rule.ts). Only here it is known where the address led to.
+ */
+export function readTitle({ title, url, status, start = "" }: Pick<PageAt, "title" | "url" | "status" | "start">, domain: string, name: string): PageSays {
+  // The name may be such a word itself.
+  const parts = partsOf(title).filter((part) => !sameName(part, name));
+  const has = (what: RegExp) => parts.some((part) => what.test(part));
+  const instead = inItsPlace(isJustAMoment(title) ? [title] : parts.length < partsOf(title).length ? parts : [...parts, ...partsOf(start.split("\n")[0]!)]);
+  if (instead?.kind === "robot check") return "robot check";
   if (status < 200 || status > 299) return "error";
   const host = hostOf(url);
   const isSeller = !isSameHost(host, domain) && SELLERS.some((seller) => host === seller || host.endsWith(`.${seller}`));
-  if (isSeller || FOR_SALE.test(title)) return "for sale";
-  if (PARKED.test(title)) return "parked";
+  // Wherever it led, it is the page of this address.
+  const offer = offerOf({ title, url: new URL(`https://${domain}/`), text: start }, name, spellingsOf(name));
+  if (isSeller || (offer && !offer.parked)) return "for sale";
+  if (offer) return "parked";
   if (title === "") return "no title";
+  if (instead) return instead.kind === "login" ? "login" : "error";
+  if (isSignIn(url, name)) return "login";
   if (has(BROKEN)) return "error";
-  if (has(LOGIN)) return "login";
   if (has(NOT_READY)) return "not ready";
   if (ADDRESS.test(title) || (EMPTY.test(title) && !sameName(title, name))) return "empty title";
   return "title";
@@ -79,7 +86,7 @@ export function knownCom({ name, checks: { companies, web } }: Pick<Answer, "nam
   // The first page of the website tells more than a page below it.
   const pages = [...there].sort((a, b) => Number(new URL(a.url).pathname !== "/") - Number(new URL(b.url).pathname !== "/")).map((m) => {
     const title = quotable(m.title);
-    return { url: m.url, title, says: readTitle({ title, url: m.url, status: 200 }, domain, name) };
+    return { url: m.url, title, says: m.offer ? (m.offer.parked ? "parked" as const : "for sale" as const) : readTitle({ title, url: m.url, status: 200 }, domain, name) };
   });
   // A title that says nothing of who is there is no answer yet.
   const page = pages.find(({ says }) => says === "title" || says === "for sale" || says === "parked");
@@ -96,7 +103,7 @@ export function readCom(domain: string, name: string, page: PageAt, by: { servic
   const title = quotable(page.title);
   const url = webLink(page.url)?.href ?? `https://${domain}/`;
   const host = hostOf(url);
-  const says = readTitle({ title, url, status: page.status }, domain, name);
+  const says = readTitle({ title, url, status: page.status, ...(page.start && { start: page.start }) }, domain, name);
   const leadsTo = isSameHost(host, domain) ? undefined : host;
   const failing = says === "error" && (page.status < 200 || page.status > 299);
   const what = title === "" ? "a page without a title" : `a page titled “${title}”`;
@@ -120,6 +127,6 @@ export function whoWith(who: Piece[], com: ComPage | undefined): Piece[] {
   const [first, ...rest] = who;
   if (typeof first !== "string") return [...who, " And ", ...own];
   // What was true without this page is not said beside it.
-  if (first.startsWith("Nobody with exactly this name was found")) return own;
+  if (first.startsWith("Nobody with exactly this name was found") || first === "We name no holder.") return own;
   return [first.replace(/^We name no holder\. /, ""), ...rest, " And ", ...own];
 }

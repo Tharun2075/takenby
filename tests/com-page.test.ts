@@ -7,7 +7,9 @@ import { heldCom, knownCom, MOST_ON_COM, quotable, readCom, readTitle, whoWith }
 import { MemoryCounts } from "../src/counts.ts";
 import type { CallRow, ComPage, SearchRow } from "../src/facts.ts";
 import { Gate, GATE } from "../src/gate.ts";
-import { parseName } from "../src/names.ts";
+import { offerOf } from "../src/domain-offer.ts";
+import { parseName, spellingsOf } from "../src/names.ts";
+import { inItsPlace, judgeReadBack } from "../src/place-rule.ts";
 import { comNext, type Piece } from "../src/page-lines.ts";
 import type { Spender } from "../src/purse.ts";
 import { ROUTER_DOWN } from "../src/reliability.ts";
@@ -143,6 +145,26 @@ test("CP6 a page for sale, parked, empty, with an error, a login or a check for 
     const com = readCom("kestrel.com", "Kestrel", { status: 200, url: "https://kestrel.com/", title }, by);
     assert.ok(com.state === "answered" && com.from === "page" && !com.holder, title);
   }
+});
+
+test("CP21 an offer and a refusal are read by one rule, whoever has found the page", () => {
+  const labels = spellingsOf("Kestrel");
+  const says = (title: string, name = "Kestrel", over: { url?: string; start?: string } = {}) => readTitle({ title, status: 200, url: `https://${name.toLowerCase()}.com/`, ...over }, `${name.toLowerCase()}.com`, name);
+  for (const title of ["kestrel.com - Ultra-Premium Domain for Sale", "Kestrel, a premium domain for sale", "Get this domain", "Domain name available", "Kestrel.com may be available", "Web parking", "Website is parked", "Parked free, courtesy of a registrar", "Parked at Loopia", "Domain kestrel.com steht zum Verkauf"]) {
+    const offer = offerOf({ title, url: new URL("https://kestrel.com/") }, "Kestrel", labels);
+    assert.ok(offer, title);
+    assert.equal(says(title), offer.parked ? "parked" : "for sale", title);
+  }
+  // Many such pages have only the address as their title, and say it below.
+  assert.equal(says("kestrel.com", "Kestrel", { start: "kestrel.com is for sale! Get a price." }), "for sale");
+  for (const [title, kind] of [["Access Denied", "refused"], ["Just a moment...", "robot check"], ["Sign in to Kestrel", "login"], ["503 Service Unavailable", "failing"]] as const) {
+    assert.equal(inItsPlace([title])?.kind, kind);
+    assert.equal(judgeReadBack({ status: 200, url: "https://kestrel.com/", title, heading: "" }, parseName("Kestrel"), "kestrel.com", false).works, false);
+    assert.notEqual(says(title), "title", title);
+  }
+  // The name may be such a word, and a longer title with one in it is an ordinary one.
+  for (const [name, title] of [["Forbidden", "Forbidden"], ["Captcha", "Captcha"], ["Kestrel", "Captcha Solver by Kestrel"], ["Kestrel", "Login systems by Kestrel"]] as const) assert.equal(says(title, name), "title", title);
+  assert.equal(says("Welcome", "Kestrel", { url: "https://accounts.example.com/signin" }), "login");
 });
 
 test("CP7 only a title with exactly this name stands under who holds it, and the advice, the headline and the reasons stay", async () => {
