@@ -248,13 +248,17 @@ export const sayKind = ({ kind, places, saved, resting, known = false }: { kind:
 
 /** A sentence whose sources are links: the text of each link, and where it leads. */
 type Piece = string | { text: string; url: string };
-const quoted = ({ kind, source }: Known): Piece[] => [`“${kind}” (`, { text: new URL(source).hostname.replace(/^www\./, ""), url: source }, ")"];
-/** What the first answers say of a holder, as a reading of a source. It says nothing of what the visitor is naming. */
+const says = ({ source }: Known): Piece => ({ text: new URL(source).hostname.replace(/^www\./, ""), url: source });
+/**
+ * Quotes what a source says of a holder, and tells which words of it are searched with. So it is true even when the words
+ * were read wrongly, and it says nothing of what the visitor is naming.
+ */
 export function knownSaid(name: string, { known, also, level, starts, why }: Next): Piece[] {
-  if (level) return ["Two holders of this name stand equally high: ", ...quoted(known), " and ", ...quoted(also!), ". They are different kinds of things, so we did not look for websites by ourselves."];
+  if (level) return ["Two holders of this name stand equally high. ", says(known), ` says of one: “${known.says}”. `, says(also!), ` says of the other: “${also!.says}”. We read two different kinds of things, so we did not look for websites by ourselves.`];
   return [
-    `${name} is known as `, ...quoted(known), starts ? ", so we also look where such things are listed." : `. We did not look at the websites where such things are listed, because ${why}.`,
-    ...(also ? [" Something else of this name is known as ", ...quoted(also), "."] : []),
+    `On ${name}, `, says(known), ` says: “${known.says}”. `, starts ? `With the words “${known.kind}” from it we also look for websites that list such things.`
+      : `The words to search with are “${known.kind}”. We did not look at the websites where such things are listed, because ${why}.`,
+    ...(also ? [" Something else has this name too, and ", says(also), ` says of it: “${also.says}”.`] : []),
   ];
 }
 /** What came of it. It is said once, and read aloud. `ran` is the record of the check. */

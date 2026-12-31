@@ -13,8 +13,9 @@ const isOnSites = (s: Sent) => / called /.test(s.body?.query ?? "") || /\.exampl
 const slowly = (ms: number) => async (s: Sent) => { if (isOnSites(s)) await pause(ms); return undefined; };
 
 /** Notes from the first moment on what is said aloud, and where the parts stand that somebody may be reading. */
-const WATCH = `(() => { window.said = []; window.moved = []; const $ = (id) => document.getElementById(id);
+const WATCH = `(() => { window.said = []; window.moved = []; window.told = []; const $ = (id) => document.getElementById(id);
   new MutationObserver(() => { const t = $("step-said").textContent; if (t && !$("step").hidden) said.push(t); }).observe($("step-said"), { childList: true });
+  const live = $("known").closest("[role=status]"); new MutationObserver((all) => { if (all.some((m) => m.type === "childList" && m.addedNodes.length > 0)) told.push(live.innerText.trim()); }).observe(live, { childList: true, subtree: true });
   window.heads = []; new MutationObserver(() => heads.push($("verdict").innerText)).observe($("verdict"), { childList: true });
   const tops = () => ["verdict", "known", "kinds", "step", "caution", "reasons", "basic-fold"].map((id) => $(id).getBoundingClientRect().top + scrollY);
   let was = null; const look = () => { if (!$("known").hidden && !/^Checking/.test($("verdict").innerText)) { const now = tops(); if (was) now.forEach((t, i) => { if (Math.abs(t - was[i]) > 1) moved.push([i, was[i], t]); }); was = now; } requestAnimationFrame(look); }; look(); })()`;
@@ -43,7 +44,8 @@ for (const width of WIDTHS) test(`SP1 at ${width} px the advice stands first, th
   await go("Velmora");
   await until(`!document.getElementById("step").hidden && !document.getElementById("now").hidden`);
   assert.match(await page.js(text("verdict")), /^Avoid\. Velmora is already well known: Team chat software/);
-  assert.equal(await page.js(text("known")), "Velmora is known as “team chat software” (en.wikipedia.org), so we also look where such things are listed.");
+  assert.equal(await page.js(text("known")), "On Velmora, en.wikipedia.org says: “Team chat software”. With the words “team chat software” from it we also look for websites that list such things.");
+  assert.deepEqual(await page.js("told"), [await page.js(text("known"))], "a screen reader is told once, from a part that was there before");
   assert.equal(await page.js(`document.querySelector("#known a").href`), "https://en.wikipedia.org/wiki/Velmora");
   assert.match(await page.js(text("say-kind")), /^Not naming that\? Choose another kind\.$/);
   assert.equal(await page.js(`document.getElementById("go").disabled`), false, "another check may start at once");
@@ -94,7 +96,7 @@ for (const width of WIDTHS) test(`SP3 at ${width} px another kind is chosen whil
 test("SP4 two holders of different kinds are both named, and the buttons stay as they are", { skip }, () => onPage(375, {}, async (page, w, go, until) => {
   await go("Orbelin");
   await until(`!document.getElementById("known").hidden`);
-  assert.match(await page.js(text("known")), /^Two holders of this name stand equally high: “web browser” \(en\.wikipedia\.org\) and “video editor” \(en\.wikipedia\.org\)\. They are different kinds of things/);
+  assert.match(await page.js(text("known")), /^Two holders of this name stand equally high\. en\.wikipedia\.org says of one: “a web browser”\. en\.wikipedia\.org says of the other: “a video editor”\. We read two different kinds of things/);
   assert.match(await page.js(text("say-kind")), /^Say what you are naming/);
   assert.deepEqual(await page.js(`[document.getElementById("step").hidden, document.getElementById("kinds").hidden, document.documentElement.scrollWidth <= innerWidth]`), [true, false, true]);
   assert.ok(!w.sent.some((s) => / called /.test(s.body?.query ?? "")));
@@ -103,7 +105,7 @@ test("SP4 two holders of different kinds are both named, and the buttons stay as
 test("SP5 when too little is left, the page says which websites were not looked at, and why", { skip }, () => onPage(320, { limits: { visitor: 20 } }, async (page, _w, go, until) => {
   await go("Velmora");
   await until(`!document.getElementById("known").hidden`);
-  assert.match(await page.js(text("known")), /^Velmora is known as “team chat software” \(en\.wikipedia\.org\)\. We did not look at the websites where such things are listed, because that can take up to 13 limited lookups, and of your share of today only 8 are left for searches of websites\.$/);
+  assert.match(await page.js(text("known")), /^On Velmora, en\.wikipedia\.org says: “Team chat software”\. The words to search with are “team chat software”\. We did not look at the websites where such things are listed, because that can take up to 13 limited lookups, and of your share of today only 8 are left for searches of websites\.$/);
   assert.deepEqual(await page.js(`[document.getElementById("step").hidden, document.getElementById("kinds").hidden, document.documentElement.scrollWidth <= innerWidth]`), [true, false, true]);
 }));
 
@@ -147,12 +149,29 @@ test("SP8 a step that finds no website or fails says so, and one whose connectio
   });
 });
 
+for (const width of [375, 320]) for (const reads of ["verdict", "say-kind"]) test(`SP10 at ${width} px, with ${reads} at the top of the screen, a changed advice moves the text below by one line at most`, { skip }, () => onPage(width, { override: slowly(900) }, async (page, _w, go, until) => {
+  await go("Quillhaven");
+  await until(`!document.getElementById("step").hidden && !document.getElementById("now").hidden`);
+  for (let still = 0, was = -1; still < 5; await pause(30)) { const y = await page.js("scrollY"); still = y === was ? still + 1 : 0; was = y; }
+  await page.js(`document.getElementById("${reads}").scrollIntoView({ block: "start", behavior: "instant" })`);
+  const tops = `["known", "say-kind", "step", "caution", "reasons"].map((id) => document.getElementById(id).getBoundingClientRect().top)`;
+  const was = await page.js(tops);
+  assert.match(await page.js(text("verdict")), /^Look closer/, "the step still runs");
+  await until(`document.getElementById("step-said").textContent !== ""`);
+  await pause(100);
+  assert.match(await page.js(text("verdict")), /^Avoid/);
+  const line = await page.js(`parseFloat(getComputedStyle(document.getElementById("known")).lineHeight)`);
+  (await page.js(tops)).forEach((top: number, i: number) => assert.ok(Math.abs(top - was[i]) <= line, `part ${i} went from ${was[i]} to ${top}`));
+  assert.equal((await page.js("told")).length, 1, "the kind is said once, also when the advice changes");
+  assert.match(await page.js(`document.querySelector("#reasons > li").innerText`), /2018 board game/, "what was read first stays first");
+}));
+
 test("SP9 the sentences read a finding, and never say what the visitor is naming", () => {
-  const known = { kind: "board game", source: "https://en.wikipedia.org/wiki/Quillhaven" };
+  const known = { kind: "board game", source: "https://en.wikipedia.org/wiki/Quillhaven", says: "2018 board game" };
   const plain = (next: Parameters<typeof knownSaid>[1]) => knownSaid("Quillhaven", next).map((p) => (typeof p === "string" ? p : p.text)).join("");
-  assert.equal(plain({ known, starts: true, also: { kind: "text editor", source: "https://github.com/q/q" } }), "Quillhaven is known as “board game” (en.wikipedia.org), so we also look where such things are listed. Something else of this name is known as “text editor” (github.com).");
+  assert.equal(plain({ known, starts: true, also: { kind: "text editor", source: "https://github.com/q/q", says: "A small text editor" } }), "On Quillhaven, en.wikipedia.org says: “2018 board game”. With the words “board game” from it we also look for websites that list such things. Something else has this name too, and github.com says of it: “A small text editor”.");
   const sites = { kind: "board game", words: ["a", "b", "c"], service: "s", ms: 1, cached: false };
   assert.equal(stepSaid("Quillhaven", { sites: { ...sites, state: "failed", why: "no answer" }, places: [] }, []), "We could not look for the websites: no answer. The advice stays as it is.");
-  assert.doesNotMatch([plain({ known, starts: true }), plain({ known, starts: false, why: "x" })].join(" "), /you are naming|your (?:game|product)|any kind/i);
+  assert.doesNotMatch([plain({ known, starts: true }), plain({ known, starts: false, why: "x" })].join(" "), /you are naming|your (?:game|product)|any kind|known as/i);
   assert.ok(HOLDERS.Velmora);
 });

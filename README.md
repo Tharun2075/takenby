@@ -30,7 +30,7 @@ TakenBy speaks to the router with the official MCP SDK. It uses both tools:
 
 **From your words to a page.** For "board game", search offered five services for a web search, and Tavily was chosen: ranked 2 of 5, and the first one open to us. It was asked for board games called feather, willow and harbour. Websites that came up for at least two of the three words were kept, three at most. Each was then searched for "Everdell", and a page found there was read again before it counted. For "python package" the choice fell on Exa instead, for a goal of its own.
 
-**From the first answers to the next search.** Type one name and nothing else, and the six checks run. If they plainly say what kind of thing already has the name, the page quotes the words with their source, and TakenBy looks for websites about such things. Then it looks for the name on three of them at most. The advice stands before that. If a page found there changes it, the page says so once, and why. The words describe who has the name. They say nothing about what you are naming, so one press chooses another kind. If the words are not clear, or too few lookups are left, no search starts. A name alone makes 2 paid calls, or 5 to 11 with this search when nothing fails, and the search itself never makes more than 13.
+**From the first answers to the next search.** Type one name and nothing else, and the six checks run. If they plainly say what kind of thing already has the name, the page quotes the source, tells which words of it we search with, and TakenBy looks for websites about such things. Then it looks for the name on three of them at most. The advice stands before that. If a page found there changes it, the page says so once, and why. The words describe who has the name. They say nothing about what you are naming, so one press chooses another kind. If the words are not clear, or too few lookups are left, no search starts. A name alone makes 2 paid calls, or 5 to 11 with this search when nothing fails, and the search itself never makes more than 13.
 
 **When the first choice refuses.** This chain is from [another saved run](runs/saved-run.json). We checked the name Marrow and asked for replicate.com, a site for machine learning models.
 
@@ -106,7 +106,7 @@ An agent can ask too, and gets JSON:
 curl "http://localhost:3000/api/check?name=Marrow&places=github.com"
 ```
 
-To test everything, run `npm run check`. It needs no key and costs nothing. The [saved output](docs/test-output.txt) shows **728** automatic tests, and none fails.
+To test everything, run `npm run check`. It needs no key and costs nothing. The [saved output](docs/test-output.txt) shows **734** automatic tests, and none fails.
 
 ## Read more
 

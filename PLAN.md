@@ -200,11 +200,13 @@ The visitor's own words decide which websites are searched. Rules in `src/kind.t
 
 One name, typed on the page with no kind and no websites. When its six checks are done, a **step** may follow by itself.
 
-- **Rule for the kind** (`src/known.ts`). Read is only the description or trade that a live answer of this check gives of a holder
-  with exactly this name: the encyclopedia's article, an item of its list, or a code project that says "a …". The kind is the noun
-  that ends the phrase, with the words before it. The phrase ends before "for", "by", "that" and the like. After a comma or "and" its last
-  part counts. Words that only say when, where or how big are left out. Unclear is: a noun with "of" behind it, a general noun alone
-  ("company"), the past tense, pronouns and other small words, another language, signs that a kind may not hold, over 12 words.
+- **Rule for the kind** (`src/known.ts`). Read is only the description or trade that a live answer of this check gives of a
+  holder with exactly this name: the encyclopedia's article, an item of its list, or a code project that says "a …". The kind is
+  the noun that ends the phrase, with the words before it. The phrase ends before "for", "by", "that" and the like. Words that
+  only say when, where, how big or how good are left out. Rather no kind than a wrong one. Unclear is: two nouns joined by
+  "and", "or" or a comma, a bracket before the noun, a phrase cut inside ("easy to use"), a last word that says little
+  ("solution", "place"), a noun with "of" behind it, a general noun alone or with praise only ("company", "unified framework"),
+  the past tense, pronouns and other small words, another language, signs that a kind may not hold, over 12 words.
 - **Rule for the strongest holder** (`src/verdict.ts`), from the surest down: 1. the encyclopedia's own article under the bare name
   about something that is there, 2. the company on the name's .com, 3. a company whose page on its own domain offers software, 4. a code
   project with 1,000 stars or more, changed within a year, 5. an article that only tells the year a thing came out, 6. an item of the

@@ -5,7 +5,7 @@ For developers. The [README](../README.md) says what TakenBy does and shows one 
 Three numbers. The first is from the saved test output, [test-output.txt](test-output.txt), the others from
 [the saved run](../runs/saved-run.json):
 
-- **728** automatic tests, and none fails
+- **734** automatic tests, and none fails
 - **1 of 1** failed searches in the saved run was answered by another service (a refusal that we did
   not cause)
 - **4** paid calls for that whole check, three chosen websites included
@@ -230,15 +230,33 @@ the kind of thing that already has the name are looked for, and then the name on
 
 **What it reads.** Only the answers of this check, or those kept from the last 24 hours, about a holder with exactly this
 name: the short description of the encyclopedia's article, an item of its list of meanings, or the description of a code
-project that begins with "a" or "an" ([src/known.ts:121](../src/known.ts#L121)). The kind is the noun that ends the phrase,
+project that begins with "a" or "an" ([src/known.ts:132](../src/known.ts#L132)). The kind is the noun that ends the phrase,
 with the words before it, four at most. "Swedish audio streaming service" gives "audio streaming service". Words that only
-say when, where, how big or how free are left out, by lists of such words. No list leads from a name, a service or a word
-to a kind.
+say when, where, how big, how free or how good are left out. A word that belongs to the name of the thing stays: "fast food
+restaurant chain". The lists are in `src/known-words.ts`, and none leads from a name, a service or a word to a kind.
 
-**When it reads nothing.** The words are not clear when they are in the past tense, only mention the name, stand in another
-language, hold quotation marks, markup or a request, have a noun with "of" behind it ("maker of pianos"), or end in a word
-that says little alone ("company"). It reads English only, and it can miss a kind that a person would see. Then the page is
-as it was: six checks, and the buttons for a kind.
+**What the page says.** "On NAME, en.wikipedia.org says: “…”." The quote is the start of the source's own text as it stands there,
+with a link to it. Then the page tells which words of it are searched with. So the sentence is true even when the words were read
+wrongly. A screen reader is told it once.
+
+**When it reads nothing.** Rather no kind than a wrong one. Nothing is read when
+
+- a bracket stands before the noun: "a cat(1) clone";
+- two nouns are joined by "and", "or" or a comma: "text editor and video game";
+- the phrase was cut before a word that belongs to it: "easy to use", "company known for shoes", "alternative to find";
+- the last word is no noun, or a project's last word is none that we know as something made, such as "smithy";
+- the last word says little ("solution", "place", "clone", "project"), or says little without a word that tells what for:
+  "software company", "unified framework", "Python library";
+- the text is in the past tense, only mentions the name, stands in another language, has over 12 words before its end, or holds
+  quotation marks, markup or a request.
+
+Then the page is as it was: six checks, and the buttons for a kind.
+
+**The limits of this rule.** It knows forms of words and not what they mean. A word used as a picture, such as "brain" or "doctor",
+cannot be told from the thing itself. A name with a small letter, or an adjective that is on no list, can stay in the kind. It
+reads English only, and it misses many kinds that a person would see: in 875 public project descriptions it reads 57 and passes over
+about 37 good ones. We tried it on texts it was not made with, 1,054 descriptions of projects and 790 of the encyclopedia. Of 71 and
+543 kinds read, we judged 2 and about 9 to be wrong or to say nothing.
 
 **Who is named first.** For a name typed alone, holders stand in this order. The headline names the first one, and the
 others stay in the list ([src/verdict.ts:145](../src/verdict.ts#L145)).

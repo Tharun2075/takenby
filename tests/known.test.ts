@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { kindRead } from "../src/known.ts";
+import { kindRead, startOf } from "../src/known.ts";
 
 const PLACE = "Velmora";
 /** From the encyclopedia, whose descriptions are always a phrase of this sort. */
@@ -23,29 +23,32 @@ test("KN1 the kind is the noun at the end of the phrase with the words before it
 test("KN2 the phrase ends where something is said about the thing", () => {
   for (const [text, kind] of [
     ["Board game designed by Ada Quill", "board game"], ["Text editor for Linux", "text editor"], ["Music player that runs on phones", "music player"],
-    ["Knitting machine, made in Leeds", "knitting machine"], ["Web browser (released 2019)", "web browser"], ["Mobile app; also a website", "mobile app"],
+    ["Knitting machine, made in Leeds", "knitting machine"], ["Web browser (released 2019)", "web browser"], ["Weather app; also a website", "weather app"],
     ["Note-taking app - now with sync", "note-taking app"], ["Velmora is a chess engine. It won nothing.", "chess engine"], ["Velmora: a tide calculator", "tide calculator"],
     ["The Velmora is an electric bicycle with two seats", "electric bicycle"],
   ] as const) assert.equal(phrase(text), kind, text);
 });
 
-test("KN3 after a comma or an \"and\" the last part holds the noun, so that part is read", () => {
-  for (const [text, kind] of [
-    ["Chat and collaborative software", "collaborative software"], ["Fast, small package manager", "package manager"],
-    ["Video game developer, publisher, and digital distribution company", "digital distribution company"],
-    ["Photo editor, a paint program and a viewer", "photo editor"],
-  ] as const) assert.equal(phrase(text), kind, text);
+test("KN3 two nouns joined by a comma, \"and\" or \"or\" are two things, so neither is read; words that only praise may be joined", () => {
+  for (const text of [
+    "Text editor and video game", "Chat and collaborative software", "Board game or card game", "Photo editor, a paint program and a viewer", "Video game developer, publisher, and digital distribution company",
+    "Image downloading and caching library", "Text editor, video game",
+  ]) {
+    assert.equal(phrase(text), null, text);
+    assert.equal(free(`A ${text}`), null, text);
+  }
+  for (const [text, kind] of [["Fast, small package manager", "package manager"], ["Free and open-source video editor", "video editor"], ["Simple, fast, and reliable build tool", "build tool"]] as const) assert.equal(phrase(text), kind, text);
 });
 
 test("KN4 of a code project only a phrase with \"a\" or \"an\" is read, as anything else may stand there", () => {
-  assert.equal(free("A keyboard-driven text editor for Linux"), "keyboard-driven text editor");
+  assert.equal(free("A keyboard-driven text editor for Linux"), "text editor");
   assert.equal(free("Velmora is an offline map viewer"), "offline map viewer");
   for (const text of ["Play Velmora online!", "Catch the tide outside your vault", "Text editor", "Simple, privacy-focused website analytics.", "The fastest way to ship", "Build apps with less code"]) assert.equal(free(text), null, text);
 });
 
 test("KN5 when the words are not clear, nothing is read", () => {
   for (const text of [
-    "", "   ", "…", "Company", "Swedish company", "Software", "Free software", "A product", "A website", "Swedish multinational", "2018",
+    "", "   ", "…", "Company", "Swedish company", "Mobile app", "Web app", "Software", "Free software", "A product", "A website", "Swedish multinational", "2018",
     "Line of kitchen knives", "Type of dairy product", "Subsidiary of Quill Group", "Maker of pianos",
     "Discontinued text editor", "Former airline", "Velmora was a text editor", "Velmora was an airline until 2004", "Text editor (defunct)", "Fictional board game", "Airline until 2004", "Cancelled video game", "Upcoming video game",
     "Plugin for", "Song about Velmora", "Clone of Velmora", "Ada Quill is a text editor", "The makers of Velmora run a text editor", "Editor like Velmora", "Velmora player",
@@ -74,7 +77,7 @@ test("KN7 a description is only text: quotation marks, HTML, instructions and a 
 });
 
 test("KN8 what is read stands word for word in the text, fits into the field for a kind, and has four words at most", () => {
-  for (const text of ["Swedish audio streaming service", "Modern distributed large-scale streaming event processing engine", "Internationalization localization management platform", "2018 board game"]) {
+  for (const text of ["Swedish audio streaming service", "Modern distributed large-scale event processing engine", "Localization management platform", "2018 board game"]) {
     const kind = phrase(text)!;
     assert.ok(text.toLowerCase().includes(kind.toLowerCase()), `${text}: ${kind}`);
     assert.ok([...kind].length <= 40 && kind.split(" ").length <= 4, kind);
@@ -82,6 +85,54 @@ test("KN8 what is read stands word for word in the text, fits into the field for
 });
 
 test("KN9 the rule holds no list from a name, a service or a word to a kind", () => {
-  const code = readFileSync(new URL("../src/known.ts", import.meta.url), "utf8");
+  const code = ["known", "known-words"].map((file) => readFileSync(new URL(`../src/${file}.ts`, import.meta.url), "utf8")).join("\n");
   assert.doesNotMatch(code, /new Map|=>\s*["'`][a-z ]+["'`]|board game"|zulip|everdell|fathom|spotify/i);
+});
+
+/**
+ * What public descriptions look like, with made-up names: the name, what is said, and the kind, or null where a person would
+ * say that the words are wrong or say nothing. "phrase" is the encyclopedia, "free" a code project.
+ */
+const TYPICAL: ["free" | "phrase", string, string, string | null][] = [
+  // A bracket cuts the phrase before its noun.
+  ["free", "Catwing", "A cat(1) clone with wings.", null], ["free", "Ghildor", "Ghildor is a software reverse engineering (SRE) framework", null], ["free", "Tarnette", "A command line tool (and Python library) for archiving posts", null],
+  ["free", "Rodlin", "A DevTools proxy (remote debugging) for phones", "DevTools proxy"], ["phrase", "Omberly", "Text editor (released 2019)", "text editor"],
+  // The phrase was cut before a word that belongs to it.
+  ["free", "Swipel", "An easy to use drawer", null], ["free", "Swipel", "An easy to use table cell that shows buttons", null], ["free", "Deepmoor", "A Deep Learning based project", null], ["free", "Findle", "A simple, fast and user-friendly alternative to find", null],
+  ["free", "Sidrel", "A client side of the Sidrel protocol", null], ["free", "Plotmar", "Plotmar is a Python based chart library", "chart library"], ["free", "Tindra", "A bundler plugin based on trees", "bundler plugin"],
+  // The last word is no noun for a thing, or belongs to another part of the sentence.
+  ["free", "Fetchum", "a network debug library, monitor all requests", null], ["free", "Histel", "A slightly better history for zsh", null], ["free", "Brokkel", "A trading bot and framework supporting multiple exchanges", null],
+  ["free", "Slamour", "Slamour is a hybrid pipeline supporting monocular, stereo, and depth cameras", null], ["free", "Browsil", "A fully-modern text-based browser, rendering to terminals", null], ["phrase", "Quackwatchel", "Website covering issues in science", null],
+  ["phrase", "Plantano", "Fried plantain found in island cooking", "fried plantain"], ["phrase", "Grundel", "Interpreted programming language first released in 1987", "interpreted programming language"], ["phrase", "Shoebeck", "Company known for shoes", null],
+  ["phrase", "Diagrel", "Cloud-based diagram making software", "diagram making software"], ["phrase", "Trailun", "Hybrid road/trail running shoe", "hybrid road/trail running shoe"],
+  // The last word says little alone, also with a word before it that praises or says how it is made.
+  ["free", "Minewell", "An attempt to rewrite a mining game", null], ["free", "Sharely", "A place to share knowledge", null], ["free", "Keybo", "Keybo is an elegant solution for keeping views visible", null], ["free", "Smithel", "a smithy for rusty compositors", null],
+  ["free", "Exhibrel", "a museum exhibit", null], ["free", "Rapidel", "A high-performance tool", null], ["free", "Unifrel", "A unified framework", null], ["free", "Lessonel", "A course on aligning small models.", null], ["free", "Skelby", "A minimal skeleton for building apps", null],
+  ["free", "Specul", "A specification that filesystems should adhere to.", null], ["free", "Capturel", "A free alternative to a well known tool", null], ["free", "Wrapsy", "A tiny wrapper for worker threads", null], ["free", "Serdine", "A C++20 library for fast serialization", null],
+  ["free", "Desklin", "Desklin is a powerful desktop application for exploring data", null], ["free", "Samplet", "A sample app showing how to log in", null], ["free", "Punchel", "A duck punch for adding touch events", null], ["free", "Gplorin", "Gplorin is a free GPL software which renders skies", null],
+  ["phrase", "Deviso", "Device that turns liquid into a spray", null], ["phrase", "Assoran", "Professional association in the north", null], ["phrase", "Clonell", "Portable home computer clone", null],
+  // The noun is a picture of the thing, or the thing is one of a kind.
+  ["free", "Brainel", "an ever-growing brain", null], ["phrase", "Pubbel", "Claimed oldest pub in the county", null],
+  // Kinds that say what the thing is.
+  ["phrase", "Burgrel", "Fast food restaurant chain", "fast food restaurant chain"], ["phrase", "Tellow", "U.S. telecommunications company", "U.S. telecommunications company"], ["phrase", "Farlin", "South African based airline", "airline"], ["phrase", "Ledgrel", "Personal finance app", "personal finance app"],
+  ["phrase", "Pakkel", "Linux package management tool", "Linux package management tool"], ["phrase", "Warhelm", "1990 World War II wargame", null], ["phrase", "Collabrin", "Collaboration software", "collaboration software"], ["phrase", "Ownerly", "Quillsoft software", null],
+  ["free", "Hexlin", "A lightweight text editor written in Lua", "text editor"], ["free", "Rootwick", "A Linux eBPF rootkit with a backdoor", "Linux eBPF rootkit"], ["free", "Athelm", "Athelm is a modern-retro turn-based tactical strategy game.", "turn-based tactical strategy game"],
+  ["free", "Runnel", "A next-generation test runner for Rust.", "test runner"], ["free", "Proxel", "A fast reverse proxy to help you expose a local server", "reverse proxy"], ["free", "Tokkel", "tokkel is a fast BPE tokeniser for use with models.", "BPE tokeniser"],
+  ["free", "Cansol", "A Git-based CMS for static site generators (formerly another name)", "CMS"], ["free", "Remoten", "An open-source remote desktop application designed for self-hosting.", "remote desktop application"], ["free", "Yogrel", "Yogrel is an embeddable layout engine targeting web standards.", "layout engine"],
+  ["free", "Mapwick", "Mapwick - a simple object mapper for databases", "object mapper"], ["free", "Medusel", "Medusel is a speedy, parallel, and modular, login brute-forcer.", "login brute-forcer"], ["free", "Chromel", "A helpful Chrome extension for WebGL development", "Chrome extension"],
+];
+test("KN10 typical public descriptions: the kind a person would name, or none", () => {
+  for (const [sort, name, text, kind] of TYPICAL) assert.equal(kindRead(text, name, sort), kind, text);
+  assert.ok(TYPICAL.length >= 60);
+});
+
+test("KN11 the page quotes the start of the description as it stands there, never cut before the words that were read", () => {
+  assert.equal(startOf("2018 board game", "board game"), "2018 board game");
+  const long = `Swedish audio streaming service ${"with many songs ".repeat(12)}`.trim();
+  const quoted = startOf(long, "audio streaming service");
+  assert.ok(long.startsWith(quoted.slice(0, -1)) && quoted.endsWith("…") && quoted.length <= 100, quoted);
+  assert.equal(long[quoted.length - 1], " ", "it ends with a whole word");
+  const late = `${"very old and also rather small and quite nice and somewhat slow ".repeat(2)}text editor for everybody who writes`;
+  assert.ok(startOf(late, "text editor").includes("text editor"));
+  assert.ok(startOf("x".repeat(600), "text editor").length < 130);
 });

@@ -37,7 +37,7 @@ test("ST1 a program, a game and a company: the kind comes with its source and it
   ] as const) {
     const w = await world();
     const { lines, next, step, answer } = await w.check(`name=${name}&step=1`);
-    assert.deepEqual([next?.known, next?.starts, next?.why], [{ kind, source }, true, undefined], name);
+    assert.deepEqual([next?.known, next?.starts, next?.why], [{ kind, source, says: HOLDERS[name]!.article ?? HOLDERS[name]!.project!.about }, true, undefined], name);
     assert.equal(answer.verdict.reasons[0]!.source, source, "the headline names the same holder");
     // The old program in the encyclopedia's list stands under the living project, and its kind is told too.
     if (name === "Fennick") assert.deepEqual([next!.also?.kind, answer.verdict.reasons.some((r) => /educational maths software/.test(r.text))], ["educational maths software", true]);

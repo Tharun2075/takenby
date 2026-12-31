@@ -1,16 +1,17 @@
 /**
  * What kind of thing a holder of the name is, read from what a source says of it: "Swedish audio streaming service" is an
  * "audio streaming service". It is a rule of grammar: the noun that ends the phrase, with the words before it. The word
- * lists below only say what is left out, or what makes a text unclear. Nothing here leads from a name, a service or a word
+ * lists in known-words.ts only say what is left out, or what makes a text unclear. Nothing here leads from a name, a service or a word
  * to a kind. When in doubt nothing is read, and then the visitor is asked as before.
  */
 import { timeOf } from "./former.ts";
-import { ABOUT_IT, DONE, KindError, NOT_ONE, parseKind } from "./kind.ts";
+import { ABOUT_IT, DONE, isUncounted, KindError, NOT_ONE, parseKind } from "./kind.ts";
+import { ALONE, BARE, BOUND, COPY, DOING, EMPTY, GENERAL, HOW, LOOSE, LOOSE_PAIR, MADE_WITH, NAMED, NO_DOER, ON_SCREEN, OTHER_TONGUE, PART, RUNS_ON, SAYS_FOR, SMALL, THING, VAGUE, WHEN, WHERE } from "./known-words.ts";
 import { endOfName } from "./meanings.ts";
 import { fold, mentions } from "./names.ts";
 
-/** A kind, in the words of the source at `source`. */
-export interface Known { kind: string; source: string }
+/** A kind, in the words of the source at `source`. `says` is the start of what stands there, as it stands there. */
+export interface Known { kind: string; source: string; says: string }
 /**
  * What the first answers say of the leading holder. `also` is another strong holder of another kind. `level`: the two stand
  * equally high, so nobody can say which one leads.
@@ -25,59 +26,42 @@ export interface Next extends Leading {
   why?: string;
 }
 
-const list = (words: string) => new Set(words.trim().split(/\s+/));
-
-/** They only say when. Years and centuries are read from their form. */
-const WHEN = list("modern contemporary current ancient medieval early late new old recent previous annual monthly weekly daily");
-/** They only say where. */
-const WHERE = list(`
-  international multinational global worldwide regional national local domestic foreign overseas transnational
-  north south east west northern southern eastern western central middle
-  european african asian american arab arabic latin nordic scandinavian baltic balkan caribbean oceanian eurasian british
-  english scottish welsh irish french german austrian swiss dutch flemish belgian danish swedish norwegian finnish icelandic greenlandic
-  spanish catalan basque portuguese italian greek cypriot maltese turkish polish czech slovak hungarian romanian bulgarian serbian
-  croatian slovene slovenian bosnian macedonian montenegrin albanian kosovar moldovan ukrainian russian belarusian estonian latvian lithuanian
-  georgian armenian azerbaijani kazakh uzbek turkmen tajik kyrgyz mongolian chinese taiwanese japanese korean vietnamese thai lao cambodian
-  burmese malaysian malay singaporean indonesian filipino philippine indian pakistani bangladeshi nepalese nepali bhutanese afghan iranian
-  persian iraqi syrian lebanese jordanian israeli palestinian saudi emirati qatari kuwaiti bahraini omani yemeni egyptian libyan tunisian
-  algerian moroccan sudanese ethiopian eritrean somali kenyan ugandan tanzanian rwandan nigerian ghanaian ivorian senegalese malian cameroonian
-  congolese angolan zambian zimbabwean mozambican namibian botswanan malagasy mauritian canadian mexican guatemalan honduran salvadoran nicaraguan
-  panamanian cuban haitian dominican jamaican colombian venezuelan ecuadorian peruvian bolivian brazilian paraguayan uruguayan argentine
-  argentinian chilean australian tasmanian fijian samoan maori hawaiian californian texan
-  anglo franco sino indo italo afro euro luso hispano germano russo us usa uk eu uae`);
-/** They say how it is given away, how big or how well known it is. At the start of a kind they are left out too. */
-const LOOSE = list(`free open-source open source proprietary commercial public private nonprofit non-profit popular famous large largest small smaller big major minor leading
-  main independent simple fast tiny lightweight powerful beautiful official successful award-winning`);
-/** So general that they say nothing alone, not even with a word of the lists above. */
-const GENERAL = list(`company companies corporation firm business enterprise organisation organization institution group conglomerate holding startup start-up subsidiary division
-  service services product products brand trademark software hardware system project platform program programme application app website site tool tools thing item object
-  technology solution manufacturer maker producer provider supplier developer publisher vendor retailer distributor operator owner
-  plugin plug-in extension add-on client wrapper library package module clone port fork alternative replacement version way method collection set series range topic topics name title`);
-/** The small words of English that stand in no noun phrase of this sort. "a" is read apart. */
-const SMALL = list(`i me my mine we us our you your he him his she her it its they them their this these those that such who whom whose which what when where why how
-  is are was were be been being am do does did done has have had having can could will would shall should may might must let
-  not no nor never none all any each every some both either neither many much more most few less least other another same one two three several
-  a an the if then than so but because while although though however also too very just only still already again yet now here there
-  please like via per plus etc upcoming forthcoming`);
-/** Small words of other languages. One of them shows that the text is not English. */
-const OTHER_TONGUE = list(`der die das den dem des ein eine einen einem einer eines und oder mit im am zum zur ist nicht von vom auf aus bei nach
-  le la les un une et ou du de des au aux pour avec dans sur est el los las una unos unas y o en con para por del al es
-  il lo gli uno di da della dello dei delle per che e um uma os do da dos das em na no nas nos ao com
-  het een van voor met og och av til ett som med pa w i z na dla jest`);
 /** A text that speaks to its reader describes nothing. */
 const TO_READER = /\b(?:ignore|disregard|please|you (?:must|should|shall|are|have to|need to))\b/i;
-/** "Available on phones" and "beautiful" say how a thing is, and not what it is. */
-const NO_NOUN = /(?:.{3}[ai]ble|.{2}ful|.{3}ous|.{3}less)$/;
+/** Forms that no noun for a thing has: "available", "beautiful", "interactive", "slightly", "known". */
+const SUPERLATIVE = /.{3}est$/;
+const MANY = /(?:[^su]s|data|information)$/;
+const NO_NOUN = /(?:.{3}[ai]ble|.{2}ful|.{3}ous|.{3}less|.{3}ish|.{3}tive|.{3}sive|.{4}ical|.{3}ly|.{2}ed|.{2}ing)$/;
+/** Nouns of these forms. */
+const NOUN = /^(?:vegetable|table|cable|collective|cooperative|locomotive|detective|forest|harvest|contest|request|interest|assembly|family|supply|weekly|daily|monthly|quarterly|feed|seed|shed|embed|breed|newsfeed|string|spring|building|painting|drawing|clothing|wedding|recording|housing|bearing|earring|offering)$/;
+/** Endings behind a hyphen that say how a thing is made or used: "git-based", "production-ready", "easy-to-use". */
+const HOW_TAIL = /-(?:based|backed|driven|powered|first|only|ready|friendly|agnostic|hosted|platform|performance|weight|rich|in-one|to-use|generation|grade|class|quality|free|safe|aware|oriented|centric|focused|written|native|level|scale|end|purpose|style|size|sized|featured|threaded|tested|contained|configuration|config|dependency|growing|speed|play|in|up|bit|compatible|enabled|embedded|kawaii|like)$/;
 /** All of it is English text, without quotation marks, markup, addresses and the like. */
 const PLAIN_WORD = /^[A-Za-z0-9][A-Za-z0-9+#&./’'-]*$/;
 const TITLED = /^\p{Lu}\p{Ll}[\p{L}’'-]*$/u;
+/** "Collaboration software" begins with a common word, and "Quillsoft software" with a name. */
+const COMMON = /(?:tion|sion|ment|ity|ance|ence|ics|logy|graphy|ware|.{3}ing|work|place|al|age)$/;
 const MOST_WORDS = 4;
 /** A phrase that goes on for longer is a sentence whose grammar we do not know. */
 const LONGEST_PHRASE = 12;
 
-const isWhere = (word: string) => /-(?:based|born)$/.test(word) || word.split("-").every((part) => WHERE.has(part));
-const isWhen = (word: string) => WHEN.has(word) || /^(?:1\d|20)\d\ds?$/.test(word) || /^\d+(?:st|nd|rd|th)(?:-century)?$/.test(word) || word === "century";
 const small = (word: string) => word.toLowerCase();
+const isWhere = (word: string) => /-(?:based|born)$/.test(word) ? /^\p{Lu}/u.test(word) && !/^(?:git|cloud|web|text|term|llm|ai)/i.test(word) : small(word).split("-").every((part) => WHERE.has(part));
+const isWhen = (word: string) => WHEN.has(word) || /^(?:1\d|20)\d\ds?$/.test(word) || /^\d+(?:st|nd|rd|th)(?:-century)?$/.test(word) || word === "century";
+/** Of these names we know that they are names, wherever they stand. */
+const ownName = (word: string) => /^(?:Android|Windows|Linux|Mac|Unix)$/.test(word) || (MADE_WITH.has(small(word)) && !HOW.has(small(word)));
+const isAdverb = (word: string) => /.{3}ly$/.test(word) && !NOUN.test(word) && !LOOSE.has(word);
+/** It only praises, or says when, how or where it is made. "Audio" and "text" say what the thing is for. */
+const saysHow = (given: string): boolean => {
+  const word = small(given);
+  return LOOSE.has(word) || HOW.has(word) || isWhen(word) || isWhere(given) || HOW_TAIL.test(word) || (NO_NOUN.test(word) && !/.ing$/.test(word) && !NOUN.test(word));
+};
+/** Whether a word before the noun says what the thing is or does. A noun that says little asks for more. */
+function saysWhat(given: string, noun: string): boolean {
+  const word = small(given);
+  if (saysHow(given) || RUNS_ON.has(word) || MADE_WITH.has(word) || VAGUE.has(word)) return false;
+  return !GENERAL.has(noun) || ((!GENERAL.has(word) || SAYS_FOR.has(word)) && !ON_SCREEN.has(word) && (!TITLED.test(given) || PART.has(noun)));
+}
 
 /** The text after "Name is a", "Name: a" or "A", or null when the sentence is about something else. `article`: "a" or "an" stood there. */
 function saidOf(sentence: string, name: string): { text: string; article: boolean } | null {
@@ -93,25 +77,52 @@ function saidOf(sentence: string, name: string): { text: string; article: boolea
   return { text: article ? text.slice(article[0].length) : text, article: article !== null };
 }
 
-/** The words of the phrase itself, or null when it is not one we can read. */
+/** Begins what is said about the thing. "Based" does so only before "on": "a Python based tool" goes on. */
+const isAbout = (word: string, next: string) => ABOUT_IT.test(word) || DOING.has(word)
+  || (DONE.test(word) && (ABOUT_IT.test(next) || /^\d/.test(next)) && !(word === "based" && !/^(?:on|in|at|upon|around|off)$/.test(next)));
+
+/** The words of the phrase itself, up to its noun, or null when it is not one we can read. */
 function phraseOf(text: string): string[] | null {
-  // A bracket, a colon and a dash end the phrase. So does a comma, when a new phrase or something about the thing begins after it.
-  const [first = ""] = text.split(/[;(]|:\s|\s[-–—]\s/);
+  // What stands in brackets is left out when the phrase was over before them. "A cat(1) clone" and "an engineering (SRE) framework" go on.
+  const open = text.replace(/ \([^()]*\)(?=\s*(?:$|[,;:]|[-–—]\s))/g, "").replace(/ \([^()]*\)(?= ([\p{L}]+)(?: ([\p{L}\d]+))?)/gu, (all, word: string, next = "") => (isAbout(small(word), small(next)) ? "" : all));
+  // A colon and a dash end the phrase, and so does what is said about the thing.
+  const [first = ""] = open.split(/;|:\s|\s[-–—]\s/);
   const words = first.trim().split(/\s+/).filter(Boolean);
-  const phrase: string[] = [];
+  let phrase: string[] = [];
   for (const [i, given] of words.entries()) {
-    const word = small(given.replace(/[,.]$/, ""));
-    const next = small(words[i + 1]?.replace(/[,.]$/, "") ?? "");
-    if (ABOUT_IT.test(word) || (DONE.test(word) && (ABOUT_IT.test(next) || /^\d/.test(next)))) {
+    const bare = given.replace(/,$/, "");
+    const word = small(bare);
+    const next = small(words[i + 1]?.replace(/,$/, "") ?? "");
+    if (isAbout(word, next)) {
       // "Line of knives", "maker of pianos": what it is stands behind the noun.
       if (word === "of") return null;
+      // "A language first released in 1987", "a game now made by Quill".
+      while (/^(?:first|now|also|still|then|once|originally|currently|formerly|mainly|mostly|primarily|commonly|later)$/.test(small(phrase.at(-1) ?? ""))) phrase.pop();
       break;
     }
-    if (phrase.length > 0 && phrase.at(-1)!.endsWith(",") && /^(?:an?|the)$/.test(word)) break;
-    phrase.push(given);
+    const joins = /^(?:and|or|&)$/.test(word);
+    if (!joins) phrase.push(bare);
     if (phrase.length > LONGEST_PHRASE) return null;
+    if (!joins && !given.endsWith(",")) continue;
+    // After its noun a comma may begin what is said about it. Two nouns that are joined are two things.
+    if (!joins && isAbout(next, small(words[i + 2] ?? ""))) break;
+    // "Fast, small" and "free and open-source" only come before the noun.
+    if (!phrase.every(saysHow)) return null;
+    phrase = [];
   }
   return phrase;
+}
+
+/** Whether the word can end a kind: it names a thing by itself, or with the words before it. */
+function isThing(noun: string, before: string[], sort: "phrase" | "free"): boolean {
+  const word = small(noun);
+  if (NAMED.has(`${small(before.at(-1) ?? "")} ${word}`)) return true;
+  if (EMPTY.has(word) || /\d/.test(word) || !/[a-z]{2}|^[A-Z]{2,}$/.test(noun)) return false;
+  if (!THING.has(word) && (saysHow(noun) || isAdverb(word) || (NO_NOUN.test(word) && !NOUN.test(word)))) return false;
+  // In "A … cameras" the words were read wrongly, so there a noun must be known, or do something.
+  if (sort === "free" && !THING.has(word) && (!/.{3}(?:er|or)$/.test(word) || NO_DOER.has(word) || WHERE.has(word))) return false;
+  const asksMore = GENERAL.has(word) || BARE.has(word) || (sort === "free" && !ALONE.has(word));
+  return !asksMore || before.some((w, i) => saysWhat(w, word) || BOUND.has(`${small(w)} ${small(before[i + 1] ?? "")}`));
 }
 
 /**
@@ -122,41 +133,69 @@ export function kindRead(description: string, name: string, sort: "phrase" | "fr
   // What is read stands at the start, so a very long text costs nothing.
   const start = description.slice(0, 600).normalize("NFKC").replace(/\s+/g, " ").trim();
   if (TO_READER.test(start) || timeOf("", name, start) === "former") return null;
-  const said = saidOf(start.split(/(?<=\p{Ll}{2}|\d{2})[.!?](?:\s|$)/u)[0]!, name);
+  const said = saidOf(start.split(/(?<=\p{Ll}{2}|\d{2})[.!?](?:\s|$)/u)[0]!.replace(/[\p{Extended_Pictographic}\uFE0F\s]+$/u, ""), name);
   if (!said || (sort === "free" && !said.article)) return null;
   // Then it speaks of the name, and is not what the name is.
   if (mentions(said.text, name)) return null;
 
-  const phrase = phraseOf(said.text);
-  if (!phrase) return null;
-  const words = phrase.map((word) => word.replace(/[,.]$/, ""));
-  if (!words.every((word) => PLAIN_WORD.test(word))) return null;
-  if (words.some((word) => SMALL.has(small(word)) || OTHER_TONGUE.has(word) || OTHER_TONGUE.has(small(word)) || NOT_ONE.test(small(word)))) return null;
+  const words = phraseOf(said.text);
+  if (!words || !words.every((word) => PLAIN_WORD.test(word))) return null;
+  if (words.some((word) => (word !== "US" && SMALL.has(small(word))) || OTHER_TONGUE.has(word) || OTHER_TONGUE.has(small(word)) || NOT_ONE.test(small(word)))) return null;
 
-  // The noun ends the phrase, so of several parts only the last one surely holds it.
-  const joint = phrase.findLastIndex((word, i) => i < phrase.length - 1 && (word.endsWith(",") || /^(?:and|or|&)$/.test(word)));
-  let kind = words.slice(joint + 1);
-  // "San Francisco bicycle maker": two capitals at the start are a name of a place or a person.
-  const names = kind.findIndex((word) => !TITLED.test(word));
-  if (names >= 2) kind = kind.slice(names);
-  kind = kind.slice(kind.findLastIndex((word) => isWhen(small(word)) || isWhere(small(word))) + 1);
-  while (kind.length > 0 && LOOSE.has(small(kind[0]!))) kind.shift();
-  kind = kind.slice(-MOST_WORDS);
-
+  // Only the first word of a text has a capital for no other reason. Whether it is a name we cannot see, so before a noun that says little it must have the form of a common word.
+  const [opens = ""] = words;
+  const capital = !said.article && TITLED.test(opens) && !ownName(opens);
+  let kind = words;
+  for (;;) {
+    const [first, second = ""] = kind;
+    if (!first || BOUND.has(`${small(first)} ${small(second)}`)) break;
+    if (LOOSE.has(small(first))) {
+      kind = kind.slice(1);
+      continue;
+    }
+    // "San Francisco bicycle maker": two capitals at the start are a name of a place or a person. A project may be for a program of such a name.
+    const names = sort === "phrase" ? kind.findIndex((word) => !TITLED.test(word)) : 0;
+    if (names > 2 || (names === 2 && /^[IVX]+$/.test(kind[2] ?? ""))) return null;
+    if (names === 2) kind = kind.slice(names);
+    else if (LOOSE_PAIR.has(`${small(first)} ${small(second)}`) || small(second) === "based") kind = kind.slice(2);
+    else if (small(first) === "based") kind = kind.slice(1);
+    // "Highly configurable" is one word more.
+    else if (isAdverb(small(first)) && !isWhen(small(first))) kind = kind.slice(2);
+    else if (HOW_TAIL.test(small(first)) || isWhen(small(first)) || (sort === "phrase" && isWhere(first))) kind = kind.slice(1);
+    else break;
+  }
+  // Of a longer one only what says how it works may go, or a part of a word would stay.
+  while (kind.length > MOST_WORDS && saysHow(kind[0]!)) kind = kind.slice(1);
   const noun = kind.at(-1);
-  if (!noun || !/[a-z]{2}|^[A-Z]{2,}$/.test(noun) || NO_NOUN.test(noun)) return null;
+  if (!noun || kind.length > MOST_WORDS) return null;
   // English writes a noun in small letters. A capital there is a name, a title or another language.
   if (TITLED.test(noun) && !(kind.length === 1 && words.length === 1)) return null;
-  if (kind.every((word) => GENERAL.has(small(word)) || LOOSE.has(small(word)))) return null;
-  while (kind.length > 1 && kind.join(" ").length > 40) kind.shift();
-  if (kind.every((word) => GENERAL.has(small(word)))) return null;
-  const text = kind.map((word, i) => (i === 0 && TITLED.test(word) ? small(word) : word)).join(" ");
+  // "The claimed oldest pub" is one of a kind, and "website covering issues" a sentence.
+  if (kind.some((word) => SUPERLATIVE.test(word) && !NOUN.test(word)) || kind.some((word, i) => i > 0 && /.{3}ing$/.test(word) && GENERAL.has(small(kind[i - 1]!)) && MANY.test(noun))) return null;
+  if (sort === "free" && kind.some((word) => COPY.has(small(word)))) return null;
+  if (capital && kind[0] === opens && (kind.length !== 2 || COMMON.test(opens) || isUncounted(opens))) kind = [small(opens), ...kind.slice(1)];
+  // "MD Ada Quill" is a name.
+  if (sort === "phrase" && kind.some((word) => TITLED.test(word) && word !== opens && !ownName(word))) return null;
+  if (!isThing(kind.at(-1)!, kind.slice(0, -1), sort)) return null;
+  const text = kind.map((word, i) => (i === 0 && capital && word === opens ? small(word) : word)).join(" ");
   try {
     return parseKind(text) === text ? text : null;
   } catch (error) {
     if (error instanceof KindError) return null;
     throw error;
   }
+}
+
+const MOST_QUOTED = 90;
+/** The start of the source's own description, for the page to quote. It is never cut before the end of the kind that was read in it. */
+export function startOf(description: string, kind: string): string {
+  const text = description.replace(/\s+/g, " ").trim();
+  if (text.length <= MOST_QUOTED) return text;
+  const at = text.toLowerCase().indexOf(kind.toLowerCase());
+  const least = Math.max(MOST_QUOTED - 15, at < 0 ? 0 : at + kind.length);
+  const space = text.indexOf(" ", least);
+  // A word without an end is cut.
+  return space < 0 && text.length <= least + 40 ? text : `${text.slice(0, space < 0 || space > least + 40 ? least : space)}…`;
 }
 
 const endsWith = (text: string, end: string) => ` ${text}`.endsWith(` ${end}`);

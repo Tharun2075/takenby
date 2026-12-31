@@ -45,7 +45,7 @@ const UNCOUNTED = new Set(`
   sheep deer fish cattle livestock salmon trout cod tuna squid shrimp bison moose swine aircraft spacecraft watercraft hovercraft offspring
 `.trim().split(/\s+/));
 /** The last word of what the kind is called: "furniture" of "garden furniture", and "piece" of "piece of furniture". */
-const isUncounted = (kind: string): boolean => {
+export const isUncounted = (kind: string): boolean => {
   const word = fold(kind.trim().split(/\s+(?:of|for|with|in|from|on|by|to)\s+/i)[0]!.split(/[\s/-]+/).at(-1)!);
   return UNCOUNTED.has(word) || /\p{L}(?:ware|wear)$/u.test(word);
 };

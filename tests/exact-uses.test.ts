@@ -140,7 +140,7 @@ test("Z8 the line about what is being named stands there only when it is true an
   const page = readFileSync(new URL("../web/index.html", import.meta.url), "utf8");
   const script = readFileSync(new URL("../web/app.ts", import.meta.url), "utf8");
   assert.equal(sayKind({ ...nothing, known: true }), "Not naming that? Choose another kind.", "when a source told a kind, which stands above it");
-  assert.match(page, /<p id="verdict-rest" class="after"><\/p>\n\s*<p id="known" class="after" hidden><\/p>\n\s*<p id="say-kind" class="quiet after" hidden><\/p>/, "right under the advice");
+  assert.match(page, /<p id="verdict-rest" class="after"><\/p>\n\s*<div role="status"><p id="known" class="after" hidden><\/p><\/div>\n\s*<p id="say-kind" class="quiet after" hidden><\/p>/, "right under the advice");
   assert.match(page, /<p id="why"[^>]*><\/p>\n\s*<p id="list-say-kind" class="quiet after" hidden><\/p>/);
   assert.match(script, /showSayKind\("say-kind", \{ kind: kindNow, places: answer\.places\?\.length \?\? 0, saved: form\.hidden !== false,/, "the saved pages have no form");
   assert.match(script, /"say-kind", "kinds", "list-say-kind"[^\n]*get\(id\)\.hidden = true/, "and it goes when another check starts");

@@ -2,7 +2,7 @@
 import { type Answer, CHECK_IDS, type CheckId, type CheckResult, type DomainFact, type FactsOf, type Failed, type Link, type PlaceResult, type SitesResult } from "./facts.ts";
 import { madeFor } from "./code-project.ts";
 import { articleSaid, hasNoPage, isUnopened, isUnsure, oneKind, saysItIs, titledWithKind, unopenedSaid, unsureSaid } from "./kind.ts";
-import { isSameKind, kindRead, type Leading } from "./known.ts";
+import { isSameKind, kindRead, type Known, type Leading, startOf } from "./known.ts";
 import { isGame, TECH_WORDS } from "./meanings.ts";
 import { domainLabel, projectName, sameName, spellingsOf } from "./names.ts";
 import { CODE_PLACE } from "./needs.ts";
@@ -147,7 +147,7 @@ const RUNGS = ["article", "company on .com", "company with software", "living pr
 const CAME_OUT = /\b(?:1[5-9]|20)\d\ds?\b/;
 type Rung = (typeof RUNGS)[number];
 /** What a holder says of itself, and where that stands. */
-interface Holds { rung: Rung; kind: string | null }
+interface Holds { rung: Rung; kind: string | null; /** The text in which the kind was read. */ says?: string }
 
 interface JudgeOptions { /** One of several names that are compared. Their holders stand in the order they always had. */ compared?: boolean }
 export const judge = (answer: Answer, options?: JudgeOptions): Verdict => weigh(answer, options).verdict;
@@ -261,7 +261,7 @@ function weigh(answer: Answer, { compared = false }: JudgeOptions = {}): { verdi
   /** The encyclopedia's own article under the bare name, about something that somebody makes or runs. */
   const article: Holds | undefined = entry?.exact && !entry.near && (entry.kind === "organisation" || entry.kind === "made")
     ? entry.past || entry.unclear ? { rung: "ended article", kind: null }
-      : { rung: entry.kind === "made" && CAME_OUT.test(entry.description) ? "dated article" : "article", kind: kindRead(entry.description, answer.name, "phrase") } : undefined;
+      : { rung: entry.kind === "made" && CAME_OUT.test(entry.description) ? "dated article" : "article", kind: kindRead(entry.description, answer.name, "phrase"), says: entry.description } : undefined;
   const sameKind = entry?.exact && entry.kind !== "common" && wanted ? saysItIs(entry.description, wanted) : null;
   if (entry?.near) {
     add("note", "encyclopedia", `A similar spelling, not this name: ${entry.title}${entry.description && `, ${entry.description}`}`, entry.url, { holder: false });
@@ -340,7 +340,7 @@ function weigh(answer: Answer, { compared = false }: JudgeOptions = {}): { verdi
       const only = !meanings.page && !meanings.partly;
       const holds = exact && !m.past && !m.unclear && !isGame(m);
       // "(web browser)" behind the name says it as well as a description does.
-      const listed: Holds = { rung: "listed", kind: m.loose ? null : kindRead(m.description || (/ \(([^()]+)\)$/.exec(m.title)?.[1] ?? ""), answer.name, "phrase") };
+      const listed: Holds = { rung: "listed", kind: m.loose ? null : kindRead(m.description || (/ \(([^()]+)\)$/.exec(m.title)?.[1] ?? ""), answer.name, "phrase"), says: m.description || m.title };
       if ((m.tech || only) && holds) add("strong", "encyclopedia", text, url, { holds: listed });
       // One firm and one domain can speak for one holder only, so not when a strong one is named already.
       else if (holds && !m.loose && together && !found.some((r) => r.check === "encyclopedia" && r.level === "strong")) {
@@ -411,7 +411,7 @@ function weigh(answer: Answer, { compared = false }: JudgeOptions = {}): { verdi
       const strong = details.stars >= STRONG_STARS && details.life === "alive";
       if (details.life === "abandoned") addUse("code", text, repo.url, repo.path);
       else if (details.stars < STARS_FOR_CLASH) addUse("code", `${text}; too few stars to count against the name`, repo.url, repo.path);
-      else add(strong ? "strong" : "clash", "code", text, repo.url, strong ? { holds: { rung: "living project", kind: kindRead(details.about ?? "", answer.name, "free") } } : {});
+      else add(strong ? "strong" : "clash", "code", text, repo.url, strong ? { holds: { rung: "living project", kind: kindRead(details.about ?? "", answer.name, "free"), says: details.about ?? "" } } : {});
     }
   }
   if (helpers.length > 0) {
@@ -614,13 +614,14 @@ function leads(sorted: { source: string; level: Reason["level"]; holds?: Holds }
   const [first] = sorted;
   if (!first?.holds?.kind) return null;
   const { kind, rung } = first.holds;
+  const known = (r: { source: string }, { kind: read, says = "" }: Holds): Known => ({ kind: read!, source: r.source, says: startOf(says, read!) });
   const others = sorted.slice(1).flatMap((r) => (r.holds ? [{ source: r.source, level: r.level, ...r.holds }] : []));
   const beside = others.filter((r) => r.level === first.level && r.rung === rung);
   // It stands as high, and nobody can tell what it is.
   if (beside.some((r) => !r.kind)) return null;
   const isOther = (r: (typeof others)[number]) => r.kind !== null && !isSameKind(r.kind, kind);
   const other = beside.find(isOther) ?? others.find(isOther);
-  return { known: { kind, source: first.source }, ...(other && { also: { kind: other.kind!, source: other.source } }), ...(other && beside.includes(other) && { level: true as const }) };
+  return { known: known(first, first.holds), ...(other && { also: known(other, other) }), ...(other && beside.includes(other) && { level: true as const }) };
 }
 
 /** Its text says only that it was one. So nothing is said of today, neither that it is gone nor that it is there. */

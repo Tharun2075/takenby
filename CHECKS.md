@@ -420,12 +420,12 @@ Each has an id used in the test names. A step is done when its checks pass.
 - KB4 They are 44 px high, named for a screen reader, and the page says that it finds no websites for some kinds.
 
 ## The first answers decide what is searched next
-- KN1 to KN9 (`tests/known.test.ts`) The kind is the noun that ends a holder's description, with the words before it. Past tense, another language, a mere mention, quotation marks, HTML, an instruction, an empty or a very long text give no kind. No list leads to a kind.
+- KN1 to KN11 (`tests/known.test.ts`) The kind is the noun that ends a holder's description, with the words before it. Two joined nouns, a phrase cut inside, a last word that says little, past tense, another language, a mere mention, quotation marks, HTML, an instruction, an empty or a very long text give no kind. More than 60 typical descriptions with made-up names give the kind a person would name, or none. The page quotes the start of the description as it stands there. No list leads to a kind.
 - LH1 to LH9 (`tests/leading.test.ts`) Who is named first: the order in docs/DETAILS.md. No holder is lost by it, the advice stays, and comparisons, saved runs and checks with a kind or websites keep their order. Everdell from the saved run is led by the board game.
 - ST1 to ST6 (`tests/step.test.ts`) Over HTTP: a program, a game, a company and a code project start the step, 13 unclear names do not and get the same answer as before, two level holders are both told, and other callers get no step.
 - ST7 to ST13 The money: 13 calls at most, also when all fail; each limit just before and during the step; the part for plain names is never touched; 3 of 5 places; the last 4 failures are left; what is saved costs nothing; the count is that of the calls made.
 - ST14 to ST19 A visitor who goes on stops the step; services that fail, are slow or never answer; what had to wait comes first, and nothing is paid twice; two visitors at once; a restart.
-- SP1 to SP9 (`tests/step-page.test.ts`, skipped where no Chromium is installed) In a real browser at 1280, 375 and 320 px: the advice first, nothing moves, the result is said once, a changed advice names what changed it, and another kind chosen meanwhile gets no word of the step.
+- SP1 to SP10 (`tests/step-page.test.ts`, skipped where no Chromium is installed) In a real browser at 1280, 375 and 320 px: the advice first, nothing moves, the result is said once, a changed advice names what changed it, and another kind chosen meanwhile gets no word of the step. A screen reader is told once which words are searched with, and a changed advice moves the text below by one line at most on a phone.
 
 ## A similar spelling is not the name (`tests/near-spelling.test.ts`)
 - NS1 "Calibre" leads to Caliber: it is said as a similar spelling, below the entries with exactly the name, and is no holder. Recorded.

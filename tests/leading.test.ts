@@ -105,7 +105,7 @@ test("LH7 a kind or websites given by the visitor, and a comparison, read nothin
 });
 
 test("LH8 when a kind was read, the websites found for it change the verdict only by a page of exactly this name", () => {
-  const known = { kind: "board game", source: WIKI };
+  const known = { kind: "board game", source: WIKI, says: "2018 board game" };
   const sites = { kind: "board game", words: ["a", "b", "c"], service: "exa", ms: 1, cached: false, state: "answered" as const, of: 3, sites: [{ site: "games.example", times: 3 }], more: 0 };
   const before = judge(answer({ article: { description: "2018 board game" } }));
   const none = judge(answer({ article: { description: "2018 board game" }, extra: { known, sites, places: [{ place: "games.example", kind: "board game", service: "exa", ms: 1, cached: false, how: "", state: "answered", page: null, exact: false, own: false, readBack: null }] } }));

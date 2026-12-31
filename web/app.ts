@@ -679,8 +679,10 @@ function showAnswer(answer: FullAnswer): void {
     ...(resting.length ? [el("p", {}, word("Resting", "unknown"), `: ${resting.join(", ")}.${restingWhys.length > 0 ? ` The reason: ${restingWhys.join("; ")}.` : ""} The free checks still ran, and the advice may change.`)] : []),
   );
   const { next } = answer;
+  // It is read aloud when it comes, so the same text is not put there a second time.
+  const pieces = next ? knownSaid(answer.name, next) : [];
   get("known").hidden = !next;
-  get("known").replaceChildren(...(next ? knownSaid(answer.name, next).map((piece) => (typeof piece === "string" ? piece : link(piece.text, piece.url))) : []));
+  if (get("known").textContent !== pieces.map((piece) => (typeof piece === "string" ? piece : piece.text)).join("")) get("known").replaceChildren(...pieces.map((piece) => (typeof piece === "string" ? piece : link(piece.text, piece.url))));
   get("step").hidden = !next?.starts; // so its place is there before it begins
   showSayKind("say-kind", { kind: kindNow, places: answer.places?.length ?? 0, saved: form.hidden !== false, resting: resting.length > 0, known: next !== undefined && !next.level });
   get("kinds").hidden = get("say-kind").hidden;
@@ -792,7 +794,7 @@ function clear(): void {
   ranNow = [];
   get("limits").textContent = LIMITS;
   for (const id of ["router-line", "rest", "saved", "hero", "saved-about", "cost", "compared", "shortlist", "side-fold", "outcome", "known", "step", "say-kind", "kinds", "list-say-kind", "sites", "sites-before", "chosen-fold", "basic-fold", "free", "missing", "not-fold", "ran"]) get(id).hidden = true;
-  for (const node of [tiles, placeTiles, ...["order", "side-head", "side-rows", "reasons", "caution", "list-caution", "ran-said", "ran-rows", "free-list"].map((id) => get(id))]) node.replaceChildren();
+  for (const node of [tiles, placeTiles, ...["known", "order", "side-head", "side-rows", "reasons", "caution", "list-caution", "ran-said", "ran-rows", "free-list"].map((id) => get(id))]) node.replaceChildren();
 }
 
 function reset({ places, kind }: Wish): void {
@@ -807,6 +809,7 @@ function reset({ places, kind }: Wish): void {
   setHeading("verdict", document.createTextNode("Checking, 0 of 6 done"));
   get("verdict").className = "verdict";
   get("verdict-rest").textContent = "";
+  get("verdict").style.minHeight = "";
   tiles.replaceChildren(...(Object.keys(TITLES) as CheckId[]).map((id) => newTile(TITLES[id], { "data-check": id })));
   get("outcome").after(get("sites"), get("chosen-fold"));
   if (kind) showLines(sitesTitle(kind), [places.length > 0 ? "You chose the sites yourself, so none were looked for." : "We know no such sites beforehand. We are looking for them now."]);
@@ -1168,11 +1171,22 @@ function showStepResult(answer: FullAnswer, { verdict, places, sites, changed }:
   if (places.length > 0) get("chosen-line").textContent = chosenLine({ places, sites, name: answer.name, kind: sites.kind, ran: ranNow });
   if (!changed) return;
   get("verdict").setAttribute("aria-live", "off");
+  // The text under the advice is being read, so it moves by one line at most. The room of a longer advice is kept, what the
+  // websites said stands in their own line, and a new finding comes under those that are there.
+  const [advice, below] = [get("verdict"), get("known")];
+  const was = below.getBoundingClientRect().top;
+  advice.style.minHeight = `${advice.offsetHeight}px`;
+  const before = answer.verdict.reasons.filter((old) => verdict.reasons.some((r) => r.text === old.text));
+  const fresh = verdict.reasons.filter((r) => !before.some((old) => old.text === r.text));
+  const kept = Math.max(0, MOST_SHOWN - fresh.length);
   stayingPut(() => {
-    showVerdict(verdict.shown, verdict.line, VERDICTS[verdict.label ?? ""] ?? "unknown", verdict.rest);
-    showReasons(verdict.reasons);
+    showVerdict(verdict.shown, verdict.line, VERDICTS[verdict.label ?? ""] ?? "unknown", ...(verdict.rest.startsWith(answer.verdict.rest) ? [...get("verdict-rest").childNodes] as Node[] : [verdict.rest]));
+    showReasons([...before.slice(0, kept), ...fresh, ...before.slice(kept)]);
     if (verdict.reasons.some((r) => r.level === "strong")) get("free").hidden = true;
   });
+  const { top, bottom } = below.getBoundingClientRect();
+  const more = Math.abs(top - was) - parseFloat(getComputedStyle(below).lineHeight);
+  if (bottom > 0 && top < innerHeight && more > 0) scrollBy({ top: Math.sign(top - was) * more, behavior: "instant" });
 }
 
 async function check(name: string, wish: Wish): Promise<void> {
