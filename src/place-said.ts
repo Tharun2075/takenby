@@ -20,19 +20,23 @@ export const howFound = (place: string, ran: RanRow[]): string => `${chosenSaid(
 
 const answered = (call: CallRow) => call.outcome === "ok" || call.outcome === "not_found";
 const HOUR = 60;
-function ageSaid({ source, ageMs }: Pick<SearchRow, "source" | "ageMs">): string {
-  if (source === "live") return "during this check";
+function ageSaid({ source, ageMs, inCheck }: Pick<SearchRow, "source" | "ageMs" | "inCheck">): string {
+  if (source === "live" || inCheck) return "during this check";
   if (ageMs === undefined) return "before this check";
   const minutes = Math.round(ageMs / 60_000);
   const [n, unit] = minutes < HOUR ? [minutes, "minute"] : [Math.round(minutes / HOUR), "hour"];
   return `${n < 1 ? "less than a minute" : `${n} ${unit}${n === 1 ? "" : "s"}`} before this check`;
 }
-/** The record of a run with the age of each kept search, as of the time the check was made. */
-export function withAges(row: SearchRow, at: number): SearchRow;
-export function withAges(row: RanRow, at: number): RanRow;
-export function withAges(row: RanRow, at: number): RanRow {
+/** The record of a run with the age of each kept search, as of the time at which the check began. */
+export function withAges(row: SearchRow, began: number): SearchRow;
+export function withAges(row: RanRow, began: number): RanRow;
+export function withAges(row: RanRow, began: number): RanRow {
   if (row.step === "call") return row;
-  const age = (s: Pick<SearchRow, "source" | "searchedAt">) => (s.source === "kept" ? { ageMs: Math.max(0, at - Date.parse(s.searchedAt)) } : {});
+  const age = (s: Pick<SearchRow, "source" | "searchedAt">) => {
+    if (s.source !== "kept") return {};
+    const ageMs = began - Date.parse(s.searchedAt);
+    return ageMs > 0 ? { ageMs } : { inCheck: true as const };
+  };
   return { ...row, ...age(row), ...(row.beside && { beside: { ...row.beside, ...age(row.beside) } }) };
 }
 /** A plan may stand on two searches, each made at its own time. */

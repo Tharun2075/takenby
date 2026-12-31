@@ -246,7 +246,7 @@ interface Found { searched: Searched; reused: boolean; old: boolean }
  */
 export interface Planned { plan: Plan; reused: boolean; old: boolean; keys: string[]; beside?: { words: string[]; searchedAt: string; reused: boolean; old: boolean; failed: boolean } }
 /** The plans of one request. What it was priced with is what it uses, also when a newer search ends meanwhile. */
-export type Plans = Pick<Planner, "plan" | "planMissing">;
+export type Plans = Pick<Planner, "plan" | "planMissing"> & { /** When the request began, on the clock of the searches. */ began?: number };
 
 export class Planner {
   readonly #router: RouterClient;
@@ -269,7 +269,7 @@ export class Planner {
       seen.set(key, first);
       return first;
     };
-    return { plan: (id, place) => once(searchKey(id, place), () => this.plan(id, place)), planMissing: (id) => once(`missing ${id}`, () => this.planMissing(id)) };
+    return { began: this.#now(), plan: (id, place) => once(searchKey(id, place), () => this.plan(id, place)), planMissing: (id) => once(`missing ${id}`, () => this.planMissing(id)) };
   }
 
   /** Never fails: the last resort is the written-down route. `place` is the website that is asked about. */

@@ -769,7 +769,7 @@ export class Checker {
       step: "search", part, place, ...(job.missing && { again: true as const }), source: reused ? "kept" : "live", ...(planned.old && { old: true as const }), searchedAt: plan.searchedAt, ...besideOf(planned), servicesFound: plan.services,
       picked: plan.routes.map(({ service, routeId, why, detail, way, origin }) => ({ service, routeId, why, detail, ...(way.own && { own: true as const }), ...(origin === "pinned" && { pinned: true as const }), ...(way.spare && { spare: true as const }) })), passedOver: plan.skipped,
       pinnedBecause: plan.pinnedBecause ?? null, ms: reused ? 0 : plan.ms, attempts: reused ? [] : plan.attempts, ...(planned.came && { anew: planned.came }),
-    }, this.#now()) });
+    }, report.plans.began ?? this.#now()) });
 
     const need = job.missing ? missingFact(job.missing.id) : needOf(job.need);
     const { asked } = report;

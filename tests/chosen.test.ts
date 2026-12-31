@@ -9,7 +9,7 @@ import { chosenSaid, howFound, noRouteSaid, withAges } from "../src/place-said.t
 import { Planner } from "../src/planner.ts";
 import { CallError } from "../src/reliability.ts";
 import type { RouterClient } from "../src/router.ts";
-import { setup } from "./helpers.ts";
+import { recordedSearch, setup } from "./helpers.ts";
 
 const read = (file: string) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
 const picked = (service: string, over = {}) => ({ service, routeId: `${service}:post:/search`, why: "", detail: "", ...over });
@@ -96,4 +96,41 @@ test("CH6 a search that failed, one that was late and one that found nothing tha
     assert.match(servicesSaid([row]).join(" "), new RegExp(`it ${noRouteSaid(plan.pinnedBecause!).replace(/[()]/g, "\\$&")}, so we took one that is written in our code`));
     if (!/no service that fits/.test(said.source)) assert.doesNotMatch(line, /no service that fits/);
   }
+});
+
+test("CH7 a search that another website of the same check had made was made during this check", async () => {
+  const places = ["replicate.com", "pypi.org", "npmjs.com"];
+  const { checker } = setup();
+  const first = await checker.check(parseName("Zuvaqen"), undefined, places);
+  const rows = first.ran.filter((r): r is SearchRow => r.step === "search" && r.part === "places");
+  assert.ok(rows.some((r) => r.source === "kept" || r.beside?.source === "kept"), "one search served several of them");
+  for (const { place, how } of first.places!) assert.match(how, / Searched during this check\./, `${place}: ${how}`);
+  for (const { place, how } of first.places!) assert.doesNotMatch(how, /before this check/, `${place}: ${how}`);
+});
+
+test("CH7 a search kept from an earlier check was made before this one", async () => {
+  let now = Date.parse("2026-12-30T10:00:00Z");
+  const router = { search: async (script: string) => ({ value: (recordedSearch(script) as { result: unknown }).result, attempts: [] }) } as unknown as RouterClient;
+  const planner = new Planner(router, () => now);
+  const place = async (minutes: number, name: string) => {
+    now += minutes * 60_000;
+    const { began, plan } = planner.forOne();
+    now += 4000; // the check goes on for a while before it needs the plan
+    const planned = await plan("places", name);
+    return howFound(name, [withAges(search({ part: "places", place: name, source: planned.reused ? "kept" : "live", searchedAt: planned.plan.searchedAt, servicesFound: planned.plan.services, picked: [picked("tavily")],
+      ...(planned.beside && { beside: { asked: [], source: planned.beside.reused ? "kept" : "live", searchedAt: planned.beside.searchedAt } }) }), began!), { ...call("tavily"), part: "places", place: name }]);
+  };
+  assert.match(await place(0, "pypi.org"), / Searched during this check\.$/);
+  assert.match(await place(5, "pypi.org"), / Searched 5 minutes before this check\.$/);
+  assert.match(await place(1, "npmjs.com"), / Searched during this check, and for all websites 6 minutes before this check\.$/);
+});
+
+test("CH7 a saved run that is opened later: what was searched after it began was searched during it", () => {
+  const recordedAt = Date.parse("2026-12-30T10:00:00Z");
+  const said = (searchedAt: string) => chosenSaid([withAges(search({ source: "kept", searchedAt }), recordedAt), call("tavily")]);
+  assert.match(said("2026-12-30T10:00:00.001Z"), / Searched during this check\.$/);
+  assert.match(said("2026-12-30T09:59:50Z"), / Searched less than a minute before this check\.$/);
+  assert.match(said("2026-12-30T07:00:00Z"), / Searched 3 hours before this check\.$/);
+  // Stored with an age of its own time, it is told anew.
+  assert.match(chosenSaid([withAges(search({ source: "kept", searchedAt: "2026-12-30T10:00:02Z", ageMs: 30 }), recordedAt), call("tavily")]), / Searched during this check\.$/);
 });
