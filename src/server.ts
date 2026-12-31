@@ -117,7 +117,7 @@ const HEADERS = {
 };
 
 export const shownComparison = ({ answers, ...run }: SavedComparison, note: string | null): ShownComparison =>
-  ({ ...run, note, services: [...new Set(answers.flatMap((a) => a.ran.flatMap((r) => (r.step === "call" && r.outcome === "ok" ? [r.service] : []))))], shortlist: rank(answers.map((answer) => ({ name: answer.name, verdict: judge(answer), ran: answer.ran }))) });
+  ({ ...run, note, services: [...new Set(answers.flatMap((a) => a.ran.flatMap((r) => (r.step === "call" && r.outcome === "ok" ? [r.service] : []))))], shortlist: rank(answers.map((answer) => ({ name: answer.name, verdict: judge(answer, { compared: true }), ran: answer.ran }))) });
 
 export interface SavedRecords {
   comparison: { recordedAt: string; names: string[] };
@@ -302,13 +302,13 @@ export function createApp(options: AppOptions): Server {
         const before = last.length;
         const answer = await checker.check(name, steps(name.display), places, { kind: naming, finishing, anew, ...(sites && { sites }), last: (ask) => last.push(ask) }, purse, plans);
         answers[i] = answer;
-        line({ type: "name", name: answer.name, ...(last.length === before && { line: judge(answer).line }), done: ++done, of: names.length });
+        line({ type: "name", name: answer.name, ...(last.length === before && { line: judge(answer, { compared: true }).line }), done: ++done, of: names.length });
       }
     };
     await Promise.all(Array.from({ length: AT_ONCE }, worker));
     await Promise.all(last.map((ask) => ask()));
     const judged = answers.map((answer): Judged => ({
-      name: answer.name, verdict: judge(answer), ran: answer.ran, ...(answer.places && { places: answer.places }), ...(naming && { kind: naming }), ...(answer.sites?.state === "failed" && { unsought: { kind: answer.sites.kind, ...(answer.sites.notRun && { notRun: true as const }) } }),
+      name: answer.name, verdict: judge(answer, { compared: true }), ran: answer.ran, ...(answer.places && { places: answer.places }), ...(naming && { kind: naming }), ...(answer.sites?.state === "failed" && { unsought: { kind: answer.sites.kind, ...(answer.sites.notRun && { notRun: true as const }) } }),
     }));
     return { ...rank(judged, before), cost: price, about: ABOUT, ...(sites && { sites: await sites }), ...(await mayFinish(checker, names, wish, visitor, plans, answers, before)) };
   }

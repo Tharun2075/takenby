@@ -205,10 +205,11 @@ One name, typed on the page with no kind and no websites. When its six checks ar
   that ends the phrase, with the words before it. The phrase ends before "for", "by", "that" and the like. After a comma or "and" its last
   part counts. Words that only say when, where or how big are left out. Unclear is: a noun with "of" behind it, a general noun alone
   ("company"), the past tense, pronouns and other small words, another language, signs that a kind may not hold, over 12 words.
-- **Rule for the strongest holder** (`src/verdict.ts`). The grade first, as now. Within a grade: 1. the encyclopedia's own article
-  under the bare name, 2. the company on the name's .com, 3. a company whose page on its own domain offers software, 4. a code project
-  with 1,000 stars or more, changed within a year, 5. an item of the encyclopedia's list, 6. what only the web search found, 7. an article
-  whose text says that it ended or only was. Limits: a list does not say how widely known an item is, and stars only count developers.
+- **Rule for the strongest holder** (`src/verdict.ts`), from the surest down: 1. the encyclopedia's own article under the bare name
+  about something that is there, 2. the company on the name's .com, 3. a company whose page on its own domain offers software, 4. a code
+  project with 1,000 stars or more, changed within a year, 5. an article that only tells the year a thing came out, 6. an item of the
+  encyclopedia's list, 7. what only the web search found, 8. an article about what ended or only was. With no strong holder an article
+  leads too. Limits: a list does not say how widely known an item is, stars only count developers, and "there" is what the text says.
 - The step reads the leading holder only. If two stand on the same rung with different kinds, both are told and nothing starts. A
   second kind on a lower rung is told too. If the leader's words are unclear, or it is a company, the page stays as today.
 - **Flow.** The page asks with `step=1`; other callers never get a step. The stream sends the usual lines and `done`, then those of the

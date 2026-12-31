@@ -85,11 +85,11 @@ export function titleKinds(kind: string): string[] {
   return /(?:x|ch|sh|ss|zz)es$/.test(small) ? [small.slice(0, -2)] : [small.slice(0, -1), small];
 }
 /** With one of these begins what is said about the thing. What comes after it is no longer the thing itself. */
-const ABOUT_IT = /^(?:about|as|at|by|between|during|featuring|for|from|in|into|of|off|on|over|since|starring|that|to|under|where|which|who|whose|with)$/;
+export const ABOUT_IT = /^(?:about|as|at|by|between|during|featuring|for|from|in|into|of|off|on|over|since|starring|that|to|under|where|which|who|whose|with)$/;
 /** So does a word like "written" or "published", but only before one of those or a year: "animated film" is a film. */
-const DONE = /^(?:built|made|run|set|shown|sung|written|\p{L}{2,}ed)$/u;
+export const DONE = /^(?:built|made|run|set|shown|sung|written|\p{L}{2,}ed)$/u;
 /** A thing that is not, is no longer, or was never one of the kind. */
-const NOT_ONE = /^(?:anti|not|no|non|never|former|formerly|defunct|dissolved|extinct|cancelled|canceled|fictional|planned|proposed|unfinished|unreleased)$/;
+export const NOT_ONE = /^(?:anti|not|no|non|never|former|formerly|defunct|dissolved|extinct|cancelled|canceled|fictional|planned|proposed|unfinished|unreleased)$/;
 /**
  * What a description says the thing is, when that is what the visitor is naming, and null otherwise: "2016 stage musical
  * by …" is "a musical". "Song from a musical" and "musical theatre venue" are not. The words of the kind must end what

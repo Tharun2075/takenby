@@ -1,5 +1,6 @@
 /** The facts each check brings back, in our own shapes. */
 import type { TitleSays } from "./kind.ts";
+import type { Known } from "./known.ts";
 import type { Meaning, PageKind } from "./meanings.ts";
 import type { Attempt, FailKind } from "./reliability.ts";
 import type { NeedId } from "./needs.ts";
@@ -213,9 +214,11 @@ export interface Answer {
   name: string;
   /** What the visitor is naming, when it was said, also when the websites were chosen by hand. */
   kind?: string;
+  /** The websites were looked for because a source calls a holder this. It is not what the visitor said. */
+  known?: Known;
   /** Only there when the visitor chose places, or some were found. */
   places?: PlaceResult[];
-  /** Only there when the visitor said what is being named, and chose no places. */
+  /** Only there when the visitor said what is being named, and chose no places, or when a source told a kind. */
   sites?: SitesResult;
   checks: { [Id in CheckId]: CheckResult<Id> };
   followUps: { meanings: MeaningsFollowUp | null; repo: RepoFollowUp | null; variants: VariantsFollowUp | null; /** Only there when a kind was typed and the page was asked for. */ sameKind?: SameKindFollowUp; again?: Partial<Record<CheckId, AskedAgain>> };
