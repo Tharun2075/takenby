@@ -126,6 +126,36 @@ test("KN10 typical public descriptions: the kind a person would name, or none", 
   assert.ok(TYPICAL.length >= 60);
 });
 
+/** Each of these was read, and wrongly, or says how a thing stands or what became of it and not what it is. */
+const UNREAD: Record<string, ["free" | "phrase", string][]> = {
+  "a phrase that belongs together is never cut": [
+    ["free", "Omberly is a fully client side JavaScript diagramming library"], ["free", "A fully client-side JavaScript diagramming library"], ["free", "A client side diagramming library"], ["free", "A purely server side chart renderer"],
+    ["free", "A server-side chart renderer"], ["phrase", "Mostly server-side chart renderer"], ["phrase", "Browser side chart renderer"], ["free", "An extremely high performance web server"], ["free", "A fully cross platform chat client"], ["free", "A mostly text adventure game"], ["free", "An open sourced markdown note-taking application"], ["phrase", "European private equity real estate fund"],
+  ],
+  "how it stands to other things is no kind": [
+    ["phrase", "Quill Maps competitor"], ["free", "A Quill Maps competitor"], ["free", "A Quillsoft rival"], ["phrase", "Music streaming rival"], ["free", "A game changer"], ["free", "A game-changer for teams"], ["free", "A time saver"], ["phrase", "Time-saver"],
+    ["free", "A drop-in replacement"], ["free", "A drop-in replacement library for dates"], ["free", "A clone of Quillgame"], ["free", "A Quillgame clone"], ["free", "A Quillchat competitor app"],
+  ],
+  "the state of the thing is no part of a kind": [
+    ["free", "A deprecated chat server"], ["free", "An abandoned text editor"], ["free", "An archived chat server"], ["free", "An unmaintained text editor"], ["free", "A discontinued chat server"], ["free", "A fake chat server"], ["phrase", "Fake news website"],
+    ["free", "A long-abandoned text editor"], ["free", "A chat server (deprecated)"], ["free", "A chat server, now unmaintained"], ["phrase", "Text editor (archived)"],
+  ],
+  "a helper tool says too little": [["free", "A helper tool"], ["phrase", "Helper tool"], ["free", "A helper library"]],
+  "a closed range of years is an end": [["phrase", "Airline (1950-1987)"], ["phrase", "Regional airline (1950 – 1987)"], ["phrase", "Airline in the north, 1950–1987"], ["phrase", "Interactive programming language (1964-74)"], ["phrase", "Defunct airline"], ["phrase", "Leading airline (1950–1987)"]],
+};
+for (const [why, texts] of Object.entries(UNREAD)) test(`KN12 ${why}, so nothing is read`, () => {
+  for (const [sort, text] of texts) assert.equal(kindRead(text, "Omberly", sort), null, text);
+});
+
+test("KN13 what stands near these is still read", () => {
+  const read: ["free" | "phrase", string, string][] = [
+    ["free", "A highly configurable text editor", "text editor"], ["free", "A fully open source text editor", "text editor"], ["free", "A fully web based text editor", "text editor"], ["phrase", "Massively multiplayer online role-playing game", "online role-playing game"],
+    ["free", "A screen saver", "screen saver"], ["phrase", "Airline (since 1950)", "airline"], ["phrase", "Airline (1950–present)", "airline"], ["phrase", "Law magazine (2005-)", "law magazine"], ["phrase", "Airline (1950–1987, 1990–present)", "airline"],
+    ["phrase", "Free speech social network", "free speech social network"], ["phrase", "Multi-level marketing company", "multi-level marketing company"], ["phrase", "Special education organisation", "special education organisation"], ["free", "A chat server for abandoned forums", "chat server"],
+  ];
+  for (const [sort, text, kind] of read) assert.equal(kindRead(text, "Omberly", sort), kind, text);
+});
+
 test("KN11 the page quotes the start of the description as it stands there, never cut before the words that were read", () => {
   assert.equal(startOf("2018 board game", "board game"), "2018 board game");
   const long = `Swedish audio streaming service ${"with many songs ".repeat(12)}`.trim();

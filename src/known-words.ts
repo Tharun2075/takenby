@@ -38,7 +38,8 @@ export const BOUND = new Set(`fast food|open world|open air|open data|open acces
   |popular music|popular science|popular culture|commercial vehicle|commercial aviation|commercial property|simple machine|light rail|light novel|light aircraft|full motion|full text|full stack
   |single player|single malt|single cell|single sign-on|personal finance|personal computer|personal care|personal training|professional wrestling|professional services|enterprise resource
   |smart home|smart card|smart contract|smart watch|smart grid|smart city|safe deposit|source code|source control|custom keyboard|clean energy|current affairs|secure shell|mini golf|modern dance|modern art|contemporary art
-  |solid state|single board|remote desktop|mobile phone|web browser|web server|web hosting|web design|web development|web archiving|desktop publishing|desktop environment|terminal emulator|remote control|cool jazz|international relations|global positioning|local area|foreign exchange|foreign language|high school`.split("|").map((pair) => pair.trim()));
+  |solid state|single board|remote desktop|mobile phone|web browser|web server|web hosting|web design|web development|web archiving|desktop publishing|desktop environment|terminal emulator|remote control|cool jazz|international relations|global positioning|local area|foreign exchange|foreign language|high school
+  |free speech|special education|multi-level marketing`.split("|").map((pair) => pair.trim()));
 /** Two words that are one of the list above. */
 export const LOOSE_PAIR = new Set(`open source|open sourced|open core|high performance|high quality|high level|low level|high speed|cross platform|multi platform|next generation|next gen|command line|real time|general purpose|full featured|light weight
   |feature rich|feature complete|self hosted|zero dependency|type safe|production ready|ad free|super fast|super simple|super lightweight|blazing fast|blazingly fast|lightning fast|dead simple|drop in|all-in-one`.split("|").map((pair) => pair.trim()));
@@ -66,20 +67,27 @@ export const GENERAL = list(`association society club union body agency departme
 /** These need a word before them that says for what: "text editor", "card game". */
 export const BARE = list(`game engine editor viewer manager machine model server player reader generator`);
 /** Before another noun such a word says nothing of it: "software company", "service tool". "File" and "code" do: "file manager". */
-export const VAGUE = list(`company companies corporation firm business enterprise organisation organization institution group holding startup start-up subsidiary division manufacturing trading production development service services product products brand trademark software hardware program programme app apps tool tools
+export const VAGUE = list(`company companies corporation firm business enterprise organisation organization institution group holding startup start-up subsidiary division manufacturing trading production development service services product products brand trademark software hardware program programme app apps tool tools helper
   utility utilities thing item technology solution project`);
 /** Words of the list above that say for what a tool or a library is, when they stand before it. */
 export const SAYS_FOR = list("file code content data course letter script page");
 /** Before these the name of a program says enough, because they are made for it: "GitHub extension", "Zygisk module". */
 export const PART = list("module plugin plug-in extension add-on addon add-in addin client theme");
 /** Two words that together say what it is, though neither does alone. */
-export const NAMED = new Set(["web framework", "ui framework", "css framework", "gui framework", "ui toolkit", "gui toolkit", "widget toolkit", "application framework", "app framework", "game framework", "ui library", "gui library", "component library", "jquery plugin", "python package", "npm package", "browser extension", "ai agent", "ai assistant", "command shell", "shipping line", "cruise line", "ferry line", "bus line", "tram line", "railway line"]);
+export const NAMED = new Set(["web framework", "ui framework", "css framework", "gui framework", "ui toolkit", "gui toolkit", "widget toolkit", "application framework", "app framework", "game framework", "ui library", "gui library", "component library", "jquery plugin", "python package", "npm package", "browser extension", "ai agent", "ai assistant", "command shell", "shipping line", "cruise line", "ferry line", "bus line", "tram line", "railway line",
+  "screen saver", "voice changer"]);
 /** As the last word they name no thing, whatever stands before them. They only point to another one, to a text or to work on it. */
 export const EMPTY = list(`solution alternative replacement clone wrapper way place attempt introduction project example examples sample demo demonstration showcase experiment specification spec plan patch implementation reimplementation
   re-implementation rewrite port fork version variant mechanism approach method technique strategy concept idea proposal effort exercise case study proof poc prototype proof-of-concept starter boilerplate skeleton scaffold primer overview
   summary note notes tip tips trick tricks design offering collaboration family dialect segment hack workaround fix answer question list set type kind part aspect form shape level layer side end time line step stage process procedure function operation action task job
   modification mod tweak addition enhancement improvement successor companion counterpart equivalent reference repository repo home source origin joke stuff bit bunch lot number amount area field world era
   helper adapter adaptor binding bindings interface frontend backend front-end back-end environment infrastructure pipeline`);
+/** They say how it stands to another thing, and not what it is: "a Quill rival", "a game changer". "Screen saver" stands in NAMED. */
+export const RELATION = list(`competitor competitors rival rivals challenger contender killer beater winner changer saver gamechanger timesaver lifesaver replacement alternative substitute clone copy copycat replica imitation lookalike
+  knockoff ripoff duplicate twin sibling cousin peer equal equivalent counterpart companion complement successor predecessor precursor forerunner ancestor descendant derivative offshoot spinoff remake reboot sequel prequel continuation homage`);
+/** The state of the thing. It is no part of a kind, and what is no longer kept up or is not genuine is not read at all. */
+export const STATE = list(`deprecated abandoned archived unmaintained discontinued fake obsolete defunct inactive retired dormant orphaned derelict disused
+  unfinished incomplete outdated unsupported unreleased cancelled canceled counterfeit bogus`);
 /** These say what it does, or begin what is said about it: "a framework supporting many exchanges", "a company known for shoes". */
 export const DOING = list(`supporting targeting providing allowing enabling featuring including containing implementing leveraging combining helping letting giving bringing aiming
   using utilizing utilising having being consisting comprising exposing adding turning mimicking resembling adhering requiring needing following found sold seen worn known called named aka available capable able suitable similar compatible like`);

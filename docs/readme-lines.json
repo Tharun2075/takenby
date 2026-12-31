@@ -38,7 +38,7 @@
   "src/router.ts:64": "errorFromStatus(status, \"outer\")",
   "src/router.ts:112": "spender.begin(",
   "src/needs.ts:103": "const COMPANY_SEARCH: Way",
-  "src/known.ts:132": "export function kindRead",
+  "src/known.ts:150": "export function kindRead",
   "src/verdict.ts:152": "const RUNGS",
   "src/purse.ts:66": "export function stepPurse",
   "src/unchecked.ts:15": "export function unansweredWhys(",

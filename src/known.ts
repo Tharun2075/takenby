@@ -6,7 +6,7 @@
  */
 import { timeOf } from "./former.ts";
 import { ABOUT_IT, DONE, isUncounted, KindError, NOT_ONE, parseKind } from "./kind.ts";
-import { ALONE, BARE, BOUND, COPY, DOING, EMPTY, GENERAL, HOW, LOOSE, LOOSE_PAIR, MADE_WITH, NAMED, NO_DOER, ON_SCREEN, OTHER_TONGUE, PART, RUNS_ON, SAYS_FOR, SMALL, THING, VAGUE, WHEN, WHERE } from "./known-words.ts";
+import { ALONE, BARE, BOUND, COPY, DOING, EMPTY, GENERAL, HOW, LOOSE, LOOSE_PAIR, MADE_WITH, NAMED, NO_DOER, ON_SCREEN, OTHER_TONGUE, PART, RELATION, RUNS_ON, SAYS_FOR, SMALL, STATE, THING, VAGUE, WHEN, WHERE } from "./known-words.ts";
 import { endOfName } from "./meanings.ts";
 import { fold, mentions } from "./names.ts";
 
@@ -41,11 +41,27 @@ const PLAIN_WORD = /^[A-Za-z0-9][A-Za-z0-9+#&./’'-]*$/;
 const TITLED = /^\p{Lu}\p{Ll}[\p{L}’'-]*$/u;
 /** "Collaboration software" begins with a common word, and "Quillsoft software" with a name. */
 const COMMON = /(?:tion|sion|ment|ity|ance|ence|ics|logy|graphy|ware|.{3}ing|work|place|al|age)$/;
+/**
+ * "(1950-1987)" and "(1964-74)": it had an end, like "from 1950 to 1987". "1950-present" and "2005-" have none, and "2019-05" is a month.
+ * Only the reader goes by this: a series of "2008–2013" can still be seen, so the advice does not call it former.
+ */
+function hasClosedYears(text: string): boolean {
+  if (/\b(?:1[5-9]|20)\d\d\s*[-–—]\s*(?:$|[),;]|(?:the )?(?:present|today|now)\b)/i.test(text)) return false;
+  return [...text.matchAll(/\b((?:1[5-9]|20)\d)(\d)\s*[-–—]\s*((?:1[5-9]|20)\d\d|\d\d)\b(?![-–—\d])/g)].some(([, decade, one, end]) => {
+    const last = Number(end!.length === 2 ? decade!.slice(0, 2) + end : end);
+    return last >= Number(decade! + one) && last <= new Date().getFullYear();
+  });
+}
 const MOST_WORDS = 4;
 /** A phrase that goes on for longer is a sentence whose grammar we do not know. */
 const LONGEST_PHRASE = 12;
 
 const small = (word: string) => word.toLowerCase();
+const partsOf = (word: string) => small(word).split("-");
+/** "Client side", "server-side": one word in two. What is cut into it, or left of it, is wrong. */
+const isOnSide = (word: string, before = "") => (partsOf(word).at(-1) === "side" && (before !== "" || word.includes("-")));
+/** Behind the phrase, in brackets or after a comma or a dash: "a chat server (deprecated)". */
+const STATE_AFTER = new RegExp(String.raw`(?:[(\[,;:]|\s[-–—])\s*(?:(?:now|currently|since|long|mostly|officially)[\s-]+)?(?:${[...STATE].join("|")})\b`, "i");
 const isWhere = (word: string) => /-(?:based|born)$/.test(word) ? /^\p{Lu}/u.test(word) && !/^(?:git|cloud|web|text|term|llm|ai)/i.test(word) : small(word).split("-").every((part) => WHERE.has(part));
 const isWhen = (word: string) => WHEN.has(word) || /^(?:1\d|20)\d\ds?$/.test(word) || /^\d+(?:st|nd|rd|th)(?:-century)?$/.test(word) || word === "century";
 /** Of these names we know that they are names, wherever they stand. */
@@ -116,7 +132,9 @@ function phraseOf(text: string): string[] | null {
 /** Whether the word can end a kind: it names a thing by itself, or with the words before it. */
 function isThing(noun: string, before: string[], sort: "phrase" | "free"): boolean {
   const word = small(noun);
-  if (NAMED.has(`${small(before.at(-1) ?? "")} ${word}`)) return true;
+  const last = small(before.at(-1) ?? "");
+  if (NAMED.has(`${last} ${word}`)) return true;
+  if (RELATION.has(partsOf(word).at(-1)!) || (GENERAL.has(word) && RELATION.has(partsOf(last).at(-1)!) && !NAMED.has(`${small(before.at(-2) ?? "")} ${last}`))) return false;
   if (EMPTY.has(word) || /\d/.test(word) || !/[a-z]{2}|^[A-Z]{2,}$/.test(noun)) return false;
   if (!THING.has(word) && (saysHow(noun) || isAdverb(word) || (NO_NOUN.test(word) && !NOUN.test(word)))) return false;
   // In "A … cameras" the words were read wrongly, so there a noun must be known, or do something.
@@ -137,10 +155,13 @@ export function kindRead(description: string, name: string, sort: "phrase" | "fr
   if (!said || (sort === "free" && !said.article)) return null;
   // Then it speaks of the name, and is not what the name is.
   if (mentions(said.text, name)) return null;
+  if (STATE_AFTER.test(said.text) || hasClosedYears(said.text)) return null;
 
   const words = phraseOf(said.text);
   if (!words || !words.every((word) => PLAIN_WORD.test(word))) return null;
   if (words.some((word) => (word !== "US" && SMALL.has(small(word))) || OTHER_TONGUE.has(word) || OTHER_TONGUE.has(small(word)) || NOT_ONE.test(small(word)))) return null;
+
+  if (words.some((word, i) => isOnSide(word, words[i - 1]) || partsOf(word).some((part) => STATE.has(part)))) return null;
 
   // Only the first word of a text has a capital for no other reason. Whether it is a name we cannot see, so before a noun that says little it must have the form of a common word.
   const [opens = ""] = words;
@@ -150,6 +171,8 @@ export function kindRead(description: string, name: string, sort: "phrase" | "fr
     const [first, second = ""] = kind;
     if (!first || BOUND.has(`${small(first)} ${small(second)}`)) break;
     if (LOOSE.has(small(first))) {
+      // Of "open sourced" the second word would stay.
+      if (LOOSE_PAIR.has(`${small(first)} ${small(second)}`) && !LOOSE.has(small(second))) return null;
       kind = kind.slice(1);
       continue;
     }
@@ -160,12 +183,19 @@ export function kindRead(description: string, name: string, sort: "phrase" | "fr
     else if (LOOSE_PAIR.has(`${small(first)} ${small(second)}`) || small(second) === "based") kind = kind.slice(2);
     else if (small(first) === "based") kind = kind.slice(1);
     // "Highly configurable" is one word more.
-    else if (isAdverb(small(first)) && !isWhen(small(first))) kind = kind.slice(2);
+    else if (isAdverb(small(first)) && !isWhen(small(first))) {
+      // It may go with the next word only when that says how, and is not the first half of a pair: "fully cross platform chat client".
+      const third = small(kind[2] ?? "");
+      const pair = `${small(second)} ${third}`;
+      if (!saysHow(second) && !/^multi|(?:ed|ing)$/.test(small(second)) && third !== "based") return null;
+      if ((LOOSE_PAIR.has(pair) || BOUND.has(pair)) && !LOOSE.has(third)) return null;
+      kind = kind.slice(2);
+    }
     else if (HOW_TAIL.test(small(first)) || isWhen(small(first)) || (sort === "phrase" && isWhere(first))) kind = kind.slice(1);
     else break;
   }
   // Of a longer one only what says how it works may go, or a part of a word would stay.
-  while (kind.length > MOST_WORDS && saysHow(kind[0]!)) kind = kind.slice(1);
+  while (kind.length > MOST_WORDS && saysHow(kind[0]!) && !BOUND.has(`${small(kind[0]!)} ${small(kind[1]!)}`)) kind = kind.slice(1);
   const noun = kind.at(-1);
   if (!noun || kind.length > MOST_WORDS) return null;
   // English writes a noun in small letters. A capital there is a name, a title or another language.

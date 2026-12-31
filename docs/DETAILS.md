@@ -5,7 +5,7 @@ For developers. The [README](../README.md) says what TakenBy does and shows one 
 Three numbers. The first is from the saved test output, [test-output.txt](test-output.txt), the others from
 [the saved run](../runs/saved-run.json):
 
-- **771** automatic tests, and none fails
+- **777** automatic tests, and none fails
 - **1 of 1** failed searches in the saved run was answered by another service (a refusal that we did
   not cause)
 - **4** paid calls for that whole check, three chosen websites included
@@ -236,7 +236,7 @@ the kind of thing that already has the name are looked for, and then the name on
 
 **What it reads.** Only the answers of this check, or those kept from the last 24 hours, about a holder with exactly this
 name: the short description of the encyclopedia's article, an item of its list of meanings, or the description of a code
-project that begins with "a" or "an" ([src/known.ts:132](../src/known.ts#L132)). The kind is the noun that ends the phrase,
+project that begins with "a" or "an" ([src/known.ts:150](../src/known.ts#L150)). The kind is the noun that ends the phrase,
 with the words before it, four at most. "Swedish audio streaming service" gives "audio streaming service". Words that only
 say when, where, how big, how free or how good are left out. A word that belongs to the name of the thing stays: "fast food
 restaurant chain". The lists are in `src/known-words.ts`, and none leads from a name, a service or a word to a kind.
@@ -253,6 +253,11 @@ wrongly. A screen reader is told it once.
 - the last word is no noun, or a project's last word is none that we know as something made, such as "smithy";
 - the last word says little ("solution", "place", "clone", "project"), or says little without a word that tells what for:
   "software company", "unified framework", "Python library";
+- the phrase holds two words that belong together and one of them would be cut off: "client side", "server-side", "fully cross
+  platform";
+- the last word says how it stands to another thing: "competitor", "rival", "game changer", "drop-in replacement";
+- a word tells the state of the thing: "deprecated", "abandoned", "archived", "unmaintained", "discontinued", "fake";
+- the years in it are closed: "Airline (1950-1987)". Only this reader takes them for an end;
 - the text is in the past tense, only mentions the name, stands in another language, has over 12 words before its end, or holds
   quotation marks, markup or a request.
 
@@ -260,9 +265,9 @@ Then the page is as it was: six checks, and the buttons for a kind.
 
 **The limits of this rule.** It knows forms of words and not what they mean. A word used as a picture, such as "brain" or "doctor",
 cannot be told from the thing itself. A name with a small letter, or an adjective that is on no list, can stay in the kind. It
-reads English only, and it misses many kinds that a person would see: in 875 public project descriptions it reads 57 and passes over
-about 37 good ones. We tried it on texts it was not made with, 1,054 descriptions of projects and 790 of the encyclopedia. Of 71 and
-543 kinds read, we judged 2 and about 9 to be wrong or to say nothing.
+reads English only, and it misses many kinds that a person would see: in 875 public project descriptions it reads 56 and passes over
+about 38 good ones. We tried it on texts it was not made with, 1,054 descriptions of projects and 790 of the encyclopedia. Of 70 and
+535 kinds read, we judged 2 and about 9 to be wrong or to say nothing.
 
 **Who is named first.** For a name typed alone, holders stand in this order. The headline names the first one, and the
 others stay in the list ([src/verdict.ts:152](../src/verdict.ts#L152)).
