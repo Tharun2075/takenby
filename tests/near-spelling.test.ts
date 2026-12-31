@@ -3,15 +3,17 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import type { FactsOf } from "../src/facts.ts";
-import { isNearSpelling, parseName } from "../src/names.ts";
+import { isNearSpelling, isSameWriting, parseName } from "../src/names.ts";
 import { byWeight } from "../src/page-lines.ts";
+import { needOf } from "../src/needs.ts";
+import { companiesByName } from "../src/readers.ts";
 import { judge } from "../src/verdict.ts";
 import { reply, type Sent, setup } from "./helpers.ts";
 
 const recorded = JSON.parse(readFileSync(new URL("fixtures/other-titles.json", import.meta.url), "utf8"));
 /** The whole check, with the encyclopedia's recorded answer for this name, and its list where one is given. */
 async function checked(name: string, list?: string) {
-  const { checker } = setup({ override: (s: Sent) => (s.route_id.includes("/page/summary/") && s.path_params.title === name ? reply(200, recorded[name]) : list && s.route_id.includes("/page/html/") ? reply(200, list) : undefined) });
+  const { checker } = setup({ override: (s: Sent) => (s.route_id.includes("/page/summary/") && s.path_params.title.replaceAll("_", " ") === name ? reply(200, recorded[name]) : list && s.route_id.includes("/page/html/") ? reply(200, list) : undefined) });
   const answer = await checker.check(parseName(name));
   assert.ok(answer.checks.encyclopedia.state === "answered");
   return { answer, entry: (answer.checks.encyclopedia.facts as FactsOf["encyclopedia"]).entry!, verdict: judge(answer) };
@@ -76,4 +78,53 @@ test("NS5 where there is no list, an entry titled with exactly the name and a ki
 
 test("NS1 the page says it beside the entry", () => {
   assert.match(readFileSync(new URL("../web/app.ts", import.meta.url), "utf8"), /entry\.near \? "Similar spelling, not this name: "/);
+});
+
+const WAYS: [string, string][] = [
+  ["Johnson and Johnson", "Johnson & Johnson"], ["Ben and Jerrys", "Ben & Jerry's"], ["A&B", "A and B"],
+  ["Street Fighter 2", "Street Fighter II"], ["Final Fantasy 7", "Final Fantasy VII"], ["Grand Theft Auto 5", "Grand Theft Auto V"], ["Rocky 4", "Rocky IV"], ["Version 9", "Version IX"], ["Part 14", "Part XIV"],
+  ["Mueller", "Müller"], ["Muller", "Müller"], ["Duesseldorf", "Düsseldorf"], ["Citroen", "Citroën"], ["Soerensen", "Sørensen"], ["Strasse", "Straße"], ["Mueller and Soehne 2", "Müller & Söhne II"],
+  ["WORDPRESS", "WordPress"], ["Haagen Dazs", "Häagen-Dazs"], ["Spider Man", "Spider-Man"], ["Spiderman", "Spider-Man"], ["Levis", "Levi's"], ["Levi’s", "Levi's"],
+];
+test("NS6 another way to write the same name is no similar spelling, in both directions", () => {
+  for (const [a, b] of WAYS) for (const [one, other] of [[a, b], [b, a]] as const) {
+    assert.ok(isSameWriting(one, other), `${one}, ${other}`);
+    assert.ok(!isNearSpelling(one, other), `${one}, ${other}`);
+  }
+  for (const [a, b] of [["Calibre", "Caliber"], ["Addidas", "Adidas"], ["Colour", "Color"], ["Muller", "Mueller"], ["Street Fighter 2", "Street Fighter III"], ["Mix", "1009"], ["VI", "6"], ["C", "C++"]] as const) {
+    assert.ok(!isSameWriting(a, b) && !isSameWriting(b, a), `${a}, ${b}`);
+  }
+});
+
+test("NS6 recorded: the encyclopedia's own way to write it counts as it did", async () => {
+  for (const name of ["Johnson and Johnson", "Ben and Jerrys", "Marks and Spencer", "Street Fighter 2", "Final Fantasy 7", "Grand Theft Auto 5", "Citroen", "Haagen-Dazs", "Duesseldorf", "Toys R Us"]) {
+    const { entry, verdict } = await checked(name);
+    assert.equal(entry.near, undefined, name);
+    assert.doesNotMatch(verdict.cells.encyclopedia.text, /similar spelling/, name);
+  }
+  assert.match((await checked("Johnson and Johnson")).verdict.cells.encyclopedia.text, /^In the encyclopedia this name leads to Johnson & Johnson/);
+});
+
+test("NS6 the spare for companies uses the same rule", () => {
+  const spare = needOf("companies").ways[1]!;
+  const read = (name: string, called: string) => companiesByName.read({ results: [{ url: "https://x.example/", entities: [{ type: "company", properties: { name: called } }] }] }, parseName(name), spare);
+  for (const [a, b] of [...WAYS, ["Mueller", "Müller GmbH"]] as [string, string][]) assert.deepEqual([read(a, b).companies.length, read(a, b).similar], [1, []], `${a}, ${b}`);
+  assert.deepEqual([read("Calibre", "Caliber").companies.length, read("Calibre", "Caliber").similar], [0, ["Caliber"]]);
+});
+
+test("NS7 every recorded name beside step-7d: only the differences that CHECKS.md lists", async () => {
+  const load = (file: string) => JSON.parse(readFileSync(new URL(`fixtures/${file}.json`, import.meta.url), "utf8"));
+  const { names } = load("before-spelling") as { names: Record<string, [string, string, string]> };
+  const [kinds, holders] = [load("kinds"), load("known-holders")];
+  const listed = [...readFileSync(new URL("../CHECKS.md", import.meta.url), "utf8").matchAll(/^\| (\w+) \| .* \| a similar spelling/gm)].map(([, name]) => name);
+  const differ: string[] = [];
+  for (const [name, [advice, word, text]] of Object.entries(names)) {
+    const page = recorded[name] ? { status: 200, body: recorded[name] } : holders[name] ? { status: 200, body: holders[name].pages[name] } : kinds[name].page;
+    const { checker } = setup({ override: (s: Sent) => (s.route_id.includes("/page/summary/") && s.path_params.title.replaceAll("_", " ") === name ? reply(page.status, page.body) : undefined) });
+    const now = judge(await checker.check(parseName(name)));
+    assert.equal(now.advice, advice, name);
+    if (now.cells.encyclopedia.word !== word || now.cells.encyclopedia.text !== text) differ.push(name);
+  }
+  assert.equal(Object.keys(names).length, 80);
+  assert.deepEqual(differ.sort(), listed.sort());
 });

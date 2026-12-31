@@ -84,6 +84,28 @@ export function sameName(a: string, b: string): boolean {
   return folded !== "" && folded === fold(b);
 }
 
+const ROMAN: [string, number][] = [["x", 10], ["ix", 9], ["v", 5], ["iv", 4], ["i", 1]];
+/** "VII" as "7", up to 39. Only in a name of several words, because one alone is a word of its own. */
+function withDigits(word: string): string {
+  if (!/^(?=.)x{0,3}(?:ix|iv|v?i{0,3})$/i.test(word)) return word;
+  let [rest, sum] = [word.toLowerCase(), 0];
+  for (const [sign, worth] of ROMAN) for (; rest.startsWith(sign); rest = rest.slice(sign.length)) sum += worth;
+  return String(sum);
+}
+/** Letters that are also written as two, with a sign or without one. */
+const WRITTEN_OUT: Record<string, string> = { ä: "ae", ö: "oe", ü: "ue", ø: "oe", å: "aa" };
+/**
+ * True when both are the same name, only written in another way: capital letters, accents or their written-out forms (ue for
+ * ü), hyphens, spaces and apostrophes, "and" for "&", Roman numerals for digits. A changed, missing or added letter is not.
+ */
+export function isSameWriting(a: string, b: string): boolean {
+  const ways = (text: string): string[] => {
+    const words = withAnd(text).normalize("NFC").toLowerCase().split(/[\s-]+/).filter(Boolean);
+    const joined = words.map((word) => (words.length > 1 ? withDigits(word) : word)).join(" ");
+    return [joined, joined.replace(/[äöüøå]/g, (letter) => WRITTEN_OUT[letter]!)].map(fold);
+  };
+  return sameName(a, b) || ways(a).some((way) => way !== "" && ways(b).includes(way));
+}
 /** How many letters must be added, left out, changed or swapped with the next one to make `b` of `a`. */
 function lettersApart(a: string, b: string): number {
   const rows = [Array.from({ length: b.length + 1 }, (_, j) => j)];
@@ -101,7 +123,7 @@ function lettersApart(a: string, b: string): number {
 export function isNearSpelling(a: string, b: string): boolean {
   const [one, other] = [fold(a), fold(b)];
   const shorter = Math.min(one.length, other.length);
-  return shorter >= 3 && one !== other && lettersApart(one, other) <= Math.max(1, Math.floor(shorter / 4));
+  return shorter >= 3 && !isSameWriting(a, b) && lettersApart(one, other) <= Math.max(1, Math.floor(shorter / 4));
 }
 
 const LEGAL_ENDINGS = new Set(
@@ -109,6 +131,12 @@ const LEGAL_ENDINGS = new Set(
     "limited mbh nv oo oy oyj ou plc private pte pty pvt sa sab sarl sas se sl spa spzoo sro srl ug").split(" "),
 );
 
+/** "Acme Inc." as "Acme". Never empty. */
+export function withoutLegalEnding(legal: string): string {
+  const words = legal.replace(/\./g, "").split(/[\s,()/]+/).filter(Boolean);
+  while (words.length > 1 && LEGAL_ENDINGS.has(fold(words.at(-1)!))) words.pop();
+  return words.join(" ");
+}
 /** Equal once endings such as Inc, GmbH or S.r.l. are taken off. */
 export function sameLegalName(legal: string, name: string): boolean {
   if (sameName(legal, name)) return true;

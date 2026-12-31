@@ -1,0 +1,405 @@
+{
+ "about": "What the code of step-7d (67c36dc) said of every name with a recorded answer of the encyclopedia: the advice, and the word and the text of its cell. The other services gave the answers of tests/helpers.ts.",
+ "names": {
+  "Canva": [
+   "Avoid",
+   "Clearly in use",
+   "Canva is already well known: Australian multinational proprietary software company"
+  ],
+  "Framer": [
+   "Look closer",
+   "Note",
+   "Already a word or subject: Someone who frames"
+  ],
+  "Procreate": [
+   "Look closer",
+   "Note",
+   "Leads to the subject Reproduction: Biological process"
+  ],
+  "Inkscape": [
+   "Look closer",
+   "In use",
+   "Inkscape is in the encyclopedia: Vector graphics editor"
+  ],
+  "Klarna": [
+   "Avoid",
+   "Clearly in use",
+   "Klarna is already well known: Swedish financial technology company"
+  ],
+  "Deliveroo": [
+   "Avoid",
+   "Clearly in use",
+   "Deliveroo is already well known: US-owned British food delivery company"
+  ],
+  "Swiggy": [
+   "Avoid",
+   "Clearly in use",
+   "Swiggy is already well known: Indian online food delivery company"
+  ],
+  "Zomato": [
+   "Avoid",
+   "Clearly in use",
+   "Zomato is already well known: Indian food delivery service"
+  ],
+  "Duolingo": [
+   "Avoid",
+   "Clearly in use",
+   "Duolingo is already well known: American educational technology company"
+  ],
+  "Trello": [
+   "Avoid",
+   "Clearly in use",
+   "Trello is already well known: Project management software application"
+  ],
+  "Lantern": [
+   "Look closer",
+   "Note",
+   "Already a word or subject: Portable lighting device"
+  ],
+  "Venmo": [
+   "Avoid",
+   "Clearly in use",
+   "Venmo is already well known: American mobile payment service owned by PayPal"
+  ],
+  "Adyen": [
+   "Avoid",
+   "Clearly in use",
+   "Adyen is already well known: Dutch financial services company"
+  ],
+  "Stripe": [
+   "Look closer",
+   "Could not check",
+   "the list of meanings could not be read: a search found no list of meanings, which does not prove that there is none"
+  ],
+  "Deezer": [
+   "Avoid",
+   "Clearly in use",
+   "Deezer is already well known: French audio streaming service"
+  ],
+  "SoundCloud": [
+   "Avoid",
+   "Clearly in use",
+   "SoundCloud is already well known: German audio streaming service"
+  ],
+  "Shazam": [
+   "Look closer",
+   "Could not check",
+   "the list of meanings could not be read: a search found no list of meanings, which does not prove that there is none"
+  ],
+  "Bandcamp": [
+   "Avoid",
+   "Clearly in use",
+   "Bandcamp is already well known: American online music distributor"
+  ],
+  "Airbnb": [
+   "Avoid",
+   "Clearly in use",
+   "Airbnb is already well known: Online platform for short-term housing rentals"
+  ],
+  "Skyscanner": [
+   "Avoid",
+   "Clearly in use",
+   "Skyscanner is already well known: Online travel agency and metasearch engine"
+  ],
+  "Trivago": [
+   "Avoid",
+   "Clearly in use",
+   "Trivago is already well known: German travel company"
+  ],
+  "Tripadvisor": [
+   "Avoid",
+   "Clearly in use",
+   "Tripadvisor is already well known: American online travel company"
+  ],
+  "Evernote": [
+   "Avoid",
+   "Clearly in use",
+   "Evernote is already well known: Notetaking software and online service"
+  ],
+  "Notion": [
+   "Look closer",
+   "Could not check",
+   "the list of meanings could not be read: a search found no list of meanings, which does not prove that there is none"
+  ],
+  "Obsidian": [
+   "Look closer",
+   "Note",
+   "Already a word or subject: Naturally occurring volcanic glass"
+  ],
+  "OneNote": [
+   "Avoid",
+   "Clearly in use",
+   "Microsoft OneNote is already well known: Freeform note-taking software"
+  ],
+  "Arduino": [
+   "Avoid",
+   "Clearly in use",
+   "Arduino is already well known: Italian open-source hardware and software company"
+  ],
+  "Fitbit": [
+   "Avoid",
+   "Clearly in use",
+   "Fitbit is already well known: Series of activity tracker devices by Google"
+  ],
+  "GoPro": [
+   "Avoid",
+   "Clearly in use",
+   "GoPro is already well known: American technology company"
+  ],
+  "Roku": [
+   "Avoid",
+   "Clearly in use",
+   "Roku is already well known: Brand of streaming media players"
+  ],
+  "PostgreSQL": [
+   "Avoid",
+   "Clearly in use",
+   "PostgreSQL is already well known: Free and open-source object relational database management system"
+  ],
+  "MongoDB": [
+   "Avoid",
+   "Clearly in use",
+   "MongoDB is already well known: Cross-platform document-oriented database"
+  ],
+  "Redis": [
+   "Avoid",
+   "Clearly in use",
+   "Redis is already well known: Source available in-memory key–value database"
+  ],
+  "SQLite": [
+   "Avoid",
+   "Clearly in use",
+   "SQLite is already well known: Serverless relational database management system"
+  ],
+  "Minecraft": [
+   "Avoid",
+   "Clearly in use",
+   "Minecraft is already well known: 2011 video game"
+  ],
+  "Tetris": [
+   "Avoid",
+   "Clearly in use",
+   "Tetris is already well known: Puzzle video game"
+  ],
+  "Fortnite": [
+   "Avoid",
+   "Clearly in use",
+   "Fortnite is already well known: 2017 video game"
+  ],
+  "Balatro": [
+   "Avoid",
+   "Clearly in use",
+   "Balatro is already well known: 2024 video game"
+  ],
+  "DoorDash": [
+   "Avoid",
+   "Clearly in use",
+   "DoorDash is already well known: American food delivery company"
+  ],
+  "Grammarly": [
+   "Avoid",
+   "Clearly in use",
+   "Grammarly is already well known: American software assisting English writing"
+  ],
+  "Strava": [
+   "Avoid",
+   "Clearly in use",
+   "Strava is already well known: American fitness tracking app"
+  ],
+  "River": [
+   "Look closer",
+   "Note",
+   "Already a word or subject: Natural flowing freshwater stream"
+  ],
+  "Marble": [
+   "Look closer",
+   "Note",
+   "Already a word or subject: Type of metamorphic rock"
+  ],
+  "Harvest": [
+   "Look closer",
+   "Note",
+   "Harvest is in the encyclopedia: Process of gathering mature crops from fields"
+  ],
+  "Compass": [
+   "Look closer",
+   "Note",
+   "Already a word or subject: Instrument used for navigation and orientation"
+  ],
+  "Bridge": [
+   "Look closer",
+   "Note",
+   "Already a word or subject: Structure built to span physical obstacles"
+  ],
+  "Meadow": [
+   "Look closer",
+   "Note",
+   "Already a word or subject: Open habitat vegetated primarily by non-woody plants"
+  ],
+  "Velvet": [
+   "Look closer",
+   "Note",
+   "Already a word or subject: Type of pile fabric"
+  ],
+  "Anchor": [
+   "Look closer",
+   "Note",
+   "Already a word or subject: Device used to secure a vessel to the seabed"
+  ],
+  "Pepper": [
+   "Look closer",
+   "Could not check",
+   "the list of meanings could not be read: a search found no list of meanings, which does not prove that there is none"
+  ],
+  "Copper": [
+   "Look closer",
+   "Note",
+   "Already a word or subject: Chemical element with atomic number 29 (Cu)"
+  ],
+  "Falcon": [
+   "Look closer",
+   "Note",
+   "Falcon is in the encyclopedia: Birds of prey in the genus Falco"
+  ],
+  "Whisper": [
+   "Look closer",
+   "Note",
+   "Already a word or subject: Speech without vocal cord vibration"
+  ],
+  "Orchard": [
+   "Look closer",
+   "Note",
+   "Already a word or subject: Intentionally planted trees or shrubs that are maintained for food production"
+  ],
+  "Thunder": [
+   "Look closer",
+   "Note",
+   "Already a word or subject: Sound caused by lightning"
+  ],
+  "Lisbon": [
+   "Look closer",
+   "Note",
+   "Already a word or subject: Capital and largest city of Portugal"
+  ],
+  "Oslo": [
+   "Look closer",
+   "Note",
+   "Already a word or subject: Capital and most populous city of Norway"
+  ],
+  "Kyoto": [
+   "Look closer",
+   "Note",
+   "Already a word or subject: City in the Kansai region of Japan"
+  ],
+  "Nairobi": [
+   "Look closer",
+   "Note",
+   "Already a word or subject: Capital and largest city of Kenya"
+  ],
+  "Tuscany": [
+   "Look closer",
+   "Note",
+   "Tuscany is in the encyclopedia: Region of Italy"
+  ],
+  "Basecamp": [
+   "Look closer",
+   "Note",
+   "Leads to the subject Mountaineering: Activity involving ascending mountains"
+  ],
+  "Calibre": [
+   "Look closer",
+   "Note",
+   "The name leads to: Caliber is in the encyclopedia: Internal diameter of the barrel of a gun"
+  ],
+  "Addidas": [
+   "Look closer",
+   "In use",
+   "In the encyclopedia this name leads to Adidas: German multinational clothing and apparel corporation"
+  ],
+  "Colour": [
+   "Look closer",
+   "Note",
+   "Leads to the subject Color: Perception caused by wavelengths of light"
+  ],
+  "Postgres": [
+   "Look closer",
+   "In use",
+   "In the encyclopedia this name leads to PostgreSQL: Free and open-source object relational database management system"
+  ],
+  "Golang": [
+   "Look closer",
+   "In use",
+   "In the encyclopedia this name leads to Go (programming language): Programming language"
+  ],
+  "VSCode": [
+   "Look closer",
+   "In use",
+   "In the encyclopedia this name leads to Visual Studio Code: Integrated development environment from Microsoft"
+  ],
+  "Photoshop": [
+   "Avoid",
+   "Clearly in use",
+   "Adobe Photoshop is already well known: Raster graphics editing software"
+  ],
+  "Wordpress": [
+   "Avoid",
+   "Clearly in use",
+   "WordPress is already well known: Content management system"
+  ],
+  "Final Fantasy 7": [
+   "Look closer",
+   "In use",
+   "In the encyclopedia this name leads to Final Fantasy VII: 1997 video game"
+  ],
+  "Citroen": [
+   "Avoid",
+   "Clearly in use",
+   "Citroën is already well known: French car brand of Stellantis"
+  ],
+  "Grand Theft Auto 5": [
+   "Look closer",
+   "In use",
+   "In the encyclopedia this name leads to Grand Theft Auto V: 2013 video game"
+  ],
+  "Ben and Jerrys": [
+   "Look closer",
+   "In use",
+   "In the encyclopedia this name leads to Ben & Jerry's: American ice cream company"
+  ],
+  "Johnson and Johnson": [
+   "Look closer",
+   "In use",
+   "In the encyclopedia this name leads to Johnson & Johnson: American multinational pharmaceutical and medical device company"
+  ],
+  "Toys R Us": [
+   "Avoid",
+   "Clearly in use",
+   "Toys \"R\" Us is already well known: American toy, clothing, and baby product retailer"
+  ],
+  "Marks and Spencer": [
+   "Look closer",
+   "In use",
+   "In the encyclopedia this name leads to Marks & Spencer: British multinational department store company"
+  ],
+  "Street Fighter 2": [
+   "Look closer",
+   "In use",
+   "In the encyclopedia this name leads to Street Fighter II: 1991 video game"
+  ],
+  "Haagen-Dazs": [
+   "Avoid",
+   "Clearly in use",
+   "Häagen-Dazs is already well known: American ice cream brand"
+  ],
+  "Duesseldorf": [
+   "Look closer",
+   "Note",
+   "Leads to the subject Düsseldorf: Capital of North Rhine-Westphalia, Germany"
+  ],
+  "Loewenbraeu": [
+   "Look closer",
+   "In use",
+   "In the encyclopedia this name leads to Löwenbräu Brewery: German brewery"
+  ]
+ }
+}

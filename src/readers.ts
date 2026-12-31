@@ -9,7 +9,7 @@ import { type Item, itemsOf } from "./items.ts";
 import { PAGE_START, readEntries, type Searched, WIKI } from "./entry-search.ts";
 import { byWeight, ENTRY_TAGS, isEncyclopediaPage, isGame, kindOfPage, type Meaning, movedTo, namesHolder, type OrdinaryPage, phraseOf, readItem, readMeanings, readOrdinaryPage, readStart } from "./meanings.ts";
 import { timeOf, withTime } from "./former.ts";
-import { isNearSpelling, domainLabel, mentions, type Name, sameLegalName, sameName, spellingsOf, titleKey, webLink, withAnd, withoutHidden, wordsOf } from "./names.ts";
+import { isNearSpelling, isSameWriting, domainLabel, mentions, type Name, sameLegalName, sameName, spellingsOf, titleKey, webLink, withAnd, withoutHidden, withoutLegalEnding, wordsOf } from "./names.ts";
 import { CODE_PLACE, type Said, type Way } from "./needs.ts";
 import { MOST_ASKED } from "./page-lines.ts";
 import { isNameWithKind, partsOf, saysItIs, whatPageSays } from "./kind.ts";
@@ -317,7 +317,7 @@ function searchedCompanies(body: unknown, name: Name): FactsOf["companies"] {
   });
   // It always finds something near. Without any company the answer is not what was asked for, and says nothing.
   if (all.length === 0) throw unreadable("the answer names no company, which does not prove that there is none");
-  const isNamed = (called: string) => sameLegalName(called, name.display) || sameLegalName(called, withAnd(name.display));
+  const isNamed = (called: string) => sameLegalName(called, name.display) || isSameWriting(withoutLegalEnding(called), name.display);
   const same = all.filter((c) => isNamed(c.called));
   const sites = new Map(same.flatMap(({ called, site }) => (site ? [[site.domain, { name: called, ...site }] as const] : [])));
   return {

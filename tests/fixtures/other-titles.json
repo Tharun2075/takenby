@@ -88,5 +88,126 @@
    }
   }
  },
+ "Final Fantasy 7": {
+  "type": "standard",
+  "title": "Final Fantasy VII",
+  "description": "1997 video game",
+  "extract": "Final Fantasy VII is a 1997 role-playing video game developed and published by Square for the PlayStation. The seventh main installment in the Final Fantasy series, it was released in Japan by SquareSoft and internationally by Sony Computer Entertainment, becoming the first game in the main series to have a PAL release. The game's story follows Cloud Strife, a mercenary who joins an eco-terrorist organization to stop a world-controlling megacorporation from using the planet's life essence as an energy source. Ensuing events send Cloud and his allies in pursuit of Sephiroth, a superhuman who seeks to wound the planet and harness its healing power to be reborn as a god. Throughout their journey, Cloud bonds with his party members, including Aerith Gainsborough, who holds the secret to saving their world.",
+  "content_urls": {
+   "desktop": {
+    "page": "https://en.wikipedia.org/wiki/Final_Fantasy_VII"
+   }
+  }
+ },
+ "Citroen": {
+  "type": "standard",
+  "title": "Citroën",
+  "description": "French car brand of Stellantis",
+  "extract": "Citroën is a French automobile brand owned by Stellantis since 2021. The Automobiles Citroën manufacturing company was founded on 4 June 1919 by André Citroën. Peugeot acquired 89.95% share in Citroën in 1976, leading to the formation of PSA Peugeot Citroën, then known as PSA Group. Citroën's head office is located in the Stellantis Poissy Plant in Saint-Ouen-sur-Seine since 2021 and its offices studies and research in Vélizy-Villacoublay, Poissy (CEMR), Carrières-sous-Poissy and Sochaux-Montbéliard.",
+  "content_urls": {
+   "desktop": {
+    "page": "https://en.wikipedia.org/wiki/Citro%C3%ABn"
+   }
+  }
+ },
+ "Grand Theft Auto 5": {
+  "type": "standard",
+  "title": "Grand Theft Auto V",
+  "description": "2013 video game",
+  "extract": "Grand Theft Auto V is a 2013 action-adventure game developed by Rockstar North and published by Rockstar Games. It is the seventh main entry in the Grand Theft Auto series, following 2008's Grand Theft Auto IV, and the fifteenth entry overall. Set within the fictional state of San Andreas, based on Southern California, the single-player story follows three protagonists—retired bank robber Michael De Santa, street gangster Franklin Clinton, and drug dealer and gunrunner Trevor Philips —and their attempts to commit heists while under pressure from a corrupt government agency and powerful criminals. Players freely roam San Andreas's open-world countryside and fictional city of Los Santos, based on Los Angeles.",
+  "content_urls": {
+   "desktop": {
+    "page": "https://en.wikipedia.org/wiki/Grand_Theft_Auto_V"
+   }
+  }
+ },
+ "Ben and Jerrys": {
+  "type": "standard",
+  "title": "Ben & Jerry's",
+  "description": "American ice cream company",
+  "extract": "Ben & Jerry's Homemade Holdings Inc. is an American company that manufactures ice cream, frozen yogurt, and sorbet. Founded in 1978 in Burlington, Vermont by the eponymous Ben Cohen and Jerry Greenfield, the company went from a single ice cream parlor to a multinational brand over the course of a few decades. The company was sold in 2000 to the British multinational conglomerate Unilever, now The Magnum Ice Cream Company, but operates as an independent subsidiary. Its present-day headquarters is in South Burlington, Vermont, with its factory in Waterbury, Vermont.",
+  "content_urls": {
+   "desktop": {
+    "page": "https://en.wikipedia.org/wiki/Ben_%26_Jerry's"
+   }
+  }
+ },
+ "Johnson and Johnson": {
+  "type": "standard",
+  "title": "Johnson & Johnson",
+  "description": "American multinational pharmaceutical and medical device company",
+  "extract": "Johnson & Johnson (J&J) is an American multinational pharmaceutical, biotechnology, and medical technologies corporation headquartered in New Brunswick, New Jersey. The company is ranked No. 42 on the 2026 Fortune 500 list of the largest United States corporations. In 2026, the company was ranked 43rd in the Forbes Global 2000. Along with Microsoft, Johnson & Johnson is one of only two U.S.-based companies that has a prime credit rating of AAA from S&P Global.",
+  "content_urls": {
+   "desktop": {
+    "page": "https://en.wikipedia.org/wiki/Johnson_%26_Johnson"
+   }
+  }
+ },
+ "Toys R Us": {
+  "type": "standard",
+  "title": "Toys \"R\" Us",
+  "description": "American toy, clothing, and baby product retailer",
+  "extract": "Toys \"R\" Us is an American toy, clothing, and baby product retailer that was founded in April 1948 by Charles Lazarus in Washington, D.C. The retailer initially began as Children's Supermart, selling furniture until it refocused itself as Toys \"R\" Us in June 1957.",
+  "content_urls": {
+   "desktop": {
+    "page": "https://en.wikipedia.org/wiki/Toys_%22R%22_Us"
+   }
+  }
+ },
+ "Marks and Spencer": {
+  "type": "standard",
+  "title": "Marks & Spencer",
+  "description": "British multinational department store company",
+  "extract": "Marks and Spencer p.l.c. is a major British multinational retailer based in London, England, that specialises in selling clothing, beauty products, home products and food products. It is listed on the London Stock Exchange (LSE) and is a constituent of the FTSE 100 Index.",
+  "content_urls": {
+   "desktop": {
+    "page": "https://en.wikipedia.org/wiki/Marks_%26_Spencer"
+   }
+  }
+ },
+ "Street Fighter 2": {
+  "type": "standard",
+  "title": "Street Fighter II",
+  "description": "1991 video game",
+  "extract": "Street Fighter II: The World Warrior is a 1991 fighting game developed and published by Capcom for arcades. It is the second installment in the Street Fighter series and the sequel to 1987's Street Fighter. Designed by Yoshiki Okamoto and Akira Yasuda, who had previously worked on the game Final Fight, it is the fourteenth game to use Capcom's CP System arcade system board. Street Fighter II vastly improved many of the concepts introduced in the first game, including the use of special command-based moves, a combo system, a six-button configuration, and a wider selection of playable characters, each with a unique fighting style.",
+  "content_urls": {
+   "desktop": {
+    "page": "https://en.wikipedia.org/wiki/Street_Fighter_II"
+   }
+  }
+ },
+ "Haagen-Dazs": {
+  "type": "standard",
+  "title": "Häagen-Dazs",
+  "description": "American ice cream brand",
+  "extract": "Häagen-Dazs is an American ice cream brand, established by Polish-Americans Reuben and Rose Mattus in The Bronx in 1960, owned by General Mills and licensed royalty-free and exclusively to Froneri, a joint venture between Nestlé and PAI Partners, in the United States and Canada. General Mills manages and operates the Häagen-Dazs business outside of North America. Starting with only three flavors: vanilla, chocolate, and coffee, the company opened its first retail store in Brooklyn, on November 15, 1976. The Pillsbury food conglomerate bought Häagen-Dazs in 1983, and now the brand is sold worldwide. Their product offerings include ice cream cartons, ice cream bars, ice cream cakes, sorbet, frozen yogurt, frozen milkshake, gelato, and ice cream sandwiches.",
+  "content_urls": {
+   "desktop": {
+    "page": "https://en.wikipedia.org/wiki/H%C3%A4agen-Dazs"
+   }
+  }
+ },
+ "Duesseldorf": {
+  "type": "standard",
+  "title": "Düsseldorf",
+  "description": "Capital of North Rhine-Westphalia, Germany",
+  "extract": "Düsseldorf is the capital city of North Rhine-Westphalia, the most populous state of Germany. It is the second-largest city in the state after Cologne and the seventh-largest city in Germany, with a 2025 population of 619,444. Most of Düsseldorf lies on the right bank of the Rhine, and the city has grown together with Neuss, Krefeld, Hilden, Langenfeld, Ratingen, Meerbusch, Dormagen, Erkrath, Solingen, and Monheim. Düsseldorf is the central city of Rhine-Ruhr, the second-biggest metropolitan region by GDP in the European Union, which stretches from Bonn via Cologne and Düsseldorf to the Ruhr.",
+  "content_urls": {
+   "desktop": {
+    "page": "https://en.wikipedia.org/wiki/D%C3%BCsseldorf"
+   }
+  }
+ },
+ "Loewenbraeu": {
+  "type": "standard",
+  "title": "Löwenbräu Brewery",
+  "description": "German brewery",
+  "extract": "Löwenbräu is a brewery in Munich. Most of its beers are marketed as being brewed according to the Reinheitsgebot, the Bavarian beer purity regulation of 1516.",
+  "content_urls": {
+   "desktop": {
+    "page": "https://en.wikipedia.org/wiki/L%C3%B6wenbr%C3%A4u_Brewery"
+   }
+  }
+ },
  "Calibre (disambiguation)": "<!DOCTYPE html>\n<html prefix=\"dc: http://purl.org/dc/terms/ mw: http://mediawiki.org/rdf/\" about=\"//en.wikipedia.org/wiki/Special:Redirect/revision/1371913577\"><head prefix=\"mwr: //en.wikipedia.org/wiki/Special:Redirect/\"><meta charset=\"utf-8\"/><link rel=\"dc:replaces\" resource=\"mwr:revision/1320135595\"/><meta property=\"mw:revisionSHA1\" content=\"8ug89og17jo4wm4410cycy3n3vlwa8y\"/><meta property=\"dc:modified\" content=\"2026-08-29T08:16:01Z\"/><meta property=\"mw:pageNamespace\" content=\"0\"/><meta property=\"mw:pageId\" content=\"3700976\"/><meta property=\"mw:htmlVersion\" content=\"2.8.0\"/><meta property=\"mw:html:version\" content=\"2.8.0\"/><base href=\"//en.wikipedia.org/wiki/\"/><link rel=\"dc:isVersionOf\" href=\"//en.wikipedia.org/wiki/Calibre_(disambiguation)\"/><title>Calibre (disambiguation)</title><meta property=\"mw:jsConfigVars\" content='{\"wgParsoidHtmlVersion\":\"2.8.0\"}'/><link rel=\"stylesheet\" href=\"/w/load.php?lang=en&amp;modules=mediawiki.skinning.content.parsoid%7Cmediawiki.skinning.interface%7Csite.styles&amp;only=styles&amp;skin=vector\"/><meta http-equiv=\"content-language\" content=\"en\"/><meta http-equiv=\"vary\" content=\"Accept\"/><meta http-equiv=\"x-mediawiki-render-id\" content=\"1489e420-f7d1-11f1-9900-9fa72fca6934\"/></head><body class=\"mw-content-ltr sitedir-ltr ltr mw-body-content mediawiki mw-parser-output parsoid-body\" lang=\"en\" dir=\"ltr\" data-mw-parsoid-version=\"0.25.0.0-alpha6\" data-mw-html-version=\"2.8.0\"><section data-mw-section-id=\"0\" id=\"mwAQ\"><!--See [[WP:ENGVAR]] and the spelling of the title of this dab before changing spellings-->  \n<span class=\"mw-empty-elt\" about=\"#mwt1\" typeof=\"mw:Transclusion\" data-mw='{\"parts\":[{\"template\":{\"target\":{\"wt\":\"wiktionary\",\"href\":\"./Template:Wiktionary\"},\"params\":{\"1\":{\"wt\":\"calibre\"},\"2\":{\"wt\":\"caliber\"}},\"i\":0}}]}' id=\"mwAg\"></span><div class=\"side-box side-box-right plainlinks sistersitebox\" about=\"#mwt1\" id=\"mwAw\">\n<div class=\"side-box-flex\">\n<div class=\"side-box-image\"><span class=\"noviewer sister-project-logo\" typeof=\"mw:File\"><a href=\"./File:Wiktionary-logo-en-v2.svg\" class=\"mw-file-description\"><img resource=\"./File:Wiktionary-logo-en-v2.svg\" src=\"//thumb.wikimedia.org/wikipedia/commons/thumb/9/99/Wiktionary-logo-en-v2.svg/40px-Wiktionary-logo-en-v2.svg.png?utm_source=en.wikipedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail\" decoding=\"async\" loading=\"lazy\" srcset=\"//thumb.wikimedia.org/wikipedia/commons/thumb/9/99/Wiktionary-logo-en-v2.svg/120px-Wiktionary-logo-en-v2.svg.png?utm_source=en.wikipedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail 2x\" alt=\"Wiktionary logo\" data-file-width=\"512\" data-file-height=\"512\" data-file-type=\"drawing\" height=\"40\" width=\"40\" class=\"mw-file-element\"/></a></span></div>\n<div class=\"side-box-text plainlist\">Look up <i><b><a rel=\"mw:WikiLink/Interwiki\" href=\"https://en.wiktionary.org/wiki/calibre\" title=\"wiktionary:calibre\" class=\"extiw\">calibre</a></b></i><span typeof=\"mw:Entity\"> </span>or <i><b><a rel=\"mw:WikiLink/Interwiki\" href=\"https://en.wiktionary.org/wiki/caliber\" title=\"wiktionary:caliber\" class=\"extiw\">caliber</a></b></i> in Wiktionary, the free dictionary.</div></div>\n</div>\n<p id=\"mwBA\"><b id=\"mwBQ\"><a rel=\"mw:WikiLink\" href=\"./Caliber\" title=\"Caliber\" id=\"mwBg\">Caliber</a></b> or calibre is the diameter of a gun barrel.</p>\n\n<p id=\"mwBw\"><b id=\"mwCA\">Calibre</b> or <b id=\"mwCQ\">caliber</b> may also refer to:</p>\n<span class=\"mw-empty-elt\" about=\"#mwt6\" typeof=\"mw:Transclusion\" data-mw='{\"parts\":[{\"template\":{\"target\":{\"wt\":\"TOC right\",\"href\":\"./Template:TOC_right\"},\"params\":{},\"i\":0}}]}' id=\"mwCg\"></span><div class=\"tocright  \" about=\"#mwt6\" id=\"mwCw\"><meta property=\"mw:PageProp/toc\"/></div>\n</section><section data-mw-section-id=\"1\" id=\"mwDA\"><h2 data-mw-wikitext=\"\" id=\"Science_and_technology\">Science and technology</h2>\n<ul id=\"mwDQ\"><li id=\"mwDg\"><a rel=\"mw:WikiLink\" href=\"./Caliber_(artillery)\" title=\"Caliber (artillery)\" id=\"mwDw\">Caliber (artillery)</a>, a measure of barrel diameter and length</li>\n<li id=\"mwEA\"><a rel=\"mw:WikiLink\" href=\"./Caliber_(horology)\" title=\"Caliber (horology)\" class=\"mw-redirect\" id=\"mwEQ\">Caliber (horology)</a>, a designation of clockwork movements</li>\n<li id=\"mwEg\"><a rel=\"mw:WikiLink\" href=\"./Caliber_(mathematics)\" title=\"Caliber (mathematics)\" id=\"mwEw\">Caliber (mathematics)</a>, a cardinal κ associated with a topological space</li>\n<li id=\"mwFA\"><a rel=\"mw:WikiLink\" href=\"./Calibre_(software)\" title=\"Calibre (software)\" id=\"mwFQ\">Calibre (software)</a>, an ebook manager and editor</li></ul>\n\n</section><section data-mw-section-id=\"2\" id=\"mwFg\"><h2 data-mw-wikitext=\"\" id=\"Arts,_entertainment_and_media\"><span id=\"Arts.2C_entertainment_and_media\" typeof=\"mw:FallbackId\"></span>Arts, entertainment and media</h2>\n<ul id=\"mwFw\"><li id=\"mwGA\"><a rel=\"mw:WikiLink\" href=\"./Calibre_(musician)\" title=\"Calibre (musician)\" id=\"mwGQ\">Calibre (musician)</a> (born Dominick Martin), Northern Irish drum and bass producer</li>\n<li id=\"mwGg\"><a rel=\"mw:WikiLink\" href=\"./Calibre_(film)\" title=\"Calibre (film)\" id=\"mwGw\"><i id=\"mwHA\">Calibre</i> (film)</a>, a 2018 thriller film</li></ul>\n\n<section data-mw-section-id=\"3\" id=\"mwHQ\"><h3 data-mw-wikitext=\"\" id=\"Comics\">Comics</h3>\n<ul id=\"mwHg\"><li id=\"mwHw\"><a rel=\"mw:WikiLink\" href=\"./Caliber_(Radical_Comics)\" title=\"Caliber (Radical Comics)\" id=\"mwIA\"><i id=\"mwIQ\">Caliber</i> (Radical Comics)</a>, a comic book limited series from Radical Comics</li>\n<li id=\"mwIg\"><a rel=\"mw:WikiLink\" href=\"./Caliber_Comics\" title=\"Caliber Comics\" id=\"mwIw\">Caliber Comics</a>, an American comic book publisher</li>\n<li id=\"mwJA\"><a rel=\"mw:WikiLink\" href=\"./Calibre_(comics)\" title=\"Calibre (comics)\" class=\"mw-redirect\" id=\"mwJQ\">Calibre (comics)</a>, an Azteca Publications character</li>\n<li id=\"mwJg\">Caliber, a Marvel Comics supervillain and enemy of <a rel=\"mw:WikiLink\" href=\"./Alpha_Flight\" title=\"Alpha Flight\" id=\"mwJw\">Alpha Flight</a></li></ul>\n\n</section></section><section data-mw-section-id=\"4\" id=\"mwKA\"><h2 data-mw-wikitext=\"\" id=\"Other_uses\">Other uses</h2>\n<ul id=\"mwKQ\"><li id=\"mwKg\"><a rel=\"mw:WikiLink\" href=\"./Caliber_40\" title=\"Caliber 40\" id=\"mwKw\">Caliber 40</a>, an American sailboat design</li>\n<li id=\"mwLA\"><a rel=\"mw:WikiLink\" href=\"./Dodge_Caliber\" title=\"Dodge Caliber\" id=\"mwLQ\">Dodge Caliber</a>, a model of car</li>\n<li id=\"mwLg\"><a rel=\"mw:WikiLink\" href=\"./Calibre_(menswear)\" title=\"Calibre (menswear)\" id=\"mwLw\">Calibre (menswear)</a>, Australian clothing company</li></ul>\n\n</section><section data-mw-section-id=\"5\" id=\"mwMA\"><h2 data-mw-wikitext=\"\" id=\"See_also\">See also</h2>\n<ul id=\"mwMQ\"><li class=\"mw-empty-elt\" id=\"mwMg\"></li><li about=\"#mwt8\" typeof=\"mw:Transclusion\" data-mw='{\"parts\":[{\"template\":{\"target\":{\"wt\":\"srt\",\"href\":\"./Template:Srt\"},\"params\":{\"1\":{\"wt\":\"dab\"}},\"i\":0}}]}' id=\"mwMw\"><span class=\"selfreference\"><a rel=\"mw:WikiLink\" href=\"./Special:PrefixIndex/Calibre\" title=\"Special:PrefixIndex/Calibre\">All pages with titles beginning with <i>Calibre</i></a></span></li><span about=\"#mwt8\">\n</span><li about=\"#mwt8\"><span class=\"selfreference\"><a rel=\"mw:WikiLink\" href='./Special:Search/intitle:\"Calibre\"' title='Special:Search/intitle:\"Calibre\"'>All pages with titles containing <i>Calibre</i></a></span></li>\n<li id=\"mwNA\"><a rel=\"mw:WikiLink\" href=\"./Caliper\" title=\"Caliper\" class=\"mw-redirect\" id=\"mwNQ\">Caliper</a>, a measurement device</li>\n<li id=\"mwNg\"><a rel=\"mw:WikiLink\" href=\"./Kaliber_(disambiguation)\" title=\"Kaliber (disambiguation)\" class=\"mw-redirect mw-disambig\" id=\"mwNw\">Kaliber (disambiguation)</a></li>\n<li id=\"mwOA\"><a rel=\"mw:WikiLink\" href=\"./Opel_Calibra\" title=\"Opel Calibra\" id=\"mwOQ\">Opel Calibra</a>, a car</li></ul>\n\n<div class=\"shortdescription nomobile noexcerpt noprint searchaux\" style=\"display:none\" about=\"#mwt9\" typeof=\"mw:Transclusion\" data-mw='{\"parts\":[{\"template\":{\"target\":{\"wt\":\"disambiguation\",\"href\":\"./Template:Disambiguation\"},\"params\":{},\"i\":0}}]}' id=\"mwOg\">Topics referred to by the same term</div><span class=\"mw-empty-elt\" about=\"#mwt9\"><link rel=\"mw:PageProp/Category\" href=\"./Category:Short_description_is_different_from_Wikidata\"/></span><div role=\"note\" id=\"disambigbox\" class=\"metadata plainlinks dmbox dmbox-disambig \" about=\"#mwt9\"><span typeof=\"mw:File\"><a href=\"./File:Disambig_gray.svg\" class=\"mw-file-description\"><img resource=\"./File:Disambig_gray.svg\" src=\"//thumb.wikimedia.org/wikipedia/en/thumb/5/5f/Disambig_gray.svg/40px-Disambig_gray.svg.png?utm_source=en.wikipedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail\" decoding=\"async\" loading=\"lazy\" srcset=\"//thumb.wikimedia.org/wikipedia/en/thumb/5/5f/Disambig_gray.svg/60px-Disambig_gray.svg.png?utm_source=en.wikipedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail 2x\" alt=\"Disambiguation icon\" data-file-width=\"220\" data-file-height=\"168\" data-file-type=\"drawing\" height=\"23\" width=\"30\" class=\"mw-file-element\"/></a></span><div class=\"dmbox-body\">This <a rel=\"mw:WikiLink\" href=\"./Help:Disambiguation\" title=\"Help:Disambiguation\">disambiguation</a> page lists  articles associated with the title <b>Calibre</b>.<br/><small>If an <a rel=\"mw:ExtLink\" href=\"https://en.wikipedia.org/w/index.php?title=Special:WhatLinksHere/Calibre_(disambiguation)&amp;namespace=0\" class=\"external text\" data-mw-original-href=\"//en.wikipedia.org/w/index.php?title=Special:WhatLinksHere/Calibre_(disambiguation)&amp;namespace=0\">internal link</a> incorrectly led you here, you may wish to change the link to point directly to the intended article.</small></div>\n</div><span class=\"mw-empty-elt\" about=\"#mwt9\"><meta property=\"mw:PageProp/disambiguation\"/><link rel=\"mw:PageProp/Category\" href=\"./Category:All_article_disambiguation_pages\"/><link rel=\"mw:PageProp/Category\" href=\"./Category:All_disambiguation_pages\"/><meta property=\"mw:PageProp/expectshortpage\"/><link rel=\"mw:PageProp/Category\" href=\"./Category:Disambiguation_pages\"/></span></section></body></html>"
 }

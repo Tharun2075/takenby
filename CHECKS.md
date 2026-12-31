@@ -411,6 +411,14 @@ Each has an id used in the test names. A step is done when its checks pass.
 - NS3 The same thing under another title goes on counting: Postgres, Photoshop, Golang, VSCode, WordPress. Recorded.
 - NS4 Capital letters and accents make no other spelling, and a longer word is another title, not a spelling.
 - NS5 A holder with exactly the name counts, even where its link leads to the page with the similar spelling.
+- NS6 Another way to write the same name is no similar spelling, in both directions: "and" and "&", digits and Roman numerals, accents and their written-out forms (ue for ü), capital letters, hyphens, spaces and apostrophes. It counts as in step-7d. One function decides it (`isSameWriting` in `src/names.ts`), for the encyclopedia and for the spare for companies.
+- NS7 All 80 names with a recorded answer of the encyclopedia, judged by step-7d (`67c36dc`) and by the present code. The advice is the same for all. The text of the encyclopedia differs for three:
+
+| Name | Step-7d | Now | Reason |
+| --- | --- | --- | --- |
+| Calibre | the name leads to Caliber | a similar spelling | two letters are swapped |
+| Addidas | leads to Adidas, "In use" | a similar spelling, "Note" | one letter more |
+| Colour | leads to the subject Color | a similar spelling | one letter more |
 
 ## How a service was chosen, in one line (`tests/chosen.test.ts`)
 - CH1 Each tile says how many services the search offered, which one was taken, why, and how old the search was. All of it comes from the record.
