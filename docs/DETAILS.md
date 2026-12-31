@@ -5,7 +5,7 @@ For developers. The [README](../README.md) says what TakenBy does and shows one 
 Three numbers. The first is from the saved test output, [test-output.txt](test-output.txt), the others from
 [the saved run](../runs/saved-run.json):
 
-- **885** automatic tests, and none fails
+- **889** automatic tests, and none fails
 - **1 of 1** failed searches in the saved run was answered by another service (a refusal that we did
   not cause)
 - **4** paid calls for that whole check, three chosen websites included
@@ -63,7 +63,7 @@ Such a route is called only when the search gives no route that fits, or when ev
 used. The new question, asked when a check has no answer, has no such route.
 
 For a website, a service that belongs to it by its address comes first. Otherwise the router's ranking decides
-([src/planner.ts:207](../src/planner.ts#L207)). The routes kept in the code come last ([src/planner.ts:410](../src/planner.ts#L410)).
+([src/planner.ts:213](../src/planner.ts#L213)). The routes kept in the code come last ([src/planner.ts:416](../src/planner.ts#L416)).
 The searches run when the server starts
 ([src/checker.ts:584](../src/checker.ts#L584)) and are kept for 10 minutes. After a quiet
 time an older plan, of up to 6 hours, is used at once, and a new search runs for the next visitor. The page then names the

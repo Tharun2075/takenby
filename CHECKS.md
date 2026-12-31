@@ -470,6 +470,10 @@ Each has an id used in the test names. A step is done when its checks pass.
 - RS2 Services that were not tried share one sentence for each reason, with their number. The numbers add up to all that were offered.
 - RS3 No service and no fact is lost: the full list, now with the rank of each, is in the fold "All services offered".
 - RS4 One service reads in the singular. A failure that we caused, a second try and a written-down route are said.
+- ER1 (`tests/every-reason.test.ts`) In every recorded search each offered service is picked or has a reason in the record. A service in which the search found no route has that as its reason.
+- ER2 The same for 3,000 made-up search answers, also for two searches put together, when one of them fails, and when only written-down routes are left.
+- ER3 The page says that reason in a clause of its own, for one service and for several, and never as "it does not fit our questions".
+- ER4 A record saved before this keeps its sentence, "the record gives no reason".
 
 ## The spare for companies (`tests/company-spare.test.ts`)
 Recorded on 31 December 2026: `tests/fixtures/company-search.json`.

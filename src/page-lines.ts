@@ -338,6 +338,7 @@ const ABOUT_ROUTES: [RegExp, one: string, several: string][] = [
   [/^also requires (.+)$/, "The route found also requires $1", "The routes found also require $1"],
 ];
 const CLOSED = "none of its routes answers without an account";
+const NO_ROUTE = "the search inside this service returned no route for our question";
 const serviceOf = (routeId: string) => routeId.split(":")[0]!;
 /** One sentence for each reason, with all services it holds for, in the order in which they came. */
 export function passedSaid(passed: SearchRow["passedOver"]): string[] {
@@ -345,6 +346,7 @@ export function passedSaid(passed: SearchRow["passedOver"]): string[] {
     const services = [...Map.groupBy(all, (p) => serviceOf(p.routeId))];
     const names = spoken(services.map(([service, routes]) => (routes.length > 1 ? `${service} (${routes.length} routes)` : service)));
     if (why === CLOSED) return `${services.length > 1 ? "Each needs" : "Needs"} an account of its own, so we did not call it: ${names}`;
+    if (why === NO_ROUTE) return `The search inside ${services.length > 1 ? "each of them" : "it"} returned no route for our question: ${names}`;
     for (const [reason, one, several] of ABOUT_ROUTES) if (reason.test(why)) return `${why.replace(reason, all.length > 1 ? several : one)}: ${names}`;
     return `${why}: ${names}`;
   });
@@ -372,6 +374,10 @@ const once = (all: string[]) => [...new Set(all)];
 /** Why a service that was offered got no call, for all of them that share it. `they` is one or several. */
 const NOT_TRIED: [test: (whys: string[]) => boolean, one: string, several: string][] = [
   [(whys) => whys.length === 0, "the record gives no reason", "the record gives no reason"],
+  [(whys) => whys.every((w) => w === NO_ROUTE), "the search inside it returned no route for our questions", "the search inside them returned no route for our questions"],
+  // Offered for several questions: no route for one, and routes that we could not use for another.
+  [(whys) => whys.includes(NO_ROUTE), "for some questions the search inside it returned no route, and what it returned for others needs a login or does not fit",
+    "for some questions the search inside them returned no route, and what it returned for others needs a login or does not fit"],
   [(whys) => whys.every((w) => w === CLOSED), "it needs a login", "they need a login"],
   [(whys) => whys.every(needsLogin), "what we found of it needs a login", "what we found of them needs a login"],
   [(whys) => whys.some(needsLogin), "what we found of it needs a login or does not fit our questions", "what we found of them needs a login or does not fit our questions"],

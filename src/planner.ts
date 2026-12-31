@@ -188,7 +188,13 @@ export function rankSaid({ rank, of, first, own, spare }: { rank: number; of: nu
 /** Keeps the best fitting route of each service, in the router's order, and says why others were dropped. */
 export function choose(need: Need, facts: SearchFacts, place?: string): Pick<Plan, "routes" | "skipped"> {
   const chosen = new Map<string, PlannedRoute>();
-  const skipped: Plan["skipped"] = facts.closed.map((s) => ({ routeId: s, why: "none of its routes answers without an account" }));
+  const withRoutes = new Set(facts.routes.map((r) => r.service));
+  const without = facts.services.filter((s) => !facts.closed.includes(s) && !withRoutes.has(s));
+  // Every other service has its reason, or is chosen, by its routes below.
+  const skipped: Plan["skipped"] = [
+    ...facts.closed.map((s) => ({ routeId: s, why: "none of its routes answers without an account" })),
+    ...without.map((s) => ({ routeId: s, why: "the search inside this service returned no route for our question" })),
+  ];
   // A route that describes its answer says more about what it is for than one that does not.
   const described = (r: Route) => (r.schema?.fields ? 0 : 1);
   for (const route of [...facts.routes].sort((a, b) => described(a) - described(b))) {
