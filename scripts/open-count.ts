@@ -68,7 +68,7 @@ export async function openCount(store: CountStore, used: number, today?: number,
 const number = (text: string | undefined) => (text === undefined ? undefined : /^\d+$/.test(text) ? Number(text) : NaN);
 
 /** Reads one line without showing it. */
-async function askAddress(): Promise<string> {
+export async function askAddress(): Promise<string> {
   // From here on the terminal shows nothing that is typed. Only then is the address asked for.
   const lines = createInterface({ input: process.stdin, output: new Writable({ write: (_text, _encoding, done) => done() }), terminal: process.stdin.isTTY === true });
   process.stdout.write("Address of the store (nothing is shown while you paste it): ");

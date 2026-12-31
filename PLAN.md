@@ -466,6 +466,10 @@ saved and costs nothing. Rules in `src/shortlist.ts`:
   up, one that answers and refuses to count, and a lock file that was left behind close paid calls, on every later day
   too, and the page says which of these it is. To see a refusal before a call, 0 is added to the numbers: that changes
   nothing and fails where counting would fail. The log then has the first word of what the store said, and no more of it.
+- **Releasing failures** (`scripts/release-failed.ts`): typed by a person, and never run by the app. One `replace` lowers the number of
+  that hour, raises `takenby:released` and writes the record as a text at `takenby:released:<n>`, which never ends. When a call failed
+  meanwhile it reads again; when another person released meanwhile it stops, as both may mean the same calls. The balance may fall by
+  0.5 for each paid call in between, rounded up, and may not rise, because added credits would hide a hold.
 - **Opening** writes both numbers and the mark in one step, and only if none of them changed since it was read;
   otherwise it reads again. So the highest number given stands. It reads the number once more half a second later and
   tells that one. When it is lower than asked, the mark is taken away again and the command reports an error. Each opening

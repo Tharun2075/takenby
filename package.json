@@ -11,6 +11,7 @@
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning src/main.ts",
     "open-count": "node --disable-warning=ExperimentalWarning scripts/open-count.ts",
+    "release-failed": "node --disable-warning=ExperimentalWarning scripts/release-failed.ts",
     "typecheck":"tsc -p . && tsc -p web",
     "test": "node --disable-warning=ExperimentalWarning --test 'tests/*.test.ts'",
     "replay": "node --disable-warning=ExperimentalWarning scripts/replay.ts",

@@ -20,7 +20,7 @@ export interface GateLimits {
 export const GATE: GateLimits = { atOnce: 5, balance: 200 };
 /** What one paid call would hold, in credits. We were told this and have not measured it. */
 export const HOLD = 25;
-const HOUR = 3_600_000;
+export const HOUR = 3_600_000;
 const KEPT_HOURS = 24;
 /** Longer than any call may take, its time in the router included. */
 const SLOT_MS = 30_000;
@@ -38,7 +38,7 @@ export const LEFT_FREE = 2;
 /** `refused`: a failure, because the service or the router denied us access. `not_run`: it was never sent. `empty`: refused, because no credits are left. */
 export type Ended = "ok" | "failed" | "refused" | "not_run" | "empty";
 export interface Resting { why: string; until: number | null }
-type Hours = { hour: number; n: number }[];
+export type Hours = { hour: number; n: number }[];
 const sumOf = (failures: Hours) => failures.reduce((sum, { n }) => sum + n, 0);
 const stopped = ({ why, until }: Resting) => Object.assign(new CallError("budget", why), { startsAgain: until === null ? null : new Date(until).toISOString() });
 
@@ -48,7 +48,16 @@ const keptSaid = (failed: number, mayRun = false) => `${failed} limited lookup${
 const EMPTY = "our credits at the router are used up";
 
 const slotKey = (i: number) => `takenby:slot:${i}`;
-const failedKey = (hour: number) => `takenby:failed:${hour}`;
+/** The failures of one hour are one number, forgotten as a whole when the last of them is a day old. */
+export const failedIn = (hour: number) => ({ key: `takenby:failed:${hour}`, until: (hour + KEPT_HOURS + 1) * HOUR });
+/** How many failed in the last 24 hours, by the hour. An hour is forgotten as a whole, so never too early. */
+export async function failuresIn(store: CountStore, at: number): Promise<Hours> {
+  const now = Math.floor(at / HOUR);
+  const hours = Array.from({ length: KEPT_HOURS + 1 }, (_, i) => now - KEPT_HOURS + i);
+  const failures = await Promise.all(hours.map(async (hour) => ({ hour, n: (await store.read(failedIn(hour).key)) ?? 0 })));
+  if (failures.some(({ n }) => Number.isNaN(n))) throw refusing("not a number");
+  return failures;
+}
 const OUT = "takenby:out";
 /** Stands from the first refusal for lack of credits until a call has gone through again. */
 const DOUBT = "takenby:doubt";
@@ -73,13 +82,8 @@ export class Gate {
     return Math.floor(this.#limits.balance / HOLD);
   }
 
-  /** How many failed in the last 24 hours, by the hour. An hour is forgotten as a whole, so never too early. */
-  async #failures(): Promise<Hours> {
-    const now = Math.floor(this.#now() / HOUR);
-    const hours = Array.from({ length: KEPT_HOURS + 1 }, (_, i) => now - KEPT_HOURS + i);
-    const failures = await Promise.all(hours.map(async (hour) => ({ hour, n: (await this.#store.read(failedKey(hour))) ?? 0 })));
-    if (failures.some(({ n }) => Number.isNaN(n))) throw refusing("not a number");
-    return failures;
+  #failures(): Promise<Hours> {
+    return failuresIn(this.#store, this.#now());
   }
   /** More failures that fit before paid calls rest. */
   async #failuresLeft(): Promise<number> {
@@ -193,7 +197,8 @@ export class Gate {
     this.#seen.set(hour, seen);
     if (refused) seen.refused++;
     else seen.others = true;
-    const total = await this.#store.add(failedKey(hour), 1, (hour + KEPT_HOURS + 1) * HOUR).catch((error: unknown) => {
+    const { key, until } = failedIn(hour);
+    const total = await this.#store.add(key, 1, until).catch((error: unknown) => {
       seen.others = true;
       throw error;
     });

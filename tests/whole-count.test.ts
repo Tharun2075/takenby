@@ -62,7 +62,7 @@ function changing(first: CountStore, at: number, then: () => CountStore) {
   };
   const passing: CountStore = {
     add: async (...a) => next().add(...a), read: async (...a) => next().read(...a), claim: async (...a) => next().claim(...a),
-    release: async (...a) => next().release(...a), replace: async (...a) => next().replace(...a),
+    release: async (...a) => next().release(...a), replace: async (...a) => next().replace(...a), text: async (...a) => next().text(...a),
   };
   return { passing, changed: () => changed, now: () => store };
 }
@@ -303,7 +303,7 @@ test("Q24 when the store's answer to the opening comes late, the command does no
   store.faults.late = "takenby:open"; // the read of the mark is in time below, the writing is not
   const late = await store.connect();
   const slowly: CountStore = {
-    add: late.add.bind(late), release: late.release.bind(late), claim: late.claim.bind(late), replace: late.replace.bind(late),
+    add: late.add.bind(late), release: late.release.bind(late), claim: late.claim.bind(late), replace: late.replace.bind(late), text: late.text.bind(late),
     read: async (key) => (store.kept.get(key) ? Number(store.kept.get(key)!.value) : undefined),
   };
   await assert.rejects(openCount(slowly, 12, 0), (e: Error) => e instanceof NotOpened && /not known whether the count is open now\. Run the command again/.test(e.message));

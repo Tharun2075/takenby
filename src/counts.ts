@@ -10,8 +10,8 @@ import { accessSync, closeSync, constants, mkdirSync, openSync, readFileSync, re
 import { basename, dirname } from "node:path";
 import { createClient, ErrorReply } from "@redis/client";
 
-/** A number that is set only if nobody changed it since it was read. */
-export interface Change { key: string; from: number | undefined; to: number; until: number | null }
+/** A number that is set only if nobody changed it since it was read. `to` may also be a text, at a key where nothing is yet. */
+export interface Change { key: string; from: number | undefined; to: number | string; until: number | null }
 /** Another number, and what it must still be. */
 export interface Guard { key: string; is: number }
 
@@ -31,6 +31,8 @@ export interface CountStore {
   release(key: string): Promise<void>;
   /** Makes all the changes in one step, or none and gives false when one of the numbers is no longer as it was read. */
   replace(changes: Change[]): Promise<boolean>;
+  /** A text that `replace` has written. */
+  text(key: string): Promise<string | undefined>;
   /** What a person types to open the count, where the visitor is that person. */
   readonly howToOpen?: string;
   /** Why it cannot be used, for the log at the start. */
@@ -86,7 +88,8 @@ export async function takeFrom(store: CountStore, counters: Counter[], n: number
   return null;
 }
 
-type Kept = Record<string, { n: number; until: number | null }>;
+/** A text has a number too, so that a file with one in it is good for every version of this program. */
+type Kept = Record<string, { n: number; until: number | null; text?: string }>;
 
 export class MemoryCounts implements CountStore {
   readonly #now: () => number;
@@ -140,9 +143,13 @@ export class MemoryCounts implements CountStore {
     return this.alone(() => {
       const kept = this.#fresh();
       if (changes.some(({ key, from }) => kept[key]?.n !== from)) return false;
-      this.save({ ...kept, ...Object.fromEntries(changes.map(({ key, to, until }) => [key, { n: to, until }])) });
+      this.save({ ...kept, ...Object.fromEntries(changes.map(({ key, to, until }) => [key, typeof to === "string" ? { n: 1, until, text: to } : { n: to, until }])) });
       return true;
     });
+  }
+
+  async text(key: string): Promise<string | undefined> {
+    return this.#fresh()[key]?.text;
   }
 
   #fresh(): Kept {
@@ -293,6 +300,7 @@ class NoCounts implements CountStore {
   claim = this.#none;
   release = this.#none;
   replace = this.#none;
+  text = this.#none;
 }
 
 /** Where the counts are kept, from the settings. A host throws its disk away, so there a file is no store. */
@@ -388,6 +396,9 @@ export class RedisCounts implements CountStore {
   async replace(changes: Change[]): Promise<boolean> {
     const said = changes.flatMap(({ from, to, until }) => [from === undefined ? "" : String(from), String(to), until === null ? "" : String(until)]);
     return Number(await this.#inTime((client) => client.eval(REPLACE_SCRIPT, { keys: changes.map(({ key }) => key), arguments: said }))) === 1;
+  }
+  async text(key: string): Promise<string | undefined> {
+    return (await this.#inTime((client) => client.get(key))) ?? undefined;
   }
   /** Resolves when the connection stands, or after a short time without one. */
   async ready(): Promise<void> {

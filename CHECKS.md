@@ -593,6 +593,10 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
   people behind one address share the 45. All visitors together get the step 7 times a day.
 - SG1 and SG2 (`tests/stop.test.ts`) The app is started by the command in `render.yaml` and gets a SIGTERM while 5 paid calls
   are on their way: it ends with 0 and all are written down, also when the visitors have left.
+- RL1 to RL7 (`tests/release-failed.test.ts`) The command that releases failed calls, with the file and with a stand-in for the
+  outside store: 8 invented refusals close paid calls, and a release opens them for a running server at its next check. Restarts
+  before, in between and after change nothing, and neither do two people or a failing call at the same moment. Paid counts stay as they
+  are, each refusal of the command changes nothing, and nobody reaches it from the web.
 
 ## Brand
 - B1 The tokens are exactly those of `brand/BRAND.lock`, light and dark.

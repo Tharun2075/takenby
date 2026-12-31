@@ -88,11 +88,12 @@ export async function standIn(silent = false) {
         }
         text = rest;
         commands.push(words);
+        // Read and written byte by byte, so every letter comes back as it was.
         // What was asked is done at once, and only the answer is late.
         const said = answer(words);
         const wait = faults.late && words.some((w) => w.includes(faults.late)) ? 2500 : faults.delayMs;
-        if (wait === 0) socket.write(said);
-        else last = last.then(() => new Promise((resolve) => setTimeout(resolve, wait))).then(() => { if (!socket.destroyed) socket.write(said); });
+        if (wait === 0) socket.write(said, "latin1");
+        else last = last.then(() => new Promise((resolve) => setTimeout(resolve, wait))).then(() => { if (!socket.destroyed) socket.write(said, "latin1"); });
       }
     });
   });

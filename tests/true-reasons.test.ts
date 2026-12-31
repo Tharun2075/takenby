@@ -32,7 +32,7 @@ const STORES: [string, () => Promise<[CountStore, CountStore]>][] = [
 /** Passes every step on, and does something before or after one of them. */
 function around(store: CountStore, more: Partial<CountStore>): CountStore {
   return {
-    add: store.add.bind(store), read: store.read.bind(store), claim: store.claim.bind(store), release: store.release.bind(store), replace: store.replace.bind(store), ...more,
+    add: store.add.bind(store), read: store.read.bind(store), claim: store.claim.bind(store), release: store.release.bind(store), replace: store.replace.bind(store), text: store.text.bind(store), ...more,
   };
 }
 const open: { close(): void }[] = [];
