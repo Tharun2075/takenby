@@ -6,11 +6,11 @@ import { type Answer, type Asking, CHECK_IDS, type CheckEvent, type PlaceResult,
 import { type MayFinish, onlyWaited } from "./finish.ts";
 import { KindError, parseKind } from "./kind.ts";
 import { type Name, NameError, parseName, parseNames } from "./names.ts";
-import { type Failure, firstFailure, type RouterExample, routerExample, type SiteFound, sitesFrom, type Who, whoAnswered } from "./page-lines.ts";
+import { count, type Failure, firstFailure, type RouterExample, routerExample, type SiteFound, sitesFrom, type Who, whoAnswered } from "./page-lines.ts";
 import { howFound, withAges } from "./place-said.ts";
 import { isOnPlace, parsePlaces, PlacesError } from "./places.ts";
 import { MOST_COMPARED, MOST_FOUND } from "./sites.ts";
-import { type Cost, costOf, type Judged, rank, type Shortlist } from "./shortlist.ts";
+import { type Cost, costOf, type Judged, lookups, rank, type Shortlist } from "./shortlist.ts";
 import { withoutKey } from "./unchecked.ts";
 import { judge, leadingOf, type Reason, type Verdict } from "./verdict.ts";
 import type { Next } from "./known.ts";
@@ -119,7 +119,7 @@ export async function runCheck(checker: Checker, name: Name, places: string[], l
     const strong = judge(soFar).reasons.find((r) => r.level === "strong" && (r.check !== "web" || listRead));
     if (!strong) return;
     said = true;
-    line({ type: "early", reason: `${strong.text}.`, line: `Avoid. ${strong.text}. ${STILL}` });
+    line(earlyLine(strong.text));
   }, places, { kind, finishing, ...(anew && { anew }) }, purse, plans, priced);
   return { ...answer, verdict: judge(answer), about: ABOUT };
 }
@@ -184,7 +184,11 @@ function presentRules(run: SavedRun): SavedRun {
   const at = Date.parse(run.recordedAt);
   const ran = run.lines.flatMap((line) => (line.type === "ran" ? [withAges(line.row, at)] : []));
   const told = <P extends PlaceResult>(place: P): P => ({ ...place, how: howFound(place.place, ran) || place.how });
-  return { ...run, lines: run.lines.map((line) => (line.type === "ran" ? { ...line, row: withAges(line.row, at) }
+  const last = run.lines.at(-1);
+  const strong = last?.type === "done" ? judge(last.answer).reasons.filter((r) => r.level === "strong") : [];
+  /** What was said early too, unless the present rules still say it so. */
+  const saidEarly = (line: Extract<StreamLine, { type: "early" }>): StreamLine => (strong[0] && !strong.some((r) => line.reason === `${r.text}.`) ? earlyLine(strong[0].text) : line);
+  return { ...run, lines: run.lines.map((line) => (line.type === "early" ? saidEarly(line) : line.type === "ran" ? { ...line, row: withAges(line.row, at) }
     : line.type === "place" ? { ...line, result: told(line.result) }
     : line.type === "done" ? { ...line, answer: { ...line.answer, ran: line.answer.ran.map((row) => withAges(row, at)), ...(line.answer.places && { places: line.answer.places.map(told) }), verdict: judge(line.answer) } } : line)) };
 }
@@ -226,10 +230,17 @@ function loadPage(): Map<string, { type: string; body: string | Buffer }> {
 }
 
 const inWords = (seconds: number) =>
-  seconds >= 5400 ? `${Math.round(seconds / 3600)} hours` : seconds > 90 ? `${Math.round(seconds / 60)} minutes` : `${seconds} seconds`;
+  seconds >= 5400 ? `${Math.round(seconds / 3600)} hours` : seconds > 90 ? `${Math.round(seconds / 60)} minutes` : count(seconds, "second");
+/** Why a search for websites that nobody asked for does not start: what it can take, and what is left. */
+export const roomSaid = (most: number, left: number, isShare: boolean): string =>
+  `that can take up to ${lookups(most)}, and ${isShare ? "of your share of today " : ""}${left === 0 ? "none is" : `only ${left} ${left === 1 ? "is" : "are"}`} left for searches of websites`;
+/** Why a new name is not checked for this visitor today. */
+export const newNamesSaid = (most: number, wait: number): string => (most === 0 ? "This server checks no new names. Names checked earlier may still open, as their answers are saved."
+  : `Each visitor may check ${count(most, "new name")} a day, and this would be more. Try again in about ${inWords(wait)}. Names checked today still open, as their answers are saved.`);
 export const paidIn = (answer: { ran: RanRow[] }) => answer.ran.reduce((sum, row) => sum + (row.step === "call" ? row.paid : 0), 0);
 
 const STILL = "Still checking the rest.";
+const earlyLine = (text: string): StreamLine => ({ type: "early", reason: `${text}.`, line: `Avoid. ${text}. ${STILL}` });
 
 /** For us, in the log and at /healthz. A visitor reads only that nothing can be checked, and why. */
 export const NO_KEY = "This copy has no Produck key, so it cannot check a new name. To add one, start it with: PRODUCK_API_KEY=your-key npm start";
@@ -305,7 +316,7 @@ export function createApp(options: AppOptions): Server {
     if (own === 0) return limit.why(true);
     if (kept) return kept;
     const left = Math.min(all.left, own);
-    return left >= most ? null : `that can take up to ${most} limited lookups, and ${own < all.left ? `of your share of today only ${left} ${left === 1 ? "is" : "are"}` : `only ${left} ${left === 1 ? "is" : "are"}`} left for searches of websites`;
+    return left >= most ? null : roomSaid(most, left, own < all.left);
   };
   /** What follows on the checks of one name when its answers say what kind of thing has it. */
   const nextOf = async (checker: Checker, name: Name, answer: Answer, visitor: string): Promise<{ next: Next; most: number } | null> => {
@@ -400,7 +411,7 @@ export function createApp(options: AppOptions): Server {
         const saved = await Promise.all(names.map((name) => checker.isSaved(name, places, sought(names, wish))));
         const wait = await limit.takeChecks(visitor, saved.filter((s) => !s).length);
         if (wait === 0) return false;
-        const error = `Each visitor may check ${limit.mostChecks} new names a day, and this would be more. Try again in about ${inWords(wait)}. Names checked today still open, as their answers are saved.`;
+        const error = newNamesSaid(limit.mostChecks, wait);
         sendJson(response, 429, { error, startsAgain: limit.startsAgain() }, { "retry-after": String(wait) });
         return true;
       };

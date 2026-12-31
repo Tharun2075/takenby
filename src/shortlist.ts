@@ -133,7 +133,9 @@ export interface Cost {
   why?: string;
 }
 
-const lookups = (n: number) => `${n} limited ${n === 1 ? "lookup" : "lookups"}`;
+const capital = (text: string) => `${text[0]!.toUpperCase()}${text.slice(1)}`;
+const areLeft = (n: number) => (n === 0 ? "none is left" : `${n} ${n === 1 ? "is" : "are"} left`);
+export const lookups = (n: number) => `${n} limited ${n === 1 ? "lookup" : "lookups"}`;
 
 /** `each` is the paid calls per name, in the order typed. `saved` says that every answer is saved. */
 export function costOf(each: number[], left: number, why: string | null, saved: boolean): Cost {
@@ -145,11 +147,11 @@ export function costOf(each: number[], left: number, why: string | null, saved: 
       : `Comparing ${each.length} names needs free checks only, unless a service fails or a check has to wait, and another service is asked instead.` };
   }
   if (enough) {
-    return { paid, left, enough, text: `Comparing ${each.length} names may use ${lookups(paid)}, and more only if a service fails or a check has to wait, and is asked again. ${left} are left for comparisons.` };
+    return { paid, left, enough, text: `Comparing ${each.length} names may use ${lookups(paid)}, and more only if a service fails or a check has to wait, and is asked again. ${capital(areLeft(left))} for comparisons.` };
   }
   let fit = 0;
   for (let sum = 0; fit < each.length && sum + each[fit]! <= left; fit++) sum += each[fit]!;
   const instead = fit >= 2 ? ` The first ${fit} names would fit in full.` : "";
-  return { paid, left, enough, why: why ?? `comparing these names in full needs ${lookups(paid)}, and ${left} are left`,
-    text: `Comparing ${each.length} names in full needs ${lookups(paid)}, and ${left} are left for comparisons. So only the free checks run, and the result says what is missing.${instead}${why ? ` The reason: ${why}.` : ""}` };
+  return { paid, left, enough, why: why ?? `comparing these names in full needs ${lookups(paid)}, and ${areLeft(left)}`,
+    text: `Comparing ${each.length} names in full needs ${lookups(paid)}, and ${areLeft(left)} for comparisons. So only the free checks run, and the result says what is missing.${instead}${why ? ` The reason: ${why}.` : ""}` };
 }

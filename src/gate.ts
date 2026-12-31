@@ -44,7 +44,10 @@ const stopped = ({ why, until }: Resting) => Object.assign(new CallError("budget
 
 export const NO_TURN = "too many checks were running at once, and its turn did not come in time";
 /** A failure is written down before its place is given back, so for a moment one lookup is in both counts. No number is said for what is running, only that something may be. */
-const keptSaid = (failed: number, mayRun = false) => `${failed} limited lookup${failed === 1 ? "" : "s"} failed in the last 24 hours, ${mayRun ? "and others may still have been running, " : ""}so we keep the rest for other questions`;
+const keptSaid = (failed: number, keep: number, most: number, mayRun = false) => (failed === 0
+  // Nothing failed, so that is not the reason. The number is what the balance leaves room for.
+  ? `at most ${most} limited lookup${most === 1 ? "" : "s"} may fail in 24 hours${mayRun ? ", others may still have been running" : ""}, and the last ${keep} of them ${keep === 1 ? "is" : "are"} kept for ${keep >= NOT_FOR_STEP ? "what visitors ask for themselves" : "the web search"}`
+  : `${failed} limited lookup${failed === 1 ? "" : "s"} failed in the last 24 hours, ${mayRun ? "and others may still have been running, " : ""}so we keep the rest for other questions`);
 const EMPTY = "our credits at the router are used up";
 
 const slotKey = (i: number) => `takenby:slot:${i}`;
@@ -97,7 +100,9 @@ export class Gate {
     // It opens again when enough of the oldest are forgotten.
     let left = all;
     const last = failures.find(({ n }) => (left -= n) + 1 <= this.#most);
-    return { why: `${all} limited lookups failed in the last 24 hours${this.#allRefused(failures) ? ", all of them because the paid services or the router refused us" : ""}, so we send no more until some of them are a day old`, until: last && all > 0 ? (last.hour + KEPT_HOURS + 1) * HOUR : null };
+    // Then the balance is too small for a single one, whatever happened before.
+    if (this.#most < 1) return { why: "the balance set for this server leaves no room for a limited lookup, so none is sent", until: null };
+    return { why: `${all} limited lookup${all === 1 ? "" : "s"} failed in the last 24 hours${this.#allRefused(failures) ? `, ${all === 1 ? "" : "all of them "}because the paid services or the router refused us` : ""}, so we send no more until ${all === 1 ? "it is" : "some of them are"} a day old`, until: last && all > 0 ? (last.hour + KEPT_HOURS + 1) * HOUR : null };
   }
   /** Whether this process has seen every one of these failures, and each was a refusal. */
   #allRefused(failures: Hours): boolean {
@@ -111,7 +116,7 @@ export class Gate {
     const rest = this.#tooMany(failures);
     if (rest) throw stopped(rest);
     const failed = sumOf(failures);
-    if (this.#most - failed <= keep) throw Object.assign(new CallError("budget", keptSaid(failed)), { onlyThis: true });
+    if (this.#most - failed <= keep) throw Object.assign(new CallError("budget", keptSaid(failed, keep, this.#most)), { onlyThis: true });
     return failed;
   }
 
@@ -126,7 +131,7 @@ export class Gate {
     const rest = await this.resting();
     if (rest) return rest.why;
     const failed = sumOf(await this.#failures());
-    return this.#most - failed <= keep ? keptSaid(failed) : null;
+    return this.#most - failed <= keep ? keptSaid(failed, keep, this.#most) : null;
   }
 
   /**
@@ -156,7 +161,7 @@ export class Gate {
         const failed = this.#mustFit(await this.#failures(), keep);
         const others = await this.#underWay();
         const isKept = others >= this.#most - failed - keep && others < (doubt ? 1 : Math.min(this.#limits.atOnce, this.#most - failed));
-        throw new CallError("busy", isKept ? keptSaid(failed, others > 0) : NO_TURN);
+        throw new CallError("busy", isKept ? keptSaid(failed, keep, this.#most, others > 0) : NO_TURN);
       }
       await this.#sleep(Math.min(100 + Math.random() * 100, Math.max(1, end - performance.now())));
     }

@@ -19,7 +19,7 @@ export const TITLES: Record<CheckId, string> = {
 };
 /** "domains, companies and web pages" */
 const spoken = (all: string[]): string => all.join(", ").replace(/, ([^,]*)$/, " and $1");
-const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+export const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** What is missing: no service was asked, it was asked and there is no answer, or only a part of the answer is there. */
 export interface Gap { what: string; how: "unasked" | "failed" | "partly" }
@@ -486,3 +486,5 @@ export function addressParts(text: string): (string | string[])[] {
   }
   return [...pieces, text.slice(from)].filter((piece) => piece.length > 0);
 }
+/** How many registered names have the typed word in them, and how many of these were read. */
+export const containSaid = (total: number, read: number): string => `${count(total, "registered name")} ${total === 1 ? "contains" : "contain"} it${read < total ? `; ${read === 0 ? "none was" : read === 1 ? "the first was" : `the first ${read} were`} read` : ""}.`;

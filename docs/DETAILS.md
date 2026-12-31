@@ -5,7 +5,7 @@ For developers. The [README](../README.md) says what TakenBy does and shows one 
 Three numbers. The first is from the saved test output, [test-output.txt](test-output.txt), the others from
 [the saved run](../runs/saved-run.json):
 
-- **777** automatic tests, and none fails
+- **792** automatic tests, and none fails
 - **1 of 1** failed searches in the saved run was answered by another service (a refusal that we did
   not cause)
 - **4** paid calls for that whole check, three chosen websites included
@@ -270,11 +270,11 @@ about 38 good ones. We tried it on texts it was not made with, 1,054 description
 535 kinds read, we judged 2 and about 9 to be wrong or to say nothing.
 
 **Who is named first.** For a name typed alone, holders stand in this order. The headline names the first one, and the
-others stay in the list ([src/verdict.ts:152](../src/verdict.ts#L152)).
+others stay in the list ([src/verdict.ts:155](../src/verdict.ts#L155)).
 
 1. The encyclopedia's own article under exactly this name, about something made or run that is still there.
 2. The company on the name's .com.
-3. A company whose page on its own domain offers software.
+3. A company with a page on its own domain whose title or address has a word such as "online", "app" or /download.
 4. A code project with 1,000 stars or more, changed within the last year.
 5. An article that only tells the year a thing came out, such as "1994 video game".
 6. An item of the encyclopedia's list of meanings.
@@ -353,7 +353,7 @@ Open http://localhost:3000. All settings are explained in `.env.example`.
 - **After failures:** paid calls rest when 25 credits for each one that failed in the last 24 hours, is on its way or
   comes next would be more than 200 (`HELD_BALANCE`). We were told on 30 December 2026, about another team's account,
   that a paid call holds 25 credits until it is settled and a failed one for a day. We have not seen this ourselves,
-  so this is only a precaution ([src/gate.ts:137](../src/gate.ts#L137)). When every one of these failures was a refusal (401, 402
+  so this is only a precaution ([src/gate.ts:142](../src/gate.ts#L142)). When every one of these failures was a refusal (401, 402
   or 403, from a service or from the router), the page and `/healthz` say that we were refused. Only the running server knows
   that, so after a restart they only say how many failed.
 - **To release failed calls by hand,** when a service refused us and works again: `npm run release-failed` lists them by hour, with

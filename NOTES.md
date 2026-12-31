@@ -121,8 +121,8 @@ The first four are the live ones. "Quorvanta" was meant to be unused, but an app
 code project have it. The rules were changed while looking at these names, so they are no proof
 for others. Two general faults showed: the first version called Spotify only Crowded, because
 "audio streaming service" was not read as a product; and it called Marrow Avoid, because a code
-account with the same name was taken as proof that the firm makes software. Now only a page on the
-firm's own domain counts for that.
+account with the same name was taken as proof about the firm's trade. Now only a page on the
+firm's own domain counts.
 
 ## Router: found in the third session
 
@@ -420,6 +420,21 @@ for them made the end up to 2.5 s later.
 Measured with the router's search alone, no call to any service. Opening the connection takes 1.0 to 1.3 s. One search takes
 about 4.4 s (1.3 to 5.5). A check needs ten, at most five at once, so they take two rounds: 9.8 and 11.1 s. All ten at once
 took 6.9 s, two at a time 20 s.
+
+## A page is quoted by its title, 31 December 2026: words only, no paid call
+
+A sweets maker whose own page is titled like "Velmora launches its online shop" was said to have a page that "points to
+software". The rule takes words such as "online" too, so the sentence was false. Now the page is quoted, `a page of its own
+website is titled "…"`, and nothing is said about the trade. A page without a title is not quoted: our own words "A page on
+velmora.com" stand in its place, and they are no title. The rule itself, and so every verdict, level and order, is that of tag
+step-10: such a shop is still a strong holder. `tests/step-10-levels.json` was made by the code of step-10 for the saved runs and 69
+invented cases. Besides, all 31,376 judgements that the tests make were made by both versions, and none differed in more than
+that text. What was recorded in `runs/` is as it was; the page shows it in the new words.
+
+Every sentence that prints a count was read with 0 and with 1. False or wrong before: "0 limited lookups failed in the last 24
+hours, so we keep the rest" (now how many are kept and for what), the same when the balance leaves room for no call, "1 limited
+lookups failed", "1 are left", "0 are left", "1 new names a day", "1 seconds", "1 warnings", "1 registered names contain it", "only the first 1
+of 3 … were read", and "1 limited lookups at most, and they are used up".
 
 ## Recorded answers
 

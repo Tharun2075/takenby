@@ -72,7 +72,7 @@ export function stepPurse(sites: Spender, most: number): Purse & { stop: () => v
     ...sites,
     async begin(waitMs, keep = 0) {
       mustGoOn();
-      if (begun >= most) throw refuse(`this search may make ${most} limited lookups at most, and they are used up`);
+      if (begun >= most) throw refuse(`this search may make ${most} limited ${most === 1 ? "lookup at most, and it is" : "lookups at most, and they are"} used up`);
       begun++;
       let call: PaidCall;
       try {

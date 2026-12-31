@@ -933,7 +933,7 @@ export class Checker {
           throw Object.assign(error, { attempts: answer.attempts, paid: answer.paid });
         }
         done({ outcome: "ok", status: 200, attempts: answer.attempts, paid: answer.paid,
-          note: truncated ? `the answer was cut short${parts.length > 1 ? " again" : ""}; only the part that arrived was used` : answer.warnings ? `${answer.warnings} warnings from the router` : "" });
+          note: truncated ? `the answer was cut short${parts.length > 1 ? " again" : ""}; only the part that arrived was used` : answer.warnings ? `${answer.warnings} ${answer.warnings === 1 ? "warning" : "warnings"} from the router` : "" });
         // A part is not kept: the next check may get the whole.
         if (job.cacheHours > 0 && !truncated && !reader.isPart?.(facts)) this.#cache.set(key, { facts, service, routeId }, job.cacheHours);
         return { facts, service, routeId, cached: false };

@@ -130,6 +130,8 @@ test("LH9 the saved runs: typed alone, Everdell is led by the board game, and th
   for (const run of ["saved-run", "caused-failure"]) {
     const answer = saved(run);
     const shown = (answer as Answer & { verdict: { advice: string; reason: string } }).verdict;
-    assert.deepEqual([judge(answer).advice, judge(answer).reason], [shown.advice, shown.reason], run);
+    // Recorded in the words of that day.
+    const today = shown.reason.replace(/its own page (".+") points to software/, "a page of its own website is titled $1");
+    assert.deepEqual([judge(answer).advice, judge(answer).reason], [shown.advice, today], run);
   }
 });

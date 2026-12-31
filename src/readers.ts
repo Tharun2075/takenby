@@ -15,7 +15,7 @@ import { MOST_ASKED } from "./page-lines.ts";
 import { isNameWithKind, partsOf, saysItIs, whatPageSays } from "./kind.ts";
 import { isAccount, isExactPage, isSearchPage, judgeReadBack, mayHold, projectAt, readableAddress, titleIs } from "./place-rule.ts";
 import { isOnPlace } from "./places.ts";
-import { wholeSite } from "./sites.ts";
+import { untitled, wholeSite } from "./sites.ts";
 import { CallError } from "./reliability.ts";
 
 export interface Reader<Input, Facts> {
@@ -363,7 +363,7 @@ function accountAndRepo(url: URL): { owner: string; repo: string | undefined } |
 
 /** A missing title, or a bare web address in its place, says less than where the page is. */
 const titleOf = (title: string, url: URL): string =>
-  (!title.trim() || /^(?:https?:\/\/|www\.)\S*$|^[\w-]+(?:\.[\w-]+)+\/\S*$/i.test(title.trim()) ? `A page on ${url.hostname.replace(/^www\./, "")}` : title);
+  (!title.trim() || /^(?:https?:\/\/|www\.)\S*$|^[\w-]+(?:\.[\w-]+)+\/\S*$/i.test(title.trim()) ? untitled(url) : title);
 
 /** When none of the things found is on the website asked about, another question was answered. */
 function onlyOn(place: string, items: Item[]): (Omit<Item, "url"> & { url: URL })[] {

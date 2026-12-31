@@ -65,7 +65,8 @@ test("G2 a visitor opens it without any call, and the page says that it is saved
       const served = await (await fetch(`${base}${path}.json`)).json() as SavedRun;
       const { lines, ...head } = served;
       // How old a kept search was is worked out from the record, and how a website's service was chosen is said in today's words.
-      const recorded = (x: unknown) => JSON.parse(JSON.stringify(x, (key, value) => (["ageMs", "inCheck", "how"].includes(key) ? undefined : value)));
+      // What was said early is in today's words too, see TW4.
+      const recorded = (x: unknown) => JSON.parse(JSON.stringify(x, (key, value) => (["ageMs", "inCheck", "how"].includes(key) || value?.type === "early" ? undefined : value)));
       assert.deepEqual(recorded([head, lines.slice(0, -1)]), recorded([{ ...run, lines: undefined }, run.lines.slice(0, -1)]));
       for (const place of (lines.at(-1) as Extract<StreamLine, { type: "done" }>).answer.places ?? []) assert.equal(place.how, howFound(place.place, (run.lines.at(-1) as Extract<StreamLine, { type: "done" }>).answer.ran));
       const last = (r: SavedRun) => (r.lines.at(-1) as Extract<StreamLine, { type: "done" }>).answer;

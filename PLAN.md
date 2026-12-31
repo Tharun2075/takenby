@@ -208,7 +208,7 @@ One name, typed on the page with no kind and no websites. When its six checks ar
   ("solution", "place"), a noun with "of" behind it, a general noun alone or with praise only ("company", "unified framework"),
   the past tense, pronouns and other small words, another language, signs that a kind may not hold, over 12 words.
 - **Rule for the strongest holder** (`src/verdict.ts`), from the surest down: 1. the encyclopedia's own article under the bare name
-  about something that is there, 2. the company on the name's .com, 3. a company whose page on its own domain offers software, 4. a code
+  about something that is there, 2. the company on the name's .com, 3. a company with a page on its own domain whose title or address has a word such as "online", "app" or /download, 4. a code
   project with 1,000 stars or more, changed within a year, 5. an article that only tells the year a thing came out, 6. an item of the
   encyclopedia's list, 7. what only the web search found, 8. an article about what ended or only was. With no strong holder an article
   leads too. Limits: a list does not say how widely known an item is, stars only count developers, and "there" is what the text says.
@@ -320,8 +320,9 @@ Strong clash, each with exactly this name:
 - A company on the name's own .com, and at least 3 separate websites with a product or company page for the name, one
   of them a list of products.
 - A living repository with 1,000 or more stars.
-- A company on the name's own domain, whatever its ending, with a page on that domain that
-  points to software: by its title, or by an address such as /download, /docs or /api.
+- A company on the name's own domain, whatever its ending, with a page on that domain whose
+  title has a word such as "software", "online" or "app", or whose address has /download, /docs or /api. The page is quoted by its
+  title, and nothing is said about the trade.
 
 Clash: .com cannot be registered; an active legal entity with this name; another company with
 this name; another holder listed by the encyclopedia (see Meanings); a repository that is not

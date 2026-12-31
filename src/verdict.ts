@@ -9,7 +9,7 @@ import { CODE_PLACE } from "./needs.ts";
 import { codeCut, companiesCut, newQuestion, type Gap, LEFT_OUT, NOT_CONFIRMED, SPOKEN, type Weights } from "./page-lines.ts";
 import { countsForVerdict, projectAt, titleIs } from "./place-rule.ts";
 import { isOnPlace } from "./places.ts";
-import { wholeSite } from "./sites.ts";
+import { untitled, wholeSite } from "./sites.ts";
 import { type Unchecked, uncheckedSaid, unansweredWhys } from "./unchecked.ts";
 
 export interface Reason {
@@ -117,7 +117,10 @@ const LEVELS = ["strong", "clash", "note"];
 const HOLDERS: Reason["check"][] = ["places", "companies", "legal", "encyclopedia", "code", "web"];
 const TECH_TITLE = /\((?:[^()]*\b)?(?:software|apps?|application|website|web|search engine|internet|online|platform|operating system|programming|database|computing|technology)\b[^()]*\)$/i;
 
-/** Only firms that make software have such pages. */
+/** How far the register's list was read. */
+export const firstRead = ({ read, total }: { read: number; total: number }): string =>
+  (read === 0 ? `${total === 1 ? "the 1 registered name" : `none of the ${total} registered names`} containing the word was ${total === 1 ? "not " : ""}read` : `only the first ${read === 1 ? "" : `${read} `}of ${total} registered names containing the word ${read === 1 ? "was" : "were"} read`);
+/** Addresses that count, beside the words of a title. A visitor is only told the title. */
 const SOFTWARE_PATH = /\/(?:download|docs|api|sdk|changelog)(?:\/|$)/i;
 
 /** "…/wiki/Name_(company)" is about something called Name. */
@@ -241,8 +244,8 @@ function weigh(answer: Answer, { compared = false }: JudgeOptions = {}): { verdi
       else addUse("legal", text, shown.url, shown.name, { aside });
     }
     if (legal.total > legal.read) {
-      if (!shown) partly.legal = `only the first ${legal.read} of ${legal.total} registered names containing the word were read`;
-      add("note", "legal", `Only the first ${legal.read} of ${legal.total} registered names containing the word were read`, "https://search.gleif.org/", { holder: false, tileOnly: true });
+      if (!shown) partly.legal = firstRead(legal);
+      add("note", "legal", firstRead(legal).replace(/^./, (c) => c.toUpperCase()), "https://search.gleif.org/", { holder: false, tileOnly: true });
     }
   }
 
@@ -381,10 +384,11 @@ function weigh(answer: Answer, { compared = false }: JudgeOptions = {}): { verdi
     shown.forEach((c, i) => {
       const more = i === shown.length - 1 && others > 0 ? `, and ${others} more company ${others === 1 ? "record has" : "records have"} the name` : "";
       const page = c.domain ? softwarePage(c.domain) : undefined;
+      const titled = page && page.title !== untitled(new URL(page.url)) ? page.title : "";
       const trade = c === onCom && onComTrade ? `: ${onComTrade}` : "";
       const who = sameName(c.name, answer.name) ? `The company ${c.name}` : c.name;
       if (!c.domain) return add("clash", "companies", `There is a company called ${c.name}. The source names no website of its own`, "", { lead: 2, aside: "The source does not say a company's trade." });
-      add(page && c === inSoftware ? "strong" : "clash", "companies", `${who} is on ${c.domain}${trade}${more}${page ? `; its own page "${page.title}" points to software` : ""}`, c.url,
+      add(page && c === inSoftware ? "strong" : "clash", "companies", `${who} is on ${c.domain}${trade}${more}${titled ? `; a page of its own website is titled "${titled}"` : ""}`, c.url,
         { lead: c === onCom ? 1 : 2, holds: { rung: c === onCom ? "company on .com" : "company with software", kind: null }, aside: page || trade ? undefined : "The source does not say a company's trade." });
     });
   }

@@ -606,6 +606,11 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
   `/healthz` not open. In the hanging case the check ends within its time, and what the free checks found stays.
 - UC6 With one good answer everything reads as before. UC7 and UC8 `/healthz` says since when we are refused and is open again after the
   next good answer; it asks nobody and changes no count. UC9 Reasons that differ are each said once.
+- TW1 to TW5 (`tests/title-words.test.ts`) A page of a company's own website is quoted by its title, and no text says from it what the
+  company makes: line, table row, details, what is said early, saved runs, README and details. Verdict, levels and order are those
+  recorded from tag step-10. A page without a title is not quoted.
+- CW1 to CW10 (`tests/counted-words.test.ts`) Every sentence that prints a count, with 0 and with 1. When nothing failed, the reason is
+  how many limited lookups are kept and for what.
 
 ## Brand
 - B1 The tokens are exactly those of `brand/BRAND.lock`, light and dark.

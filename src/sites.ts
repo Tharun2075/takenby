@@ -64,3 +64,5 @@ export function commonSites(answers: string[][], leftOut: (site: string) => bool
   const height = (at: Map<number, number>) => [...at.values()].reduce((a, b) => a + b, 0) / at.size;
   return kept.sort(([, a], [, b]) => b.size - a.size || height(a) - height(b)).map(([site, at]) => ({ site, times: at.size }));
 }
+/** What stands in the place of a title that a page does not have. These are our words, so they are never quoted. */
+export const untitled = (url: URL): string => `A page on ${url.hostname.replace(/^www\./, "")}`;
