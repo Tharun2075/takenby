@@ -118,10 +118,13 @@ export function knownCom({ name, checks: { companies, web } }: Pick<Answer, "nam
   if (!said) return null;
   const { pathname } = new URL(page.url);
   const at = pathname === "/" ? domain : `the page ${quotable(`${domain}${pathname}`, 80)}`;
-  return { domain, state: "answered", from: "web", service: web.service, ...page, ...holds(page, name), said: [`The web search lists ${at} with the title “${page.title}”.`, ...looksOf(page.says)].join(" ") };
+  return { domain, state: "answered", from: "web", service: web.service, ...page, ...holds(page, name), said: [`The web search lists ${at} with the title “${page.title}”.`, ...looksOf(page.says, page.title, domain, name)].join(" ") };
 }
 const holds = ({ says, title }: { says: PageSays; title: string }, name: string) => (says === "title" && mentions(title, name) ? { holder: true as const } : {});
-const looksOf = (says: PageSays): string[] => (says === "title" || says === "no title" ? [] : [LOOKS[says]]);
+const looksOf = (says: PageSays, title: string, domain: string, name: string): string[] => {
+  if (says === "title" || says === "no title") return [];
+  return [says === "for sale" && offerOf({ title, url: new URL(`https://${domain}/`) }, name, spellingsOf(name))?.toLet ? "That looks like an offer of the domain, so it shows nobody who uses the name." : LOOKS[says]];
+};
 
 /** What the page said that a service opened, or that a search service has a copy of. */
 export function readCom(domain: string, name: string, page: PageAt, by: { service: string; cached: boolean; savedAt?: string | undefined }): ComPage {
@@ -135,7 +138,7 @@ export function readCom(domain: string, name: string, page: PageAt, by: { servic
   const who = leadsTo ? `${domain} leads to ${leadsTo}, which` : domain;
   const said = failed ? `${who} ${{ "no page": `answers that there is no page (${page.status}), so it shows nobody who uses the name.`, refused: `refused to show us the page (${page.status}), ${UNSEEN}`,
     "not working": `did not work when we asked (${page.status}), ${UNSEEN}`, error: `answers with the status ${page.status}, ${UNSEEN}` }[failed]}`
-    : [page.copy ? `The search service ${by.service} has a copy of ${domain}, ${what}.` : leadsTo ? `${domain} leads to ${leadsTo}, ${what}.` : `${domain} opens ${what}.`, ...looksOf(says)].join(" ");
+    : [page.copy ? `The search service ${by.service} has a copy of ${domain}, ${what}.` : leadsTo ? `${domain} leads to ${leadsTo}, ${what}.` : `${domain} opens ${what}.`, ...looksOf(says, title, domain, name)].join(" ");
   return { domain, state: "answered", from: "page", service: by.service, cached: by.cached, ...(by.savedAt && { savedAt: by.savedAt }), title, url, says, status: page.status, ...(leadsTo && { leadsTo }), ...holds({ says, title }, name), said };
 }
 

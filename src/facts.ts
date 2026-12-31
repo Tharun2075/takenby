@@ -25,7 +25,7 @@ export interface DomainFact {
 }
 export interface Link { title: string; url: string }
 /** The page only offers a domain (domain-offer.ts): `own` is the name's own address at which it stands, `named` the domain it speaks of when that is another. */
-export interface Offer { own?: string; named?: string; /** It says only that the domain is parked. */ parked?: true }
+export interface Offer { own?: string; named?: string; /** It says only that the domain is parked. */ parked?: true; /** For lease or rent, and nothing says that it is for sale. */ toLet?: true }
 /** A page that a search found. */
 export type Found = Link & { offer?: Offer; /** It stands at an address of the name, and its title shows only a refusal, or may be an offer or speaks only of the trade in domains. This is why it was not confirmed. */ refused?: string };
 /** Addresses with the name in their domain at which a search met a page that says nothing else of the name. */

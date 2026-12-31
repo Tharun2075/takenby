@@ -66,7 +66,7 @@ export function offeredIn(answer: Seen): Record<string, string> {
   const [offers, offered] = [offersIn(answer), {} as Record<string, string>];
   for (const { offer } of offers) {
     const said = offer!.named ?? offer!.own;
-    if (said && isTold(said)) offered[said] ??= offer!.parked ? "parked" : "offered for sale";
+    if (said && isTold(said)) offered[said] ??= offer!.parked ? "parked" : offer!.toLet ? "offered" : "offered for sale";
   }
   if (offers.some(({ offer }) => !offer!.own && !offer!.named)) for (const { domain, state } of all) if (domain.endsWith(".com") && state !== "held" && isTold(domain)) offered[domain] ??= NOT_SAID_WHICH;
   return offered;
