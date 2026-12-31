@@ -211,3 +211,58 @@ test("C6 what did not run is said first, by name, and no name reads as free or w
   assert.match(onlyPlace.notRun!, /^Not checked: the search on etsy\.com\./);
   assert.equal(judge(await setup({ cache }).checker.check(parseName("Zuvaqen"))).notRun, null);
 });
+
+/** A store that answers late, now and then very late. */
+const slow = (store: CountStore): CountStore => new Proxy(store, { get: (of, key) => {
+  const value = Reflect.get(of, key) as unknown;
+  if (typeof value !== "function") return value;
+  const wait = () => new Promise((done) => setTimeout(done, Math.random() * (Math.random() < 0.15 ? 30 : 2)));
+  return async (...given: unknown[]) => {
+    await wait();
+    const got: unknown = await value.apply(of, given);
+    await wait();
+    return got;
+  };
+} });
+
+test("C7 with a slow store 14 callers never make more than 8 failures, also when the answers are 200 and unreadable", async () => {
+  const round = async (answer: () => unknown) => {
+    const store = new MemoryCounts();
+    opened(store);
+    const both = [0, 1].map(() => new Credits(slow(store), LIMITS, Date.now, GATE));
+    let sent = 0;
+    const routers = both.map((credits) => new RouterClient({ credits, policy: { sleep: async () => {} }, tools: { run: async () => {
+      sent++;
+      await new Promise((done) => setTimeout(done, Math.random() * 15));
+      return answer();
+    } } }));
+    await Promise.all(Array.from({ length: 14 }, (_, i) => routers[i % 2]!.call({ ...CALL, timeoutMs: 8000, isUseless: ({ body }) => (body as { odd?: true }).odd === true }).then((got) => got.broke(), () => {})));
+    const failed = (await store.read(`takenby:failed:${Math.floor(Date.now() / HOUR)}`)) ?? 0;
+    assert.equal(failed, sent, "each is written down once");
+    return failed;
+  };
+  for (const answer of [() => reply(200, { odd: true }), () => reply(401, null)]) {
+    const failed = await Promise.all(Array.from({ length: 40 }, () => round(answer)));
+    assert.ok(Math.max(...failed) <= 8, `${Math.max(...failed)} failures`);
+    assert.ok(Math.max(...failed) === 8, "and the room is used");
+  }
+});
+
+test("C7 in a check the failure of an unreadable answer is written down before its place is given back, and once", async () => {
+  const steps: string[] = [];
+  const store = new MemoryCounts();
+  const [add, release] = [store.add.bind(store), store.release.bind(store)];
+  store.add = async (key, n, ...rest) => { if (key.startsWith("takenby:failed:")) steps.push("failed"); return add(key, n, ...rest); };
+  store.release = async (key) => { if (key.startsWith("takenby:slot:")) steps.push("free"); return release(key); };
+  // All other paid services answer later, so that between an odd answer and its end nothing else happens.
+  const { checker } = timed(await gated(store), 1, async (sent) => {
+    if (sent.route_id.startsWith("tavily:")) return steps.push("odd"), reply(200, { odd: true });
+    if (PAID.test(sent.route_id)) await new Promise((done) => setTimeout(done, 80));
+    return answerTo(sent);
+  });
+  const { ran } = await checker.check(parseName("Zuvaqen"));
+  const odd = ran.filter((r) => r.step === "call" && r.outcome === "unreadable").length;
+  assert.ok(odd > 0);
+  assert.equal(steps.filter((s) => s === "failed").length, odd);
+  steps.forEach((s, i) => { if (s === "odd") assert.deepEqual(steps.slice(i, i + 3), ["odd", "failed", "free"]); });
+});

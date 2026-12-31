@@ -382,6 +382,8 @@ Each has an id used in the test names. A step is done when its checks pass.
 - C4 With fewer than 3 more failures left there is no second try.
 - C5 After `out_of_credits` paid calls rest, and then a single one finds out.
 - C6 What did not run is said first, by name. No name reads as free or without a match because of it.
+- C7 With a slow store and 14 callers there are never more than 8 failures, also when a service answers 200 with something
+  unreadable. The failure is written down before the place is given back.
 - Q8 Two processes share the slots and the failures.
 - CR1 (`tests/companies-room.test.ts`) A companies call starts only while more than 2 failures are left, those on their
   way counted. One that is held back is not counted. All other calls use the whole room.

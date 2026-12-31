@@ -107,7 +107,7 @@ export class Gate {
       const underWay = room < all ? await this.#underWay() : 0;
       const slot = underWay < room ? await this.#take(room) : null;
       // A failure that came in meanwhile leaves less room.
-      if (slot !== null && (keep === 0 || (await this.#underWay()) <= (await this.#failuresLeft()) - keep)) return slot;
+      if (slot !== null && (await this.#underWay()) <= (await this.#failuresLeft()) - keep) return slot;
       if (slot !== null) await this.#store.release(slotKey(slot));
       if (performance.now() >= end) throw new CallError("busy", underWay >= room && underWay < all ? keptSaid(this.#most - failuresLeft, underWay) : NO_TURN);
       await this.#sleep(Math.min(100 + Math.random() * 100, Math.max(1, end - performance.now())));

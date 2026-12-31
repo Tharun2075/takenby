@@ -20,6 +20,8 @@ export interface RouteCall {
   spender?: Spender | undefined;
   /** How many of the last failures that fit it may not use up. */
   keep?: number | undefined;
+  /** Whether a paid answer is of no use, although the call went well. Then it is a failure, written down before the place is given back. */
+  isUseless?: ((answer: Pick<RouteAnswer, "body" | "truncated" | "warnings">) => boolean) | undefined;
   /** When the check it belongs to must be done, as a time of performance.now(). */
   until?: number | undefined;
 }
@@ -85,6 +87,7 @@ export class RouterClient {
     let paid = 0;
     const spender = call.spender ?? spenderOf(this.#options.credits);
     let turn: PaidCall | null = null;
+    let useless = false;
     // A paid call waits for its turn, is counted before it is made, and tells how it ended, whatever happens to it.
     const paying: Partial<Policy> = call.paid && !this.isFaulted(call.service) ? {
       before: async () => {
@@ -94,17 +97,19 @@ export class RouterClient {
       after: async (error) => {
         // The router refused it, so nothing was paid.
         if (error?.kind === "out_of_credits") paid--;
-        await turn?.end(!error ? "ok" : error.kind === "out_of_credits" ? "empty" : "failed");
+        await turn?.end(!error ? (useless ? "failed" : "ok") : error.kind === "out_of_credits" ? "empty" : "failed");
       },
       mayRetry: () => spender.mayTryAgain(),
     } : {};
     try {
       const { value, attempts } = await reliably(async (signal) => {
         const faked = await this.#fault(call.service);
-        if (faked) return this.#readAnswer(faked, call.service);
-        return this.#readAnswer(unwrap(await this.#options.tools.run("execute", code, signal)), call.service);
+        const answer = this.#readAnswer(faked ?? unwrap(await this.#options.tools.run("execute", code, signal)), call.service);
+        // One that comes after its time is over says nothing about the next try.
+        if (call.paid && !signal.aborted) useless = call.isUseless?.(answer) ?? false;
+        return answer;
       }, { ...this.#options.policy, timeoutMs: call.timeoutMs, until: call.until, ...(call.paid && { leastMs: LEAST_PAID_MS }), ...paying });
-      let told = paid === 0;
+      let told = paid === 0 || useless;
       const broke = async () => {
         if (told) return;
         told = true;

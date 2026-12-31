@@ -826,12 +826,24 @@ export class Checker {
         if (error.status === 429 && error.layer === "inner") (extra ? this.#pausedExtras : this.#paused).set(service, this.#now() + (error.retryAfterMs ?? PAUSE_MS));
         return { outcome: error.kind, status: error.status ?? null, attempts: error.attempts, paid: error.paid, note: error.message };
       };
+      const read = ({ body, truncated }: Pick<RouteAnswer, "body" | "truncated">, parts = [body]): Facts => {
+        if (truncated && !reader.readCut) throw new CallError("unreadable", "the service's answer was cut short", { layer: "inner" });
+        return truncated ? reader.readCut!(parts, job.input, route.way) : reader.read(body, job.input, route.way);
+      };
+      const isUseless = (answer: Pick<RouteAnswer, "body" | "truncated">) => {
+        try {
+          read(answer);
+          return false;
+        } catch {
+          return true;
+        }
+      };
       const ask = (time: "" | "once more") => {
         const sameCall = JSON.stringify([routeId, args, time]);
         started = performance.now();
         earlier = undefined;
         first = asked.get(sameCall);
-        const call = first ?? this.#router.call({ service, routeId, paid: route.paid, timeoutMs: route.way.timeoutMs ?? need.timeoutMs, args, until: report.limit.until, spender: report.purse?.[ON_WEBSITES.includes(part) ? "sites" : "checks"], ...(need.id === "companies" && !job.missing && { keep: NOT_FOR_COMPANIES }) });
+        const call = first ?? this.#router.call({ service, routeId, paid: route.paid, timeoutMs: route.way.timeoutMs ?? need.timeoutMs, args, isUseless, until: report.limit.until, spender: report.purse?.[ON_WEBSITES.includes(part) ? "sites" : "checks"], ...(need.id === "companies" && !job.missing && { keep: NOT_FOR_COMPANIES }) });
         asked.set(sameCall, call);
         return wait(service, call);
       };
@@ -855,8 +867,7 @@ export class Checker {
         const { truncated } = answer;
         let facts: Facts;
         try {
-          if (truncated && !reader.readCut) throw new CallError("unreadable", "the service's answer was cut short", { layer: "inner" });
-          facts = truncated ? reader.readCut!(parts, job.input, route.way) : reader.read(answer.body, job.input, route.way);
+          facts = read(answer, parts);
           if (route.way.spare && usualWaits && reader.usualWaits) facts = reader.usualWaits(facts);
         } catch (thrown) {
           // Whatever a strange answer does to a reader, it is this answer that failed and no more.

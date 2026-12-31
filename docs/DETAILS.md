@@ -5,7 +5,7 @@ For developers. The [README](../README.md) says what TakenBy does and shows one 
 Three numbers. The first is from the saved test output, [test-output.txt](test-output.txt), the others from
 [the saved run](../runs/saved-run.json):
 
-- **668** automatic tests, and none fails
+- **670** automatic tests, and none fails
 - **1 of 1** failed searches in the saved run was answered by another service (a refusal that we did
   not cause)
 - **4** paid calls for that whole check, three chosen websites included
@@ -139,9 +139,9 @@ them. A failure that **we caused ourselves** is in a second run, labelled so; se
 
 - **Sign-in.** The key stays on the server and is sent only to the router ([src/mcp.ts:89](../src/mcp.ts#L89)).
   401, 402 and 403 mean "refused access" and are never tried again ([src/reliability.ts:105](../src/reliability.ts#L105)).
-  GitHub's 403 "rate limit exceeded" is named as a rate limit ([src/router.ts:132](../src/router.ts#L132)).
-- **Two layers.** The router can fail ([src/router.ts:57](../src/router.ts#L57)), and so can the service behind
-  it, inside a good router answer ([src/router.ts:130](../src/router.ts#L130)). Both are read.
+  GitHub's 403 "rate limit exceeded" is named as a rate limit ([src/router.ts:137](../src/router.ts#L137)).
+- **Two layers.** The router can fail ([src/router.ts:59](../src/router.ts#L59)), and so can the service behind
+  it, inside a good router answer ([src/router.ts:135](../src/router.ts#L135)). Both are read.
 - **One retry**, only for 429, 5xx, a timeout or a broken connection
   ([src/reliability.ts:75](../src/reliability.ts#L75), [src/reliability.ts:132](../src/reliability.ts#L132)). Retry-After is
   respected; if it asks for more than 3 seconds we stop ([src/reliability.ts:204](../src/reliability.ts#L204)).
@@ -154,14 +154,14 @@ them. A failure that **we caused ourselves** is in a second run, labelled so; se
   closes it: the check still counts as missing, and the advice names it.
 - **A time limit for the whole check:** 18.5 seconds. What has no answer by then is named as not checked.
 - **A pause when we are asked for one.** After a 429 a service is left alone for as long as it says, or for one
-  minute, and the names that follow go to the next service at once ([src/checker.ts:896](../src/checker.ts#L896)). The page
+  minute, and the names that follow go to the next service at once ([src/checker.ts:907](../src/checker.ts#L907)). The page
   says so. Calls to the encyclopedia start a quarter of a second apart, and no question is sent twice in one check,
   unless its answer arrived cut short.
 - **An answer cut short.** The encyclopedia is asked once more. If the page of meanings is cut again, only the part that
   arrived is used, and the page says which list is incomplete.
 - **No winner while something is missing.** A comparison puts no name first while a check has no full answer, also when
   it is missing for every name.
-- **Paid calls.** Each try is counted before it is sent, a second try too ([src/router.ts:91](../src/router.ts#L91)).
+- **Paid calls.** Each try is counted before it is sent, a second try too ([src/router.ts:94](../src/router.ts#L94)).
   Routes labelled `instant`, and all of a service we know to cost money, count as paid. We found nothing from
   Produck on what a `ready` route costs, so we count `public` and `ready` routes as unpaid by assumption.
 - **No credits left at the router.** An answer with `out_of_credits` is not tried again, and every paid service rests
@@ -252,7 +252,7 @@ Open http://localhost:3000. All settings are explained in `.env.example`.
   asked again, may make it more. At the limit the free checks
   still run. The address is never kept, only a keyed hash that is forgotten at midnight.
 - **Per day and for the event:** 60 and 300 paid calls (`DAILY_CREDITS`, `EVENT_CREDITS`), each counted before
-  it is made ([src/router.ts:91](../src/router.ts#L91)). At the stop the free checks still run, and the page says
+  it is made ([src/router.ts:94](../src/router.ts#L94)). At the stop the free checks still run, and the page says
   which ones rest and why.
 - **A part is kept for plain names:** comparisons and website searches stop 20 calls before the end of the day and 10
   before the end of a visitor's share (`PLAIN_CREDITS`, `VISITOR_PLAIN_CREDITS`). A plain name may use all of it.
