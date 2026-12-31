@@ -161,5 +161,5 @@ export async function invented({ override, search, store = opened(new MemoryCoun
     return { lines, answer: answer!, next: answer?.next, step };
   };
   const close = () => { server.closeAllConnections(); server.close(); };
-  return { base, sent, paid, credits, checker, store, answerTo, check, close };
+  return { server, base, sent, paid, credits, checker, store, answerTo, check, close };
 }

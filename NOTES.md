@@ -540,6 +540,13 @@ said that it "shows nobody who uses the name"; now we say that it refused us and
 namebrokers.com, only offer the domain, and stood under "Who holds it"; then both were told as offers. Titles of real firms, such as "Azul | The Java Platform for the Modern Cloud Enterprise", stay as they were.
 A stricter reading, the same for all places, then lost tidepool.com for one version. Now the first page of the name's own address is read more widely than other pages, both when a search found it and when we open it, so both are offers again.
 
+## Time for the two late steps, 31 December 2026: no paid call
+
+In a real check in which nothing failed, the page was done after 15.9 seconds, and neither the question about the kind nor the page at the .com was sent: the search for a place had taken 6.8 seconds, so less was left
+of the 18.5 than the 5.5 that a paid call needs. Now both have at least 10 seconds from their start, together. Counted with a stand-in, old code against new, 1,000 checks with delays and failures drawn at random: the
+advice came at the same moment in all of them, the most paid calls of one check stayed 26, and the longest check took 30.1 seconds in place of 27.5. A service that hangs in a late step gets the 10 seconds and no more.
+A service that has been silent before in the same check takes the added time away, also when it is not the one that would be asked. That is on purpose, so that a bad day does not get longer.
+
 ## Recorded answers
 
 `tests/fixtures/answers.json` holds real answers, cut down to the fields we read.

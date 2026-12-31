@@ -46,6 +46,8 @@ export class CallError extends Error {
   heldBack = false;
   /** There was no connection to the router at all, so its silence is its own and not that of a service. */
   unreached = false;
+  /** Our own limit ended it before its whole time had passed, so it does not say that the service is silent. */
+  cut = false;
   /** Our own limit stopped this kind of question only. Others may still be asked. */
   onlyThis = false;
   /** When paid calls go on after a stop, as an ISO time. Null when nobody knows. */
@@ -194,17 +196,20 @@ export async function reliably<T>(
     let started = performance.now();
     const took = () => Math.round(performance.now() - started);
     let begun = false;
+    let given = policy.timeoutMs;
     try {
       await policy.before?.();
       begun = true;
       started = performance.now();
-      const value = await withTimeout((signal) => run(signal, n), Math.min(policy.timeoutMs, left()));
+      given = Math.min(policy.timeoutMs, left());
+      const value = await withTimeout((signal) => run(signal, n), given);
       attempts.push({ outcome: "ok", ms: took(), waitedMs });
       await policy.after?.(null);
       return { value, attempts };
     } catch (thrown) {
       // The text of an unknown exception may hold request details, so it is dropped.
       const error = thrown instanceof CallError ? thrown : new CallError("network", "the connection failed");
+      if (begun && error.kind === "timeout" && given < policy.timeoutMs) error.cut = true;
       if (begun) await policy.after?.(error);
       attempts.push({ outcome: error.kind, ms: took(), waitedMs, ...(error.status && { status: error.status }) });
       error.attempts = attempts;

@@ -30,6 +30,8 @@ export class Heard {
   #last = -Infinity;
   /** The same for a try that ended without any answer. */
   #lastUnanswered = -Infinity;
+  /** Whose last try ended without any answer, and when: a service, or "" for a search of the router. */
+  readonly #hanging = new Map<string, number>();
 
   constructor(log: (text: string) => void = () => {}, now: () => number = Date.now) {
     this.#log = log;
@@ -40,6 +42,10 @@ export class Heard {
   silentSince(at: number): boolean {
     return this.#last < at && this.#lastUnanswered >= at;
   }
+  /** Whether nothing at all has come back since then, or a service or a search of the router has let its whole time pass and given no answer after that. */
+  anyHangsSince(at: number): boolean {
+    return this.silentSince(at) || [...this.#hanging.values()].some((when) => when >= at);
+  }
 
   /** After each try: null when a good answer came. Gives whether this was a time-out that, with those before it, speaks for the router. */
   tell(channel: Channel, error: CallError | null, service = ""): boolean {
@@ -47,6 +53,7 @@ export class Heard {
     const nothing = error?.kind === "timeout" || error?.kind === "network" || (error?.kind === "server_error" && error.layer === "outer");
     if (nothing) {
       this.#lastUnanswered = performance.now();
+      if (!error?.cut) this.#hanging.set(service, this.#lastUnanswered);
       const more = (had: Unanswered | null): Unanswered => {
         const late = error?.kind === "timeout" ? [...(had?.late ?? []), service].slice(-SILENT_TRIES) : [];
         silent ||= isRouter(late);
@@ -56,6 +63,7 @@ export class Heard {
       if (channel === "paid") this.#paidUnanswered = more(this.#paidUnanswered);
     } else {
       this.#last = performance.now();
+      this.#hanging.delete(service);
       this.#unanswered = null;
       if (channel === "paid") this.#paidUnanswered = null;
       if (error?.kind === "out_of_credits" || (error?.kind === "auth" && error.layer === "outer")) this.#refuse(channel, error.message);

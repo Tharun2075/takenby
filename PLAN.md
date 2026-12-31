@@ -251,7 +251,7 @@ A single name whose .com cannot be registered. `src/com-page.ts` holds the rules
   follows it in the stream. The JSON answer waits for it and has it in `followUps.com`.
 - **Order:** advice, step, page. A check that the page may finish has it only in the second answer.
 - **Purse:** the one of the step with 2 calls at most, counted as larger work. It starts only when 2 are left beside the part for plain names.
-- **Time:** the time of the check from the request on, or that of the step when one ran before it.
+- **Time:** what is left of the time of the check from the request on, or of the step when one ran before it, and at least 10 seconds (`LATE_MS`), shared with the question about the kind.
 - **Rule for the title:** one line of text, 120 signs at most, no hidden signs, no quotation marks like ours. It names nobody when the status is not 2xx, when it led to a seller of domains, or when a part of it looks like a page for sale, parked, without content, an error, a login or a check
   for robots. It never enters the level or the reasons, and in the headline only as "apart from the one at the .com", so that nothing there denies it.
 
@@ -489,8 +489,9 @@ saved and costs nothing. Rules in `src/shortlist.ts`:
   share. There is one count. Larger work (a comparison, or finding and searching websites) stops that much earlier.- **Per day and for the event** (`src/credits.ts`): each call is counted before it is made. The file is
   written to a temporary file and renamed. A file that exists but cannot be read, or cannot be
   written, stops paid calls.
-- **Time**: a check ends after 18.5 seconds at the latest, counted from the moment its routes are known; from its start when
-  the router answers nothing at all. The page shows each step while it runs.
+- **Time**: the six checks, the websites and the places end after 18.5 seconds at the latest, counted from the moment the routes are known; from the start when
+  the router answers nothing at all. The step for websites has 18.5 seconds of its own. The question about the kind and the page at the .com, which come after the advice, have one end together: that of what ran before,
+  or 10 seconds from their start when that is later. It is not later while paid calls are paused, or when a service or a search of the router let its whole time pass since the request came and has not answered since. The page shows each step while it runs.
 - **Nothing answered** (`src/unchecked.ts`): the result is that the name could not be checked now, which says nothing about
   it, and the reason once. When the router itself refused, that alone is the reason. `/healthz` reports what the router's last answers
   were (`src/heard.ts`).

@@ -68,8 +68,10 @@ interface Outcome<Facts> { facts: Facts; service: string; routeId: string; cache
 type Listen = (event: CheckEvent) => void;
 /** The same inside a check, with the calls it has made. */
 type Report = Listen & { asked: Asked; plans: Plans; /** The search made anew for this check, and the moment at which at most one other check is still open. */ anew?: Promise<AskedAnew | null> | undefined; others?: (than: CheckId) => Promise<void>; purse?: Purse | undefined; limit: Limit };
-/** The time a whole check may take. What has no answer by then is named as not checked. */
+/** The time that the six checks, the websites and the places may take. What has no answer by then is named as not checked. */
 export const CHECK_MS = 18_500;
+/** What follows after the advice, the question about the kind and the page at the .com, has at least so long, both together. */
+export const LATE_MS = 10_000;
 /** What has to do with websites is larger work. All else belongs to the six checks. */
 const ON_WEBSITES: Part[] = ["sites", "places", "readback", "com", "kind"];
 
@@ -238,6 +240,10 @@ export class Checker {
   /** Whether no paid call at all may be sent at this moment, because the router did not answer. */
   isPaused(): Promise<boolean> {
     return this.#router.isPaused();
+  }
+  /** Whether the router or a service behind it has been silent since then, a time of performance.now(). One that our own limit has cut short is not. */
+  anyHangsSince(at: number): boolean {
+    return this.#router.anyHangsSince(at);
   }
 
   /** For one request, from its price to its end. */

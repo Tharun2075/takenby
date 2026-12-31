@@ -198,7 +198,7 @@ Each has an id used in the test names. A step is done when its checks pass.
 
 ## Words a stranger reads (`tests/labels.test.ts`)
 - J20 Each search and each call is told when it starts and when it is over, so the page always shows what it waits for.
-- J21 A whole check ends within 18.5 s. What has no answer by then is named as not checked.
+- J21 The six checks, the websites and the places end within 18.5 s. What has no answer by then is named as not checked. What comes after the advice has time of its own: LT1 to LT7.
 - J22 A paid call is not started when it would probably be cut off, which is with less than 5.5 s left. J23 Nor is a second try without time for it.
 - J1 A code project made for the name, by its own description, is "Not a holder", makes no verdict stronger and
   points at the holder. Without such words it is "a code project with this name".
@@ -617,7 +617,7 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
 - KQ1 to KQ5 (`tests/kind-question.test.ts`) The search for the question about the kind: its goals are made of the visitor's words, which are data and never code; odd signs and long kinds are refused before
   any search, other scripts work; it is new for each check and free; the router's ranking decides; the code host's route is passed over, unless nothing else fits; with no route nobody is asked; each service that was not asked has its reason.
 - KQ6 to KQ11 The money: one paid call, 2 at most; none without a kind or in a comparison; after the websites, in the price of the step; 11 usually, 12 with the page at the .com, 14 at most when nothing fails, 2 + 15 + 2 when these fail; each limit, with nothing sent.
-- KQ12 to KQ14 The advice does not wait for it; a search or a service that never answers ends within the time of the check and is said; an outage.
+- KQ12 to KQ14 The advice does not wait for it; a search or a service that never answers ends within the time it is given and is said; an outage.
 - KQ15 to KQ19 What the answer may do: only a page of exactly this name that says itself that it is of this kind; the advice changes only when it was read again and works; nothing found changes no word; what is known already is not told twice; hostile titles.
 - KQ20, KQ21 The page can say what ran, never that Produck has a service for the kind; the stream and the whole JSON answer hold the same.
 - KQ22 to KQ24 Two visitors at once, a saved answer, the page asking a second time by itself, and a visitor who goes on: nothing more is sent.
@@ -692,6 +692,8 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
   A real page stays a holder. For names with a real page, with neither, or with a list that did not stand among the holders, the whole verdict is that of tag step-11a, to the letter (`tests/step-11a-verdicts.json`).
 - SW1 to SW3 (`tests/saved-words.test.ts`) No file in `runs/` holds a derived sentence that the code of today would not write. An old one is found wherever it
   stands. `node scripts/rejudge-runs.ts` writes them again from the recorded answers, and no answer, time, date or number of calls changes.
+- LT1 to LT7 (`tests/late-steps.test.ts`) The question about the kind and the page at the .com on a clock of ours: sent and answered on a slow day, and when the 18.5 s are used up, also after the step; at most 10 s more, all together, when they
+  hang or are slow, side by side or one after the other; no more time while the router or a service is silent or paid calls are paused; a visitor who leaves; the advice at the same moment; each call counted once, none sent after the end.
 - WT1 (`tests/waiting.test.ts`) Three names before services that never answer take about 37 seconds, the number in DETAILS.md.
 - TW1 to TW5 (`tests/title-words.test.ts`) A page of a company's own website is quoted by its title, and no text says from it what the
   company makes: line, table row, details, what is said early, saved runs, README and details. The saved runs are judged as by tag

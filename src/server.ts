@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { createServer, type Server, type ServerResponse } from "node:http";
 import { stripTypeScriptTypes } from "node:module";
-import type { Checker, KindSearch, Naming } from "./checker.ts";
+import { type Checker, type KindSearch, LATE_MS, type Naming } from "./checker.ts";
+import type { Down } from "./outage.ts";
 import { type Answer, type AskedAgain, type Asking, CHECK_IDS, type CheckEvent, type CheckId, type ComPage, type KindAsked, type Outage, type PlaceResult, type RanRow, type SitesResult, type VariantsFollowUp } from "./facts.ts";
 import { besideFound, heldCom, knownCom, MOST_ON_COM, notReadCom, otherComs } from "./com-page.ts";
 import { MOST_ON_KIND, unasked } from "./kind-question.ts";
@@ -469,13 +470,22 @@ export function createApp(options: AppOptions): Server {
   };
   const searchedKey = (visitor: string, name: Name, kind: string) => JSON.stringify([visitor, name.key, kind.toLowerCase()]);
 
-  interface After { checker: Checker; name: Name; visitor: string; plans: Plans; until: number; response: ServerResponse; line?: ((value: StreamLine) => void) | undefined;
+  interface After { checker: Checker; name: Name; visitor: string; plans: Plans; /** When the request came. */ since: number; /** The end of what ran before: the check, or the step. */ until: number; response: ServerResponse; line?: ((value: StreamLine) => void) | undefined;
     /** What is known, and the advice that stands on the page. */ answer: FullAnswer; shown: Verdict; /** The answer that this advice was read from. */ from: FullAnswer; reading?: string | undefined; kind?: string | undefined; search?: KindSearch | null; /** The step has its price already, so nothing is asked of the limits again. */ priced?: boolean }
+  /** When what follows after the advice must have ended: LATE_MS from now, or later when more is left. No time is added while the router or a service behind it is silent. */
+  const lateEnd = async (checker: Checker, since: number, until: number): Promise<number> => {
+    const own = performance.now() + LATE_MS;
+    if (own <= until || checker.anyHangsSince(since)) return until;
+    return (await soon<Down | null | undefined>(checker.outage(), undefined)) === null ? own : until;
+  };
   /**
    * What follows when everything else has ended: the question about the kind, and the page at the .com. Side by side when the most that both
-   * may cost is left, as each has a purse of its own. Otherwise the page waits, because the question comes first. Gives what is known then.
+   * may cost is left, as each has a purse of its own. Otherwise the page waits, because the question comes first. Both have one end, however
+   * they run. Gives what is known then.
    */
-  const thenRest = async ({ checker, name, visitor, plans, until, response, line = () => {}, answer, shown, from, reading, kind, search = null, priced = false }: After): Promise<FullAnswer> => {
+  const thenRest = async ({ checker, name, visitor, plans, since, until: before, response, line = () => {}, answer, shown, from, reading, kind, search = null, priced = false }: After): Promise<FullAnswer> => {
+    if (kind === undefined && reading === undefined) return answer;
+    const until = await lateEnd(checker, since, before);
     let [now, stands, basis] = [answer, shown, from];
     /** What came late, beside the advice that stands on the page. */
     const beside = (late: Late): Verdict => {
@@ -635,16 +645,16 @@ export function createApp(options: AppOptions): Server {
         if (!streamed) {
           const answer = await run();
           const { reading, asking } = answer;
-          return sendJson(response, 200, await thenRest({ checker, name, visitor, plans, until: began + checker.checkMs, response, answer, shown: answer.verdict, from: answer, reading, kind: asking, search: kindSearch }));
+          return sendJson(response, 200, await thenRest({ checker, name, visitor, plans, since: began, until: began + checker.checkMs, response, answer, shown: answer.verdict, from: answer, reading, kind: asking, search: kindSearch }));
         }
         const mayStep = asked.get("step") === "1" && kind === "" && places.length === 0;
         return await stream<StreamLine>(response, async (line) => {
           const answer = await run(line);
           // What had to wait is asked for first, by the page. That second answer has the step then.
           const step = mayStep && !answer.mayFinish ? await nextOf(checker, name, answer, visitor) : null;
-          /** The last of all: the question about the kind and the page at the .com. They end within the time of the check, or within that of the step, which they come after. */
+          /** The last of all: the question about the kind and the page at the .com. They have what is left of the time of the check, or of the step, which they come after, and at least LATE_MS. */
           const rest = (from: number, known: FullAnswer, shown: Verdict, of: FullAnswer, kind?: string, search: KindSearch | null = kindSearch) =>
-            thenRest({ checker, name, visitor, plans, until: from + checker.checkMs, response, line, answer: known, shown, from: of, reading: answer.reading, kind, search, priced: step !== null });
+            thenRest({ checker, name, visitor, plans, since: began, until: from + checker.checkMs, response, line, answer: known, shown, from: of, reading: answer.reading, kind, search, priced: step !== null });
           if (!step || !step.next.starts) {
             const { next } = step ?? {};
             line({ type: "done", answer: next ? { ...answer, next, ...(next.why === ROUTER_DOWN && (await outageOf(checker, true))) } : answer });

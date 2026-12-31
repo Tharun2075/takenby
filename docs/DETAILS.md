@@ -5,7 +5,7 @@ For developers. The [README](../README.md) says what TakenBy does and shows one 
 Three numbers. The first is from the saved test output, [test-output.txt](test-output.txt), the others from
 [the saved run](../runs/saved-run.json):
 
-- **1005** automatic tests, and none fails
+- **1012** automatic tests, and none fails
 - **1 of 1** failed searches in the saved run was answered by another service (a refusal that we did
   not cause)
 - **4** paid calls for that whole check, three chosen websites included
@@ -66,7 +66,7 @@ used. The new question, asked when a check has no answer, has no such route.
 For a website, a service that belongs to it by its address comes first. Otherwise the router's ranking decides
 ([src/planner.ts:221](../src/planner.ts#L221)). The routes kept in the code come last ([src/planner.ts:433](../src/planner.ts#L433)).
 The searches run when the server starts
-([src/checker.ts:728](../src/checker.ts#L728)) and are kept for 10 minutes. After a quiet
+([src/checker.ts:734](../src/checker.ts#L734)) and are kept for 10 minutes. After a quiet
 time an older plan, of up to 6 hours, is used at once, and a new search runs for the next visitor. The page then names the
 day and time of the old one. A plan for a website comes from two searches, and each is shown with its own time. Once a
 route of a plan has failed or refused us, no later check uses that plan when it is older than 10 minutes.
@@ -118,19 +118,19 @@ you are naming is used for a free lookup in the encyclopedia, "Name (kind)".
 
 ### Execute: which answer starts which next call
 
-Six checks and the chosen websites start at the same time ([src/checker.ts:340](../src/checker.ts#L340)):
+Six checks and the chosen websites start at the same time ([src/checker.ts:346](../src/checker.ts#L346)):
 domains, company register, encyclopedia, companies, code projects, web mentions. Then:
 
 | This answer | starts this call |
 | --- | --- |
-| .com cannot be registered | prices for four variants, such as get- and -hq ([src/checker.ts:344](../src/checker.ts#L344)) |
-| the .com of a single name cannot be registered, and neither the companies check nor the web check has anything at that address | the page there is read, after the advice and after the step that may follow ([src/checker.ts:437](../src/checker.ts#L437)) |
-| the kind of thing is known, for a single name | the name and the kind, as one question to the web, after the advice and after the websites ([src/checker.ts:478](../src/checker.ts#L478)) |
-| the encyclopedia has an entry | the page that lists all meanings of the word ([src/checker.ts:364](../src/checker.ts#L364)) |
-| the encyclopedia's entry of that name is about something else, and there is no such list | entries titled with the name and a kind: the kind you typed, "Name (kind)", and "Name (software)", "(company)", "(app)", until one is found ([src/checker.ts:834](../src/checker.ts#L834)) |
-| the encyclopedia answered, and you said what you are naming | the page titled with the name and your own words, "Name (your words)"; it counts only if its own text says that it is one ([src/checker.ts:849](../src/checker.ts#L849)) |
-| a code project has exactly the name | its stars, last change and archived state ([src/checker.ts:378](../src/checker.ts#L378)) |
-| a page for exactly the name on a chosen website | that page is read again, to see that the link works ([src/checker.ts:772](../src/checker.ts#L772)) |
+| .com cannot be registered | prices for four variants, such as get- and -hq ([src/checker.ts:350](../src/checker.ts#L350)) |
+| the .com of a single name cannot be registered, and neither the companies check nor the web check has anything at that address | the page there is read, after the advice and after the step that may follow ([src/checker.ts:443](../src/checker.ts#L443)) |
+| the kind of thing is known, for a single name | the name and the kind, as one question to the web, after the advice and after the websites ([src/checker.ts:484](../src/checker.ts#L484)) |
+| the encyclopedia has an entry | the page that lists all meanings of the word ([src/checker.ts:370](../src/checker.ts#L370)) |
+| the encyclopedia's entry of that name is about something else, and there is no such list | entries titled with the name and a kind: the kind you typed, "Name (kind)", and "Name (software)", "(company)", "(app)", until one is found ([src/checker.ts:840](../src/checker.ts#L840)) |
+| the encyclopedia answered, and you said what you are naming | the page titled with the name and your own words, "Name (your words)"; it counts only if its own text says that it is one ([src/checker.ts:855](../src/checker.ts#L855)) |
+| a code project has exactly the name | its stars, last change and archived state ([src/checker.ts:384](../src/checker.ts#L384)) |
+| a page for exactly the name on a chosen website | that page is read again, to see that the link works ([src/checker.ts:778](../src/checker.ts#L778)) |
 
 Only a page on a chosen or found website that passes the last step may move the verdict ([src/place-rule.ts:17](../src/place-rule.ts#L17)), and a page that the question about the kind found, by the same rule.
 
@@ -152,7 +152,7 @@ by hand without a kind, and not in a comparison.
   Then it is a use like a page on a website that was found, and may change the advice. Otherwise it is "worth a look", with the reason, and the
   advice stays. When its title is exactly the name, the headline says "apart from one worth a look". A list, a search or a page of meanings names no holder, and a page about the past never counts. What another check has told of, or another page of the same holder, is marked there and not told
   twice. "Nothing found" makes no name better.
-- **It ends within the time of the check,** or of the step. When the search or the service did not answer in time, one line says that, and that it says nothing about the name.
+- **It has time of its own:** at least 10 seconds from its start, shared with the page at the .com; see "A time limit for each part" below. When the search or the service did not answer in time, one line says that, and that it says nothing about the name.
 - **A saved answer** to the same question, at most a day old, is used as it is. Then nothing is searched for it, and nothing is paid.
 
 ### Who is at the .com
@@ -179,8 +179,8 @@ For a single name whose .com cannot be registered, the page says who is there, a
   every page. The same holds for a domain that any page of the check offers for sale; when that page does not say which ending it means, the .com is told as not certain ([src/seen-there.ts](../src/seen-there.ts)). A .com that answers 404 or 410, or does not answer, was not seen.
   When a page was read there in the last 24 hours and the registrar now says something else, the page is still told, and nobody is asked for it.
 - **It comes last:** after the advice, the step and the question about the kind. When the most that this question and the page may cost is left, both run side by side. So it takes no paid call that one of them could need. It
-  makes at most 2, second tries included, leaves the part for plain names, the last 4 failures and 2 of the 5 places to others, and ends within the time
-  of the check, or of the step. When it does not run, one line says why.
+  makes at most 2, second tries included, leaves the part for plain names, the last 4 failures and 2 of the 5 places to others, and shares the time of that
+  question: at least 10 seconds from the start of the two. When it does not run, one line says why.
 
 ### Errors, sign-in and retries
 
@@ -190,44 +190,47 @@ returned, and that one answered. [runs/saved-run.json](../runs/saved-run.json) h
 them. A failure that **we caused ourselves** is in a second run, labelled so; see below. The rules behind both:
 
 - **Sign-in.** The key stays on the server and is sent only to the router ([src/mcp.ts:93](../src/mcp.ts#L93)).
-  401, 402 and 403 mean "refused access" and are never tried again ([src/reliability.ts:116](../src/reliability.ts#L116)).
-  GitHub's 403 "rate limit exceeded" is named as a rate limit ([src/router.ts:224](../src/router.ts#L224)).
+  401, 402 and 403 mean "refused access" and are never tried again ([src/reliability.ts:118](../src/reliability.ts#L118)).
+  GitHub's 403 "rate limit exceeded" is named as a rate limit ([src/router.ts:228](../src/router.ts#L228)).
 - **Two layers.** The router can fail ([src/router.ts:69](../src/router.ts#L69)), and so can the service behind
-  it, inside a good router answer ([src/router.ts:222](../src/router.ts#L222)). Both are read.
+  it, inside a good router answer ([src/router.ts:226](../src/router.ts#L226)). Both are read.
 - **One retry**, only for 429, 5xx, a timeout or a broken connection
-  ([src/reliability.ts:86](../src/reliability.ts#L86), [src/reliability.ts:143](../src/reliability.ts#L143)). Retry-After is
-  respected; if it asks for more than 3 seconds we stop ([src/reliability.ts:215](../src/reliability.ts#L215)).
+  ([src/reliability.ts:88](../src/reliability.ts#L88), [src/reliability.ts:145](../src/reliability.ts#L145)). Retry-After is
+  respected; if it asks for more than 3 seconds we stop ([src/reliability.ts:220](../src/reliability.ts#L220)).
 - **Next service.** After a timeout of a paid call there is no second try when it would leave no time for the next service. When a service still fails, the next one the search returned is used
-  ([src/checker.ts:1010](../src/checker.ts#L1010)). Web, code and website searches have two or three, the
+  ([src/checker.ts:1016](../src/checker.ts#L1016)). Web, code and website searches have two or three, the
   encyclopedia has three, its list of meanings and the second reading of a page have two, companies have one and a spare, and the other needs have one.
 - **A new question.** When a check still has no answer, the app asks the router's search for the missing fact in new
   words, and puts a new question to a service that has not just failed
-  ([src/checker.ts:878](../src/checker.ts#L878)). Today that is a web search. What it finds narrows the gap and never
+  ([src/checker.ts:884](../src/checker.ts#L884)). Today that is a web search. What it finds narrows the gap and never
   closes it: the check still counts as missing, and the advice names it.
-- **A time limit for the whole check:** 18.5 seconds. What has no answer by then is named as not checked. The time counts
+- **A time limit for each part.** The six checks, the websites and the places have 18.5 seconds. What has no answer by then is named as not checked. The time counts
   from the moment the routes are known. When the router gives no answer at all, waiting for the routes is part of it. A check of three names can take up to about 37 seconds
   when a service hangs: two names are checked at a time, and the third waits for its turn. The page itself stops waiting when no line has come for 60 seconds, says so, and keeps what was found.
+  The step for websites, which the app begins by itself after the advice, has 18.5 seconds of its own. What comes last, the question about the kind and the page at the .com, has what is left of
+  that time, and at least 10 seconds from its start, both together ([src/server.ts:476](../src/server.ts#L476)). So a single name takes about 28.5 seconds at most once the routes are known, and about 47 with the step. The advice stands before that and does not
+  wait for it; only the JSON answer, which comes as one piece, does. No time is added while paid calls are paused, or when the router or a service behind it let its whole time pass in this check without an answer.
 - **When nothing at all answers,** nothing was looked at, so nothing is said about the name: "NAME could not be checked now.
   This says nothing about the name." Then the reason, once. There is no advice, no kind to choose and no count, and the saved
   result of the first screen stands under it with its date. A comparison says it once for all names, and in the JSON answer
   `unchecked` holds both sentences while `label`, `advice` and `restsOn` are null ([src/unchecked.ts:16](../src/unchecked.ts#L16)). As soon
   as one check of a name has answered, the result reads as usual.
 - **A pause when we are asked for one.** After a 429 a service is left alone for as long as it says, or for one
-  minute, and the names that follow go to the next service at once ([src/checker.ts:1124](../src/checker.ts#L1124)). The page
+  minute, and the names that follow go to the next service at once ([src/checker.ts:1130](../src/checker.ts#L1130)). The page
   says so. Calls to the encyclopedia start a quarter of a second apart, and no question is sent twice in one check,
   unless its answer arrived cut short.
 - **An answer cut short.** The encyclopedia is asked once more. If the page of meanings is cut again, only the part that
   arrived is used, and the page says which list is incomplete.
 - **No winner while something is missing.** A comparison puts no name first while a check has no full answer, also when
   it is missing for every name.
-- **Paid calls.** Each try is counted before it is sent, a second try too ([src/router.ts:150](../src/router.ts#L150)).
+- **Paid calls.** Each try is counted before it is sent, a second try too ([src/router.ts:154](../src/router.ts#L154)).
   Routes labelled `instant`, and all of a service we know to cost money, count as paid. We found nothing from
   Produck on what a `ready` route costs, so we count `public` and `ready` routes as unpaid by assumption.
 - **No credits left at the router.** An answer with `out_of_credits` is not tried again, and every paid service rests
-  ([src/reliability.ts:101](../src/reliability.ts#L101)). We never met one, so its test answers are written by hand.
+  ([src/reliability.ts:103](../src/reliability.ts#L103)). We never met one, so its test answers are written by hand.
 - **Nothing hidden.** A failed check is named with its reason and never reads as "nothing found". When a later try or
   the next service gets no turn, or meets our own limit, the reason stays the failure before it
-  ([src/reliability.ts:178](../src/reliability.ts#L178)).
+  ([src/reliability.ts:180](../src/reliability.ts#L180)).
 
 ### One saved real run
 
@@ -395,7 +398,7 @@ Open http://localhost:3000. All settings are explained in `.env.example`.
   still run. Two people behind one address, as in one home or office, count as one visitor and share the 45. The address is
   never kept, only a keyed hash that is forgotten at midnight.
 - **Per day and for the event:** 110 and 440 paid calls (`DAILY_CREDITS`, `EVENT_CREDITS`), each counted before
-  it is made ([src/router.ts:150](../src/router.ts#L150)). 440 is the most: a lower credit balance at the router lowers it, as without credits no paid call
+  it is made ([src/router.ts:154](../src/router.ts#L154)). 440 is the most: a lower credit balance at the router lowers it, as without credits no paid call
   goes through. At the stop the free checks still run, and the page says
   which ones rest and why.
 - **A part is kept for plain names:** comparisons, website searches, the question about the kind and the page at the .com stop 30 calls before the end of the day and of the
@@ -461,7 +464,7 @@ deploys by itself, and we have not deployed it.
    most. While paid lookups rest, or the store is slow, it stays a 200, and the field says `resting:` and why. When it
    says that the store refuses to count, waiting does not help: the server's log has the store's own word for it.
    It also says when the router's last answers were refusals (`refused:`, for the key, the plan or the credits) or when none
-   came from it or from some of the services behind it (`no answer:`), why, and since when, until the next good answer ([src/heard.ts:45](../src/heard.ts#L45)). A good answer to a free
+   came from it or from some of the services behind it (`no answer:`), why, and since when, until the next good answer ([src/heard.ts:51](../src/heard.ts#L51)). A good answer to a free
    call does not end a refusal that only paid calls met. This opens and closes no count, and no call is made for it. While the router is
    down, or several services behind it hang, it says `paused:`, since when, and when the next paid call goes first. A server that has just started knows it from its first searches.
 4. Check the visitor's address. `ADDRESS_HEADER` is `cf-connecting-ip`, which Cloudflare sets in

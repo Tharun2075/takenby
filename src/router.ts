@@ -112,6 +112,10 @@ export class RouterClient {
   silentSince(at: number): boolean {
     return this.#heard.silentSince(at);
   }
+  /** Whether nothing at all has come back since then, or a service behind the router, or its search, has let its whole time pass. */
+  anyHangsSince(at: number): boolean {
+    return this.#heard.anyHangsSince(at);
+  }
 
   /** True when the failure switch is set for a service. */
   isFaulted(service: string): boolean {
