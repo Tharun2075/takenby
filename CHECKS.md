@@ -594,6 +594,13 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
 
 - LS1 to LS3 (`tests/settings.test.ts`) `render.yaml`, `.env.example`, `docs/DETAILS.md` and the code name the same limits, and the
   README and the page name none of them. The start command is `node` itself.
+- CP1 to CP4 (`tests/com-page.test.ts`) A single name whose .com is held: the page there is read after the advice, with one paid call; never for a free .com or a comparison; nobody is asked when the
+  companies check or the web check has something at exactly that address; the advice waits for none of it.
+- CP5 to CP9 What is said: the title is quoted and no owner is claimed; another host is named; a page for sale, parked, empty, with an error, a login or a check for robots names nobody; the advice, the
+  headline and the reasons stay; the record and the JSON answer have the call; hostile titles come as one line of text and cannot end the quotation.
+- CP10 to CP14 and CP20 The money: 3 calls, 11 with the usual step, 2 at most for the page; it comes after the step and takes nothing from it; each limit, the count, the failures and the places, with nothing sent; the numbers in the details.
+- CP15 to CP18 Services that never answer, an outage, a second visitor at the same time and later, one who leaves, and a name with two spellings.
+- CP19 In a real browser at 1280 and 320 px (skipped where no Chromium is installed): the place is there with the advice, and the title is text.
 - LE1 to LE7 (`tests/edges.test.ts`) Call 110 and 111 of a day, 440 and 441 of the event, the 30 kept for plain names, and
   the step at each of these edges. With 45 the second and third name of a visitor get the step and the fourth does not. Two
   people behind one address share the 45. All visitors together get the step 7 times a day.

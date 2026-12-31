@@ -1,10 +1,10 @@
 import type {
-  AskedAgain, Asking, CallRow, CheckId, CheckResult, DomainFact, FactsOf, Link, MeaningsFollowUp, Outage, Part, PlaceResult, RanRow, RepoFollowUp, SameKindFollowUp, SearchRow, SitesResult, VariantsFollowUp,
+  AskedAgain, Asking, CallRow, CheckId, CheckResult, ComPage, DomainFact, FactsOf, Link, MeaningsFollowUp, Outage, Part, PlaceResult, RanRow, RepoFollowUp, SameKindFollowUp, SearchRow, SitesResult, VariantsFollowUp,
 } from "../src/facts.ts";
 import { finishOnce, joined, joinedList, type MayFinish } from "../src/finish.ts";
 import { articleSaid, comparedSaid, isTitledWithKind, KindError, oneKind, parseKind, sitesSaid } from "../src/kind.ts";
 import { NameError, parseNames, projectName } from "../src/names.ts";
-import { AGAIN_NOW, againFrom, hostOf, starsSaid, MEANING, type Piece, onePerSite, searchedOn, SILENT_MS, silentSaid, SITES_FOR_IT, containSaid, ASKING_AGAIN, outageOfNames, outageParts, outageSaid, tooEarly, KINDS_TO_PRESS, knownSaid, LAST_RESORT, STEP_STOPPED, stepSaid, TITLES, addressParts, anewSaid, basicLine, byWeight, chosenLine, comparedLine, newQuestion, savedFrom, savedSaid, whySwitched, INDEX_ONLY, noCompany, noPage, noProject, notCheckedLine, offeredSaid, passedBefore, passedSaid, sayKind, searchedSaid, servicesSaid, sideLine, webRead, type Weights } from "../src/page-lines.ts";
+import { AGAIN_NOW, againFrom, hostOf, starsSaid, MEANING, type Piece, onePerSite, searchedOn, SILENT_MS, silentSaid, SITES_FOR_IT, containSaid, ASKING_AGAIN, outageOfNames, outageParts, outageSaid, tooEarly, KINDS_TO_PRESS, knownSaid, LAST_RESORT, STEP_STOPPED, stepSaid, comNext, comStopped, TITLES, addressParts, anewSaid, basicLine, byWeight, chosenLine, comparedLine, newQuestion, savedFrom, savedSaid, whySwitched, INDEX_ONLY, noCompany, noPage, noProject, notCheckedLine, offeredSaid, passedBefore, passedSaid, sayKind, searchedSaid, servicesSaid, sideLine, webRead, type Weights } from "../src/page-lines.ts";
 import { parsePlaces, PlacesError } from "../src/places.ts";
 import { chosenSaid, noRouteSaid } from "../src/place-said.ts";
 import type { Attempt } from "../src/reliability.ts";
@@ -373,12 +373,19 @@ function showVariants(result: VariantsFollowUp): void {
   else keepFree(result.free);
 }
 
+/** The page at the name's own .com, under who holds the name. What a page says of itself goes in as text only. */
+function showCom(...said: (Node | string)[]): void {
+  get("com").hidden = said.length === 0;
+  get("com").replaceChildren(el("strong", {}, "At the .com:"), " ", ...said);
+}
+const comSaid = (com: ComPage): (Node | string)[] => [com.said, ...(com.state === "answered" ? [" ", link("Source", com.url)] : [])];
 /** The tile that tells the story of a part. Places have tiles of their own. */
 const TILE_OF: Record<Exclude<Part, "places" | "readback" | "sites">, CheckId> = {
-  domains: "domains", variants: "domains", legal: "legal", encyclopedia: "encyclopedia", meanings: "encyclopedia", companies: "companies", code: "code", repo: "code", web: "web",
+  domains: "domains", variants: "domains", com: "domains", legal: "legal", encyclopedia: "encyclopedia", meanings: "encyclopedia", companies: "companies", code: "code", repo: "code", web: "web",
 };
 const FOLLOW_UPS: Partial<Record<Part, string>> = {
   variants: "Follow-up, because .com cannot be registered",
+  com: "Follow-up, because .com cannot be registered: what does the page there call itself?",
   meanings: "Follow-up, the page that lists what the name means",
   repo: "Follow-up, details of the top project",
   readback: "Follow-up, because the page has exactly this name: is the link alive?",
@@ -419,6 +426,7 @@ function callLines(row: CallRow): Node[] {
   if (row.source === "saved") return [item(savedSaid(row, ranNow))];
   if (row.source === "shared") return [item(`The same question was already on its way to${row.service ? "" : " a service"}${row.service && ` ${row.service}`}; ${row.outcome === "ok" || row.outcome === "not_found" ? "its answer is used here" : "it got no answer"}`)];
   const what = row.part === "places" ? ` to look for the name on ${row.place}` : row.part === "readback" ? (row.routeId.endsWith("/search") ? " to search for the page's address and read a fresh copy" : " to read the page again")
+    : row.part === "com" ? (row.routeId.endsWith("/search") ? ` to search for ${row.place} and read a fresh copy` : ` to open ${row.place}`)
     : row.part === "meanings" && row.routeId.includes("/summary/") ? ` to look for an entry titled ${row.about ? `“${row.about}”` : "with the name and its kind, such as “Name (company)”"}`
     : (row.part !== "encyclopedia" && row.part !== "meanings") || row.routeId.includes("{title}") ? ""
     : row.routeId.endsWith("/search") ? " to search the encyclopedia's website for the name" : " to load the encyclopedia's ordinary page";
@@ -461,7 +469,7 @@ function showChosen(part: RanRow["part"]): void {
 }
 function whatFor(row: RanRow): string {
   if (row.part === "sites") return `looking for sites${row.step === "call" && row.about ? `: “${row.about}”` : ""}`;
-  return row.part === "readback" ? `reading the page on ${row.place} again` : row.place ?? row.part;
+  return row.part === "readback" ? `reading the page on ${row.place} again` : row.part === "com" ? `reading the page at ${row.place}` : row.place ?? row.part;
 }
 
 /** All that ran so far in the check on the page. */
@@ -709,6 +717,8 @@ function showAnswer(answer: FullAnswer): void {
   const pieces = next ? knownSaid(answer.name, next) : [];
   get("known").hidden = !next;
   if (get("known").textContent !== pieces.map((piece) => (typeof piece === "string" ? piece : piece.text)).join("")) get("known").replaceChildren(...pieces.map((piece) => (typeof piece === "string" ? piece : link(piece.text, piece.url))));
+  const { com } = answer.followUps;
+  showCom(...(com ? comSaid(com) : answer.reading ? [comNext(answer.reading)] : []));
   get("step").hidden = !next?.starts; // so its place is there before it begins
   showSayKind("say-kind", { kind: kindNow, places: answer.places?.length ?? 0, saved: form.hidden !== false, resting: resting.length > 0, known: next !== undefined && !next.level });
   get("kinds").hidden = get("say-kind").hidden;
@@ -746,7 +756,7 @@ function tellOnce(whys: string[]): void {
 /** What is being waited for at this moment, by its number, and since when. */
 const waits = new Map<number, { text: string; since: number }>();
 let ticking: ReturnType<typeof setInterval> | undefined;
-const STEPS: Partial<Record<Part, string>> = { variants: "similar .com names", meanings: "other meanings of the name", repo: "details of the code project", sites: "finding websites" };
+const STEPS: Partial<Record<Part, string>> = { variants: "similar .com names", meanings: "other meanings of the name", repo: "details of the code project", sites: "finding websites", com: "what the page at the .com calls itself" };
 function stepText({ part, place, about, service, name }: Asking & { name?: string }): string {
   if (part === "plans") return "Asking Produck's search which services can do this";
   const of = name ? ` for ${name}` : "";
@@ -809,6 +819,10 @@ function showLine(line: StreamLine, name: string, others?: KindSeen[]): void {
     case "early": return showEarly(line.reason);
     case "done": return showAnswer(line.answer);
     case "step": return; // `followStep` shows it
+    case "com": {
+      get("who").replaceChildren(el("strong", {}, "Who holds it:"), " ", ...piecesOf(line.who));
+      return showCom(...comSaid(line.result));
+    }
     case "error": throw new Error(line.error);
   }
 }
@@ -998,16 +1012,19 @@ let turn = 0;
 let finishing: AbortController | null = null;
 /** Ends the step that goes on after the advice. The server then sends no more paid calls for it. */
 let stepping: AbortController | null = null;
+/** Says on the page what has not run, when it ends before its time. */
+let endStep: (() => void) | null = null;
 function newTurn(): void {
   turn++;
   finishing?.abort();
   finishing = null;
-  if (stepping) {
+  const going = stepping;
+  if (going) {
     stopClock();
-    get("step-said").textContent = STEP_STOPPED; // for a page that the browser brings back
+    endStep?.(); // for a page that the browser brings back
   }
-  stepping?.abort();
-  stepping = null;
+  going?.abort();
+  [stepping, endStep] = [null, null];
   for (const id of ["finishing", "list-finishing"]) get(id).textContent = "";
 }
 addEventListener("pagehide", newTurn);
@@ -1242,35 +1259,50 @@ async function readAdvice(address: string, show: (line: StreamLine) => void, own
     whole.then(ended, ended);
   };
 }
-/** Shows the step at its own place under the advice, and its websites under the six checks, so that nothing moves that is being read. */
+/**
+ * Shows the step at its own place under the advice, and its websites under the six checks, so that nothing moves that is
+ * being read. Behind it comes the page at the name's own .com, which has its place already.
+ */
 function followStep(answer: FullAnswer, step: Step, mine: number, own: AbortController): void {
-  const { next, name } = answer;
-  if (!next?.starts) return;
+  const { next, name, reading } = answer;
+  if (!next?.starts && !reading) return;
   stepping = own;
-  const box = get("step");
-  let over = false;
+  let over = !next?.starts;
+  let read = !reading;
+  const isDone = () => { if (over && read) [stepping, endStep] = [null, null]; };
   const end = (text: string) => {
     over = true;
     stopClock();
-    stepping = null;
     get("step-said").textContent = text;
+    isDone();
   };
-  startClock("step-said");
+  const cut = endStep = () => {
+    if (!over) end(STEP_STOPPED);
+    if (!read) showCom(comStopped(reading!));
+    read = true;
+    isDone();
+  };
+  if (!over) startClock("step-said");
   step((line) => {
     // Another check is on the page now, and this line is nothing of it.
-    if (turn !== mine || over) return;
+    if (turn !== mine || (over && read)) return;
+    if (line.type === "com") {
+      read = true;
+      stayingPut(() => showLine(line, name));
+      return isDone();
+    }
     if (line.type === "step") {
       showStepResult(answer, line.result);
       if (line.result.outage) showOutage(line.result.outage, "step", outageSaid(1, true), outageParts(line.result));
       return end(stepSaid(name, line.result, ranNow));
     }
-    if (line.type === "error") return end(STEP_STOPPED);
+    if (line.type === "error") return cut();
     if (line.type === "sites") {
       kindOfSites = line.result.kind;
       get("basic-fold").after(get("sites"), get("chosen-fold"));
     }
     showLine(line, name, []);
-  }, () => { if (turn === mine && !over && !box.hidden) end(STEP_STOPPED); });
+  }, () => { if (turn === mine && !(over && read)) cut(); });
 }
 /** Only when the advice is another one now, the top is drawn anew. The step says so itself, and once, so the heading is not read aloud a second time. */
 function showStepResult(answer: FullAnswer, { verdict, places, sites, changed }: StepResult): void {

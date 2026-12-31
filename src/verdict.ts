@@ -1,4 +1,5 @@
 /** Plain written rules. The same rules are in PLAN.md, in words. */
+import { whoWith } from "./com-page.ts";
 import { type Answer, CHECK_IDS, type CheckId, type CheckResult, type DomainFact, type FactsOf, type Failed, type Link, type PlaceResult, type SitesResult } from "./facts.ts";
 import { madeFor } from "./code-project.ts";
 import { articleSaid, hasNoPage, isUnopened, isUnsure, oneKind, saysItIs, titledWithKind, unopenedSaid, unsureSaid } from "./kind.ts";
@@ -669,7 +670,7 @@ function weigh(answer: Answer, { compared = false }: JudgeOptions = {}): { verdi
   /** The headline names a thing of the list already, so it is not followed by "We name no holder". */
   const isInHeadline = found.some((r) => r.check === "encyclopedia" && r.place < HOLDERS.length && listAt(r.source) && inReason(r.text));
   const lines: Lines = {
-    who: onlyList ? [`${isInHeadline ? "" : "We name no holder. "}The encyclopedia `, { text: "lists this name with several meanings", url: onlyList.url }, "."] : whoSaid(named, small.map((u) => (found.some((r) => r.source === u.url && r.check === "web") && u.title !== untitled(new URL(u.url)) ? { ...u, title: `${hostOf(u.url)}, titled “${u.title}”` } : u)), isUnclear ? "Not clear yet. Open the page that was found and see for yourself." : gaps.length + missing.length > 0 ? "Nobody with exactly this name was found in the checks that answered." : "Nobody with exactly this name was found."),
+    who: whoWith(onlyList ? [`${isInHeadline ? "" : "We name no holder. "}The encyclopedia `, { text: "lists this name with several meanings", url: onlyList.url }, "."] : whoSaid(named, small.map((u) => (found.some((r) => r.source === u.url && r.check === "web") && u.title !== untitled(new URL(u.url)) ? { ...u, title: `${hostOf(u.url)}, titled “${u.title}”` } : u)), isUnclear ? "Not clear yet. Open the page that was found and see for yourself." : gaps.length + missing.length > 0 ? "Nobody with exactly this name was found in the checks that answered." : "Nobody with exactly this name was found."), followUps.com),
     ...(cited && !onlyList && { listed: [{ text: cited.title, url: cited.url }, ", a list in the encyclopedia."] }),
     lacks: [
       ...(open ? [`${capital(open)}, ${settled ? "which can only add to this" : "so this may change"}.`] : []),

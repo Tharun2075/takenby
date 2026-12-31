@@ -56,6 +56,7 @@ code check is looked up in the same way.
 | sites (optional) | exa, then tavily `POST /search`, three example searches side by side | 8 s |
 | places (optional) | the site's own (github, wikipedia, replicate), else tavily or exa `POST /search`, one per website | 8 s |
 | readback (follow-up) | firecrawl `POST /scrape`, then exa `POST /search` for a fresh copy of that address | 12 s |
+| com (follow-up, a single name only) | the same as readback, on the first page of the name's own .com, after the advice and the step | 12 s |
 | meanings (follow-up) | wikipedia `GET /page/html/{title}`, then the same search | 6 s |
 | repo (follow-up) | github `GET /repos/{owner}/{repo}` | 4 s |
 
@@ -219,7 +220,7 @@ One name, typed on the page with no kind and no websites. When its six checks ar
   finish has no step in its first answer, only in the second. When the page goes away or another kind is pressed, the
   stream is closed and the server sends no more paid calls for it.
 - **Highest cost**, worked out before the start: 3 searches + 3 websites x (1 search + 1 page read again) + 4 more tries = 13 paid
-  calls, less what is saved. The step's purse counts and stops there. The step does not start with less than that left before the part
+  calls, less what is saved. The step's purse counts and stops there. The page at the .com comes behind it, with 2 more at most. The step does not start with less than that left before the part
   kept for plain names. It never uses the last 4 failures of the 25-credit hold, and leaves 2 of the 5 places to others.
 
 **INTENDED CHANGES** against `finish-9`:
@@ -236,6 +237,20 @@ One name, typed on the page with no kind and no websites. When its six checks ar
 | An article about something that ended, and a living strong holder | the article leads | the living one leads |
 
 Unchanged: comparisons, a kind or websites given by the visitor, saved runs, examples, the JSON answers but for the order of holders.
+
+## Who is at the .com
+
+A single name whose .com cannot be registered. `src/com-page.ts` holds the rules, `Checker.comPage` the call, `src/server.ts` the order.
+
+- **Source:** a company of the companies check on exactly that domain, then a web result on it whose title says something, then a saved
+  reading, then one new reading. The first three stand in the answer with the advice. For the last the answer has `reading`, and a line `com`
+  follows it in the stream. The JSON answer waits for it and has it in `followUps.com`.
+- **Order:** advice, step, page. A check that the page may finish has it only in the second answer.
+- **Purse:** the one of the step with 2 calls at most, counted as larger work. It starts only when 2 are left beside the part for plain names.
+- **Time:** the time of the check from the request on, or that of the step when one ran before it.
+- **Rule for the title:** one line of text, 120 signs at most, no hidden signs, no quotation marks like ours. It names nobody when the status is an
+  error, when it led to a seller of domains, or when a part of it looks like a page for sale, parked, without content, an error, a login or a check
+  for robots. It never enters the level, the headline or the reasons.
 
 ## Names with "&", and reasons
 

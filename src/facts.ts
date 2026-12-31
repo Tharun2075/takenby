@@ -109,6 +109,20 @@ export type SameKindFollowUp = { title: string } & (({ state: "answered" } & Sam
 export type RepoFollowUp =({ state: "answered" } & RepoFacts) | (NotRead & { path: string });
 export type VariantsFollowUp = { state: "answered"; tried: string[]; free: DomainFact[] } | NotRead;
 
+/** The page at an address, as a service read it: its status, its title, and where it led to. `copy`: from a search service, which did not open it for us. */
+export interface PageAt { status: number; title: string; url: string; copy?: true }
+/** What the title and the status say of a page. Only "title" may name somebody. */
+export type PageSays = "title" | "no title" | "empty title" | "for sale" | "parked" | "not ready" | "error" | "login" | "robot check";
+/**
+ * Who is at the name's own .com, when that cannot be registered: a company or a page that a check has found there, or how the
+ * page calls itself. `said` is all that is claimed. `holder`: the title has exactly this name. It never changes the advice.
+ */
+export type ComPage = { domain: string; said: string } & (
+  | { state: "answered"; from: "companies"; service: string; company: string; url: string }
+  | { state: "answered"; from: "web"; service: string; title: string; url: string; says: PageSays; holder?: true }
+  | { state: "answered"; from: "page"; service: string; cached: boolean; savedAt?: string; title: string; url: string; says: PageSays; status: number; /** The page is at another host. */ leadsTo?: string; holder?: true }
+  | Failed);
+
 /** A new question for a fact that a check could not get. It never completes the check. */
 export type AskedAgain = { question: string; /** Asked beside the spare, because there was no sure time left for one after the other. */ beside?: true; /** No service was asked, so there was no answer to wait for. */ notAsked?: true } & ({ state: "answered"; service: string; page: Link | null } | { state: "failed"; why: string });
 
@@ -139,14 +153,14 @@ export interface FoundSite { site: string; times: number }
 export type SitesResult = { kind: string; words: string[]; service: string; ms: number; cached: boolean; savedAt?: string; /** From another check, after searches of this one had got no turn. */ afterWaiting?: true } &
   ({ state: "answered"; of: number; sites: FoundSite[]; /** They came up as well, but are not searched. */ more: number; /** One of the searches got no answer, because the router itself did not answer. */ down?: true } | Failed);
 
-/** What a step was for. "variants" uses the domains need a second time. */
-export type Part = NeedId | "variants";
+/** What a step was for. "variants" uses the domains need a second time, and "com", the page at the name's own .com, that of reading a page. */
+export type Part = NeedId | "variants" | "com";
 
 /** How the routes for a need were found. */
 export interface SearchRow {
   step: "search";
   part: Part;
-  /** The website, for the "places" and "readback" parts. */
+  /** The website, for the "places", "readback" and "com" parts. */
   place?: string;
   /** "live": searched in this run. "kept": the plan of a search made at `searchedAt`. */
   source: "live" | "kept";
@@ -223,7 +237,7 @@ export interface Answer {
   /** Only there when the visitor said what is being named, and chose no places, or when a source told a kind. */
   sites?: SitesResult;
   checks: { [Id in CheckId]: CheckResult<Id> };
-  followUps: { meanings: MeaningsFollowUp | null; repo: RepoFollowUp | null; variants: VariantsFollowUp | null; /** Only there when a kind was typed and the page was asked for. */ sameKind?: SameKindFollowUp; again?: Partial<Record<CheckId, AskedAgain>> };
+  followUps: { meanings: MeaningsFollowUp | null; repo: RepoFollowUp | null; variants: VariantsFollowUp | null; /** Only there when a kind was typed and the page was asked for. */ sameKind?: SameKindFollowUp; /** Only for a single name whose .com cannot be registered. */ com?: ComPage; again?: Partial<Record<CheckId, AskedAgain>> };
   ran: RanRow[];
 }
 

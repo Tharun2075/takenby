@@ -4,7 +4,7 @@
  * use; a shape we do not know is a failure, never "nothing found".
  */
 import { z } from "zod";
-import type { CheckId, DomainFact, FactsOf, Link, MeaningsFacts, PlaceFact, ReadBackFacts, RepoFacts, SameKindFacts } from "./facts.ts";
+import type { CheckId, DomainFact, FactsOf, Link, MeaningsFacts, PageAt, PlaceFact, ReadBackFacts, RepoFacts, SameKindFacts } from "./facts.ts";
 import { type Item, itemsOf } from "./items.ts";
 import { PAGE_START, readEntries, type Searched, WIKI } from "./entry-search.ts";
 import { byWeight, ENTRY_TAGS, isEncyclopediaPage, isGame, kindOfPage, type Meaning, movedTo, namesHolder, type OrdinaryPage, phraseOf, readItem, readMeanings, readOrdinaryPage, readStart } from "./meanings.ts";
@@ -601,4 +601,19 @@ export const repoDetails: Reader<{ path: string; now: number }, RepoFacts> = {
     return { owner, repo };
   },
   read: (body, { now }) => repoFacts(parse(repoBody, body), now),
+};
+
+/** The first page of a website, read the same way. What it says is judged where it is told, so the answer serves every name. */
+export const pageAt: Reader<{ url: string }, PageAt> = {
+  say: ({ url }) => ({ url, formats: ["markdown"], tags: ["h1"], text: withoutScheme(url), sites: [withoutScheme(url)], count: 5, contents: { text: { maxCharacters: 500 }, maxAgeHours: 0 } }),
+  read: (body, { url }, way) => {
+    if (bySearch(way)) {
+      const page = listOf(body).find((item) => sameAddress(item.url, url));
+      if (!page) throw unreadable("a search of the address gave no such page, which does not prove that there is none");
+      return { status: 200, title: page.title, url: page.url, copy: true };
+    }
+    const { metadata } = parse(loadedBody, body).data;
+    if (!metadata.url) throw unreadable("the service did not say where the address leads");
+    return { status: metadata.statusCode, title: [metadata.title ?? ""].flat()[0] ?? "", url: metadata.url };
+  },
 };

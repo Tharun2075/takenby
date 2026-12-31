@@ -1,8 +1,9 @@
 import type { AnswerCache } from "./cache.ts";
 import {
-  type Answer, type AskedAgain, type CallRow, CHECK_IDS, type CheckEvent, type CheckId, type CheckResult, type DomainFact, type FactsOf,
+  type Answer, type AskedAgain, type CallRow, CHECK_IDS, type ComPage, type PageAt, type CheckEvent, type CheckId, type CheckResult, type DomainFact, type FactsOf,
   type Failed, type FoundSite, type Link, type MeaningsFacts, type MeaningsFollowUp, type Part, type PlaceFact, type PlaceResult, type RanRow, type ReadBack, type ReadBackFacts, type RepoFacts, type RepoFollowUp, type SameKindFacts, type SameKindFollowUp, type SearchRow, type SitesResult, type VariantsFollowUp,
 } from "./facts.ts";
+import { readCom, unreadCom } from "./com-page.ts";
 import { WIKI } from "./entry-search.ts";
 import { saysItIs, titleKinds, whatPageSays } from "./kind.ts";
 import { inTitleCase, lostInDomain, mentions, type Name, sameName, spellingsOf, titleKey } from "./names.ts";
@@ -11,7 +12,7 @@ import { argsFor, CODE_PLACE, missingFact, NEED_IDS, needOf, type NeedId } from 
 import type { Anew, Planned, PlannedRoute, Planner, Plans } from "./planner.ts";
 import type { Purse } from "./purse.ts";
 import {
-  codeProjects, companiesByName, domainPrices, encyclopediaPage, ENDINGS, ENTRY_KINDS, exampleHosts, type KindInput, kindPage, legalRegister, loadedPage, type MeaningsInput, meaningsPage, type MissingInput, missingPage, missingQuestion,
+  codeProjects, companiesByName, domainPrices, encyclopediaPage, ENDINGS, ENTRY_KINDS, exampleHosts, type KindInput, kindPage, legalRegister, loadedPage, pageAt, type MeaningsInput, meaningsPage, type MissingInput, missingPage, missingQuestion,
   type PlaceInput, placePages, type ReadBackInput, type Reader, repoDetails, type SameKindInput, sameKindPage, webMentions, NAMES_NONE,
 } from "./readers.ts";
 import { CallError, noTime, outlasting, ROUTER_DOWN } from "./reliability.ts";
@@ -20,7 +21,7 @@ import { usualSaid } from "./page-lines.ts";
 import { madeFor } from "./code-project.ts";
 import { projectAt } from "./place-rule.ts";
 import { NOT_FOR_COMPANIES } from "./gate.ts";
-import { howFound, noneLeftSaid, withAges } from "./place-said.ts";
+import { howFound, noneLeftSaid, notAsked, withAges } from "./place-said.ts";
 import type { Trouble } from "./heard.ts";
 import { LEAST_PAID_MS, type RouteAnswer, type RouterClient } from "./router.ts";
 
@@ -67,7 +68,7 @@ type Report = Listen & { asked: Asked; plans: Plans; /** The search made anew fo
 /** The time a whole check may take. What has no answer by then is named as not checked. */
 export const CHECK_MS = 18_500;
 /** What has to do with websites is larger work. All else belongs to the six checks. */
-const ON_WEBSITES: Part[] = ["sites", "places", "readback"];
+const ON_WEBSITES: Part[] = ["sites", "places", "readback", "com"];
 
 /** More at once make the router's search so slow that it gives up. */
 const SEARCHES_AT_ONCE = 5;
@@ -417,6 +418,33 @@ export class Checker {
     }, { asked: new Map() as Asked, plans, purse, limit: this.#limit() });
     const sites = await this.sites(kind, { most: MOST_FOUND, not: [name], purse, plans, limit: report.limit }, report);
     return { sites, places: await this.#onFound(name, sites, report), ran };
+  }
+
+  /** Whether the page at this address was read in the last day, so that nobody is asked. */
+  hasCom(domain: string): boolean {
+    const kept = this.#cache.get<{ service: string }>(`readback:${comKey(domain)}`);
+    return kept !== undefined && !this.#router.isFaulted(kept.service);
+  }
+  /** After a check: what the page at the name's own .com calls itself. `until` is a time of performance.now(). Never rejects. */
+  async comPage(name: Name, domain: string, purse: Purse, plans: Plans, until: number, listen: Listen = () => {}): Promise<{ com: ComPage; ran: RanRow[] }> {
+    const ran: RanRow[] = [];
+    const now = performance.now();
+    const report: Report = Object.assign((event: CheckEvent) => {
+      if (event.type === "ran") ran.push(event.row);
+      listen(event);
+    }, { asked: new Map() as Asked, plans, purse, limit: new Limit(Math.max(0, until - now), now, () => this.#router.silentSince(now)) });
+    const job: Job<{ url: string }, PageAt> = { need: "readback", part: "com", place: domain, cacheKey: comKey(domain), cacheHours: 24, input: { url: `https://${domain}/` }, reader: pageAt };
+    try {
+      const { facts, ...by } = await this.#run(job, report);
+      return { com: readCom(domain, name.display, facts, by), ran };
+    } catch (error) {
+      const calls = ran.filter((r) => r.step === "call");
+      return { com: unreadCom(domain, { ...failed(error), ...(calls.every(notAsked) && { notRun: true as const }) }), ran };
+    }
+  }
+  /** How long a check may take, for what follows on it. */
+  get checkMs(): number {
+    return this.#checkMs;
   }
 
   /** The most paid calls that `onSites` may make, second tries included. It asks nobody and waits for nothing: what is not known counts as paid. */
@@ -1008,6 +1036,7 @@ async function inTime<T>(work: Promise<T>, until: number): Promise<T> {
 const asKind = (kind?: string) => (kind === undefined ? "" : ` as ${kind.toLowerCase()}`);
 const placeKey = (name: Name, place: string, kind?: string) => `${name.key} on ${place}${asKind(kind)}`;
 const readBackKey = (name: Name, url: string, kind?: string) => `${name.key} at ${url}${asKind(kind)}`;
+const comKey = (domain: string) => `the page at ${domain}`;
 const sitesKey = (kind: string) => `sites:${kind.toLowerCase()}`;
 const soFarKey = (kind: string, names: Name[]) => `${sitesKey(kind)} so far, for ${names.map((n) => n.key).join(",")}`;
 /** Second tries and other services that a search for websites begun by the app may need beyond its first questions. */

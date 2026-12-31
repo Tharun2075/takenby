@@ -32,6 +32,8 @@ TakenBy speaks to the router with the official MCP SDK. It uses both tools:
 
 **From the first answers to the next search.** Type one name and nothing else, and the six checks run. If they plainly say what kind of thing already has the name, the page quotes the source, tells which words of it we search with, and TakenBy looks for websites about such things. Then it looks for the name on three of them at most. The advice stands before that. If a page found there changes it, the page says so once, and why. The words describe who has the name. They say nothing about what you are naming, so one press chooses another kind. If the words are not clear, or too few lookups are left, no search starts. A name alone makes 2 paid calls, or 5 to 11 with this search when nothing fails, and the search itself never makes more than 13.
 
+**Who is at the .com?** When the name's own .com cannot be registered, TakenBy says what it finds there. If the companies check or the web check has it already, that is quoted. If not, one more call opens the page after the advice, and its title is quoted: 'example.com opens a page titled "…"'. A title proves no owner, so the advice never changes by it. Only a single name gets this, not a comparison.
+
 **When the first choice refuses.** This chain is from [another saved run](runs/saved-run.json). We checked the name Marrow and asked for replicate.com, a site for machine learning models.
 
 1. **The goal, in words.** "find a machine learning model by name on a model hub", and "web search limited to chosen websites".
@@ -70,6 +72,7 @@ Each line says "recorded", with the date, or "made up".
 - **Trademark registers.** The page links the official searches of [India](https://tmrsearch.ipindia.gov.in/tmrpublicsearch/), the [United States](https://tmsearch.uspto.gov/search/search-information) and the [European Union](https://euipo.europa.eu/eSearch/).
 - **Social media handles.**
 - **The app stores' own lists.**
+- **Who owns a domain.** For a single name we quote the title of the page at its .com. That names no owner.
 
 You can add up to 5 websites of your own. Most websites are looked up through a web search, so "no page found" does not prove that nobody uses the name there.
 
@@ -106,7 +109,7 @@ An agent can ask too, and gets JSON:
 curl "http://localhost:3000/api/check?name=Marrow&places=github.com"
 ```
 
-To test everything, run `npm run check`. It needs no key and costs nothing. The [saved output](docs/test-output.txt) shows **890** automatic tests, and none fails.
+To test everything, run `npm run check`. It needs no key and costs nothing. The [saved output](docs/test-output.txt) shows **911** automatic tests, and none fails.
 
 ## Read more
 

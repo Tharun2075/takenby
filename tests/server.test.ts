@@ -47,13 +47,15 @@ test("A2 bad names get 400 with a plain sentence", async () => {
   assert.equal(sent.length, 0);
 });
 
-test("A3 the stream sends each result as a line, and the full answer last", async () => {
+test("A3 the stream sends each result as a line, then the full answer, and last the page at the .com when that is held", async () => {
   const { base } = await start();
   const response = await fetch(`${base}/api/check?name=Linear`, { headers: { accept: "application/x-ndjson" } });
   const lines = (await response.text()).trim().split("\n").map((l) => JSON.parse(l));
   assert.equal(lines.filter((l) => l.type === "check").length, 6);
-  assert.equal(lines.at(-1).type, "done");
-  assert.equal(lines.at(-1).answer.verdict.label, "Avoid");
+  const done = lines.findIndex((l) => l.type === "done");
+  assert.equal(lines.at(-1).type, "com");
+  assert.ok(lines.slice(done + 1).every((l) => ["asking", "over", "ran", "com"].includes(l.type)));
+  assert.equal(lines[done].answer.verdict.label, "Avoid");
 });
 
 test("A6 the verdict comes with the first strong holder, once, before the end, and says that it is still checking", async () => {
@@ -66,10 +68,11 @@ test("A6 the verdict comes with the first strong holder, once, before the end, a
   const early = linear.filter((l) => l.type === "early");
   assert.equal(early.length, 1);
   assert.match(early[0].line, /^Avoid\. .+\. Still checking the rest\.$/);
-  const last = linear.at(-1).answer.verdict;
+  const done = linear.findIndex((l) => l.type === "done");
+  const last = linear[done].answer.verdict;
   assert.equal(last.label, "Avoid", "a strong holder is not taken back");
   assert.ok(last.reasons.some((r: any) => r.level === "strong" && early[0].line.includes(r.text)));
-  assert.ok(linear.indexOf(early[0]) < linear.length - 2, "something was still under way");
+  assert.ok(linear.indexOf(early[0]) < done - 1, "something was still under way");
   assert.ok(!(await lines("Zuvaqen")).some((l) => l.type === "early"), "nothing is said early when nobody strong is known");
 });
 

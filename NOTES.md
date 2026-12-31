@@ -515,6 +515,15 @@ website was chosen, and "needs an account we have not connected", now "this rout
 without these fields, all five files are equal: no answer, time, date or number of calls changed. The verdicts hold the fields of today, too, such as `lines`.
 What the router or a service wrote, and remarks of the moment ("saved from an earlier check"), stay as they were.
 
+## Who is at the .com, 31 December 2026: no paid call
+
+A single name whose .com is held now gets the title of the page there. Written and tested on recorded and invented answers only, so **no live page has been read by it yet**.
+Counted with a stand-in: 3 paid calls for a name alone (2 before, and still 2 when the .com is free or a check knows it), 11 with the usual step (10 before). With every paid call of
+the page failing, 2 for it. With every paid call failing, 12 for a name alone (10 before) and 24 with a step (22 before).
+What it costs elsewhere: a visitor who checks names with a step and a held .com, each page opened, gets the step for 2 names a day in place of 3, and all visitors together for 6 in place of 7.
+Old code against new, on every name that the stand-in knows, alone, with a kind and with a step, and on every saved file: only Linear differs, whose recorded .com is held, and only by this part.
+The recorded answer for that page is that of a dead link at npmjs.com, so the test world reads "linear.com leads to npmjs.com".
+
 ## Recorded answers
 
 `tests/fixtures/answers.json` holds real answers, cut down to the fields we read.

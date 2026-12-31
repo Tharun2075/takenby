@@ -86,19 +86,19 @@ export function unansweredIn(rans: RanRow[][], parts?: Part[]): Gap[] {
   return rans.flatMap((ran) => {
     const calls = callsIn(ran, parts);
     return calls.filter((row) => row.outcome !== "ok" && !answeredAfter(row, calls)).map(({ part, place, outcome }): Gap => ({
-      what: part === "sites" ? SEEKING : part === "places" ? place! : part === "readback" ? `the page on ${place}` : part === "variants" ? "longer .com names" : SPOKEN[part === "meanings" ? "encyclopedia" : part === "repo" ? "code" : (part as CheckId)],
-      how: UNSENT.has(outcome) || outcome === "out_of_credits" ? "unasked" : part === "meanings" || part === "repo" || part === "readback" || part === "sites" ? "partly" : "failed",
+      what: part === "sites" ? SEEKING : part === "places" ? place! : part === "readback" ? `the page on ${place}` : part === "com" ? `the page at ${place}` : part === "variants" ? "longer .com names" : SPOKEN[part === "meanings" ? "encyclopedia" : part === "repo" ? "code" : (part as CheckId)],
+      how: UNSENT.has(outcome) || outcome === "out_of_credits" ? "unasked" : part === "meanings" || part === "repo" || part === "readback" || part === "sites" || part === "com" ? "partly" : "failed",
     }));
   });
 }
 
 const DOING: Record<Part, string> = {
   domains: "looking up domains", variants: "looking up longer .com names", legal: "asking the company register", encyclopedia: "reading the encyclopedia", meanings: "reading the encyclopedia's list of meanings",
-  companies: "looking up companies", code: "looking for code projects", repo: "reading a code project's details", web: "looking for web pages", places: "searching a site", readback: "reading a page", sites: "looking for websites",
+  companies: "looking up companies", code: "looking for code projects", repo: "reading a code project's details", web: "looking for web pages", places: "searching a site", readback: "reading a page", sites: "looking for websites", com: "reading the page at the .com",
 };
 /** ["One call failed.", "firecrawl timed out reading the page on a.example. Its second try answered."] */
 export function failedSaid({ service, part, place, how, caused, search, then, of }: Failure): [string, string] {
-  const doing = place && part === "places" ? `searching ${place}` : place && part === "readback" ? `reading the page on ${place}` : DOING[part];
+  const doing = place && part === "places" ? `searching ${place}` : place && part === "readback" ? `reading the page on ${place}` : place && part === "com" ? `reading the page at ${place}` : DOING[part];
   const what = how === "timed out" ? `timed out ${doing}` : how === "refused" ? `refused us when ${doing}` : how === "not run" ? `was not run when ${doing}` : how === "gave no usable answer" ? `${how} when ${doing}` : `failed when ${doing}`;
   const after = then === "again" ? "Its second try answered." : search ? `${then![0]!.toUpperCase()}${then!.slice(1)} was used instead.` : then ? `${then} took over.` : "No other service answered.";
   return [of === 1 ? "One call failed." : `${of} calls failed. The first:`, `${service} ${what}${caused ? ", because we made it fail on purpose" : ""}. ${after}`];
@@ -366,11 +366,11 @@ export function passedBefore({ pinnedBecause, picked: [chosen], servicesFound, p
 
 // ---- What ran, in sentences ------------------------------------------------
 
-const PART_SAID: Record<Exclude<Part, "places" | "readback">, string> = {
+const PART_SAID: Record<Exclude<Part, "places" | "readback" | "com">, string> = {
   domains: "domains", variants: "longer .com names", legal: "the company register", encyclopedia: "the encyclopedia", meanings: "other meanings of the name",
   companies: "companies", code: "code projects", repo: "project details", web: "web mentions", sites: "finding websites",
 };
-const askedFor = ({ part, place }: RanRow): string => (part === "places" ? place! : part === "readback" ? `the page on ${place}` : PART_SAID[part]);
+const askedFor = ({ part, place }: RanRow): string => (part === "places" ? place! : part === "readback" ? `the page on ${place}` : part === "com" ? `the page at ${place}` : PART_SAID[part]);
 const once = (all: string[]) => [...new Set(all)];
 /** Why a service that was offered got no call, for all of them that share it. `they` is one or several. */
 const NOT_TRIED: [test: (whys: string[]) => boolean, one: string, several: string][] = [
@@ -553,6 +553,9 @@ export const AGAIN_NOW = "It can work now.";
 export const ASKING_AGAIN = "Asking again for what is missing. What was found stays here meanwhile.";
 export const tooEarly = (seconds: number): string => `Not yet: it can work in ${seconds} ${seconds === 1 ? "second" : "seconds"}. Nothing was used up.`;
 
+/** While the page at the name's own .com is still to be read. The advice does not wait for it. */
+export const comNext = (domain: string): string => `We quote here what the page at ${domain} calls itself, as soon as it is read. The advice does not wait for it.`;
+export const comStopped = (domain: string): string => `The page at ${domain} was not read, because the check ended before that. That tells nothing about the name.`;
 /** One line for each website: its first page, and how many more there are. */
 export function onePerSite<P extends { url: string }>(pages: P[]): { page: P; more: number }[] {
   return [...Map.groupBy(pages, (p) => wholeSite(new URL(p.url).hostname)).values()].map((all) => ({ page: all[0]!, more: all.length - 1 }));

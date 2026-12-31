@@ -2,12 +2,13 @@ import { readFileSync } from "node:fs";
 import { createServer, type Server, type ServerResponse } from "node:http";
 import { stripTypeScriptTypes } from "node:module";
 import type { Checker, Naming } from "./checker.ts";
-import { type Answer, type Asking, CHECK_IDS, type CheckEvent, type Outage, type PlaceResult, type RanRow, type SitesResult } from "./facts.ts";
+import { type Answer, type Asking, CHECK_IDS, type CheckEvent, type ComPage, type Outage, type PlaceResult, type RanRow, type SitesResult } from "./facts.ts";
+import { heldCom, knownCom, MOST_ON_COM, notReadCom, whoWith } from "./com-page.ts";
 import { type Screen, firstScreen } from "./first-screen.ts";
 import { type MayFinish, onlyWaited } from "./finish.ts";
 import { KindError, parseKind } from "./kind.ts";
 import { type Name, NameError, parseName, parseNames } from "./names.ts";
-import { count, type Failure, firstFailure, type RouterExample, routerExample, type SiteFound, sitesFrom, type Who, whoAnswered } from "./page-lines.ts";
+import { count, type Failure, firstFailure, type Piece, type RouterExample, routerExample, type SiteFound, sitesFrom, type Who, whoAnswered } from "./page-lines.ts";
 import { howFound, withAges } from "./place-said.ts";
 import { isOnPlace, parsePlaces, PlacesError } from "./places.ts";
 import { MOST_COMPARED, MOST_FOUND } from "./sites.ts";
@@ -30,6 +31,8 @@ export interface FullAnswer extends Answer, MayFinish {
   about: string;
   /** Only for a page that asks for it with `step=1`. */
   next?: Next;
+  /** The name's own .com, when the page there is still to be read. Then a line "com" follows. */
+  reading?: string;
 }
 /** What came of looking for websites by the kind that the first answers told. */
 export interface StepResult {
@@ -43,7 +46,7 @@ export interface StepResult {
   changed?: { from: string; to: string; by: Reason };
 }
 /** "early" is sent once, when the first strong holder is known and other answers are still to come. */
-export type StreamLine = CheckEvent | { type: "early"; reason: string; line: string } | { type: "done"; answer: FullAnswer } | { type: "step"; result: StepResult } | { type: "error"; error: string };
+export type StreamLine = CheckEvent | { type: "early"; reason: string; line: string } | { type: "done"; answer: FullAnswer } | { type: "step"; result: StepResult } | { type: "com"; result: ComPage; /** Who holds the name, with this page. */ who: Piece[] } | { type: "error"; error: string };
 /**
  * A real run written by scripts/save-run.ts: runs/saved-run.json, where nothing was made to fail,
  * and runs/caused-failure.json, where we made one service fail.
@@ -128,6 +131,13 @@ export async function runCheck(checker: Checker, name: Name, places: string[], l
     line(earlyLine(strong.text));
   }, places, { kind, finishing, ...(anew && { anew }) }, purse, plans, priced);
   return { ...answer, verdict: judge(answer), about: ABOUT };
+}
+
+/** The answer with what is known of the page at the name's own .com. The advice, its reason and the order stay as they are. */
+export function withCom<A extends FullAnswer>(answer: A, com: ComPage, ran: RanRow[] = []): A {
+  const { reading: _, ...rest } = answer;
+  const { verdict } = answer;
+  return { ...(rest as A), followUps: { ...answer.followUps, com }, ran: [...answer.ran, ...ran], verdict: { ...verdict, lines: { ...verdict.lines, who: whoWith(verdict.lines.who, com) } } };
 }
 
 /** The websites for the kind that a source gives the leading holder, and what they change. */
@@ -265,6 +275,7 @@ const isDown = (of: { places?: PlaceResult[]; sites?: SitesResult; checks?: Answ
     .some((r) => r != null && "down" in r && r.down === true);
 };
 const STILL = "Still checking the rest.";
+const COM_WAITS = "some checks had to wait for their turn, and they come first";
 const earlyLine = (text: string): StreamLine => ({ type: "early", reason: `${text}.`, line: `Avoid. ${text}. ${STILL}` });
 
 /** For us, in the log and at /healthz. A visitor reads only that nothing can be checked, and why. */
@@ -358,6 +369,35 @@ export function createApp(options: AppOptions): Server {
     const most = checker.mostOnSites(name, leading.known.kind);
     const why = await soon(whyNot(checker, most, visitor), NO_ANSWER);
     return { next: { ...leading, starts: why === null, ...(why !== null && { why }) }, most };
+  };
+
+  /**
+   * What is known of the page at the name's own .com without a call: from a check, or saved. `reading` when it is to be read
+   * after the advice. What had to wait is asked for first, so then it is read behind that.
+   */
+  const settleCom = async (checker: Checker, name: Name, answer: FullAnswer, plans: Plans, line?: (value: StreamLine) => void): Promise<FullAnswer> => {
+    const domain = heldCom(answer);
+    if (!domain) return answer;
+    const known = knownCom(answer, domain);
+    if (known) return withCom(answer, known);
+    if (checker.hasCom(domain)) {
+      const { com, ran } = await checker.comPage(name, domain, closedPurse(COM_WAITS, null), plans, performance.now() + checker.checkMs, line);
+      return withCom(answer, com, ran);
+    }
+    return answer.mayFinish ? withCom(answer, notReadCom(domain, COM_WAITS)) : { ...answer, reading: domain };
+  };
+  /** Reads that page, when the most that it may cost is left beside the part kept for plain names. Nothing else of this check is to be paid any more. */
+  const readCom = async (checker: Checker, name: Name, domain: string, visitor: string, plans: Plans, until: number, response: ServerResponse, line?: (value: StreamLine) => void): Promise<{ com: ComPage; ran: RanRow[] }> => {
+    try {
+      const why = await soon(whyNot(checker, MOST_ON_COM, visitor), NO_ANSWER);
+      if (why !== null) return { com: notReadCom(domain, why), ran: [] };
+      const purse = stepPurse(purseOf(visitor, limit, options.credits, false).sites, MOST_ON_COM);
+      response.once("close", purse.stop);
+      if (response.destroyed) purse.stop();
+      return await checker.comPage(name, domain, purse, plans, until, line);
+    } catch {
+      return { com: notReadCom(domain, "something went wrong on our side"), ran: [] };
+    }
   };
 
   /** The price of a comparison, against what is left for one: of the day and of this visitor's share. */
@@ -455,31 +495,46 @@ export function createApp(options: AppOptions): Server {
       if (path === "/api/check") {
         const name = typed[0]!;
         if (await refused([name])) return;
+        const began = performance.now();
         const run = async (line?: (value: StreamLine) => void): Promise<FullAnswer> => {
           // It is chosen by the plans that are there, so before anything else asks for one.
           const anew = askedAnew(checker, [name], wish);
           // The free calls need not wait for the slowest plan. The paid ones begin when all is priced.
           const priced = costs(checker, [name], wish, plans);
           const answer = await runCheck(checker, name, places, line, wish.naming, purseOf(visitor, limit, options.credits, false), wish.finishing, plans, priced, anew);
-          return { ...answer, ...(await mayFinish(checker, [name], wish, visitor, plans, [answer])), ...(await outageOf(checker, isDown(answer) || (answer.verdict.unchecked != null && isSilent(answer.verdict.unchecked)))) };
+          const whole: FullAnswer = { ...answer, ...(await mayFinish(checker, [name], wish, visitor, plans, [answer])), ...(await outageOf(checker, isDown(answer) || (answer.verdict.unchecked != null && isSilent(answer.verdict.unchecked)))) };
+          return settleCom(checker, name, whole, plans, line);
         };
-        if (!streamed) return sendJson(response, 200, await run());
+        if (!streamed) {
+          const answer = await run();
+          if (!answer.reading) return sendJson(response, 200, answer);
+          const { com, ran } = await readCom(checker, name, answer.reading, visitor, plans, began + checker.checkMs, response);
+          return sendJson(response, 200, withCom(answer, com, ran));
+        }
         const mayStep = asked.get("step") === "1" && kind === "" && places.length === 0;
         return await stream<StreamLine>(response, async (line) => {
           const answer = await run(line);
           // What had to wait is asked for first, by the page. That second answer has the step then.
           const step = mayStep && !answer.mayFinish ? await nextOf(checker, name, answer, visitor) : null;
-          if (!step) return { type: "done", answer };
+          /** The last of all: the page at the .com. It ends within the time of the check, or within that of the step, which it comes after. */
+          const thenCom = async (last: StreamLine, until: number, who: Piece[]): Promise<StreamLine> => {
+            if (!answer.reading) return last;
+            line(last);
+            const { com } = await readCom(checker, name, answer.reading, visitor, plans, until, response, line);
+            return { type: "com", result: com, who: whoWith(who, com) };
+          };
+          if (!step) return thenCom({ type: "done", answer }, began + checker.checkMs, answer.verdict.lines.who);
           const { next, most } = step;
           const done: StreamLine = { type: "done", answer: { ...answer, next, ...(next.why === ROUTER_DOWN && (await outageOf(checker, true))) } };
-          if (!next.starts) return done;
+          if (!next.starts) return thenCom(done, began + checker.checkMs, answer.verdict.lines.who);
           const purse = stepPurse(purseOf(visitor, limit, options.credits, false).sites, most);
           // Who leaves, or asks for something else, has no use for it. A call that is on its way ends, and its answer is kept.
           response.once("close", purse.stop);
           if (response.destroyed) purse.stop();
           line(done);
+          const stepBegan = performance.now();
           const result = await runStep(checker, name, answer, answer.verdict, next, purse, plans, line);
-          return { type: "step", result: { ...result, ...(await outageOf(checker, isDown(result))) } };
+          return thenCom({ type: "step", result: { ...result, ...(await outageOf(checker, isDown(result))) } }, stepBegan + checker.checkMs, (result.changed ? result.verdict : answer.verdict).lines.who);
         });
       }
 
