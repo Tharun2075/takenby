@@ -81,51 +81,51 @@
      },
      {
       "routeId": "companyenrich:post:/v2/people/search",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "companyenrich:post:/v2/companies/search",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "companyenrich:get:/v2/people/search/export/{id}/results",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "companyenrich:post:/v2/geo/cities",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "companyenrich:post:/v2/geo/countries",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "twelve-data:get:/symbol_search",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "twelve-data:get:/price_target",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "twelve-data:get:/medprice",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "twelve-data:get:/typprice",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "gleif:get:/lei-records/{lei}/lei-issuer",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "gleif:get:/lei-records/{lei}/managing-lou",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "gleif:get:/lei-records/{lei}/direct-children",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "coingecko:get:/simple/price",
@@ -133,19 +133,19 @@
      },
      {
       "routeId": "coingecko:get:/onchain/search/pools",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "coingecko:get:/search",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "coingecko:get:/search/trending",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "coingecko:get:/simple/token_price/{id}",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      }
     ],
     "pinnedBecause": null,
@@ -296,51 +296,51 @@
      },
      {
       "routeId": "companyenrich:post:/v2/people/search",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "companyenrich:post:/v2/companies/search",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "companyenrich:get:/v2/people/search/export/{id}/results",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "companyenrich:post:/v2/geo/cities",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "companyenrich:post:/v2/geo/countries",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "twelve-data:get:/symbol_search",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "twelve-data:get:/price_target",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "twelve-data:get:/medprice",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "twelve-data:get:/typprice",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "gleif:get:/lei-records/{lei}/lei-issuer",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "gleif:get:/lei-records/{lei}/managing-lou",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "gleif:get:/lei-records/{lei}/direct-children",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "coingecko:get:/simple/price",
@@ -348,19 +348,19 @@
      },
      {
       "routeId": "coingecko:get:/onchain/search/pools",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "coingecko:get:/search",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "coingecko:get:/search/trending",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "coingecko:get:/simple/token_price/{id}",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      }
     ],
     "pinnedBecause": null,
@@ -415,51 +415,51 @@
      },
      {
       "routeId": "tavily:post:/feedback",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "tavily:post:/map",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "tavily:post:/crawl",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "tavily:post:/extract",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "exa:post:/v0/websets/{webset}/searches",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "exa:post:/v0/websets/preview",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "parallel:post:/v1/search",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "parallel:post:/v1/flights/search",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "parallel:post:/v1/places/search",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "parallel:post:/v1/hotels/search",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      }
     ],
     "pinnedBecause": null,
@@ -523,67 +523,67 @@
      },
      {
       "routeId": "companyenrich:post:/v2/companies/search",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "companyenrich:get:/v2/companies/enrich",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "companyenrich:get:/v2/keywords/autocomplete",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "companyenrich:get:/v2/technologies/autocomplete",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "gleif:get:/lei-records/{lei}/lei-issuer",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "gleif:get:/lei-records/{lei}/managing-lou",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "gleif:get:/lei-records/{lei}/direct-children",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "apollo:post:/labels/add_entity_ids_to_label_names",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "apollo:post:/labels/remove_entity_ids_from_label_names",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "apollo:get:/organizations/enrich",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "apollo:post:/organizations/bulk_enrich",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "apollo:post:/mixed_companies/search",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "finnhub:get:/company-news",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "finnhub:get:/stock/executive",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "finnhub:get:/stock/profile",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "finnhub:get:/stock/esg",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      }
     ],
     "pinnedBecause": null,
@@ -715,127 +715,127 @@
      },
      {
       "routeId": "gleif:get:/lei-records/{lei}/direct-children",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "gleif:get:/lei-records/{lei}/ultimate-children",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "gleif:get:/lei-records/{lei}/lei-issuer",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "tavily:post:/feedback",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "tavily:post:/org-usage",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "tavily:post:/research",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "tavily:post:/logs",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "companyenrich:get:/v2/people/search/export/{id}/results",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "companyenrich:post:/v2/companies/search",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "companyenrich:post:/v2/geo/cities",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "companyenrich:post:/v2/geo/countries",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "companyenrich:post:/v2/geo/states",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "firecrawl:post:/search",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "firecrawl:post:/search/developer",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "firecrawl:post:/search/gov",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "firecrawl:post:/search/{jobId}/feedback",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "firecrawl:get:/search/research/papers",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "openalex:get:/autocomplete/{entity_type}",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "openalex:patch:/saved-searches/{id}",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "openalex:post:/saved-searches",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "openalex:get:/saved-searches/{id}",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "openalex:get:/saved-searches",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "apollo:post:/labels/remove_entity_ids_from_label_names",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "apollo:post:/labels/add_entity_ids_to_label_names",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "apollo:post:/tasks/search",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "apollo:post:/mixed_people/api_search",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "apollo:post:/mixed_companies/search",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "exa:post:/v0/websets/{webset}/searches",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "exa:get:/monitors",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      }
     ],
     "pinnedBecause": null,
@@ -915,183 +915,183 @@
      },
      {
       "routeId": "openalex:get:/keywords/{id}",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "openalex:get:/keywords",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "openalex:get:/text/keywords",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "openalex:post:/text/keywords",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "openalex:get:/text",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "openalex:get:/domains/{id}",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "openalex:get:/domains",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "openalex:post:/saved-searches",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "openalex:get:/saved-searches/{id}",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "github:get:/search/issues",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "github:get:/search/labels",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "github:get:/search/topics",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "github:get:/search/code",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "github:get:/search/users",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "firecrawl:post:/search",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "firecrawl:post:/search/developer",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "firecrawl:post:/search/gov",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "firecrawl:post:/search/{jobId}/feedback",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "firecrawl:get:/search/research/papers",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "firecrawl:get:/search/gov",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "tavily:post:/feedback",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "tavily:post:/research",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "tavily:post:/logs",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "tavily:get:/usage",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "tavily:post:/map",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "tavily:post:/crawl",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "tavily:post:/extract",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "companyenrich:get:/v2/keywords/autocomplete",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "companyenrich:post:/v2/companies/search",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "companyenrich:post:/v2/job-postings/search",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "companyenrich:post:/v2/companies/search/export",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "companyenrich:post:/v2/people/search/export",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "companyenrich:post:/v2/people/search",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "companyenrich:get:/v2/companies/search/export/{id}/results",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "companyenrich:get:/v2/people/search/export/{id}/results",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "exa:post:/v0/websets/{webset}/searches",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "exa:post:/v0/websets/preview",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "exa:get:/v0/websets/{id}",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "parallel:post:/v1/flights/search",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "parallel:post:/v1/places/search",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "parallel:post:/v1/hotels/search",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "parallel:post:/v1/shopping/search",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "parallel:post:/v1/search",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      }
     ],
     "pinnedBecause": null,
@@ -1158,187 +1158,187 @@
      },
      {
       "routeId": "wikipedia:get:/page/talk/{title}",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "wikipedia:get:/page/talk/{title}/{revision}",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "wikipedia:get:/page/",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "wikipedia:get:/data/recommendation/article/creation/morelike/{seed_article}",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "wikipedia:get:/data/recommendation/article/creation/translation/{from_lang}",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "wikipedia:get:/data/recommendation/article/creation/translation/{from_lang}/{seed_article}",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "wikipedia:get:/data/lists/",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "wikipedia:get:/page/mobile-html/{title}",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "wikipedia:get:/page/mobile-html/{title}/{revision}",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "exa:post:/answer",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "exa:post:/contents",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "exa:post:/v0/websets/{id}",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "exa:get:/v0/websets",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "exa:delete:/monitors/{id}",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "exa:post:/v0/websets/{webset}/searches",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "exa:get:/v0/websets/{id}",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "exa:delete:/v0/webhooks/{id}",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "exa:patch:/v0/webhooks/{id}",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "exa:get:/v0/webhooks/{id}",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "exa:post:/v0/webhooks",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "firecrawl:post:/monitor",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "firecrawl:get:/agent",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "firecrawl:get:/monitor",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "firecrawl:post:/parse",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "firecrawl:get:/interact",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "firecrawl:get:/search/gov",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "firecrawl:post:/search",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "firecrawl:post:/search/developer",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "firecrawl:post:/search/gov",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "firecrawl:post:/search/{jobId}/feedback",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "firecrawl:post:/crawl",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "firecrawl:post:/map",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "firecrawl:post:/batch/scrape",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "parallel:post:/v1/hotels/search",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "parallel:post:/v1/shopping/search",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "parallel:get:/v1/monitors",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "parallel:post:/v1/extract",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "parallel:post:/v1/decisions",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "parallel:post:/v1/search",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "parallel:post:/v1/flights/search",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "parallel:post:/v1/places/search",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "parallel:post:/v1/monitors/{monitor_id}/trigger",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "parallel:get:/v1/tasks/groups/{taskgroup_id}/events",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "parallel:post:/v1/monitors/{monitor_id}/update",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      }
     ],
     "pinnedBecause": null,
@@ -1627,8 +1627,8 @@
   },
   {
    "type": "early",
-   "line": "Avoid. The company Tidepool is on tidepool.org, and 1 more company uses the name; its own page \"Download our software | Tidepool\" points to software. Still checking the rest.",
-   "reason": "The company Tidepool is on tidepool.org, and 1 more company uses the name; its own page \"Download our software | Tidepool\" points to software."
+   "reason": "The company Tidepool is on tidepool.org, and 1 more company record has the name; a page of its own website is titled \"Download our software | Tidepool\".",
+   "line": "Avoid. The company Tidepool is on tidepool.org, and 1 more company record has the name; a page of its own website is titled \"Download our software | Tidepool\". Still checking the rest."
   },
   {
    "type": "ran",
@@ -1682,171 +1682,171 @@
      },
      {
       "routeId": "wikipedia:get:/page/mobile-html-offline-resources/{title}",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "wikipedia:get:/page/mobile-html-offline-resources/{title}/{revision}",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "wikipedia:get:/page/mobile-html/{title}",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "wikipedia:get:/page/mobile-html/{title}/{revision}",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "wikipedia:get:/data/recommendation/article/creation/morelike/{seed_article}",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "wikipedia:get:/data/recommendation/article/creation/translation/{from_lang}",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "wikipedia:get:/data/recommendation/article/creation/translation/{from_lang}/{seed_article}",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "wikipedia:get:/data/lists/",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "tavily:post:/org-usage",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "tavily:post:/feedback",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "tavily:post:/logs",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "tavily:get:/usage",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "tavily:post:/map",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "tavily:post:/crawl",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "tavily:post:/extract",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "exa:post:/v0/websets/{id}",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "exa:get:/v0/websets",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "exa:delete:/monitors/{id}",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "exa:get:/monitors/{id}",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "exa:get:/v0/imports",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "exa:post:/v0/websets/{webset}/searches",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "exa:get:/v0/websets/{id}",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "firecrawl:post:/monitor",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "firecrawl:get:/agent",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "firecrawl:get:/monitor",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "firecrawl:post:/parse",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "firecrawl:get:/interact",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "firecrawl:get:/search/gov",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "firecrawl:post:/search",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "firecrawl:post:/search/developer",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "firecrawl:post:/search/gov",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "firecrawl:post:/search/{jobId}/feedback",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "parallel:post:/v1/hotels/search",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "parallel:post:/v1/shopping/search",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "parallel:get:/v1/monitors",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "parallel:post:/v1/extract",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "parallel:post:/v1/decisions",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "parallel:post:/v1/search",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "parallel:post:/v1/flights/search",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      },
      {
       "routeId": "parallel:post:/v1/places/search",
-      "why": "needs an account we have not connected"
+      "why": "this route of theirs needs an account; others of the same service may not"
      }
     ],
     "pinnedBecause": null,
@@ -2171,51 +2171,51 @@
        },
        {
         "routeId": "companyenrich:post:/v2/people/search",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "companyenrich:post:/v2/companies/search",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "companyenrich:get:/v2/people/search/export/{id}/results",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "companyenrich:post:/v2/geo/cities",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "companyenrich:post:/v2/geo/countries",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "twelve-data:get:/symbol_search",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "twelve-data:get:/price_target",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "twelve-data:get:/medprice",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "twelve-data:get:/typprice",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "gleif:get:/lei-records/{lei}/lei-issuer",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "gleif:get:/lei-records/{lei}/managing-lou",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "gleif:get:/lei-records/{lei}/direct-children",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "coingecko:get:/simple/price",
@@ -2223,19 +2223,19 @@
        },
        {
         "routeId": "coingecko:get:/onchain/search/pools",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "coingecko:get:/search",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "coingecko:get:/search/trending",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "coingecko:get:/simple/token_price/{id}",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        }
       ],
       "pinnedBecause": null,
@@ -2341,51 +2341,51 @@
        },
        {
         "routeId": "companyenrich:post:/v2/people/search",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "companyenrich:post:/v2/companies/search",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "companyenrich:get:/v2/people/search/export/{id}/results",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "companyenrich:post:/v2/geo/cities",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "companyenrich:post:/v2/geo/countries",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "twelve-data:get:/symbol_search",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "twelve-data:get:/price_target",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "twelve-data:get:/medprice",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "twelve-data:get:/typprice",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "gleif:get:/lei-records/{lei}/lei-issuer",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "gleif:get:/lei-records/{lei}/managing-lou",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "gleif:get:/lei-records/{lei}/direct-children",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "coingecko:get:/simple/price",
@@ -2393,19 +2393,19 @@
        },
        {
         "routeId": "coingecko:get:/onchain/search/pools",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "coingecko:get:/search",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "coingecko:get:/search/trending",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "coingecko:get:/simple/token_price/{id}",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        }
       ],
       "pinnedBecause": null,
@@ -2457,51 +2457,51 @@
        },
        {
         "routeId": "tavily:post:/feedback",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "tavily:post:/map",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "tavily:post:/crawl",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "tavily:post:/extract",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "exa:post:/v0/websets/{webset}/searches",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "exa:post:/v0/websets/preview",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "parallel:post:/v1/search",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "parallel:post:/v1/flights/search",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "parallel:post:/v1/places/search",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "parallel:post:/v1/hotels/search",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        }
       ],
       "pinnedBecause": null,
@@ -2562,67 +2562,67 @@
        },
        {
         "routeId": "companyenrich:post:/v2/companies/search",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "companyenrich:get:/v2/companies/enrich",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "companyenrich:get:/v2/keywords/autocomplete",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "companyenrich:get:/v2/technologies/autocomplete",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "gleif:get:/lei-records/{lei}/lei-issuer",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "gleif:get:/lei-records/{lei}/managing-lou",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "gleif:get:/lei-records/{lei}/direct-children",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "apollo:post:/labels/add_entity_ids_to_label_names",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "apollo:post:/labels/remove_entity_ids_from_label_names",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "apollo:get:/organizations/enrich",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "apollo:post:/organizations/bulk_enrich",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "apollo:post:/mixed_companies/search",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "finnhub:get:/company-news",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "finnhub:get:/stock/executive",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "finnhub:get:/stock/profile",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "finnhub:get:/stock/esg",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        }
       ],
       "pinnedBecause": null,
@@ -2732,127 +2732,127 @@
        },
        {
         "routeId": "gleif:get:/lei-records/{lei}/direct-children",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "gleif:get:/lei-records/{lei}/ultimate-children",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "gleif:get:/lei-records/{lei}/lei-issuer",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "tavily:post:/feedback",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "tavily:post:/org-usage",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "tavily:post:/research",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "tavily:post:/logs",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "companyenrich:get:/v2/people/search/export/{id}/results",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "companyenrich:post:/v2/companies/search",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "companyenrich:post:/v2/geo/cities",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "companyenrich:post:/v2/geo/countries",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "companyenrich:post:/v2/geo/states",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "firecrawl:post:/search",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "firecrawl:post:/search/developer",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "firecrawl:post:/search/gov",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "firecrawl:post:/search/{jobId}/feedback",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "firecrawl:get:/search/research/papers",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "openalex:get:/autocomplete/{entity_type}",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "openalex:patch:/saved-searches/{id}",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "openalex:post:/saved-searches",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "openalex:get:/saved-searches/{id}",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "openalex:get:/saved-searches",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "apollo:post:/labels/remove_entity_ids_from_label_names",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "apollo:post:/labels/add_entity_ids_to_label_names",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "apollo:post:/tasks/search",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "apollo:post:/mixed_people/api_search",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "apollo:post:/mixed_companies/search",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "exa:post:/v0/websets/{webset}/searches",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "exa:get:/monitors",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        }
       ],
       "pinnedBecause": null,
@@ -2929,183 +2929,183 @@
        },
        {
         "routeId": "openalex:get:/keywords/{id}",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "openalex:get:/keywords",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "openalex:get:/text/keywords",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "openalex:post:/text/keywords",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "openalex:get:/text",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "openalex:get:/domains/{id}",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "openalex:get:/domains",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "openalex:post:/saved-searches",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "openalex:get:/saved-searches/{id}",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "github:get:/search/issues",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "github:get:/search/labels",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "github:get:/search/topics",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "github:get:/search/code",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "github:get:/search/users",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "firecrawl:post:/search",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "firecrawl:post:/search/developer",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "firecrawl:post:/search/gov",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "firecrawl:post:/search/{jobId}/feedback",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "firecrawl:get:/search/research/papers",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "firecrawl:get:/search/gov",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "tavily:post:/feedback",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "tavily:post:/research",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "tavily:post:/logs",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "tavily:get:/usage",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "tavily:post:/map",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "tavily:post:/crawl",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "tavily:post:/extract",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "companyenrich:get:/v2/keywords/autocomplete",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "companyenrich:post:/v2/companies/search",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "companyenrich:post:/v2/job-postings/search",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "companyenrich:post:/v2/companies/search/export",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "companyenrich:post:/v2/people/search/export",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "companyenrich:post:/v2/people/search",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "companyenrich:get:/v2/companies/search/export/{id}/results",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "companyenrich:get:/v2/people/search/export/{id}/results",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "exa:post:/v0/websets/{webset}/searches",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "exa:post:/v0/websets/preview",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "exa:get:/v0/websets/{id}",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "parallel:post:/v1/flights/search",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "parallel:post:/v1/places/search",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "parallel:post:/v1/hotels/search",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "parallel:post:/v1/shopping/search",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "parallel:post:/v1/search",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        }
       ],
       "pinnedBecause": null,
@@ -3169,187 +3169,187 @@
        },
        {
         "routeId": "wikipedia:get:/page/talk/{title}",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "wikipedia:get:/page/talk/{title}/{revision}",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "wikipedia:get:/page/",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "wikipedia:get:/data/recommendation/article/creation/morelike/{seed_article}",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "wikipedia:get:/data/recommendation/article/creation/translation/{from_lang}",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "wikipedia:get:/data/recommendation/article/creation/translation/{from_lang}/{seed_article}",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "wikipedia:get:/data/lists/",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "wikipedia:get:/page/mobile-html/{title}",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "wikipedia:get:/page/mobile-html/{title}/{revision}",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "exa:post:/answer",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "exa:post:/contents",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "exa:post:/v0/websets/{id}",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "exa:get:/v0/websets",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "exa:delete:/monitors/{id}",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "exa:post:/v0/websets/{webset}/searches",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "exa:get:/v0/websets/{id}",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "exa:delete:/v0/webhooks/{id}",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "exa:patch:/v0/webhooks/{id}",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "exa:get:/v0/webhooks/{id}",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "exa:post:/v0/webhooks",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "firecrawl:post:/monitor",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "firecrawl:get:/agent",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "firecrawl:get:/monitor",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "firecrawl:post:/parse",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "firecrawl:get:/interact",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "firecrawl:get:/search/gov",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "firecrawl:post:/search",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "firecrawl:post:/search/developer",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "firecrawl:post:/search/gov",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "firecrawl:post:/search/{jobId}/feedback",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "firecrawl:post:/crawl",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "firecrawl:post:/map",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "firecrawl:post:/batch/scrape",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "parallel:post:/v1/hotels/search",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "parallel:post:/v1/shopping/search",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "parallel:get:/v1/monitors",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "parallel:post:/v1/extract",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "parallel:post:/v1/decisions",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "parallel:post:/v1/search",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "parallel:post:/v1/flights/search",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "parallel:post:/v1/places/search",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "parallel:post:/v1/monitors/{monitor_id}/trigger",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "parallel:get:/v1/tasks/groups/{taskgroup_id}/events",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "parallel:post:/v1/monitors/{monitor_id}/update",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        }
       ],
       "pinnedBecause": null,
@@ -3508,171 +3508,171 @@
        },
        {
         "routeId": "wikipedia:get:/page/mobile-html-offline-resources/{title}",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "wikipedia:get:/page/mobile-html-offline-resources/{title}/{revision}",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "wikipedia:get:/page/mobile-html/{title}",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "wikipedia:get:/page/mobile-html/{title}/{revision}",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "wikipedia:get:/data/recommendation/article/creation/morelike/{seed_article}",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "wikipedia:get:/data/recommendation/article/creation/translation/{from_lang}",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "wikipedia:get:/data/recommendation/article/creation/translation/{from_lang}/{seed_article}",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "wikipedia:get:/data/lists/",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "tavily:post:/org-usage",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "tavily:post:/feedback",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "tavily:post:/logs",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "tavily:get:/usage",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "tavily:post:/map",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "tavily:post:/crawl",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "tavily:post:/extract",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "exa:post:/v0/websets/{id}",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "exa:get:/v0/websets",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "exa:delete:/monitors/{id}",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "exa:get:/monitors/{id}",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "exa:get:/v0/imports",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "exa:get:/v0/websets/{webset}/searches/{id}",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "exa:post:/v0/websets/{webset}/searches",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "exa:post:/v0/websets/{webset}/searches/{id}/cancel",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "exa:get:/v0/websets/{id}",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "firecrawl:post:/monitor",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "firecrawl:get:/agent",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "firecrawl:get:/monitor",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "firecrawl:post:/parse",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "firecrawl:get:/interact",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "firecrawl:get:/search/gov",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "firecrawl:post:/search",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "firecrawl:post:/search/developer",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "firecrawl:post:/search/gov",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "firecrawl:post:/search/{jobId}/feedback",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "parallel:post:/v1/hotels/search",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "parallel:post:/v1/shopping/search",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "parallel:get:/v1/monitors",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "parallel:post:/v1/extract",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "parallel:post:/v1/decisions",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "parallel:post:/v1/search",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "parallel:post:/v1/flights/search",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        },
        {
         "routeId": "parallel:post:/v1/places/search",
-        "why": "needs an account we have not connected"
+        "why": "this route of theirs needs an account; others of the same service may not"
        }
       ],
       "pinnedBecause": null,
@@ -3709,10 +3709,30 @@
     "verdict": {
      "label": "Avoid",
      "advice": "Avoid",
+     "shown": "Avoid",
      "notRun": null,
-     "reason": "The company Tidepool is on tidepool.org, and 1 more company record has the name; its own page \"Download our software | Tidepool\" points to software.",
-     "line": "Avoid. The company Tidepool is on tidepool.org, and 1 more company record has the name; its own page \"Download our software | Tidepool\" points to software.",
+     "reason": "The company Tidepool is on tidepool.org, and 1 more company record has the name; a page of its own website is titled \"Download our software | Tidepool\".",
+     "line": "Avoid. The company Tidepool is on tidepool.org, and 1 more company record has the name; a page of its own website is titled \"Download our software | Tidepool\".",
      "rest": "All 6 checks answered.",
+     "lines": {
+      "who": [
+       {
+        "text": "tidepool.org",
+        "url": "https://tidepool.org"
+       },
+       " (company)",
+       ", ",
+       {
+        "text": "github.com",
+        "url": "https://github.com/search?q=tidepool&type=repositories"
+       },
+       " (code project)",
+       "."
+      ],
+      "lacks": "Similar names and trademark registers were not checked.",
+      "next": "Look for another name. If you want to keep this one, search trademarks yourself first:",
+      "found": "All 6 checks answered."
+     },
      "taken": [],
      "uses": [
       {
@@ -3720,6 +3740,7 @@
        "url": "https://en.wikipedia.org/wiki/Tide_pool"
       }
      ],
+     "look": [],
      "caution": "Similar names and trademark registers were not checked.",
      "trademarks": [
       {
@@ -3743,29 +3764,30 @@
        "level": "strong",
        "check": "companies",
        "word": "Clearly in use",
-       "text": "The company Tidepool is on tidepool.org, and 1 more company record has the name; its own page \"Download our software | Tidepool\" points to software",
+       "text": "The company Tidepool is on tidepool.org, and 1 more company record has the name; a page of its own website is titled \"Download our software | Tidepool\"",
        "source": "https://tidepool.org"
       },
       {
        "level": "clash",
        "check": "domains",
-       "word": "Not available",
+       "word": "Domain",
        "text": "tidepool.com cannot be registered",
        "source": "https://www.whois.com/whois/tidepool.com"
       },
       {
        "level": "clash",
        "check": "domains",
-       "word": "Not available",
+       "word": "Domain",
        "text": "tidepool.dev, tidepool.io, tidepool.app and tidepool.ai cannot be registered",
        "source": "https://www.whois.com/whois/tidepool.dev"
       }
      ],
      "missing": [],
+     "settled": true,
      "cells": {
       "domains": {
        "state": "clash",
-       "word": "Not available",
+       "word": "Cannot be registered",
        "text": "tidepool.com, tidepool.dev, tidepool.io, tidepool.app and tidepool.ai cannot be registered",
        "source": "https://www.whois.com/whois/tidepool.com",
        "service": "vercel"
@@ -3787,7 +3809,7 @@
       "companies": {
        "state": "strong",
        "word": "Clearly in use",
-       "text": "The company Tidepool is on tidepool.org, and 1 more company record has the name; its own page \"Download our software | Tidepool\" points to software",
+       "text": "The company Tidepool is on tidepool.org, and 1 more company record has the name; a page of its own website is titled \"Download our software | Tidepool\"",
        "source": "https://tidepool.org",
        "service": "companyenrich"
       },
@@ -3805,6 +3827,41 @@
        "source": "https://www.tidepool.org/",
        "service": "exa",
        "insteadOf": "tavily"
+      }
+     },
+     "tiles": {
+      "domains": {
+       "first": [
+        "https://www.whois.com/whois/tidepool.com",
+        "https://www.whois.com/whois/tidepool.dev"
+       ],
+       "last": []
+      },
+      "legal": {
+       "first": [],
+       "last": []
+      },
+      "encyclopedia": {
+       "first": [],
+       "last": [
+        "https://en.wikipedia.org/wiki/Tide_pool"
+       ]
+      },
+      "companies": {
+       "first": [
+        "https://tidepool.org"
+       ],
+       "last": []
+      },
+      "code": {
+       "first": [
+        "https://github.com/search?q=tidepool&type=repositories"
+       ],
+       "last": []
+      },
+      "web": {
+       "first": [],
+       "last": []
       }
      },
      "notChecked": [

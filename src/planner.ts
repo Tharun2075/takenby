@@ -177,6 +177,14 @@ function fit(need: Need, route: Route, place: string | undefined): { way: Way; i
   return misfit;
 }
 
+/** Why a service was picked. `own` is the website that it belongs to. */
+export function rankSaid({ rank, of, first, own, spare }: { rank: number; of: number; first: boolean; own: string | undefined; spare: boolean }): string {
+  const said = `the router ranked it ${rank} of ${of} for this goal`;
+  return own !== undefined ? `it belongs to ${own} itself, and ${said}`
+    : spare ? `${said}; we keep it as a spare, for when the one before it fails`
+    : `${said}, and it is the ${first ? "first" : "next"} one that we may call and that takes our question`;
+}
+
 /** Keeps the best fitting route of each service, in the router's order, and says why others were dropped. */
 export function choose(need: Need, facts: SearchFacts, place?: string): Pick<Plan, "routes" | "skipped"> {
   const chosen = new Map<string, PlannedRoute>();
@@ -199,11 +207,7 @@ export function choose(need: Need, facts: SearchFacts, place?: string): Pick<Pla
   const ranked = facts.services.flatMap((s) => chosen.get(s) ?? []);
   const routes = [...ranked.filter((r) => r.way.own), ...ranked.filter((r) => !r.way.own && !r.way.spare), ...ranked.filter((r) => r.way.spare)];
   routes.forEach((route, i) => {
-    const rank = `the router ranked it ${facts.services.indexOf(route.service) + 1} of ${facts.services.length} for this goal`;
-    route.why = route.way.own
-      ? `it belongs to ${place} itself, and ${rank}`
-      : route.way.spare ? `${rank}; we keep it as a spare, for when the one before it fails`
-      : `${rank}, and it is the ${i === 0 ? "first" : "next"} one that we may call and that takes our question`;
+    route.why = rankSaid({ rank: facts.services.indexOf(route.service) + 1, of: facts.services.length, first: i === 0, own: route.way.own ? place : undefined, spare: route.way.spare === true });
   });
   return { routes, skipped };
 }

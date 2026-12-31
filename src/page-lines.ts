@@ -324,7 +324,7 @@ export function savedFrom(times: string[], moment: (iso: string) => string): str
 export const LAST_RESORT = "This route is written down in our code as the last resort";
 
 /** A saved record keeps the reason as it was written. We put this one more exactly since, and the page shows that. */
-const todays = (why: string) => (why === "needs an account we have not connected" ? "this route of theirs needs an account; others of the same service may not" : why);
+export const todays = (why: string) => (why === "needs an account we have not connected" ? "this route of theirs needs an account; others of the same service may not" : why);
 /** The reasons of src/planner.ts, as sentences about one route and about several. */
 const ABOUT_ROUTES: [RegExp, one: string, several: string][] = [
   [/^this route of theirs needs an account; others of the same service may not$/, "The route found needs an account of its own, so we did not call it; others of the same service may not", "The routes found need an account of their own, so we did not call them; others of the same services may not"],

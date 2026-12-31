@@ -505,6 +505,13 @@ The page was looked at before and after in ten states (one name, one with a kind
 and dark. Verdict, level and order are those of the commit before; `tests/step-10-levels.json` still holds them, and only the word for a domain differs.
 Measured before services that never answer: three names 37.3 seconds; when only the paid ones hang 12.5.
 
+## The sentences in the saved files, 31 December 2026: written again from what was recorded, no paid call
+
+`scripts/rejudge-runs.ts` wrote every sentence in `runs/` that our code derives from a record in the words of today: the verdict, what was said early, how the service of a
+website was chosen, and "needs an account we have not connected", now "this route of theirs needs an account; others of the same service may not". Compared before and after
+without these fields, all five files are equal: no answer, time, date or number of calls changed. The verdicts hold the fields of today, too, such as `lines`.
+What the router or a service wrote, and remarks of the moment ("saved from an earlier check"), stay as they were.
+
 ## Recorded answers
 
 `tests/fixtures/answers.json` holds real answers, cut down to the fields we read.

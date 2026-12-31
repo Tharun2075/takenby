@@ -1244,7 +1244,7 @@
     "service": "tavily",
     "ms": 7072,
     "cached": false,
-    "how": "Produck's search offered 6 services for this site, and 2 are open to us: tavily and exa. Neither is the site's own, so tavily searched the web for this site only.",
+    "how": "Produck's search offered 6 services, we took tavily, the first one that fits: a web search limited to this site. Searched during this check.",
     "state": "answered",
     "page": null,
     "exact": false,
@@ -1283,7 +1283,7 @@
     "service": "tavily",
     "ms": 7352,
     "cached": false,
-    "how": "Produck's search offered 6 services for this site, and 2 are open to us: tavily and exa. Neither is the site's own, so tavily searched the web for this site only.",
+    "how": "Produck's search offered 6 services, we took tavily, the first one that fits: a web search limited to this site. Searched during this check.",
     "state": "answered",
     "page": null,
     "exact": false,
@@ -1322,7 +1322,7 @@
     "service": "tavily",
     "ms": 7521,
     "cached": false,
-    "how": "Produck's search offered 6 services for this site, and 2 are open to us: tavily and exa. Neither is the site's own, so tavily searched the web for this site only.",
+    "how": "Produck's search offered 6 services, we took tavily, the first one that fits: a web search limited to this site. Searched during this check.",
     "state": "answered",
     "page": null,
     "exact": false,
@@ -1341,7 +1341,7 @@
       "service": "tavily",
       "ms": 7072,
       "cached": false,
-      "how": "Produck's search offered 6 services for this site, and 2 are open to us: tavily and exa. Neither is the site's own, so tavily searched the web for this site only.",
+      "how": "Produck's search offered 6 services, we took tavily, the first one that fits: a web search limited to this site. Searched during this check.",
       "state": "answered",
       "page": null,
       "exact": false,
@@ -1354,7 +1354,7 @@
       "service": "tavily",
       "ms": 7521,
       "cached": false,
-      "how": "Produck's search offered 6 services for this site, and 2 are open to us: tavily and exa. Neither is the site's own, so tavily searched the web for this site only.",
+      "how": "Produck's search offered 6 services, we took tavily, the first one that fits: a web search limited to this site. Searched during this check.",
       "state": "answered",
       "page": null,
       "exact": false,
@@ -1367,7 +1367,7 @@
       "service": "tavily",
       "ms": 7352,
       "cached": false,
-      "how": "Produck's search offered 6 services for this site, and 2 are open to us: tavily and exa. Neither is the site's own, so tavily searched the web for this site only.",
+      "how": "Produck's search offered 6 services, we took tavily, the first one that fits: a web search limited to this site. Searched during this check.",
       "state": "answered",
       "page": null,
       "exact": false,
@@ -2576,12 +2576,39 @@
     "verdict": {
      "label": "Crowded",
      "advice": "Look closer",
+     "shown": "Look closer",
      "notRun": null,
      "reason": "The company Everdell is on everdell.co.uk.",
      "line": "Look closer. The company Everdell is on everdell.co.uk.",
      "rest": "All 6 checks answered. No page with exactly this name was found on pypi.org, piwheels.org and pypistats.org.",
+     "lines": {
+      "who": [
+       {
+        "text": "everdell.co.uk",
+        "url": "https://everdell.co.uk"
+       },
+       " (company)",
+       ", ",
+       {
+        "text": "Everdell",
+        "url": "https://en.wikipedia.org/wiki/Everdell"
+       },
+       " (encyclopedia)",
+       ", ",
+       {
+        "text": "github.com",
+        "url": "https://github.com/search?q=everdell&type=repositories"
+       },
+       " (code project)",
+       "."
+      ],
+      "lacks": "Similar names and trademark registers were not checked.",
+      "next": "Open the sources and see how close they are to what you make. Then search trademarks yourself:",
+      "found": "All 6 checks answered. Not found on pypi.org, piwheels.org and pypistats.org."
+     },
      "taken": [],
      "uses": [],
+     "look": [],
      "caution": "Similar names and trademark registers were not checked.",
      "trademarks": [
       {
@@ -2613,7 +2640,7 @@
        "level": "clash",
        "check": "encyclopedia",
        "word": "In use",
-       "text": "Everdell is in the encyclopedia: 2018 board game",
+       "text": "The encyclopedia has “Everdell”, an article about this: 2018 board game",
        "source": "https://en.wikipedia.org/wiki/Everdell"
       },
       {
@@ -2626,16 +2653,17 @@
       {
        "level": "clash",
        "check": "domains",
-       "word": "Not available",
+       "word": "Domain",
        "text": "everdell.com cannot be registered",
        "source": "https://www.whois.com/whois/everdell.com"
       }
      ],
      "missing": [],
+     "settled": false,
      "cells": {
       "domains": {
        "state": "clash",
-       "word": "Not available",
+       "word": "Cannot be registered",
        "text": "everdell.com cannot be registered",
        "source": "https://www.whois.com/whois/everdell.com",
        "service": "vercel"
@@ -2650,7 +2678,7 @@
       "encyclopedia": {
        "state": "clash",
        "word": "In use",
-       "text": "Everdell is in the encyclopedia: 2018 board game",
+       "text": "The encyclopedia has “Everdell”, an article about this: 2018 board game",
        "source": "https://en.wikipedia.org/wiki/Everdell",
        "service": "wikipedia"
       },
@@ -2674,6 +2702,40 @@
        "text": "5 websites write about the name, for example \"Everdell for Android\"",
        "source": "https://appbrain.com/app/everdell/com.direwolfdigital.everdell",
        "service": "tavily"
+      }
+     },
+     "tiles": {
+      "domains": {
+       "first": [
+        "https://www.whois.com/whois/everdell.com"
+       ],
+       "last": []
+      },
+      "legal": {
+       "first": [],
+       "last": []
+      },
+      "encyclopedia": {
+       "first": [
+        "https://en.wikipedia.org/wiki/Everdell"
+       ],
+       "last": []
+      },
+      "companies": {
+       "first": [
+        "https://everdell.co.uk"
+       ],
+       "last": []
+      },
+      "code": {
+       "first": [
+        "https://github.com/search?q=everdell&type=repositories"
+       ],
+       "last": []
+      },
+      "web": {
+       "first": [],
+       "last": []
       }
      },
      "notChecked": [

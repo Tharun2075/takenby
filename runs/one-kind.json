@@ -2563,7 +2563,7 @@
     "service": "tavily",
     "ms": 8959,
     "cached": false,
-    "how": "Produck's search offered 6 services for this site, and 2 are open to us: tavily and exa. Neither is the site's own, so tavily searched the web for this site only.",
+    "how": "Produck's search offered 6 services, we took tavily, the first one that fits: a web search limited to this site. Searched during this check.",
     "state": "answered",
     "page": {
      "title": "Everdell Board Game Rules – Rulebook PDF & How to Play",
@@ -3027,7 +3027,7 @@
     "service": "tavily",
     "ms": 12859,
     "cached": false,
-    "how": "Produck's search offered 6 services for this site, and 2 are open to us: tavily and exa. Neither is the site's own, so tavily searched the web for this site only.",
+    "how": "Produck's search offered 6 services, we took tavily, the first one that fits: a web search limited to this site. Searched during this check.",
     "state": "answered",
     "page": {
      "title": "Everdell | Board game recommendations 2026",
@@ -3051,8 +3051,8 @@
   },
   {
    "type": "early",
-   "line": "Avoid. boardgame.tips already lists a board game called Everdell. Still checking the rest.",
-   "reason": "boardgame.tips already lists a board game called Everdell."
+   "reason": "boardgame.tips already lists a board game called Everdell.",
+   "line": "Avoid. boardgame.tips already lists a board game called Everdell. Still checking the rest."
   },
   {
    "type": "ran",
@@ -3090,7 +3090,7 @@
     "service": "tavily",
     "ms": 29038,
     "cached": false,
-    "how": "Produck's search offered 6 services for this site, and 2 are open to us: tavily and exa. Neither is the site's own, so tavily searched the web for this site only.",
+    "how": "Produck's search offered 6 services, we took tavily, the first one that fits: a web search limited to this site. Searched during this check.",
     "state": "answered",
     "page": {
      "title": "Everdell (2018) Board Game – Board Game Guys",
@@ -3123,7 +3123,7 @@
       "service": "tavily",
       "ms": 29038,
       "cached": false,
-      "how": "Produck's search offered 6 services for this site, and 2 are open to us: tavily and exa. Neither is the site's own, so tavily searched the web for this site only.",
+      "how": "Produck's search offered 6 services, we took tavily, the first one that fits: a web search limited to this site. Searched during this check.",
       "state": "answered",
       "page": {
        "title": "Everdell (2018) Board Game – Board Game Guys",
@@ -3150,7 +3150,7 @@
       "service": "tavily",
       "ms": 8959,
       "cached": false,
-      "how": "Produck's search offered 6 services for this site, and 2 are open to us: tavily and exa. Neither is the site's own, so tavily searched the web for this site only.",
+      "how": "Produck's search offered 6 services, we took tavily, the first one that fits: a web search limited to this site. Searched during this check.",
       "state": "answered",
       "page": {
        "title": "Everdell Board Game Rules – Rulebook PDF & How to Play",
@@ -3170,7 +3170,7 @@
       "service": "tavily",
       "ms": 12859,
       "cached": false,
-      "how": "Produck's search offered 6 services for this site, and 2 are open to us: tavily and exa. Neither is the site's own, so tavily searched the web for this site only.",
+      "how": "Produck's search offered 6 services, we took tavily, the first one that fits: a web search limited to this site. Searched during this check.",
       "state": "answered",
       "page": {
        "title": "Everdell | Board game recommendations 2026",
@@ -6099,12 +6099,51 @@
     "verdict": {
      "label": "Avoid",
      "advice": "Avoid",
+     "shown": "Avoid",
      "notRun": null,
      "reason": "Everdell is already a board game: 2018 board game.",
      "line": "Avoid. Everdell is already a board game: 2018 board game.",
-     "rest": "All 6 checks answered. No page with exactly this name was found on board-game-rules.com.",
+     "rest": "All 6 checks answered. A page on board-game-rules.com mentions the name, so look yourself whether it is meant.",
+     "lines": {
+      "who": [
+       {
+        "text": "Everdell",
+        "url": "https://en.wikipedia.org/wiki/Everdell"
+       },
+       " (encyclopedia)",
+       ", ",
+       {
+        "text": "boardgameguys.com",
+        "url": "https://boardgameguys.com/everdell-2"
+       },
+       " (page)",
+       ", ",
+       {
+        "text": "boardgame.tips",
+        "url": "https://boardgame.tips/everdell"
+       },
+       " (page)",
+       ", ",
+       {
+        "text": "everdell.co.uk",
+        "url": "https://everdell.co.uk"
+       },
+       " (company)",
+       " and 1 more",
+       "."
+      ],
+      "lacks": "Similar names and trademark registers were not checked.",
+      "next": "Look for another name. If you want to keep this one, search trademarks yourself first:",
+      "found": "All 6 checks answered. A page on board-game-rules.com mentions the name, so look yourself whether it is meant."
+     },
      "taken": [],
      "uses": [],
+     "look": [
+      {
+       "title": "Everdell Board Game Rules – Rulebook PDF & How to Play",
+       "url": "https://board-game-rules.com/boardgames/everdell"
+      }
+     ],
      "caution": "Similar names and trademark registers were not checked.",
      "trademarks": [
       {
@@ -6156,16 +6195,17 @@
       {
        "level": "clash",
        "check": "domains",
-       "word": "Not available",
+       "word": "Domain",
        "text": "everdell.com cannot be registered",
        "source": "https://www.whois.com/whois/everdell.com"
       }
      ],
      "missing": [],
+     "settled": true,
      "cells": {
       "domains": {
        "state": "clash",
-       "word": "Not available",
+       "word": "Cannot be registered",
        "text": "everdell.com cannot be registered",
        "source": "https://www.whois.com/whois/everdell.com",
        "service": "vercel"
@@ -6204,6 +6244,40 @@
        "text": "5 websites write about the name, for example \"Everdell for Android\"",
        "source": "https://appbrain.com/app/everdell/com.direwolfdigital.everdell",
        "service": "tavily"
+      }
+     },
+     "tiles": {
+      "domains": {
+       "first": [
+        "https://www.whois.com/whois/everdell.com"
+       ],
+       "last": []
+      },
+      "legal": {
+       "first": [],
+       "last": []
+      },
+      "encyclopedia": {
+       "first": [
+        "https://en.wikipedia.org/wiki/Everdell"
+       ],
+       "last": []
+      },
+      "companies": {
+       "first": [
+        "https://everdell.co.uk"
+       ],
+       "last": []
+      },
+      "code": {
+       "first": [
+        "https://github.com/search?q=everdell&type=repositories"
+       ],
+       "last": []
+      },
+      "web": {
+       "first": [],
+       "last": []
       }
      },
      "notChecked": [

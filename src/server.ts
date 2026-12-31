@@ -188,14 +188,17 @@ export const savedRecords = (comparison: SavedComparison, run: SavedRun, caused:
 });
 
 /** A saved run with the verdict that the present rules give for its answers, as they came. */
-function presentRules(run: SavedRun): SavedRun {
+export function presentRules(run: SavedRun): SavedRun {
   const at = Date.parse(run.recordedAt);
   const ran = run.lines.flatMap((line) => (line.type === "ran" ? [withAges(line.row, at)] : []));
   const told = <P extends PlaceResult>(place: P): P => ({ ...place, how: howFound(place.place, ran) || place.how });
   const last = run.lines.at(-1);
   const strong = last?.type === "done" ? judge(last.answer).reasons.filter((r) => r.level === "strong") : [];
-  /** What was said early too, unless the present rules still say it so. */
-  const saidEarly = (line: Extract<StreamLine, { type: "early" }>): StreamLine => (strong[0] && !strong.some((r) => line.reason === `${r.text}.`) ? earlyLine(strong[0].text) : line);
+  /** What was said early too: the same finding, when the present rules still say it so. */
+  const saidEarly = (line: Extract<StreamLine, { type: "early" }>): StreamLine => {
+    const said = strong.find((r) => line.reason === `${r.text}.`) ?? strong[0];
+    return said ? earlyLine(said.text) : line;
+  };
   return { ...run, lines: run.lines.map((line) => (line.type === "early" ? saidEarly(line) : line.type === "ran" ? { ...line, row: withAges(line.row, at) }
     : line.type === "place" ? { ...line, result: told(line.result) }
     : line.type === "done" ? { ...line, answer: { ...line.answer, ran: line.answer.ran.map((row) => withAges(row, at)), ...(line.answer.places && { places: line.answer.places.map(told) }), verdict: judge(line.answer) } } : line)) };
