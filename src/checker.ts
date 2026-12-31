@@ -8,7 +8,7 @@ import { saysItIs, titleKinds, whatPageSays } from "./kind.ts";
 import { inTitleCase, lostInDomain, mentions, type Name, sameName, spellingsOf, titleKey } from "./names.ts";
 import { anyWords, commonSites, EXAMPLE_WORDS, MOST_FOUND, wholeSite, WORDS_ASKED } from "./sites.ts";
 import { argsFor, CODE_PLACE, missingFact, NEED_IDS, needOf, type NeedId } from "./needs.ts";
-import type { Anew, Plan, PlannedRoute, Planner } from "./planner.ts";
+import type { Anew, Planned, PlannedRoute, Planner, Plans } from "./planner.ts";
 import type { Purse } from "./purse.ts";
 import {
   codeProjects, companiesByName, domainPrices, encyclopediaPage, ENDINGS, ENTRY_KINDS, exampleHosts, type KindInput, kindPage, legalRegister, loadedPage, type MeaningsInput, meaningsPage, type MissingInput, missingPage, missingQuestion,
@@ -57,7 +57,7 @@ interface Outcome<Facts> { facts: Facts; service: string; routeId: string; cache
 /** Where a check tells its steps. */
 type Listen = (event: CheckEvent) => void;
 /** The same inside a check, with the calls it has made. */
-type Report = Listen & { asked: Asked; /** The search made anew for this check, and the moment at which at most one other check is still open. */ anew?: Promise<AskedAnew | null> | undefined; others?: (than: CheckId) => Promise<void>; purse?: Purse | undefined; /** When it must be done, as a time of performance.now(). */ until: number };
+type Report = Listen & { asked: Asked; plans: Plans; /** The search made anew for this check, and the moment at which at most one other check is still open. */ anew?: Promise<AskedAnew | null> | undefined; others?: (than: CheckId) => Promise<void>; purse?: Purse | undefined; limit: Limit };
 /** The time a whole check may take. What has no answer by then is named as not checked. */
 export const CHECK_MS = 18_500;
 /** What has to do with websites is larger work. All else belongs to the six checks. */
@@ -79,11 +79,9 @@ export interface Naming {
   finishing?: boolean | undefined;
   /** The one search that is made anew for all names together. */
   anew?: Promise<AskedAnew | null>;
-  /** When the visitor asked, by `clock()`. */
-  since?: number;
 }
 /** One search made anew during a check, for the free check whose plan is the oldest. */
-interface AskedAnew { need: CheckId; before: Plan; joined: boolean; since: number; result: Promise<Anew> }
+interface AskedAnew { need: CheckId; before: Planned; joined: boolean; since: number; result: Promise<Anew> }
 /**
  * So long the check waits for it at most, and no longer than until all others but one have ended: the visitor's result
  * must not come more than about a second later. A taken .com has a follow-up, so the domains wait less (NOTES.md).
@@ -91,6 +89,34 @@ interface AskedAnew { need: CheckId; before: Plan; joined: boolean; since: numbe
 const ANEW_MS: Partial<Record<CheckId, number>> = { domains: 1500, legal: 3000, code: 3000 };
 /** Free checks. The encyclopedia is left out: its service limits all users of the router together. */
 const MAY_BE_ANEW = ["domains", "legal", "code"] as const;
+/** When a check must be done, as a time of performance.now(). */
+interface Limit { until: number; pricing?: Pricing }
+/** Longer than any plan takes. The planner has limits of its own. */
+const PLANS_MS = 600_000;
+/**
+ * A check begins before all its plans are there: its free calls at once, and its paid ones when everything is priced.
+ * They then go in the order in which they came up, so the quickest search does not decide who gets the last lookups.
+ */
+class Pricing {
+  done = false;
+  #cameUp = 0;
+  readonly #waiting: { at: number; go: () => void }[] = [];
+  constructor(priced: Promise<unknown>, then: () => void) {
+    void priced.catch(() => {}).then(() => {
+      this.done = true;
+      then();
+      for (const { go } of this.#waiting.sort((a, b) => a.at - b.at)) go();
+    });
+  }
+  next(): number {
+    return ++this.#cameUp;
+  }
+  turn(at: number): Promise<void> | undefined {
+    return this.done ? undefined : new Promise((go) => this.#waiting.push({ at, go }));
+  }
+}
+/** What is being named, and all names of the check when it is asked again. */
+interface CostNaming { kind: string; most: number; finishing?: Name[] | undefined }
 /** The time for those lookups, when the other names have taken what this one had. */
 const LAST_MS = 5000;
 /** What reading the found page again adds to a place. */
@@ -101,7 +127,7 @@ interface Settled { by: string | null; turn: Promise<unknown> }
 interface SitesSoFar { words: string[]; answers: (Omit<KeptSites, "words" | "sites"> & { hosts: string[] } | null)[] }
 /** Searches enough to say which sites came up more than once. */
 const ENOUGH = 2;
-interface SitesOptions { most: number; finishing?: boolean | undefined; purse?: Purse | undefined; /** Names that must not be asked as example words. */ not: Name[]; pick?: (pool: string[]) => string[] }
+interface SitesOptions { most: number; plans?: Plans; /** Of the check it belongs to. */ limit?: Limit; finishing?: boolean | undefined; purse?: Purse | undefined; /** Names that must not be asked as example words. */ not: Name[]; pick?: (pool: string[]) => string[] }
 interface KeptSites { words: string[]; service: string; routeId: string; sites: FoundSite[] }
 /** The calls of one check that are made or under way, so the same question is not sent twice. */
 type Asked = Map<string, Promise<RouteAnswer>>;
@@ -139,37 +165,53 @@ export class Checker {
     this.#now = parts.now ?? Date.now;
   }
 
-  clock(): number {
-    return this.#planner.clock();
-  }
-
   /**
    * One new search while the visitor watches, so that no check stands wholly on searches made before. For the free check
-   * whose plan is the oldest. Null when a search is or was made for this visitor anyway, `since` they asked, or when no
-   * free check has anything to ask.
+   * whose plan is the oldest. Null when a check has to wait for a search anyway, or when no free one has anything to ask.
    */
-  async askAnew(names: Name[], since = Infinity): Promise<AskedAnew | null> {
+  async askAnew(names: Name[]): Promise<AskedAnew | null> {
     const asking = MAY_BE_ANEW.filter((id) => names.some((name) => !(id === "domains" && spellingsOf(name.display).length === 0) && this.#cache.get(`${id}:${name.key}`) === undefined));
-    const plans = asking.map((need) => ({ need, plan: this.#planner.look(need, need === "code" ? CODE_PLACE : undefined) }));
-    if (plans.some(({ plan }) => plan === null || Date.parse(plan.searchedAt) >= since)) return null;
-    const [oldest] = plans.flatMap(({ need, plan }) => (plan && !this.#next(plan.routes).paid ? [{ need, plan }] : [])).sort((a, b) => Date.parse(a.plan.searchedAt) - Date.parse(b.plan.searchedAt));
+    const all = asking.map((need) => ({ need, before: this.#planner.look(need, need === "code" ? CODE_PLACE : undefined) }));
+    if (all.some(({ before }) => before === null)) return null;
+    const [oldest] = all.flatMap(({ need, before }) => (before && !this.#next(before.plan.routes).paid ? [{ need, before }] : [])).sort((a, b) => Date.parse(a.before.plan.searchedAt) - Date.parse(b.before.plan.searchedAt));
     if (!oldest) return null;
-    const { joined, result } = this.#planner.anew(oldest.need, oldest.need === "code" ? CODE_PLACE : undefined);
-    return { need: oldest.need, before: oldest.plan, joined, since: performance.now(), result };
+    return { ...oldest, since: performance.now(), ...this.#planner.anew(oldest.need, oldest.need === "code" ? CODE_PLACE : undefined) };
   }
 
   /** The new answer chooses the call when it came in time and the call stays free. Otherwise the plan that was there does. */
-  #chooseAnew({ before, joined, since }: AskedAnew, now: Anew | null): { plan: Plan; reused: boolean; came: NonNullable<SearchRow["anew"]> } {
-    const chosen = now?.plan ? this.#next(now.plan.routes) : undefined;
-    const used = now?.plan && chosen && !chosen.paid ? now.plan : null;
-    return { plan: used ?? before, reused: !used || joined, came: {
-      came: used ? "used" : !now ? "late" : now.failed ? "failed" : now.plan ? "paid" : "empty", before: this.#next(before.routes).service,
+  #chooseAnew({ before, joined, since }: AskedAnew, now: Anew | null): Planned & { came: NonNullable<SearchRow["anew"]> } {
+    const chosen = now?.planned ? this.#next(now.planned.plan.routes) : undefined;
+    const used = now?.planned && chosen && !chosen.paid ? now.planned : null;
+    return { ...(used ?? before), came: {
+      came: used ? "used" : !now ? "late" : now.failed ? "failed" : now.planned ? "paid" : "empty", before: this.#next(before.plan.routes).service,
       ms: now?.ms ?? Math.round(performance.now() - since), ...(now && { offered: now.offered }), ...(used && { chosen: chosen!.service }), ...(joined && { joined: true as const }),
     } };
   }
 
+  /** For one request, from its price to its end. */
+  plans(): Plans {
+    return this.#planner.forOne();
+  }
+
+  /** The time of a check is that for its calls, so it counts from the moment at which it is priced. */
+  #limit(priced?: Promise<unknown>): Limit {
+    const limit: Limit = { until: performance.now() + (priced ? PLANS_MS : this.#checkMs) };
+    if (priced) limit.pricing = new Pricing(priced, () => { limit.until = performance.now() + this.#checkMs; });
+    return limit;
+  }
+  /** Says once that the router's search is asked, when there is something to wait for. */
+  #tellPlans(report: Report): void {
+    const { pricing } = report.limit;
+    setImmediate(() => {
+      if (!pricing || pricing.done) return;
+      const id = ++this.#waits;
+      report({ type: "asking", id, part: "plans", service: null });
+      void pricing.turn(-1)!.then(() => report({ type: "over", id }));
+    });
+  }
+
   /** Runs the six checks and the chosen places side by side, and the follow-ups as soon as they can start. */
-  async check(name: Name, listen: Listen = () => {}, chosen: string[] = [], naming?: Naming, purse?: Purse): Promise<Answer> {
+  async check(name: Name, listen: Listen = () => {}, chosen: string[] = [], naming?: Naming, purse?: Purse, plans = this.plans(), /** Everything the check begins with is priced. */ priced?: Promise<unknown>): Promise<Answer> {
     const ran: RanRow[] = [];
     const open = new Set<CheckId>(CHECK_IDS);
     const watching: (() => void)[] = [];
@@ -182,7 +224,8 @@ export class Checker {
     const report: Report = Object.assign((event: CheckEvent) => {
       if (event.type === "ran") ran.push(event.row);
       listen(event);
-    }, { asked: new Map() as Asked, purse, until: performance.now() + this.#checkMs, anew: naming?.finishing ? undefined : naming?.anew ?? this.askAnew([name], naming?.since), others });
+    }, { asked: new Map() as Asked, plans, purse, limit: this.#limit(priced), anew: naming?.finishing ? undefined : naming?.anew ?? this.askAnew([name]), others });
+    if (priced) this.#tellPlans(report);
     const jobs = this.#jobs(name);
     /** Domains tell the reason. Companies say only that they depend on it, so that it is told once. */
     const noLabel = (id: "domains" | "companies") => (spellingsOf(name.display).length > 0 ? undefined
@@ -218,7 +261,7 @@ export class Checker {
     };
 
     // Sites chosen by hand win. Otherwise they are looked for beside the six checks, and searched as soon as they are known.
-    const finding = chosen.length === 0 && naming?.kind ? (naming.sites ?? this.sites(naming.kind, { most: naming.most ?? MOST_FOUND, not: [name], purse, finishing: naming.finishing }, report)) : undefined;
+    const finding = chosen.length === 0 && naming?.kind ? (naming.sites ?? this.sites(naming.kind, { most: naming.most ?? MOST_FOUND, not: [name], purse, finishing: naming.finishing, plans, limit: report.limit }, report)) : undefined;
     // One page that works settles it, so the pages on found sites are read again one after the other, until one does.
     const settled: Settled = { by: null, turn: Promise.resolve() };
     const lookedAt = finding
@@ -302,7 +345,7 @@ export class Checker {
       for (const ask of last) await ask();
     };
     if (last.length > 0 && naming?.last) naming.last(() => {
-      report.until = Math.max(report.until, performance.now() + LAST_MS);
+      report.limit.until = Math.max(report.limit.until, performance.now() + LAST_MS);
       return askLast();
     });
     else await askLast();
@@ -313,10 +356,10 @@ export class Checker {
    * The sites where things of this kind are listed, found by three example searches side by side. Kept for a day,
    * unless a search failed or nothing was found. Never rejects.
    */
-  async sites(kind: string, { most, not, purse, finishing, pick = anyWords }: SitesOptions, listen: Listen = () => {}): Promise<SitesResult> {
+  async sites(kind: string, { most, not, purse, finishing, plans = this.plans(), limit, pick = anyWords }: SitesOptions, listen: Listen = () => {}): Promise<SitesResult> {
     const started = performance.now();
     const earlier = finishing ? await this.#soFar(kind, not) : undefined;
-    const report: Report = Object.assign((event: CheckEvent) => listen(event), { asked: new Map() as Asked, purse, until: started + this.#checkMs });
+    const report: Report = Object.assign((event: CheckEvent) => listen(event), { asked: new Map() as Asked, plans, purse, limit: limit ?? this.#limit() });
     const done = (words: string[], service: string, cached: boolean, rest: { all: FoundSite[]; of: number } | Failed): SitesResult => {
       const savedAt = cached ? this.#cache.savedAt(earlier?.sites ? soFarKey(kind, not) : sitesKey(kind)) : undefined;
       const result: SitesResult = { kind, words, service, ms: Math.round(performance.now() - started), cached, ...(savedAt && { savedAt }),
@@ -391,17 +434,31 @@ export class Checker {
   }
 
   /** The most paid calls that looking for the sites of a kind needs, when every service answers at the first try. */
-  async sitesCost(kind: string, finishing?: Name[]): Promise<number> {
+  async sitesCost(kind: string, finishing?: Name[], plans = this.plans()): Promise<number> {
     const had = (finishing && (await this.#soFar(kind, finishing))?.had) || 0;
     if (had >= ENOUGH || this.#cache.get(sitesKey(kind))) return 0;
-    return this.#next((await this.#planner.plan("sites")).plan.routes).paid ? WORDS_ASKED - had : 0;
+    return this.#next((await plans.plan("sites")).plan.routes).paid ? WORDS_ASKED - had : 0;
   }
 
   /**
    * The most paid calls a check needs when every service answers at the first try, and whether all
    * its answers are saved. What is asked first depends on the router's search, so the plan is read.
    */
-  async cost(name: Name, chosen: string[] = [], naming?: { kind: string; most: number; /** All names of the check that is asked again. */ finishing?: Name[] | undefined }): Promise<{ paid: number; saved: boolean }> {
+  async cost(name: Name, chosen: string[] = [], naming?: CostNaming, plans = this.plans()): Promise<{ paid: number; saved: boolean }> {
+    const toAsk = await this.#toAsk(name, chosen, naming);
+    const paid = await Promise.all(toAsk.map(async ([need, place]) => {
+      return this.#next((await plans.plan(need, place)).plan.routes).paid ? 1 : 0;
+    }));
+    return { paid: paid.reduce((a: number, b) => a + b, 0), saved: toAsk.length === 0 };
+  }
+
+  /** Whether nothing must be asked for this check. No route is needed for that, so nobody waits for one. */
+  async isSaved(name: Name, chosen: string[] = [], naming?: CostNaming): Promise<boolean> {
+    return (await this.#toAsk(name, chosen, naming)).length === 0;
+  }
+
+  /** What has no saved answer, with the website. */
+  async #toAsk(name: Name, chosen: string[], naming: CostNaming | undefined): Promise<[NeedId, string?][]> {
     const isSaved = (need: NeedId, key: string) => this.#cache.get(`${need}:${key}`) !== undefined;
     const toAsk: [NeedId, string?][] = CHECK_IDS.filter((id) => !((id === "companies" || id === "domains") && spellingsOf(name.display).length === 0) &&!isSaved(id, id === "encyclopedia" ? titleKey(name.display) : name.key))
       .map((id) => (id === "code" ? [id, CODE_PLACE] : [id]));
@@ -416,10 +473,7 @@ export class Checker {
     }
     // Sites that are still to be found: most are searched through the web, as the check of the web is.
     if (!known) for (let i = 0; i < naming!.most; i++) toAsk.push(["web"], ...(this.#placesCount ? [["readback"] as [NeedId]] : []));
-    const paid = await Promise.all(toAsk.map(async ([need, place]) => {
-      return this.#next((await this.#planner.plan(need, place)).plan.routes).paid ? 1 : 0;
-    }));
-    return { paid: paid.reduce((a: number, b) => a + b, 0), saved: toAsk.length === 0 };
+    return toAsk;
   }
 
   /** What the first time has left of the searches for websites, and the sites themselves when that is enough to name them. */
@@ -479,7 +533,7 @@ export class Checker {
     const told: Report = Object.assign((event: CheckEvent) => {
       if (event.type === "ran") rows.push(event.row);
       report(event);
-    }, { asked: report.asked, purse: report.purse, until: report.until });
+    }, { asked: report.asked, plans: report.plans, purse: report.purse, limit: report.limit });
     try {
       const { facts, service, cached, savedAt } = await this.#run(job, told);
       const { page, titled } = facts;
@@ -678,14 +732,23 @@ export class Checker {
       report({ type: "asking", id, part, ...(place && { place }), ...(job.about && { about: job.about }), service });
       return work.finally(() => report({ type: "over", id }));
     };
-    const anew = part === job.need && !job.missing && MAY_BE_ANEW.some((id) => id === part) ? await report.anew : null;
-    const { came, ...planned }: { plan: Plan; reused: boolean; came?: SearchRow["anew"] } = anew?.need === part ? this.#chooseAnew(anew, await wait(null, inTime(Promise.race([anew.result, report.others!(anew.need).then(() => null)]), anew.since + ANEW_MS[anew.need]!).catch(() => null))) : await wait(null, inTime(job.missing ? this.#planner.planMissing(job.missing.id) : this.#planner.plan(job.need, job.need === "code" ? CODE_PLACE : place), report.until));
+    const { pricing } = report.limit;
+    const cameUp = pricing?.next() ?? 0;
+    const anew = !job.missing && MAY_BE_ANEW.some((id) => id === part) ? await report.anew : null;
+    let planned: Planned & { came?: NonNullable<SearchRow["anew"]> };
+    if (anew?.need === part) {
+      const enough = report.others!(anew.need).then(() => null);
+      planned = this.#chooseAnew(anew, await wait(null, inTime(Promise.race([anew.result, enough]), anew.since + ANEW_MS[anew.need]!).catch(() => null)));
+    } else {
+      const search = inTime(job.missing ? report.plans.planMissing(job.missing.id) : report.plans.plan(job.need, job.need === "code" ? CODE_PLACE : place), report.limit.until);
+      planned = await (pricing && !pricing.done ? search : wait(null, search)); // one line tells of all plans the check begins with
+    }
     const { plan } = planned;
     const reused = planned.reused && !(job.need === "places" && this.#early.delete(place!));
     if (!job.sameSearch) report({ type: "ran", row: {
-      step: "search", part, place, ...(job.missing && { again: true as const }), source: reused ? "kept" : "live", searchedAt: plan.searchedAt, asked: plan.words, servicesFound: plan.services,
+      step: "search", part, place, ...(job.missing && { again: true as const }), source: reused ? "kept" : "live", ...(planned.old && { old: true as const }), searchedAt: plan.searchedAt, ...besideOf(planned), servicesFound: plan.services,
       picked: plan.routes.map(({ service, routeId, why, detail, way, origin }) => ({ service, routeId, why, detail, ...(way.own && { own: true as const }), ...(origin === "pinned" && { pinned: true as const }) })), passedOver: plan.skipped,
-      pinnedBecause: plan.pinnedBecause ?? null, ms: reused ? 0 : plan.ms, attempts: reused ? [] : plan.attempts, ...(came && { anew: came }),
+      pinnedBecause: plan.pinnedBecause ?? null, ms: reused ? 0 : plan.ms, attempts: reused ? [] : plan.attempts, ...(planned.came && { anew: planned.came }),
     } });
 
     const need = job.missing ? missingFact(job.missing.id) : needOf(job.need);
@@ -698,7 +761,7 @@ export class Checker {
     if (job.missing && left.length === 0) throw new CallError("bad_request", "the search found no other service that is open to us");
     if (job.freeByTitle && left.every((r) => this.#pausedUntil(r.service) ?? this.#pausedUntil(r.service, this.#pausedExtras))) throw new CallError("bad_request", left.length > 0 ? `${left[0]!.service} has asked us to wait` : "no free service for it is open to us");
     while (waiting || left.length > 0) {
-      if (last && performance.now() >= report.until) break; // the first reason says more than "no time left"
+      if (last && performance.now() >= report.limit.until) break; // the first reason says more than "no time left"
       /** The part that came earlier, until it is asked for again. */
       let earlier = waiting;
       const begun = waiting?.answer;
@@ -706,6 +769,7 @@ export class Checker {
       waiting = undefined;
       let passed: PlannedRoute | undefined;
       if (!begun) {
+        if (route.paid) await pricing?.turn(cameUp);
         // While this call waited for its turn, the service may have told another one to stop.
         if (need.spaced && !route.paid) await this.#turn(route.service);
         if (this.#next(left) !== route) continue;
@@ -737,7 +801,7 @@ export class Checker {
         started = performance.now();
         earlier = undefined;
         first = asked.get(sameCall);
-        const call = first ?? this.#router.call({ service, routeId, paid: route.paid, timeoutMs: route.way.timeoutMs ?? need.timeoutMs, args, until: report.until, spender: report.purse?.[ON_WEBSITES.includes(part) ? "sites" : "checks"] });
+        const call = first ?? this.#router.call({ service, routeId, paid: route.paid, timeoutMs: route.way.timeoutMs ?? need.timeoutMs, args, until: report.limit.until, spender: report.purse?.[ON_WEBSITES.includes(part) ? "sites" : "checks"] });
         asked.set(sameCall, call);
         return wait(service, call);
       };
@@ -747,7 +811,7 @@ export class Checker {
         const parts = [answer.body];
         const mayAgain = answer.truncated && need.spaced && !route.paid;
         if (mayAgain && job.cut === "later") throw new CutShort({ route, answer, ms: Math.round(performance.now() - started), shared: first !== undefined });
-        if (mayAgain && !this.#pausedUntil(service) && !this.#pausedUntil(service, this.#pausedExtras) && performance.now() < report.until) {
+        if (mayAgain && !this.#pausedUntil(service) && !this.#pausedUntil(service, this.#pausedExtras) && performance.now() < report.limit.until) {
           done({ outcome: "unreadable", status: 200, attempts: answer.attempts, paid: answer.paid, note: "the answer was cut short, so it was asked once more" });
           await this.#turn(service);
           try {
@@ -782,6 +846,7 @@ export class Checker {
           this.#cache.set(key, { facts: nothing, service, routeId }, job.cacheHours);
           return { facts: nothing, service, routeId, cached: false };
         }
+        if (route.origin === "search" && !error.unsent && !error.noMorePaid) this.#planner.failed(planned.keys);
         noMorePaid ||= error.noMorePaid || error.heldBack;
         // A service that was never asked does not hide what the one before it answered.
         last = last && !last.unsent && error.unsent ? outlasting(last, error) : error;
@@ -809,6 +874,12 @@ export class Checker {
   }
 }
 
+/** What was asked for a plan, and apart from it what was asked at another time. */
+function besideOf({ plan, beside }: Planned): { asked: string[]; beside?: NonNullable<SearchRow["beside"]> } {
+  if (!beside) return { asked: plan.words };
+  const { words, searchedAt, reused, old, failed } = beside;
+  return { asked: plan.words.slice(0, -words.length), beside: { asked: words, source: reused ? "kept" : "live", searchedAt, ...(old && { old: true as const }), ...(failed && { failed: true as const }) } };
+}
 /** Waits no longer than the check has time. The work goes on, and its result is kept for the next check. */
 async function inTime<T>(work: Promise<T>, until: number): Promise<T> {
   let timer: NodeJS.Timeout | undefined;

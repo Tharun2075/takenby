@@ -20,7 +20,7 @@ Each has an id used in the test names. A step is done when its checks pass.
 - S1 Each need is searched, then the routes of the services found.
 - S2 `managed` / `connect_required` routes are dropped.
 - S3 Routes whose parameters do not fit are dropped, with the reason kept.
-- S4 The plan is reused for 10 minutes, then searched again.
+- S4 The plan is reused for 10 minutes, then searched again. How an older one is used: S15 to S20.
 - S5 If search fails, the written-down route is used and marked `pinned`.
 - S6 Simultaneous checks share one search.
 - S7 Every need is asked as a goal and names no service. The router's ranking decides the order.
@@ -32,6 +32,16 @@ Each has an id used in the test names. A step is done when its checks pass.
 - S12 The written-down route is tried after the found ones fail, and says what it is.
 - S13 A call is paid when the router's label or our own list says so.
 - S14 A list is read by its shape.
+- S15 After 11 quiet minutes nobody waits for a search, and the plan names its own time. After 7 hours it is searched again first.
+- S16 Two visitors at once cause one search in the background, and no more than two run side by side, beside the one that a check waits for.
+- S17 One that fails there leaves the old plan in use and is not repeated for 10 minutes.
+- S18 A failed search, and a route that failed or was refused, keep the rule of 10 minutes, also when a newer search was
+  under way at that moment.
+- S19 A request uses the plans it was priced with. "Searched in this run" is true of every search behind a plan.
+  When a plan rests on two searches made at different times, each is said with its own time.
+- S20 While a check waits for its plans, one line with the seconds says so, within half a second. Its free calls begin when their own plan is
+  there, its paid ones when everything is priced, in the order in which they came up. A comparison is priced first and
+  shows the same line (all `tests/old-plans.test.ts`).
 
 ## 4 Checks and follow-ups
 - K1 Every reader turns its recorded answer into holders with an evidence link.
@@ -396,6 +406,8 @@ Each has an id used in the test names. A step is done when its checks pass.
 - AN7 It also runs with the limit used up and with the store closed.
 - AN8 It is waited for at most 3 s, for the domains 1.5 s. None is made when the check searches anyway or has all answers saved.
 - AN9 The page shows it in the tile of its check.
+- AN10 After a quiet time the oldest plan is waited for in the same way, the others are used at once, and none is searched twice.
+  AN11 The same in a comparison.
 
 ## A missing answer (`tests/missing.test.ts`)
 - J30 A check that ends without an answer sends the router's search a new goal, for the missing fact. It names no service.

@@ -415,6 +415,12 @@ last open check, made the end up to 1,180 ms later. So a check stops waiting whe
 wait 1.5 seconds, because a taken .com is followed by one more lookup. In a calculation with 40,000 invented checks, 3 seconds
 for them made the end up to 2.5 s later.
 
+## What the first check after a start waits for, 31 December 2026
+
+Measured with the router's search alone, no call to any service. Opening the connection takes 1.0 to 1.3 s. One search takes
+about 4.4 s (1.3 to 5.5). A check needs ten, at most five at once, so they take two rounds: 9.8 and 11.1 s. All ten at once
+took 6.9 s, two at a time 20 s.
+
 ## Recorded answers
 
 `tests/fixtures/answers.json` holds real answers, cut down to the fields we read.

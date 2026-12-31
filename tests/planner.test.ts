@@ -153,8 +153,7 @@ test("S4 S6 one search serves simultaneous checks, and lasts 10 minutes; each pl
   assert.equal((await s.planner.plan("legal")).reused, true);
   assert.equal(s.searches(), 1);
   s.pass(0.2 * 60_000);
-  assert.equal((await s.planner.plan("legal")).reused, false);
-  assert.equal(s.searches(), 2);
+  assert.deepEqual([(await s.planner.plan("legal")).old, s.searches()], [true, 2], "then the old one is used while a new one is made");
 
   const github = await s.planner.plan("places", "github.com");
   const gitlab = await s.planner.plan("places", "gitlab.com");

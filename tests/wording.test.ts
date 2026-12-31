@@ -65,7 +65,8 @@ test("T5 the page says who it is for, invites several names, and claims no more 
   assert.match(page, /<label for="name">Names you are considering/);
   assert.doesNotMatch(page + script, /which service is best|by others|no reader for/);
   assert.match(page, /For code projects and web mentions, Produck’s search offers the services/);
-  assert.match(script, /kept for 10 minutes/);
+  assert.match(script, /searchedSaid\(row, clock, moment\)/);
+  assert.match(read("src/page-lines.ts"), /kept for 10 minutes/);
 });
 
 test("T14 nowhere is it claimed that every kind of thing can be checked: websites are looked for, shown, and it is said when there are none", () => {

@@ -224,13 +224,22 @@ export const sayKind = ({ kind, places, saved, resting }: { kind: string; places
   (kind || places > 0 || saved || resting ? "" : "Say what you are naming, and we also look for the websites of that kind to check.");
 
 /** The one search that was made while the visitor watched: how long it took and what came of it. */
-export function anewSaid({ anew, searchedAt }: Pick<SearchRow, "anew" | "searchedAt">, clock: (iso: string) => string): string | null {
+export function anewSaid({ anew, searchedAt, old }: Pick<SearchRow, "anew" | "searchedAt" | "old">, clock: (iso: string) => string, moment: (iso: string) => string): string | null {
   if (!anew) return null;
   const { came, ms, offered = 0, chosen, before, joined } = anew;
-  const asked = `${joined ? "Used Produck's search for another check of this moment" : "Asked Produck's search during this check"}, ${(ms / 1000).toFixed(1)} s`;
+  const asked = `${joined ? "Used a search of Produck's that was already under way" : "Asked Produck's search during this check"}, ${(ms / 1000).toFixed(1)} s`;
   if (came === "used") return `${asked}: ${count(offered, "route")} offered, ${chosen} chosen, ${chosen === before ? "as before" : `where it was ${before} before`}.`;
   const why = { late: "no answer yet", failed: "it failed", empty: "no route in it fits", paid: "what fits first there would have been a paid lookup" }[came];
-  return `${asked}: ${why}, so its answer of ${clock(searchedAt)} was used.`;
+  return `${asked}: ${why}, so its answer of ${old ? moment(searchedAt) : clock(searchedAt)} was used.`;
+}
+
+/** When the router's search was asked for what. Two searches made at different times are two sentences, each with its own time. */
+export function searchedSaid(row: Pick<SearchRow, "source" | "old" | "searchedAt" | "asked" | "beside">, clock: (iso: string) => string, moment: (iso: string) => string): string[] {
+  const said = ({ source, old, searchedAt, asked, failed }: NonNullable<SearchRow["beside"]>) => {
+    const when = source === "live" ? "in this run" : old ? `on ${moment(searchedAt)} (used for at most 6 hours)` : failed ? `at ${clock(searchedAt)}` : `at ${clock(searchedAt)} (kept for 10 minutes)`;
+    return `Asked the router's search ${when} for ${asked.map((goal) => `“${goal}”`).join(" and ")}${failed ? ", without an answer" : ""}`;
+  };
+  return [said(row), ...(row.beside ? [said(row.beside)] : [])];
 }
 
 /** A saved record keeps the reason as it was written. We put this one more exactly since, and the page shows that. */

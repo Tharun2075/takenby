@@ -4,10 +4,10 @@ import type {
 import { finishOnce, joined, joinedList, type MayFinish } from "../src/finish.ts";
 import { articleSaid, comparedSaid, isTitledWithKind, KindError, oneKind, parseKind, sitesSaid } from "../src/kind.ts";
 import { NameError, parseNames, projectName } from "../src/names.ts";
-import { addressParts, anewSaid, basicLine, chosenLine, comparedLine, failedSaid, INDEX_ONLY, leftSaid, noCompany, noPage, noProject, notCheckedLine, passedBefore, passedSaid, routerSaid, sayKind, sideLine, siteSaid, triedSaid, webRead } from "../src/page-lines.ts";
+import { addressParts, anewSaid, basicLine, chosenLine, comparedLine, failedSaid, INDEX_ONLY, leftSaid, noCompany, noPage, noProject, notCheckedLine, passedBefore, passedSaid, routerSaid, sayKind, searchedSaid, sideLine, siteSaid, triedSaid, webRead } from "../src/page-lines.ts";
 import { parsePlaces, PlacesError } from "../src/places.ts";
 import type { Attempt } from "../src/reliability.ts";
-import type { FullAnswer, FullShortlist, SavedRecords, SavedRun, ShortlistLine, ShownComparison, StreamLine } from "../src/server.ts";
+import type { CostLine, FullAnswer, FullShortlist, SavedRecords, SavedRun, ShortlistLine, ShownComparison, StreamLine } from "../src/server.ts";
 import type { Cost } from "../src/shortlist.ts";
 import { gapLines, NAMES_ITSELF, onceEach } from "../src/told.ts";
 import type { Cell, Reason } from "../src/verdict.ts";
@@ -393,10 +393,8 @@ function tryLines(attempts: Attempt[]): Node[] {
 
 /** What was asked, what came back in which order, and why one of them was chosen. */
 function searchLines(row: SearchRow): Node[] {
-  const goals = row.asked.map((goal) => `“${goal}”`).join(" and ");
-  const when = row.source === "live" ? "Asked the router's search in this run for" : `Asked the router's search at ${clock(row.searchedAt)} (kept for 10 minutes) for`;
-  const anew = anewSaid(row, clock);
-  const lines: Node[] = [...(anew ? [item(anew)] : []), item(`${when} ${goals}`)];
+  const anew = anewSaid(row, clock, moment);
+  const lines: Node[] = [...(anew ? [anew] : []), ...searchedSaid(row, clock, moment)].map((text) => item(text));
   if (row.attempts.some((a) => a.outcome !== "ok")) lines.push(...tryLines(row.attempts));
   if (row.pinnedBecause) lines.push(item(`No route came from the search (${row.pinnedBecause})`));
   else lines.push(item(`It returned, best first: ${row.servicesFound.join(", ")}`));
@@ -589,6 +587,7 @@ const waits = new Map<number, { text: string; since: number }>();
 let ticking: ReturnType<typeof setInterval> | undefined;
 const STEPS: Partial<Record<Part, string>> = { variants: "similar .com names", meanings: "other meanings of the name", repo: "details of the code project", sites: "finding websites" };
 function stepText({ part, place, about, service, name }: Asking & { name?: string }): string {
+  if (part === "plans") return "Asking Produck's search which services can do this";
   const of = name ? ` for ${name}` : "";
   const what = part === "places" ? `searching ${place}${of}` : part === "readback" ? `opening the page found on ${place}${of}` : `${STEPS[part] ?? TITLES[TILE_OF[part as keyof typeof TILE_OF]].toLowerCase()}${of}`;
   return service === null ? `Asking Produck's search for a service: ${what}` : `Asking ${service}: ${about ? `“${about}”` : what}`;
@@ -930,9 +929,22 @@ async function offer(names: string[], wish: Wish): Promise<void> {
   const start = get<HTMLButtonElement>("start");
   start.hidden = true;
   try {
-    const response = await fetch(`/api/shortlist/cost?${listQuery(names, wish)}`);
-    const cost = (await response.json()) as Cost & { error?: string };
-    if (!response.ok) throw new Error(cost.error);
+    let told: Cost | null = null;
+    await readStream<CostLine>(`/api/shortlist/cost?${listQuery(names, wish)}`, (line) => {
+      if (line.type === "error") throw new Error(line.error);
+      if (line.type === "done") told = line.cost;
+      else {
+        // Only when the price has to wait for the router's search.
+        if (get("cost").hidden) {
+          get("cost-text").textContent = "";
+          get("cost").hidden = false;
+          startClock("cost-text");
+          bringUp("cost");
+        }
+        showStep(line);
+      }
+    });
+    const cost = told! as Cost; // the stream ends with it, or throws
     // What is free still runs, and the result names what is missing.
     if (cost.paid === 0 || !cost.enough) return await compare(names, wish, cost.enough ? "" : cost.text);
     get("cost-text").textContent = cost.text;
@@ -940,10 +952,12 @@ async function offer(names: string[], wish: Wish): Promise<void> {
     start.onclick = () => void compare(names, wish);
   } catch (error) {
     button.disabled = false;
+    stopClock();
     return refuse(error);
   } finally {
     button.disabled = false;
   }
+  stopClock();
   get("cost").hidden = false;
   bringUp("cost");
 }

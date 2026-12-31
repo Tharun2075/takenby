@@ -21,6 +21,7 @@ const later = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 const open: { close(): void }[] = [];
 after(() => open.forEach((s) => s.close()));
 const clock = (iso: string) => iso.slice(11, 16);
+const HOUR = 3_600_000;
 const START = Date.parse("2026-12-30T12:00:00Z");
 
 /** A warm app. `oldest` was searched a minute before the others. `search` answers what is asked from then on. */
@@ -64,7 +65,8 @@ async function warm({ oldest = "legal", search = recordedSearch, takes = 5, paid
 }
 const rows = (a: Answer) => a.ran.filter((r): r is SearchRow => r.step === "search");
 const anewIn = (a: Answer) => rows(a).filter((r) => r.anew);
-const said = (a: Answer) => anewIn(a).map((r) => anewSaid(r, clock)!.replace(/\d+\.\d s/, "N s"));
+const moment = (iso: string) => iso.slice(0, 16);
+const said = (a: Answer) => anewIn(a).map((r) => anewSaid(r, clock, moment)!.replace(/\d+\.\d s/, "N s"));
 const ONE = "/api/check?name=Zuvaqen";
 /** The recorded answer about the register, from another service. */
 const other = (script: string) => JSON.parse(JSON.stringify(recordedSearch(script)).replaceAll("gleif", "otherreg"));
@@ -99,7 +101,7 @@ test("AN2 late, failed or empty: the plan that was there chooses the call, and t
   ];
   for (const [came, options, why] of cases) {
     const w = await warm(options);
-    const before = w.planner.look("legal")!;
+    const before = w.planner.look("legal")!.plan;
     const answer = await w.get(ONE);
     const [row] = anewIn(answer);
     assert.deepEqual([row!.anew!.came, row!.source, row!.searchedAt], [came, "kept", before.searchedAt]);
@@ -107,7 +109,7 @@ test("AN2 late, failed or empty: the plan that was there chooses the call, and t
     assert.equal(answer.checks.legal.state, "answered");
     await later(300);
     // A late one serves the next visitor. A failure takes nothing away.
-    assert.equal(w.planner.look("legal")!.searchedAt === before.searchedAt, came !== "late", came);
+    assert.equal(w.planner.look("legal")!.plan.searchedAt === before.searchedAt, came !== "late", came);
   }
 });
 
@@ -159,7 +161,7 @@ test("AN5 two visitors at once make one search, and the second uses its answer a
   assert.equal(w.state.searches.length, 1);
   const lines = both.flatMap(said).sort();
   assert.match(lines[0]!, /^Asked Produck's search during this check, N s: \d+ routes offered, gleif chosen, as before\.$/);
-  assert.match(lines[1]!, /^Used Produck's search for another check of this moment, N s: \d+ routes offered, gleif chosen, as before\.$/);
+  assert.match(lines[1]!, /^Used a search of Produck's that was already under way, N s: \d+ routes offered, gleif chosen, as before\.$/);
   assert.deepEqual(both.map((a) => anewIn(a)[0]!.source).sort(), ["kept", "live"]);
 });
 
@@ -195,15 +197,44 @@ test("AN8 it is waited for at most 1.5 s for the domains, and never when a name 
   const before = w.state.searches.length;
   await w.get(ONE);
   assert.equal(w.state.searches.length, before, "all its answers are saved");
-  // After 11 minutes every plan is looked for in the check itself, and once.
+  // After 7 hours every plan is looked for in the check itself, and once.
   const cold = await warm();
-  cold.pass(11 * 60_000);
+  cold.pass(7 * HOUR);
   const again = await cold.get(ONE);
   assert.equal(anewIn(again).length, 0);
   assert.equal(new Set(cold.state.searches).size, cold.state.searches.length, "none of them twice");
 });
 
+test("AN10 after a quiet time the oldest plan is waited for in the same way, and the others are searched for the next visitor", async () => {
+  const w = await warm();
+  w.pass(5 * HOUR);
+  const answer = await w.get(ONE);
+  const [row, ...more] = anewIn(answer);
+  assert.deepEqual([more.length, row!.part, row!.anew!.came, row!.source, row!.old], [0, "legal", "used", "live", undefined]);
+  assert.equal(row!.anew!.joined, undefined, "nobody else had asked for it");
+  assert.ok(rows(answer).filter((r) => r !== row).every((r) => r.old), "the others use the plan that is there");
+  await later(100);
+  assert.equal(new Set(w.state.searches).size, w.state.searches.length, "none is made twice");
+
+  const failing = await warm({ search: () => ({ result: null, error: { status: 500 } }) });
+  failing.pass(5 * HOUR);
+  const old = await failing.get(ONE);
+  assert.deepEqual(said(old), ["Asked Produck's search during this check, N s: it failed, so its answer of 2026-12-30T12:00 was used."], "with its day");
+  assert.equal(anewIn(old)[0]!.old, true);
+  assert.equal(old.checks.legal.state, "answered");
+});
+
+test("AN11 a comparison after a quiet time waits for one too, and nobody is said to have asked before", async () => {
+  const w = await warm();
+  w.pass(5 * HOUR);
+  const list = await w.get("/api/shortlist?names=Zuvaqen,Tavoriq");
+  const all = (list.shortlist as { ran: SearchRow[] }[] | undefined)?.flatMap((n) => n.ran ?? []) ?? [];
+  assert.ok(all.every((r) => !r.anew?.joined));
+  await later(100);
+  assert.equal(w.state.searches.filter((s) => s === searchScript(needOf("legal"))).length, 1);
+});
+
 test("AN9 the page shows it in the tile of its check, above what the search was asked", () => {
   const page = readFileSync(new URL("../web/app.ts", import.meta.url), "utf8");
-  assert.match(page, /const anew = anewSaid\(row, clock\);\s+const lines: Node\[\] = \[\.\.\.\(anew \? \[item\(anew\)\] : \[\]\), item\(/);
+  assert.match(page, /const anew = anewSaid\(row, clock, moment\);\s+const lines: Node\[\] = \[\.\.\.\(anew \? \[anew\] : \[\]\), \.\.\.searchedSaid/);
 });

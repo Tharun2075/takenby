@@ -6,6 +6,10 @@ import { type Attempt, CallError } from "./reliability.ts";
 import type { RouterClient } from "./router.ts";
 
 const PLAN_MS = 10 * 60_000;
+/** An older plan is used at once up to this age, while a new search runs for the next visitor. */
+const OLD_MS = 6 * 3_600_000;
+const IN_BACKGROUND = 2;
+const MOST_KEPT = 300;
 /** A failed search is forgotten soon, so it is tried again. */
 const FAILED_MS = 30_000;
 const SEARCH_TIMEOUT_MS = 10_000;
@@ -216,84 +220,183 @@ function together({ ...first }: Searched, second: Searched, reused: boolean): Se
   return { ...first, facts: { services, closed: [...new Set(lists.flatMap((f) => f.closed))], routes: [...routes.values()] } };
 }
 
-/** What a new search gave while an earlier plan was there. `plan` is null when it failed or offers nothing that fits. */
-export interface Anew { plan: Plan | null; ms: number; offered: number; failed: boolean }
+/** What a new search gave while an earlier plan was there. `planned` is null when it failed or offers nothing that fits. */
+export interface Anew { planned: Planned | null; ms: number; offered: number; failed: boolean }
+/** The last answer for one question, and the search for a newer one. */
+interface Kept {
+  last: Searched | null;
+  /** When that search began, and until when nobody searches again. */
+  at: number;
+  until: number;
+  /** One of its routes failed or was refused, or none fits: it is not used beyond `until`. */
+  doubtful: boolean;
+  /** How often one failed. A search clears only the doubt there was when it began. */
+  failures: number;
+  running: Promise<Searched> | null;
+  /** It waits for its turn in the background. */
+  queued: boolean;
+  /** After a failure in the background, when the next one may begin. */
+  notBefore: number;
+}
+interface Found { searched: Searched; reused: boolean; old: boolean }
+/**
+ * `reused`: not searched for this caller. `old`: older than 10 minutes. `keys` name the searches behind it, for `failed`.
+ * `beside`: a plan of a website rests on a second search. When that was not made together with the first, it has its own time.
+ */
+export interface Planned { plan: Plan; reused: boolean; old: boolean; keys: string[]; beside?: { words: string[]; searchedAt: string; reused: boolean; old: boolean; failed: boolean } }
+/** The plans of one request. What it was priced with is what it uses, also when a newer search ends meanwhile. */
+export type Plans = Pick<Planner, "plan" | "planMissing">;
 
 export class Planner {
   readonly #router: RouterClient;
   readonly #now: () => number;
-  readonly #searches = new Map<string, { result: Promise<Searched>; until: number; last?: Searched }>();
-  /** Searches made while a plan is still there, at most one for each question. */
-  readonly #anew = new Map<string, Promise<Anew>>();
+  readonly #searches = new Map<string, Kept>();
+  readonly #queue: (() => Promise<void>)[] = [];
+  #inBackground = 0;
 
   constructor(router: RouterClient, now: () => number = Date.now) {
     this.#router = router;
     this.#now = now;
   }
 
+  forOne(): Plans {
+    const seen = new Map<string, Promise<Planned>>();
+    const once = (key: string, work: () => Promise<Planned>) => {
+      const had = seen.get(key);
+      if (had) return had.then((p) => ({ ...p, reused: true, ...(p.beside && { beside: { ...p.beside, reused: true } }) }));
+      const first = work();
+      seen.set(key, first);
+      return first;
+    };
+    return { plan: (id, place) => once(searchKey(id, place), () => this.plan(id, place)), planMissing: (id) => once(`missing ${id}`, () => this.planMissing(id)) };
+  }
+
   /** Never fails: the last resort is the written-down route. `place` is the website that is asked about. */
-  async plan(id: NeedId, place?: string): Promise<{ plan: Plan; reused: boolean }> {
+  async plan(id: NeedId, place?: string): Promise<Planned> {
     const need = needOf(id, place);
-    const [{ searched, reused }, shared] = await Promise.all([this.#searchOnce(need, searchKey(id, place)), need.shared && this.#searchOnce(need.shared, id)]);
+    const own = searchKey(id, place);
+    const keys = need.shared ? [own, id] : [own];
+    // When one of two must be waited for, the other is searched beside it, so that "searched in this run" is true of both.
+    const mayBeOld = keys.every((key) => this.#isUsable(key));
+    const [first, shared] = await Promise.all([this.#searchOnce(need, own, mayBeOld, place), need.shared && this.#searchOnce(need.shared, id, mayBeOld)]);
+    const { searched, reused } = first;
     const plan = this.#planFrom(need, shared ? together(searched, shared.searched, shared.reused) : searched, place);
-    const kept = this.#searches.get(searchKey(id, place));
-    if (plan.pinnedBecause && !reused && kept) kept.until = this.#now() + FAILED_MS;
-    return { plan, reused };
+    const second = (iso: string) => iso.slice(0, 19); // the page shows no more than that
+    const apart = shared && (shared.reused !== reused || (reused && second(shared.searched.searchedAt) !== second(searched.searchedAt)));
+    const kept = this.#searches.get(own);
+    // An older answer that stayed in place of this one is not touched.
+    if (plan.pinnedBecause && kept?.last === searched) {
+      kept.doubtful = true;
+      if (!reused) kept.until = this.#now() + FAILED_MS;
+    }
+    return { plan, reused, old: first.old, keys, ...(apart && { beside: { words: need.shared!.words, searchedAt: shared.searched.searchedAt, reused: shared.reused, old: shared.old, failed: !shared.searched.facts } }) };
   }
 
   /** The same for a fact that a check could not get: a new goal, and never a written-down route. */
-  async planMissing(id: CheckId): Promise<{ plan: Plan; reused: boolean }> {
+  async planMissing(id: CheckId): Promise<Planned> {
     const need = missingFact(id);
-    const { searched, reused } = await this.#searchOnce(need, `missing ${id}`);
-    return { plan: this.#planFrom(need, searched, undefined), reused };
+    const key = `missing ${id}`;
+    const { searched, reused, old } = await this.#searchOnce(need, key, true);
+    return { plan: this.#planFrom(need, searched, undefined), reused, old, keys: [key] };
   }
 
-  /** From the last 10 minutes, or from a search that is under way, or from a new one. */
-  async #searchOnce(need: Need, key: string): Promise<{ searched: Searched; reused: boolean }> {
-    // One search at a time for one question, also when the plan has just run out.
-    const anew = this.#anew.get(key);
-    if (anew && !((this.#searches.get(key)?.until ?? 0) > this.#now())) await anew;
-    let kept = this.#searches.get(key);
-    const reused = kept !== undefined && kept.until > this.#now();
-    if (!kept || !reused) {
-      // Each website has a search of its own, so old ones must not pile up.
-      for (const [old, { until }] of this.#searches) if (until <= this.#now()) this.#searches.delete(old);
-      kept = { result: this.#search(need), until: this.#now() + PLAN_MS };
-      this.#searches.set(key, kept);
+  /** A route of these searches failed or was refused, so they are made again after 10 minutes, before anybody uses them. */
+  failed(keys: string[]): void {
+    for (const key of keys) {
+      const kept = this.#searches.get(key);
+      if (!kept) continue;
+      kept.doubtful = true;
+      kept.failures++;
     }
-    const searched = await kept.result;
-    kept.last = searched;
-    if (!searched.facts && !reused) kept.until = this.#now() + FAILED_MS;
-    return { searched, reused };
   }
 
-  /** The time by which searches are kept. */
-  clock(): number {
-    return this.#now();
+  #isUsable(key: string): boolean {
+    const kept = this.#searches.get(key);
+    return kept?.last != null && (kept.until > this.#now() || this.#isGoodOld(kept));
+  }
+  #isGoodOld(kept: Kept): boolean {
+    return kept.last?.facts != null && !kept.doubtful && kept.at + OLD_MS > this.#now();
   }
 
-  /** The plan that is there now, or null when a search has to be waited for. Asks nobody. */
-  look(id: NeedId, place?: string): Plan | null {
-    const kept = this.#searches.get(searchKey(id, place));
-    return kept?.last?.facts && kept.until > this.#now() ? this.#planFrom(needOf(id, place), kept.last, place) : null;
+  /** From the last 10 minutes; or an older one, and then a newer one is looked for in the background; or a search that is waited for. */
+  async #searchOnce(need: Need, key: string, mayBeOld: boolean, place?: string): Promise<Found> {
+    const now = this.#now();
+    const kept = this.#searches.get(key) ?? this.#remember(key);
+    // The one used last stands last, and goes last when there are too many.
+    this.#searches.delete(key);
+    this.#searches.set(key, kept);
+    if (kept.last && kept.until > now) return { searched: kept.last, reused: true, old: kept.at + PLAN_MS <= now };
+    if (mayBeOld && kept.last && this.#isGoodOld(kept)) {
+      if (!kept.running && !kept.queued && now >= kept.notBefore) this.#later(kept, need, place);
+      return { searched: kept.last, reused: true, old: true };
+    }
+    const reused = kept.running !== null;
+    return { searched: await (kept.running ?? this.#renew(kept, need, place)), reused, old: false };
   }
 
-  /** Searches again although a plan is there. Who comes while that runs gets the same answer. Only one that fits takes the place of the plan. */
-  anew(id: NeedId, place?: string): { joined: boolean; result: Promise<Anew> } {
-    const key = searchKey(id, place);
-    const running = this.#anew.get(key);
-    if (running) return { joined: true, result: running };
-    const need = needOf(id, place);
+  /** Each website has a search of its own, so old ones must not pile up. */
+  #remember(key: string): Kept {
+    for (const [old, kept] of this.#searches) {
+      if (!kept.running && !kept.queued && (this.#searches.size >= MOST_KEPT || (kept.until <= this.#now() && !this.#isGoodOld(kept)))) this.#searches.delete(old);
+    }
+    const kept: Kept = { last: null, at: 0, until: 0, doubtful: false, failures: 0, running: null, queued: false, notBefore: 0 };
+    this.#searches.set(key, kept);
+    return kept;
+  }
+
+  /** Searches, and keeps what came. An answer that may still be used is not given up for a failure. */
+  #renew(kept: Kept, need: Need, place: string | undefined): Promise<Searched> {
     const at = this.#now();
-    const result = this.#search(need).then((searched): Anew => {
-      this.#anew.delete(key);
-      const plan = searched.facts ? this.#planFrom(need, searched, place) : null;
-      const fits = plan !== null && !plan.pinnedBecause;
-      if (fits) this.#searches.set(key, { result: Promise.resolve(searched), until: at + PLAN_MS, last: searched });
-      return { plan: fits ? plan : null, ms: searched.ms, offered: searched.facts?.routes.length ?? 0, failed: !searched.facts };
+    const { failures } = kept;
+    const fits = (s: Searched | null) => s?.facts != null && choose(need, s.facts, place).routes.length > 0;
+    const running = this.#search(need).then((searched) => {
+      kept.running = null;
+      const now = this.#now();
+      const stays = kept.last?.facts != null && (kept.until > now || this.#isGoodOld(kept));
+      if (stays && (!searched.facts || (fits(kept.last) && !fits(searched)))) kept.notBefore = now + PLAN_MS;
+      else Object.assign(kept, { last: searched, at, until: searched.facts ? at + PLAN_MS : now + FAILED_MS, doubtful: kept.failures !== failures });
+      return searched;
     });
-    this.#anew.set(key, result);
-    return { joined: false, result };
+    kept.running = running;
+    return running;
+  }
+
+  /** The same for the next visitor, a few at a time: more at once would slow down the searches somebody waits for. */
+  #later(kept: Kept, need: Need, place: string | undefined): void {
+    kept.queued = true;
+    this.#queue.push(async () => {
+      kept.queued = false;
+      // Somebody may have searched it meanwhile.
+      if (!kept.running && kept.until <= this.#now()) await this.#renew(kept, need, place);
+    });
+    if (this.#inBackground < IN_BACKGROUND) void this.#work();
+  }
+  async #work(): Promise<void> {
+    this.#inBackground++;
+    for (let next = this.#queue.shift(); next; next = this.#queue.shift()) await next();
+    this.#inBackground--;
+  }
+
+  /** The plan that would be used now, or null when a search has to be waited for. Asks nobody. */
+  look(id: NeedId, place?: string): Planned | null {
+    const key = searchKey(id, place);
+    const kept = this.#searches.get(key);
+    if (!kept?.last?.facts || !this.#isUsable(key)) return null;
+    return { plan: this.#planFrom(needOf(id, place), kept.last, place), reused: true, old: kept.at + PLAN_MS <= this.#now(), keys: [key] };
+  }
+
+  /** Searches again although a plan is there. When such a search is under way already, its answer is used. */
+  anew(id: NeedId, place?: string): { joined: boolean; result: Promise<Anew> } {
+    const need = needOf(id, place);
+    const key = searchKey(id, place);
+    const kept = this.#searches.get(key) ?? this.#remember(key);
+    const joined = kept.running !== null;
+    const result = (kept.running ?? this.#renew(kept, need, place)).then((searched): Anew => {
+      const plan = searched.facts ? this.#planFrom(need, searched, place) : null;
+      const planned = plan && !plan.pinnedBecause ? { plan, reused: joined, old: false, keys: [key] } : null;
+      return { planned, ms: searched.ms, offered: searched.facts?.routes.length ?? 0, failed: !searched.facts };
+    });
+    return { joined, result };
   }
 
   #planFrom(need: Need, { facts, problem, ...rest }: Searched, place: string | undefined): Plan {

@@ -139,12 +139,16 @@ export interface SearchRow {
    * The router's search was asked anew while the visitor watched. `used`: its answer chose the call. Otherwise the plan
    * that was there did, because the answer was late, failed, held nothing that fits, or would have cost a paid call.
    */
-  anew?: { came: "used" | "late" | "failed" | "empty" | "paid"; /** How long it took, or how long it was waited for. */ ms: number; offered?: number; chosen?: string; before: string; /** Another check had asked it a moment before. */ joined?: true };
+  anew?: { came: "used" | "late" | "failed" | "empty" | "paid"; /** How long it took, or how long it was waited for. */ ms: number; offered?: number; chosen?: string; before: string; /** It was already under way for somebody else. */ joined?: true };
+  /** Kept for longer than 10 minutes. A new search was started for the next visitor. */
+  old?: true;
   /** A new question, because the check had ended without an answer. */
   again?: true;
   searchedAt: string;
   /** The goal, in the words sent to the router's search. */
   asked: string[];
+  /** Another search stands behind the plan too, made at another time. Its words are not in `asked`. */
+  beside?: { asked: string[]; source: "live" | "kept"; searchedAt: string; old?: true; /** It found nothing that could be read. */ failed?: true };
   /** In the router's order, the best match first. */
   servicesFound: string[];
   /** In the order they are tried. */
@@ -198,8 +202,8 @@ export interface Answer {
   ran: RanRow[];
 }
 
-/** What is being waited for right now. No service means the router's own search. */
-export interface Asking { id: number; part: Part; place?: string | undefined; about?: string | undefined; service: string | null }
+/** What is being waited for right now. No service means the router's own search, and "plans" all those that a check or a comparison begins with. */
+export interface Asking { id: number; part: Part | "plans"; place?: string | undefined; about?: string | undefined; service: string | null }
 export type CheckEvent =
   | ({ type: "asking" } & Asking)
   | { type: "over"; id: number }
