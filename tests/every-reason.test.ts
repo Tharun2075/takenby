@@ -135,13 +135,13 @@ test("ER5 a description that could not be read has a clause of its own, for one 
   const MISFIT = "does not take domains";
   const said = (whys: string[], services: string[]) => servicesSaid([search({ servicesFound: services, passedOver: services.flatMap((s) => whys.map((why, i) => ({ routeId: why === NONE || why === CLOSED ? s : `${s}:get:/${i}`, why }))) })]).slice(1);
   const cases: [string[], string][] = [
-    [[UNREAD], "what we found of IT has no description that we could read"],
-    [[UNREAD, UNREAD], "what we found of IT has no description that we could read"],
-    [[UNREAD, LOGIN], "what we found of IT needs a login or has no description that we could read"],
-    [[UNREAD, MISFIT], "what we found of IT does not fit our questions or has no description that we could read"],
-    [[MISFIT, UNREAD, LOGIN], "what we found of IT needs a login, does not fit our questions or has no description that we could read"],
-    [[NONE, UNREAD], "for some questions the search inside IT returned no route, and what it returned for others has no description that we could read"],
-    [[NONE, UNREAD, MISFIT], "for some questions the search inside IT returned no route, and what it returned for others needs a login, does not fit or has no description that we could read"],
+    [[UNREAD], "the description of what we found of IT could not be read"],
+    [[UNREAD, UNREAD], "the description of what we found of IT could not be read"],
+    [[UNREAD, LOGIN], "what we found of IT needs a login or has a description that could not be read"],
+    [[UNREAD, MISFIT], "what we found of IT does not fit our questions or has a description that could not be read"],
+    [[MISFIT, UNREAD, LOGIN], "what we found of IT needs a login, does not fit our questions or has a description that could not be read"],
+    [[NONE, UNREAD], "for some questions the search inside IT returned no route, and for others the description of what it returned could not be read"],
+    [[NONE, UNREAD, MISFIT], "for some questions the search inside IT returned no route, and what it returned for others needs a login, does not fit or has a description that could not be read"],
     [[LOGIN, MISFIT], "what we found of IT needs a login or does not fit our questions"],
   ];
   for (const [whys, clause] of cases) {
