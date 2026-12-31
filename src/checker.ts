@@ -891,7 +891,7 @@ export class Checker {
       };
       const failedWith = (error: CallError, extra = job.freeByTitle === true) => {
         if (error.status === 429 && error.layer === "inner") (extra ? this.#pausedExtras : this.#paused).set(service, this.#now() + (error.retryAfterMs ?? PAUSE_MS));
-        return { outcome: error.kind, status: error.status ?? null, attempts: error.attempts, paid: error.paid, note: error.down ? "the router did not answer" : error.message };
+        return { outcome: error.kind, status: error.status ?? null, attempts: error.attempts, paid: error.paid, note: error.down ? "the router or some of the services behind it did not answer" : error.message };
       };
       const read = ({ body, truncated }: Pick<RouteAnswer, "body" | "truncated">, parts = [body]): Facts => {
         if (truncated && !reader.readCut) throw new CallError("unreadable", "the service's answer was cut short", { layer: "inner" });

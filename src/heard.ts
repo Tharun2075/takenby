@@ -9,7 +9,7 @@ export type Channel = "search" | "free" | "paid";
 const CHANNELS: Channel[] = ["search", "free", "paid"];
 /** So many tries in a row without any answer are no longer one slow service. */
 const SILENT_TRIES = 3;
-const SILENT = "the router does not answer";
+const SILENT = "the router or some of the services behind it do not answer";
 
 interface Refusal { why: string; since: number; /** Something that asks for less was refused too, so it was no matter of paying. */ below: boolean }
 interface Unanswered { tries: number; since: number; /** What the last time-outs in a row were sent to: a service, or "" for a search of the router. */ late: string[]; /** It is the router, and not one slow service. */ router: boolean }
@@ -68,7 +68,7 @@ export class Heard {
     const text = trouble ? `${trouble.kind}: ${trouble.why}` : "";
     if (text === this.#said) return silent;
     this.#said = text;
-    this.#log(!trouble ? "The router answers again." : trouble.kind === "refused"
+    this.#log(!trouble ? "Calls through the router are answered again." : trouble.kind === "refused"
       ? `No paid call can run: ${trouble.why}. Look at the key (PRODUCK_API_KEY), the plan and the credits in the Produck dashboard. Checks are still tried.`
       : `No paid call can run: ${trouble.why}. None is sent for a while.`);
     return silent;
@@ -80,7 +80,7 @@ export class Heard {
     const last = refused.at(-1);
     if (last) return { kind: "refused", why: last.why, since: Math.min(...refused.map((r) => r.since)) };
     if (this.#unanswered?.router && this.#unanswered.tries >= SILENT_TRIES) return { kind: "no answer", why: SILENT, since: this.#unanswered.since };
-    if (this.#paidUnanswered?.router && this.#paidUnanswered.tries >= SILENT_TRIES) return { kind: "no answer", why: "the paid services do not answer", since: this.#paidUnanswered.since };
+    if (this.#paidUnanswered?.router && this.#paidUnanswered.tries >= SILENT_TRIES) return { kind: "no answer", why: "the router or some of the paid services behind it do not answer", since: this.#paidUnanswered.since };
     return null;
   }
 

@@ -456,13 +456,13 @@ saved and costs nothing. Rules in `src/shortlist.ts`:
 - **Nothing answered** (`src/unchecked.ts`): the result is that the name could not be checked now, which says nothing about
   it, and the reason once. When the router itself refused, that alone is the reason. `/healthz` reports what the router's last answers
   were (`src/heard.ts`).
-- **The router itself is down** (`src/outage.ts`, in the same store): it answers 5xx, cannot be reached, or lets three tries in a row
+- **The router is down, or several services behind it hang** (`src/outage.ts`, in the same store): the router answers 5xx, cannot be reached, or lets three tries in a row
   time out that went to more than one service or to its search. One service that hangs alone is no outage: its time-outs are failures of that service. Then no paid call is sent for 60 seconds, in any check and any process: no second try, no spare, no website search. Free
   calls keep their second try. After that one paid call goes first; the others wait for it, and go when it was answered. When it fails,
   the pause starts again. An error of one service inside a good answer of the router is not meant.
 - **One outage is one failure**: all paid calls without an answer, from the first until one is answered again, also the time-outs before it was clear, count once in the
   failures of 24 hours, whoever made them. In the counts of the day, the event and the visitor each still counts.
-- **The page says** that Produck did not answer, that this says nothing about the name, what was checked and what was not, with a
+- **The page says** that Produck or some of the services behind it did not answer, that this says nothing about the name, what was checked and what was not, with a
   button "Try again". In the pause it sends nothing and says in how many seconds. After it, it asks only for what is missing.
 - **The gate** (`src/gate.ts`), in the same store: a paid call takes one of `PAID_AT_ONCE` slots, or waits for one within
   the time of its check. A slot ends by itself after 30 s, so a process that dies keeps none. Each paid call that was
@@ -497,7 +497,7 @@ saved and costs nothing. Rules in `src/shortlist.ts`:
   under, in one step in the store. So it never lowers a number that a person has set since; that may then be a little high.
 - **Of several reasons to rest the one that ends last is told**: the event and the router's credits have no known end,
   then the failures of 24 hours or the day, whichever ends later, then the visitor's share.
-- **`/healthz`** is always a 200. `paidLookups` is `open`, or `resting:` with the reason, or `paused:` while the router is down, and since when. The store has 1 second for all
+- **`/healthz`** is always a 200. `paidLookups` is `open`, or `resting:` with the reason, or `paused:` while the router is down or several services behind it hang, and since when. The store has 1 second for all
   its answers together. Render gives a health check 5 seconds.
 - **Without a key** the server starts, shows what is saved, and answers a new check with 503 and one
   sentence that says how to add a key.
@@ -539,7 +539,7 @@ come for 60 seconds the page stops waiting, says so, and keeps what was found. O
 - Node 22 runs the TypeScript directly, and the server takes the types out of the
   page script when it starts. There is no build step.
 - `node:http`, no web framework. Direct packages: the MCP SDK, zod and parse5 (all MIT).
-- One retry, only for 429, 5xx, a timeout and network faults, and none for a paid call while the router itself is down, or after a timeout when no time would be left for the next service. A second try of a paid call
+- One retry, only for 429, 5xx, a timeout and network faults, and none for a paid call while the router is down or several services behind it hang, or after a timeout when no time would be left for the next service. A second try of a paid call
   counts as one more credit, as the first one may have gone through. A try or a service that never got its turn, or was
   stopped by our own limit, never hides the error of the one before it.
 - The credit price of a route is not published. The limits count each try of an `instant` route as one call and

@@ -535,7 +535,7 @@ export const containSaid = (total: number, read: number): string => `${count(tot
 export const againFrom = (clock: string): string => `It can work from ${clock}.`;
 export const AGAIN_NOW = "It can work now.";
 export const ASKING_AGAIN = "Asking again for what is missing. What was found stays here meanwhile.";
-export const tooEarly = (seconds: number): string => `Not yet: Produck can be asked again in ${seconds} ${seconds === 1 ? "second" : "seconds"}. Nothing was used up.`;
+export const tooEarly = (seconds: number): string => `Not yet: it can work in ${seconds} ${seconds === 1 ? "second" : "seconds"}. Nothing was used up.`;
 
 /** One line for each website: its first page, and how many more there are. */
 export function onePerSite<P extends { url: string }>(pages: P[]): { page: P; more: number }[] {

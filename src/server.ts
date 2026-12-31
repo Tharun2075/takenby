@@ -421,7 +421,7 @@ export function createApp(options: AppOptions): Server {
         const trouble = options.checker?.trouble();
         const down = await pause;
         const said = [...(left > 0 ? [] : [`resting: ${why}${order ? `. ${order}` : ""}`]), ...(trouble ? [`${trouble.kind}: ${trouble.why}, since ${new Date(trouble.since).toISOString()}`] : []),
-          ...(down ? [`paused: the router did not answer, since ${new Date(down.since).toISOString()}; ${down.leftMs > 0 ? `one paid call goes first at ${new Date(down.until).toISOString()}` : "the next paid call goes first, and the others follow when it is answered"}`] : [])];
+          ...(down ? [`paused: the router or some of the services behind it did not answer, since ${new Date(down.since).toISOString()}; ${down.leftMs > 0 ? `one paid call goes first at ${new Date(down.until).toISOString()}` : "the next paid call goes first, and the others follow when it is answered"}`] : [])];
         return sendJson(response, 200, { ok: true, paidLookups: said.join("; ") || "open" });
       }
       if (!["/api/check", "/api/shortlist", "/api/shortlist/cost"].includes(path)) return sendJson(response, 404, { error: "There is nothing at this address." });

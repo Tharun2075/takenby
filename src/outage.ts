@@ -84,7 +84,7 @@ export class Outage {
         const set = await this.#store.replace([{ key: PAUSE, from: had, to: now + OUTAGE_MS, until: null }, { key: SINCE, from: since, to: (had !== undefined ? since : undefined) ?? now, until: null }]);
         // Another call may have told the same at this moment.
         if (!set) continue;
-        if (had === undefined) this.#log(`The router does not answer: ${why}. No paid call is sent for ${OUTAGE_MS / 1000} seconds, and then one goes first.`);
+        if (had === undefined) this.#log(`The router or some of the services behind it do not answer: ${why}. No paid call is sent for ${OUTAGE_MS / 1000} seconds, and then one goes first.`);
         return;
       }
     } catch { /* The store is away, and so no paid call is made. */ }
@@ -115,7 +115,7 @@ export class Outage {
       if (until === undefined) return;
       await this.#store.release(PAUSE);
       await this.#store.release(SINCE);
-      this.#log("The router answers paid calls again.");
+      this.#log("Paid calls are answered again.");
     } catch { /* As above. */ }
   }
 

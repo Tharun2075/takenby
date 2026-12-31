@@ -172,14 +172,14 @@ test("UC4 the router takes the connection and never answers: the check ends with
     await get(hanging.base, `/api/shortlist?${THREE}`);
     // On this clock a busy computer costs whole seconds. The exact time is measured below.
     assert.ok(performance.now() - from < 32_000, `${performance.now() - from} ms for three names`);
-    await holds(hanging, { reason: /^The reason: Produck, the service we search through, did not answer just now\.$/, health: /no answer: the router does not answer, since 2\d{3}-/, logged: /No paid call can run: the router does not answer\. None is sent for a while\./ });
+    await holds(hanging, { reason: /^The reason: Produck, the service we search through, or some of the services behind it did not answer just now\.$/, health: /no answer: the router or some of the services behind it do not answer, since 2\d{3}-/, logged: /No paid call can run: the router or some of the services behind it do not answer\. None is sent for a while\./ });
   });
   // Nothing at all comes back; only the calls hang, with routes that are known; only the paid calls hang.
   for (const mode of ["all", "calls", "paid"] as const) {
     const { done, ms, sent } = await hangs(t, mode);
     assert.ok(ms <= CHECK_MS + 50, `${mode}: ${ms} ms`);
     if (mode !== "paid") {
-      assert.deepEqual([done.verdict.line, done.verdict.reason], [LINE, "The reason: Produck, the service we search through, did not answer just now."], mode);
+      assert.deepEqual([done.verdict.line, done.verdict.reason], [LINE, "The reason: Produck, the service we search through, or some of the services behind it did not answer just now."], mode);
       if (mode === "all") assert.equal(sent.length, 0, "no paid call is sent when it could not end in time");
       continue;
     }
@@ -253,7 +253,7 @@ test("UC7 /healthz says since when we are refused and is open again after the ne
   assert.deepEqual([works.sent.length, await store.read(EVENT)], [0, before], "a look asks nobody and counts nothing");
   await get(base, "/api/check?name=Marlowe");
   assert.doesNotMatch((await get(base, "/healthz")).body.paidLookups, /refused:/);
-  assert.equal(log.at(-1), "The router answers again.");
+  assert.equal(log.at(-1), "Calls through the router are answered again.");
 });
 
 test("UC8 what the last answers mean: a free answer does not open what is closed for paid calls, one refusing service or one slow call closes nothing", () => {
@@ -300,7 +300,7 @@ test("UC8 what the last answers mean: a free answer does not open what is closed
   slow.tell("paid", late, "one");
   assert.equal(slow.trouble(), null, "one service alone, however often");
   slow.tell("paid", late, "two");
-  assert.equal(slow.trouble()!.why, "the paid services do not answer");
+  assert.equal(slow.trouble()!.why, "the router or some of the paid services behind it do not answer");
   slow.tell("paid", errorFromStatus(500, "inner"));
   assert.equal(slow.trouble(), null);
 });

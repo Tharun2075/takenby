@@ -43,6 +43,15 @@ input { flex: 1 1 200px; min-width: 0; height: 48px; padding: 0 14px; font: inhe
 button { height: 48px; padding: 0 24px; font: inherit; font-weight: 600; color: var(--on-accent); background: var(--accent); border: 0; border-radius: var(--radius); cursor: pointer; }
 button:disabled, button[aria-disabled="true"] { opacity: 0.6; cursor: default; }
 
+/* When the script has not come after 8 seconds, this shows by itself: only the script takes it away. Until then it takes no room, and its margin takes back the gap of the row. */
+#not-loaded { flex: 0 0 0; min-width: 0; max-height: 0; margin-left: -8px; overflow: clip; overflow-clip-margin: 6px; }
+#not-loaded p { visibility: hidden; }
+#not-loaded, #not-loaded p { animation: not-loaded 1ms step-start 8s forwards; }
+@keyframes not-loaded { to { flex-basis: 100%; max-height: 20em; margin-left: 0; visibility: visible; } }
+/* Its text is made of elements only where scripts are off. */
+noscript { flex-basis: 100%; }
+noscript:has(p) + #not-loaded { display: none; }
+
 form #name, form #kind { flex-basis: 100%; }
 /* Smaller than the field above it, which wins no attention from here. */
 .by-hand { margin: 0; font-size: 0.875rem; }

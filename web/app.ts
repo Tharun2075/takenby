@@ -1428,6 +1428,7 @@ get("example").addEventListener("click", async () => {
 // Until here the browser alone would have sent the form, which starts a live check. Nothing that is loaded later is needed for a press.
 button.disabled = false;
 get<HTMLButtonElement>("example").disabled = false;
+get("not-loaded").remove();
 get("empty").addEventListener("click", () => {
   touched = true;
   for (const field of [input, kindInput, placesInput]) {

@@ -1,7 +1,7 @@
 /** A reason is told once on the page. Used by the page itself. */
 
-/** What a visitor reads when the router itself is down. The status stands in the record and in our log. */
-export const ROUTER_DOWN = "Produck, the service we search through, did not answer just now";
+/** What a visitor reads when the router is down, or when several services behind it hang: from here the two look the same. The status stands in the record and in our log. */
+export const ROUTER_DOWN = "Produck, the service we search through, or some of the services behind it did not answer just now";
 
 export interface Untold { what: string; why: string; /** What was tried after it. */ then?: string | undefined }
 

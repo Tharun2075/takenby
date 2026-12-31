@@ -136,7 +136,9 @@ test("F1 the first screen shows a finished saved result: its finding big, how it
   for (const typed of [kinds[0]!.run.name, kinds[0]!.run.kind!, ...kinds.flatMap(({ done }) => (done.answer.sites?.state === "answered" ? done.answer.sites.sites.map((s) => s.site) : []))]) {
     assert.ok(!`${html}${script}`.toLowerCase().includes(typed.toLowerCase()), `${typed} comes from the record`);
   }
-  assert.equal(styles.match(/@keyframes/g)?.length, 1, "one effect at most");
+  // The other one is no effect: it only shows a line after 8 seconds, in one step (tests/not-loaded.test.ts).
+  assert.deepEqual([...styles.matchAll(/@keyframes ([\w-]+)/g)].map(([, name]) => name).sort(), ["arrive", "not-loaded"], "one effect at most");
+  assert.deepEqual(styles.match(/animation: not-loaded [^;}]+/g), ["animation: not-loaded 1ms step-start 8s forwards"]);
   assert.match(styles, /prefers-reduced-motion: reduce\) \{ \.hero \.verdict \{ animation: none/);
 });
 

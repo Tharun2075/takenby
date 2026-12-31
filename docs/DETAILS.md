@@ -5,7 +5,7 @@ For developers. The [README](../README.md) says what TakenBy does and shows one 
 Three numbers. The first is from the saved test output, [test-output.txt](test-output.txt), the others from
 [the saved run](../runs/saved-run.json):
 
-- **844** automatic tests, and none fails
+- **850** automatic tests, and none fails
 - **1 of 1** failed searches in the saved run was answered by another service (a refusal that we did
   not cause)
 - **4** paid calls for that whole check, three chosen websites included
@@ -351,9 +351,9 @@ Open http://localhost:3000. All settings are explained in `.env.example`.
   wait, no call was refused or failed, and enough limited lookups are left. The page then sends the same request with
   `finish=1`, which counts like any other: each paid call, and one more of the new names a visitor may check a day. The
   answers that are there are used again. There is never a third time.
-- **When the router itself is down** (it answers 5xx, cannot be reached, or three tries in a row time out that went to more than one service or to its search), no paid call is sent for
+- **When the router is down, or several services behind it hang** (the router answers 5xx, cannot be reached, or three tries in a row time out that went to more than one service or to its search), no paid call is sent for
   60 seconds, whoever asks, also by another instance or after a restart. Then one goes first, and the others follow when it is answered.
-  The page says that Produck did not answer and that this says nothing about the name, and shows a button "Try again" that asks only for
+  The page says that Produck or some of the services behind it did not answer and that this says nothing about the name, and shows a button "Try again" that asks only for
   what is missing. In those 60 seconds it sends nothing and says how long is left. All paid calls that one outage hits count as **one** failure in the
   next point, also the time-outs before it was clear; for the limits of the day, the event and the visitor each one still counts ([src/outage.ts:14](../src/outage.ts#L14)).
 - **When one service hangs** and the others answer, that is no outage: each of its time-outs is a failure of its own, and the next service is asked.
@@ -404,9 +404,9 @@ deploys by itself, and we have not deployed it.
    most. While paid lookups rest, or the store is slow, it stays a 200, and the field says `resting:` and why. When it
    says that the store refuses to count, waiting does not help: the server's log has the store's own word for it.
    It also says when the router's last answers were refusals (`refused:`, for the key, the plan or the credits) or when none
-   came (`no answer:`), why, and since when, until the next good answer ([src/heard.ts:45](../src/heard.ts#L45)). A good answer to a free
+   came from it or from some of the services behind it (`no answer:`), why, and since when, until the next good answer ([src/heard.ts:45](../src/heard.ts#L45)). A good answer to a free
    call does not end a refusal that only paid calls met. This opens and closes no count, and no call is made for it. While the router is
-   down it says `paused:`, since when, and when the next paid call goes first. A server that has just started knows it from its first searches.
+   down, or several services behind it hang, it says `paused:`, since when, and when the next paid call goes first. A server that has just started knows it from its first searches.
 4. Check the visitor's address. `ADDRESS_HEADER` is `cf-connecting-ip`, which Cloudflare sets in
    front of Render. Render does not document it and **we have not tried it there**. Do one new check
    from a computer and one from a phone on mobile data with `VISITOR_CREDITS=2`: both must be complete. If

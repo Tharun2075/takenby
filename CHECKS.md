@@ -621,6 +621,9 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
   seen without a press. What a word means stands apart from the holders. When no line comes for 60 seconds the page says so and keeps what was found.
 - FS9 (`tests/first-screen.test.ts`) Check, Enter and the live button do nothing before the script runs, held back for 3 seconds; then Check opens the saved run without a call.
   FS10 They also work when what the page loads later fails.
+- NL1 to NL4 (`tests/not-loaded.test.ts`) In a real browser. When `/app.js` or a module it imports fails or never comes, the page says after 8 seconds under Check that it did not
+  load fully, with a link that reloads it; until then the line is not read out, takes no focus and no click. It goes when the script comes late. On a normal
+  load it is never shown and nothing moves. Without JavaScript another line stands there at once.
 - CW11 (`tests/counted-words.test.ts`) With `HELD_BALANCE` at 0, 25, 50, 75, 100, 150 and 200, one test each: what is said of the lookups that are
   kept is true, and never more are kept than there are. CW12 A project with one star reads "1 star".
 - SW1 to SW3 (`tests/saved-words.test.ts`) No file in `runs/` holds a derived sentence that the code of today would not write. An old one is found wherever it

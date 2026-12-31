@@ -141,7 +141,7 @@ test("OT6 up again after 30 seconds the pause still holds and asking again spend
   const held = await w.get(`${ONE}&finish=1`);
   assert.equal(w.paid(), before, "pressed in the pause: zero paid calls");
   assert.ok(held.outage!.seconds > 20 && held.outage!.seconds <= 30, `${held.outage!.seconds}`);
-  assert.match(await w.get<{ paidLookups: string }>("/healthz").then((h) => h.paidLookups), /paused: the router did not answer, since 2\d{3}-.+Z; one paid call goes first at 2\d{3}-/);
+  assert.match(await w.get<{ paidLookups: string }>("/healthz").then((h) => h.paidLookups), /paused: the router or some of the services behind it did not answer, since 2\d{3}-.+Z; one paid call goes first at 2\d{3}-/);
 
   w.ahead = 70_000;
   assert.match(await w.get<{ paidLookups: string }>("/healthz").then((h) => h.paidLookups), /the next paid call goes first, and the others follow when it is answered$/);
@@ -153,7 +153,7 @@ test("OT6 up again after 30 seconds the pause still holds and asking again spend
   assert.ok(routes.length > 0 && routes.every((route) => PAID.test(route)), `only what was missing: ${routes}`);
   assert.equal(await w.failures(), 1);
   assert.equal((await w.get<{ paidLookups: string }>("/healthz")).paidLookups, "open");
-  assert.equal(w.log.filter((text) => /^The router answers paid calls again/.test(text)).length, 1);
+  assert.equal(w.log.filter((text) => /^Paid calls are answered again\.$/.test(text)).length, 1);
 });
 
 test("OT7 when the one that goes first fails too, the pause starts anew and the count does not rise; the others wait for it", async () => {
@@ -284,14 +284,14 @@ test("OT14 only the first web search service hangs: the second one answers, no p
   assert.ok(rested);
   assert.equal(await failures(), 8);
   assert.match(await health(), /^resting: 8 failures of limited lookups were counted/);
-  assert.doesNotMatch(said.join(), new RegExp(`${ROUTER_DOWN}|the router did not answer`));
+  assert.doesNotMatch(said.join(), new RegExp(`${ROUTER_DOWN}|the router or some of the services behind it did not answer`));
 }));
 
 test("OT15 all paid calls hang: a pause and the true sentence, and all time-outs of the row are one failure, also those before it was clear", () => hanging(PAID, async ({ get, health, sent, failures, later, only }) => {
   const list = await get<FullShortlist>(THREE);
   assert.ok(list.outage && list.names.every((n) => n.missing.length > 0));
   assert.ok(JSON.stringify(list).includes(ROUTER_DOWN));
-  assert.match(await health(), /paused: the router did not answer/);
+  assert.match(await health(), /paused: the router or some of the services behind it did not answer/);
   assert.ok(sent.filter((s) => PAID.test(s.route_id)).length >= 3);
   assert.equal(await failures(), 1);
   for (const name of ["Tamberly", "Quillhaven", "Orbelin", "Zindlebarn"]) {
@@ -359,7 +359,7 @@ for (const width of [1280, 375, 320]) test(`OT12 at ${width} px "Try again" says
     const [before, at] = [w.paid(), await page.js(top("known"))];
     await pressAgain(page);
     await until(page, `/^Not yet/.test(${shown("again-when")})`);
-    assert.match(await page.js(shown("again-when")), /^Not yet: Produck can be asked again in \d\d seconds\. Nothing was used up\.$/);
+    assert.match(await page.js(shown("again-when")), /^Not yet: it can work in \d\d seconds\. Nothing was used up\.$/);
     await pause(150);
     assert.deepEqual([w.paid(), await page.js(top("known"))], [before, at]);
 
