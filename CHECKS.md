@@ -736,6 +736,13 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
 - D5 The most paid calls of one press, before step 13 and now, printed and inside the limits of the code.
 - D6 One whole press for Ghostty in the browser at 1280 and 375 px. D7 No sentence says what is no longer true.
 
+## What the review of step 13 found (`tests/step-13-review.test.ts`)
+- V1 With GLEIF failing and the UK register's answer saved, the page is whole after a reload, a second check, a kind button and sites by hand. So it is when any of the six tiles was drawn as failed.
+- V2 A company is called gone only for the states that end one, in UK Companies House and in GLEIF. Any other wording leaves it registered.
+- V3 An error, a robot check, a cut page or an odd answer is never told as none or as free, in all readers of registers and domains.
+- V4 A name with an entity or with marks for bold, italic or code is matched. V5 The tile says why the service in our code was taken.
+- V6 When the next service is asked, as README and page say it. V7 Chosen sites without a page are named in view beside another finding.
+
 ## 6 API and page
 - A1 `/api/check?name=` gives the whole answer as JSON.
 - A2 A bad name gets 400; too many checks get 429 with Retry-After.

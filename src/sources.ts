@@ -26,6 +26,8 @@ export function comToAsk(answer: Pick<Answer, "name" | "checks">): string | null
 }
 
 type By = Pick<SourceRead, "service" | "place" | "offered" | "insteadOf" | "saved" | "ours">;
+/** Why one that is written in our code was taken, when the search itself was the reason. */
+const noneOffered = (why: string | null): string => (/^search failed: no answer within/.test(why ?? "") ? "did not answer in time" : why?.startsWith("search failed") ? "failed" : why?.startsWith("search found only our spare") ? "gave no other" : "gave none that fits");
 /** How a service came to read the page of a source, from the rows of the run. */
 function pageBy(part: Part, service: string, ran: RanRow[]): { by: By; how: string } {
   const rows = ran.filter((r) => r.part === part);
@@ -35,7 +37,7 @@ function pageBy(part: Part, service: string, ran: RanRow[]): { by: By; how: stri
   const place = search.servicesFound.indexOf(service) + 1;
   const before = call?.switchedFrom;
   const isOurs = search.pinnedBecause !== null || call?.pinned === true || place === 0;
-  const how = isOurs ? "the one written in our code, as Produck's search gave none that fits" : place === 1 ? "which Produck's search put first"
+  const how = isOurs ? `the one written in our code${search.pinnedBecause === null && (before || call?.leftAlone) ? "" : `, as Produck's search ${noneOffered(search.pinnedBecause)}`}` : place === 1 ? "which Produck's search put first"
     : `number ${place} in the order of Produck's search${before || call?.leftAlone ? "" : " and the first that can do it"}`;
   const instead = before ? `, after ${before} had failed` : call?.leftAlone ? `, as ${call.leftAlone.service} had asked us to wait` : "";
   const insteadOf = before ?? call?.leftAlone?.service;

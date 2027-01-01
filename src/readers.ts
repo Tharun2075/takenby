@@ -55,10 +55,13 @@ function listOf(body: unknown): Listed[] {
 /** Without .in: invented .in names also come back as not available, so that answer says nothing. */
 export const ENDINGS = ["com", "dev", "io", "app", "ai"];
 
+/** An error beside an answer says that it is not the registrar's whole answer. */
+const noError = z.null().optional();
 const domainsBody = z.object({
+  error: noError, errors: noError,
   results: z.array(z.union([
-    z.object({ domain: z.string(), available: z.literal(true), price: z.number(), renewalPrice: z.number(), years: z.number(), premium: z.boolean() }),
-    z.object({ domain: z.string(), available: z.literal(false) }),
+    z.object({ domain: z.string(), available: z.literal(true), price: z.number(), renewalPrice: z.number(), years: z.number(), premium: z.boolean(), error: z.unknown().optional() }),
+    z.object({ domain: z.string(), available: z.literal(false), error: z.unknown().optional() }),
   ])),
 });
 
@@ -68,8 +71,8 @@ export const domainPrices: Reader<string[], DomainFact[]> = {
     const { results } = parse(domainsBody, body);
     return domains.map((domain): DomainFact => {
       const url = `https://www.whois.com/whois/${domain}`;
-      const found = results.find((r) => r.domain === domain);
-      if (!found) return { domain, state: "unknown", url };
+      const [found, ...more] = results.filter((r) => r.domain === domain);
+      if (!found || found.error != null || more.some((r) => r.available !== found.available)) return { domain, state: "unknown", url };
       if (!found.available) return { domain, state: "held", url };
       return { domain, state: "free", price: found.price, renewal: found.renewalPrice, years: found.years, premium: found.premium, url };
     });
@@ -79,7 +82,8 @@ export const domainPrices: Reader<string[], DomainFact[]> = {
 // ---- Legal register ------------------------------------------------------
 
 const legalBody = z.object({
-  meta: z.object({ pagination: z.object({ total: z.number() }) }),
+  errors: noError,
+  meta: z.object({ pagination: z.object({ total: z.number().int().nonnegative() }) }),
   data: z.array(z.object({
     id: z.string().regex(/^[A-Z0-9]{20}$/),
     attributes: z.object({
@@ -92,6 +96,8 @@ const legalBody = z.object({
   })),
 });
 
+/** Only the word INACTIVE ends a company. One without a state, or with one that we do not know, is still registered. */
+const isActive = ({ status }: { status?: string | null | undefined }): boolean => status?.trim().toUpperCase() !== "INACTIVE";
 export const legalRegister: Reader<Name, FactsOf["legal"]> = {
   say: (name) => ({ legalName: name.display, legalCount: 50 }),
   read: (body, name) => {
@@ -100,13 +106,13 @@ export const legalRegister: Reader<Name, FactsOf["legal"]> = {
       entities: data.filter((d) => isSameCompany(d.attributes.entity.legalName.name, name.display)).map(({ id, attributes: { entity } }) => ({
         name: entity.legalName.name,
         lei: id,
-        active: entity.status === "ACTIVE",
+        active: isActive(entity),
         country: entity.legalAddress?.country ?? "",
         url: `https://search.gleif.org/#/record/${id}`,
       })),
       total: meta.pagination.total,
       read: data.length,
-      ...closeOnly(data.filter((d) => d.attributes.entity.status === "ACTIVE").map(({ id, attributes: { entity } }) => ({ name: entity.legalName.name, source: "the company register", link: `https://search.gleif.org/#/record/${id}` })), name.display),
+      ...closeOnly(data.filter((d) => isActive(d.attributes.entity)).map(({ id, attributes: { entity } }) => ({ name: entity.legalName.name, source: "the company register", link: `https://search.gleif.org/#/record/${id}` })), name.display),
     };
   },
 };

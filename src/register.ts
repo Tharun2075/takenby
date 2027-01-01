@@ -55,36 +55,61 @@ const say = ({ url }: { url: string }): Said => ({ url, urls: [url], formats: ["
 
 // ---- UK companies ---------------------------------------------------------
 
-const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", "#39": "'", "#x27": "'", nbsp: " " };
-/** Markdown puts a backslash before a sign, and a page writes "&" as "&amp;". */
-const plain = (text: string): string => text.replace(/\\([\\`*_{}[\]()#+\-.!<>|~&/'])/g, "$1").replace(/&(#?\w+);/g, (all, name: string) => ENTITIES[name.toLowerCase()] ?? all);
+const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", lsquo: "‘", rsquo: "’", nbsp: " " };
+/** The sign with this number, or null when no sign can be shown for it. */
+const signOf = (code: number): string | null => (code === 160 ? " " : code < 32 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff) ? null : String.fromCodePoint(code));
+/** Without the marks for bold, italic and code around words. One with a backslash before it belongs to the text. */
+const unmarked = (text: string): string => {
+  const less = text.replace(/(?<!\\)(\*{1,3}|`+)(?=\S)(.+?)(?<=[^\s\\])\1/g, "$2").replace(/(?<![\\\p{L}\p{N}])(_{1,3})(?=\S)(.+?)(?<=[^\s\\])\1(?![\p{L}\p{N}])/gu, "$2");
+  return less === text ? text : unmarked(less);
+};
+/** Markdown puts a backslash before a sign, and a page writes "&" as "&amp;" or "&#038;". */
+const plain = (text: string): string => unmarked(text).replace(/\\([\\`*_{}[\]()#+\-.!<>|~&/'])/g, "$1")
+  .replace(/&(?:#(\d+)|#x([\da-f]+)|(\w+));/gi, (all, number?: string, hex?: string, word?: string) => (word ? ENTITIES[word.toLowerCase()] : signOf(number ? Number(number) : parseInt(hex!, 16))) ?? all);
 const HEADING = /^(?:[-*+]\s+)?###\s+(.+)$/;
 const LINKED = /^\[(.+)\]\([^()\s]*(?:\s+"[^"]*")?\)$/;
-/** "SC778846 - Incorporated on 11 August 2023", "BR011836 - Closed". */
-const NUMBER_LINE = /^((?=(?:[A-Z]*\d){5})[A-Z0-9]{6,8})\s+[-–]\s+([A-Z][A-Za-z/ ]*?)(?:\s+on\s+(\d{1,2} [A-Z][a-z]+ \d{4}))?$/;
-const NO_RESULTS = /\bno (?:matching |company |companies )?results?\b|\breturned no results\b|\bno companies (?:were )?found\b/i;
+/** "SC778846 - Incorporated on 11 August 2023", "BR011836 - Closed", and any other state, as we do not know them all. */
+const NUMBER_LINE = /^((?=(?:[A-Z]*\d){5})[A-Z0-9]{6,8})\s+[-–]\s+([^\d\s][^\d]{0,80}?)(?:\s+on\s+(\d{1,2} [A-Z][a-z]+ \d{4}))?$/;
+/** Only these states end a company. Every other one, also one that we have never seen, leaves it registered. */
+const ENDED = /^(?:dissolved|converted ?\/ ?closed|closed|removed)$/i;
+const USUAL = /^(?:incorporated|registered)$/i;
+/** The heading or the title of the page with the results, a line that says by itself that there are none, and words of a page that failed. */
+const RESULTS_PAGE = /^(?:#+ )?(?:company )?search results(?: - .*)?\s*$/im;
+const NO_RESULTS = /^(?:there (?:are|were) |your search returned )?no (?:matching |company )?(?:results?|companies)(?: (?:were )?found)?(?: for (.+?))?\.?$/i;
+const TROUBLE = /\b(?:an? (?:\w+ )?error|maintenance|problem with|temporarily|went wrong|could not|cannot be|(?:is|are|currently) unavailable|(?:a|are) (?:human|robot)|captcha|too many requests|access denied|forbidden)\b/i;
+/** Whether the page itself says that no company came up: in a line of its own, for this name or for none in particular. */
+const saysNone = (text: string, name: string): boolean => text.split("\n").some((raw) => {
+  const said = NO_RESULTS.exec(plain(raw.trim().replace(/^#+ /, "")));
+  return said !== null && (said[1] === undefined || ["your search", "this search", "this name", name.toLowerCase()].includes(said[1].replace(/^["'“‘]|["'”’]$/g, "").toLowerCase()));
+});
+/** Names and addresses stand in capitals, and a heading is a name, so there these words say nothing of the page. */
+const hasTrouble = (text: string): boolean => text.split("\n").some((line) => TROUBLE.test(line) && line !== line.toUpperCase() && !/^\s*(?:[-*+]\s+)?#/.test(line));
 
-/** The companies on the page, and the names of those whose own line we could not read. No other line of a row is looked at. */
-export function rowsOf(text: string): { rows: UkCompany[]; broken: string[] } {
+/** The companies on the page, and the names of those whose own line we could not read. No other line of a row is looked at. `isCut`: it ends inside a row, or a row has another shape. */
+export function rowsOf(text: string): { rows: UkCompany[]; broken: string[]; isCut: boolean } {
   const rows = new Map<string, UkCompany>();
   const broken: string[] = [];
+  let isCut = /(?:^|\n)\s*(?:[-*+]|(?:[-*+]\s+)?#{1,6})\s*$/.test(text);
   let name: string | null = null;
   const end = () => { if (name !== null) broken.push(name); name = null; };
   for (const raw of text.split("\n")) {
     const line = raw.trim();
     const heading = HEADING.exec(line)?.[1]?.trim();
+    const linked = heading === undefined ? undefined : LINKED.exec(unmarked(heading))?.[1];
     if (heading !== undefined || /^#{1,6}\s/.test(line)) {
       end();
-      if (heading !== undefined) name = plain(LINKED.exec(heading)?.[1] ?? heading).trim();
+      if (heading !== undefined) name = plain(linked ?? heading).trim();
+      isCut ||= linked === undefined && /^[*_`]*\[/.test(heading ?? "");
       continue;
     }
     const [, number, state, on = ""] = (name !== null && NUMBER_LINE.exec(plain(line))) || [];
     if (name === null || !number || !state) continue;
-    if (!rows.has(number)) rows.set(number, { name, number, state: state.toLowerCase(), on, active: /^(?:incorporated|registered)$/i.test(state), url: `${UK_HOST}/company/${number}` });
+    if (!rows.has(number)) rows.set(number, { name, number, state: USUAL.test(state) || ENDED.test(state) ? state.toLowerCase() : state, on, active: !ENDED.test(state), url: `${UK_HOST}/company/${number}` });
     name = null;
   }
+  isCut ||= name !== null;
   end();
-  return { rows: [...rows.values()], broken };
+  return { rows: [...rows.values()], broken, isCut };
 }
 
 /** Endings that the list for every country does not have. */
@@ -97,17 +122,21 @@ export const ukRegister: Reader<{ name: Name; url: string }, UkFacts> = {
   say,
   read: (body, { name, url }) => {
     const { title, text } = textOf(body, url);
-    const { rows, broken } = rowsOf(text);
+    const { rows, broken, isCut } = rowsOf(text);
+    const companies = rows.filter((row) => isExactly(row.name, name.display)).sort((a, b) => Number(b.active) - Number(a.active));
     if (broken.some((company) => isExactly(company, name.display))) throw unreadable("the line of a company with this name could not be read");
-    if (rows.length === 0 && !(/search results/i.test(`${title}\n${text}`) && NO_RESULTS.test(text) && broken.length === 0)) throw unreadable("the page shows neither companies nor that there are none");
-    return { read: rows.length, companies: rows.filter((row) => isExactly(row.name, name.display)).sort((a, b) => Number(b.active) - Number(a.active)),
+    // One that stands there is a finding, whatever became of the rest. Without one, only a whole page may say so.
+    if (!companies[0]?.active && isCut) throw unreadable("the page ends inside a row, or its rows have another shape");
+    if (!companies[0]?.active && hasTrouble(text)) throw unreadable("the page tells of an error");
+    if (rows.length === 0 && !(RESULTS_PAGE.test(`${title}\n${text}`) && saysNone(text, name.display) && broken.length === 0)) throw unreadable("the page shows neither companies nor that there are none");
+    return { read: rows.length, companies,
       // One that has ended uses no name any more.
       ...closeOnly(rows.filter((row) => row.active && !isExactly(row.name, name.display)).map((row) => ({ name: row.name, source: "UK Companies House", link: row.url })), name.display) };
   },
 };
 
 const STATE: Record<string, string> = { incorporated: "registered" };
-export const stateSaid = ({ state, on }: Pick<UkCompany, "state" | "on">): string => `${STATE[state] ?? state}${on && ` ${on}`}`;
+export const stateSaid = ({ state, on }: Pick<UkCompany, "state" | "on">): string => `${STATE[state] ?? state}${on && `${USUAL.test(state) || ENDED.test(state) ? "" : " on"} ${on}`}`;
 interface By { service: string; cached: boolean; savedAt?: string | undefined }
 const byOf = ({ service, cached, savedAt }: By) => ({ service, cached, ...(savedAt && { savedAt }) });
 
@@ -126,8 +155,8 @@ export const ukUnread = (failed: Failed): UkAsked => ({ ...failed, said: [[`UK C
 
 // ---- The .com registry ----------------------------------------------------
 
-/** What a registry says itself of a domain that it does not have (RFC 9083). A page that merely could not be loaded is none of it. */
-const rdapNone = z.object({ errorCode: z.literal(404) });
+/** What a registry says itself of a domain that it does not have (RFC 9083), with the mark that each of its answers has. A page that merely could not be loaded is none of it. */
+const rdapNone = z.object({ rdapConformance: z.array(z.string()).min(1), errorCode: z.literal(404), ldhName: z.undefined().optional() });
 const rdapBody = z.object({
   ldhName: z.string(),
   events: z.array(z.object({ eventAction: z.string(), eventDate: z.string() })),
@@ -151,7 +180,7 @@ export const comRegistry: Reader<{ domain: string; url: string }, RegistryFacts>
     const json = jsonIn(textOf(body, url).text);
     if (rdapNone.safeParse(json).success) return { none: true };
     const parsed = rdapBody.safeParse(json);
-    if (!parsed.success || parsed.data.ldhName.toLowerCase() !== domain.toLowerCase()) throw unreadable("the page is no answer about this domain");
+    if (!parsed.success || "errorCode" in (json as object) || parsed.data.ldhName.toLowerCase() !== domain.toLowerCase()) throw unreadable("the page is no answer about this domain");
     const since = new Date(parsed.data.events.find((e) => e.eventAction === "registration")?.eventDate ?? "");
     if (Number.isNaN(since.getTime())) throw unreadable("the registry's answer has no date of registration");
     const card = parsed.data.entities?.find((e) => e.roles?.includes("registrar"))?.vcardArray?.[1] ?? [];

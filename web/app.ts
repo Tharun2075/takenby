@@ -173,9 +173,8 @@ const linesOf = (id: CheckId, facts: unknown, weights = UNWEIGHED) => (BODIES[id
 function tile(id: CheckId): HTMLElement {
   return tiles.querySelector<HTMLElement>(`[data-check="${id}"]`)!;
 }
-function placeTile(place: string): HTMLElement {
-  return placeTiles.querySelector<HTMLElement>(`[data-place="${CSS.escape(place)}"]`)!;
-}
+const findPlace = (place: string) => placeTiles.querySelector<HTMLElement>(`[data-place="${CSS.escape(place)}"]`);
+const placeTile = (place: string): HTMLElement => findPlace(place)!;
 function newTile(title: string, attributes: Record<string, string>): HTMLElement {
   return el("article", { class: "tile", "data-state": "waiting", ...attributes },
     el("header", {}, el("h3", {}, title), el("span", { class: "time quiet" })),
@@ -459,7 +458,7 @@ function showKindAsked(asked: KindAsked): void {
     if (page.state !== "known") continue;
     const said = el("p", { class: "found-too" }, ...piecesOf(foundTooSaid(page)));
     if ("com" in page.by) get("com").append(said);
-    else ("place" in page.by ? placeTile(page.by.place) : tile(page.by.check)).querySelector(".body")!.append(said);
+    else ("place" in page.by ? findPlace(page.by.place) : tile(page.by.check))?.querySelector(".body")!.append(said);
   }
 }
 /** Names nearly like this one, each with where it was seen. What a source calls itself goes in as text only. */
@@ -486,7 +485,10 @@ function showUk(asked: UkAsked): void {
 function showLei(text: string): void {
   const body = tile("legal").querySelector(".body")!;
   body.querySelector(".once-more")?.remove();
-  if (text) body.querySelector("p:not(.sources)")!.after(el("p", { class: "once-more" }, text));
+  const above = body.querySelector("p:not(.sources)");
+  const said = el("p", { class: "once-more" }, text);
+  if (text && above) above.after(said);
+  else if (text) body.append(said);
 }
 /** The tile of the company register once more, when a second source has answered the check. What else stood in it stays. */
 function showRegisterAnew(check: CheckResult<"legal">, isLeiOpen: boolean, isUkOpen: boolean): void {
@@ -781,10 +783,17 @@ function showStates({ verdict, checks }: FullAnswer): void {
  * The lines of a tile, the strongest first. While the answers came in, they stood in the order in which they came.
  * The encyclopedia's tile holds the main entry, a list and the page for the visitor's kind, so its lines are moved.
  */
-function arrange({ verdict: { tiles: weights, cells }, checks }: FullAnswer): void {
+function arrange({ verdict: { tiles: weights, cells }, checks, followUps }: FullAnswer): void {
   for (const id of ["legal", "companies", "code", "web"] as const) {
     const result = checks[id];
-    if (result.state === "answered") tile(id).querySelector(".lines")!.replaceChildren(...linesOf(id, result.facts, weights[id]));
+    if (result.state !== "answered") continue;
+    // The tile was drawn without an answer, and the saved one of its second source has answered the check since.
+    if (!tile(id).querySelector(".lines")) {
+      showCheck(result);
+      const again = followUps.again?.[id];
+      if (again) showAgain(id, again);
+    }
+    tile(id).querySelector(".lines")?.replaceChildren(...linesOf(id, result.facts, weights[id]));
   }
   const { text, source } = cells.code;
   if (source && /, found by the web check/.test(text)) tile("code").querySelector(".body")!.prepend(el("p", {}, "Found by the web check, not by the code search: ", link(source.replace("https://", ""), source)));
@@ -797,7 +806,8 @@ function arrange({ verdict: { tiles: weights, cells }, checks }: FullAnswer): vo
   const lines = byWeight([...(article ? [article] : []), ...rows, ...(own ? [own] : [])], (line) => line.dataset.url, weights.encyclopedia);
   const above = [body.querySelector(".listed-cut"), body.querySelector(".listed")?.previousElementSibling].filter((n) => n != null);
   const more = body.querySelector(".listed-more");
-  const block = body.querySelector(".lines")!;
+  const block = body.querySelector(".lines");
+  if (!block) return; // the entry itself was not read, so the lines stay in the order in which they came
   const kept = [...block.children].filter((n) => n !== article);
   body.querySelector(".listed")?.remove();
   const nodes: Element[] = [];
@@ -839,11 +849,11 @@ const withoutWhy = (text: string, whys: string[]): string => whys.reduce((rest, 
 function showAnswer(answer: FullAnswer): void {
   const { verdict } = answer;
   if (verdict.unchecked) return showUnchecked(verdict.unchecked, answer.outage);
-  showStates(answer);
   showVerdict(verdict.shown, verdict.line, verdict.label ? VERDICTS[verdict.label]! : "unknown", ...foundSaid(verdict));
   showThree(verdict);
   if (answer.checks.domains.state === "answered") showDomains(answer.checks.domains.facts.domains, verdict);
   arrange(answer);
+  showStates(answer);
   // The box below says it, with the button.
   get("not-run").hidden = !verdict.notRun || verdict.notRun.includes(ROUTER_DOWN);
   if (answer.outage) showOutage(answer.outage, "verdict-rest", outageSaid(), outageParts(answer, answer.next?.why === ROUTER_DOWN ? [SITES_FOR_IT] : []));
@@ -909,7 +919,9 @@ function showAnswer(answer: FullAnswer): void {
 /** The longer names that can be registered, in the card of the domains and nowhere else. Never beside a strong holder. */
 function showLonger(isHeld: boolean): void {
   document.getElementById("free")?.remove();
-  if (free.size > 0 && !isHeld) tile("domains").querySelector(".domain-list")!.after(el("div", { id: "free" }, el("h4", {}, "Longer names that can be registered"), el("ul", { id: "free-list" }, ...[...free.values()].map((d) => domainRow(d)))));
+  if (free.size === 0 || isHeld) return;
+  const list = tile("domains").querySelector(".domain-list") ?? tile("domains").querySelector(".body")!.lastElementChild;
+  list?.after(el("div", { id: "free" }, el("h4", {}, "Longer names that can be registered"), el("ul", { id: "free-list" }, ...[...free.values()].map((d) => domainRow(d)))));
 }
 const whysAt = (places: PlaceResult[] = []) => places.flatMap((p) => (p.state === "failed" ? [p.why] : p.readBack?.state === "failed" ? [p.readBack.why] : []));
 /** Goes over the page from top to bottom. The first place that gives a reason keeps it. */
@@ -1180,8 +1192,8 @@ function showShortlist(shortlist: Omit<FullShortlist, "cost" | "about">, wish: W
   };
   get("side-rows").replaceChildren(
     ...places.map((place) => row(place, names.map((n) => {
-      const found = n.places!.find((p) => p.place === place)!;
-      if (found.state === "failed") return cell(n.name, UNKNOWN, found.why, null);
+      const found = n.places?.find((p) => p.place === place);
+      if (!found || found.state === "failed") return cell(n.name, UNKNOWN, found?.why ?? "", null);
       return cell(n.name, placeState(found, n.name), found.page ? `a page titled “${found.page.title}”` : "", found.page?.url ?? null);
     }))),
     ...(Object.keys(TITLES) as CheckId[]).map((id) => row(TITLES[id], names.map((n) => cell(n.name, cellWord(n.cells[id]), [n.cells[id].text, n.missing.find((m) => m.check === id)?.then].filter(Boolean).join(". "), n.cells[id].source)), answeredBy(id))),

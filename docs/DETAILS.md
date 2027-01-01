@@ -5,7 +5,7 @@ For developers. The [README](../README.md) says what TakenBy does and shows one 
 Three numbers. The first is from the saved test output, [test-output.txt](test-output.txt), the others from
 [the saved run](../runs/saved-run.json):
 
-- **1116** automatic tests, and none fails
+- **1137** automatic tests, and none fails
 - **1 of 1** failed searches in the saved run was answered by another service (a refusal that we did
   not cause)
 - **4** paid calls for that whole check, three chosen websites included
@@ -169,6 +169,8 @@ as a page ([src/register.ts](../src/register.ts)), and [src/sources.ts](../src/s
   On 1 January 2027 at 03:40 UTC the search gave notion, firecrawl, parallel, tavily, exa, spotify and jina; of these firecrawl, then tavily, then exa are open to us and can load a page ([the answer](../tests/fixtures/register-search.json)).
 - **The company register** is answered when GLEIF or UK Companies House is. Both count the same. What is missing is named, and "no company" is said only of a register that was read.
   Of UK Companies House one page of at most 20 results is read. Only a name that is exactly this one counts, without Ltd and the like; a previous name does not.
+- **A company is called gone only when its register says so.** At UK Companies House that is dissolved, converted or closed, closed and removed; at GLEIF it is INACTIVE. Any other state, also an unknown or a missing one, leaves it registered. The .com registry has no such state for us: a domain with an entry is registered.
+- **"None" is said only when the source itself says it, in an answer that is whole.** At UK Companies House that is its page of results with a line of its own that there are none, or rows that are all whole without this name; at GLEIF an empty list with the total 0 and no error; at the .com registry its own answer with the code 404. A domain can be registered only when the registrar says so for it, with its price. Everything else could not be checked.
   An ended company is only a note. The address of a company is never kept or shown, as it can be a private home.
 - **GLEIF once more:** only when its own service fails, the same question goes to GLEIF's public address through a page service, and the same reader reads it. This was not seen live yet. What cannot be read is a failure.
 - **The domains:** when the registrar says that the .com cannot be registered, the .com registry at Verisign is asked too. The tile says that both agree, or what each says when they differ.
