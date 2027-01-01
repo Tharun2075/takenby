@@ -1,13 +1,18 @@
 /** The parts of step 13 together: saved examples without the server, the line for agents, the second sources, and one whole press. Recorded and invented answers only. Nothing is called. */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
+import { dirname, join } from "node:path";
 import { after, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { leftIn, leftInFolder } from "../scripts/ready-to-publish.ts";
 import { browser, found, type Page, pause } from "./browser.ts";
 import { secondSaid } from "../src/page-first.ts";
 import { answers, reply, type Sent } from "./helpers.ts";
 import { invented } from "./holders.ts";
+import { ownFolder } from "./temp.ts";
 
 const skip = found ? false : "no Chromium is installed here";
 const open: { close(): void }[] = [];
@@ -177,4 +182,25 @@ test("D3 a service from our own code is not told as one that the search picked",
   assert.equal(secondSaid({ legal: [own, source({ ours: true })], domains: [own] }), "");
   assert.equal(secondSaid({ legal: [own, source({ saved: true })], domains: [own, source({ place: 2 })] }), `In this run the domains ${START}firecrawl for the .com registry.`);
   assert.equal(secondSaid(undefined), "");
+});
+
+// ---- D4 nothing to be filled is left on the day of publishing -----------------
+
+const README = "# A name\n\n**Live:** https://takenby.test-host.dev\n\n**Video:** https://video.test-host.dev/watch\n\n**Produck proof:** [the record](https://proof.test-host.dev/1)\n\nPRODUCK_API_KEY=your-key npm start\n";
+test("D4 the script for the day of publishing names file and line of each place that is left to be filled, and is content when there is none", () => {
+  const filled = (word: string) => `${word}_TO${"_FILL"}`;
+  const ends = (files: Record<string, string>) => {
+    const folder = ownFolder();
+    for (const [file, content] of Object.entries(files)) { mkdirSync(dirname(join(folder, file)), { recursive: true }); writeFileSync(join(folder, file), content); }
+    const { status, stdout, stderr } = spawnSync(process.execPath, ["--disable-warning=ExperimentalWarning", "scripts/ready-to-publish.ts", folder], { encoding: "utf8", cwd: new URL("..", import.meta.url) });
+    return [status, stderr.trim().split("\n").filter(Boolean), stdout.trim()];
+  };
+  assert.deepEqual(ends({ "README.md": README, "docs/A.md": "All is there.\n" }), [0, [], "Nothing is left to be filled."]);
+  assert.deepEqual(ends({ "README.md": README.replace("https://takenby.test-host.dev", filled("LIVE_ADDRESS")), "web/index.html": `<p>\n<a href="${filled("VIDEO")}">Film</a>\n`, "tests/a.test.ts": filled("VIDEO") }),
+    [1, [`README.md:3: ${filled("LIVE_ADDRESS")}`, `web/index.html:2: ${filled("VIDEO")}`], "2 places are left to be filled. Not ready to publish."]);
+  for (const [line, what] of [["**Video:** <video link>", "<video link>"], ["**Video:** YOUR_VIDEO_URL", "YOUR_VIDEO_URL"], ["**Video:** TBD", "TBD"], ["**Video:** soon", '"Video" has no address that others can open'], ["**Video:** http://localhost:3000", '"Video" has no address that others can open'], ["", 'no line begins with "**Video:**"']] as const)
+    assert.deepEqual(leftIn("README.md", README.replace(/^\*\*Video.*$/m, line)).map((l) => l.what), [what], line);
+  // Of this repository only the three that wait for the day are open, and they are found.
+  const left = leftInFolder(fileURLToPath(new URL("..", import.meta.url)));
+  assert.ok(left.every(({ file, what }) => file === "README.md" && ["LIVE_ADDRESS", "VIDEO", "PRODUCK_PROOF"].some((word) => what === filled(word))), JSON.stringify(left));
 });

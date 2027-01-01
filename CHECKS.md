@@ -728,6 +728,14 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
 - E4 Nothing found, failed and not run are three different texts. E5 The advice never changes.
 - E7 Saved runs keep their words. E8 No paid call, and at most two free ones. E9 The page at 1280 and 375 px.
 
+## The parts of step 13 together (`tests/joined.test.ts`)
+- D1 With the server away a saved example opens with its date from what the page holds, and so does the way back. One that was not loaded yet says so, and no live check starts.
+- D2 The line for agents on the page has the address at which the page runs, and what it says works.
+- D3 Above the folded tiles stands which service the search picked for each second source that answered in this run: two, one, none, and after another service stepped in.
+- D4 `npm run ready-to-publish` names file and line of every place that is left to be filled, and is content when there is none.
+- D5 The most paid calls of one press, before step 13 and now, printed and inside the limits of the code.
+- D6 One whole press for Ghostty in the browser at 1280 and 375 px. D7 No sentence says what is no longer true.
+
 ## 6 API and page
 - A1 `/api/check?name=` gives the whole answer as JSON.
 - A2 A bad name gets 400; too many checks get 429 with Retry-After.
