@@ -105,7 +105,7 @@ test("I10 one name was checked as two kinds, and the words led to other sites an
     assert.equal(calls.reduce((sum, r) => sum + r.paid, 0), run.paidCalls);
     assert.equal(calls.filter((r) => r.part === "sites" && r.source === "live").length, 3, "three real example searches");
     assert.ok(done.answer.places!.every((p) => p.kind === run.kind));
-    assert.deepEqual(judge(done.answer).line, done.answer.verdict.line);
+    assert.deepEqual(judge(done.answer, { saved: true }).line, done.answer.verdict.line);
   }
 });
 
@@ -118,9 +118,9 @@ test("F1 the first screen shows a finished saved result: its finding big, how it
     assert.deepEqual(saved.kinds.map((k) => [k.path, k.name, k.kind]), [["/saved-one-kind", kinds[0]!.run.name, kinds[0]!.run.kind], ["/saved-other-kind", kinds[1]!.run.name, kinds[1]!.run.kind]]);
     const [first] = saved.kinds;
     assert.ok(first!.by, "the finding is on a site that came from the words");
-    assert.ok(judge(kinds[0]!.done.answer).reasons.some((r) => r.level === "strong" && `${r.text}.` === first!.by!.text && r.source === first!.by!.url));
+    assert.ok(judge(kinds[0]!.done.answer, { saved: true }).reasons.some((r) => r.level === "strong" && `${r.text}.` === first!.by!.text && r.source === first!.by!.url));
     assert.ok(first!.by.text.startsWith(first!.by.site) &&first!.by.words.length === 3 && first!.by.times >= 2);
-    assert.deepEqual([first!.advice, first!.reason], [judge(kinds[0]!.done.answer).advice, judge(kinds[0]!.done.answer).reason], "read from the record");
+    assert.deepEqual([first!.advice, first!.reason], [judge(kinds[0]!.done.answer, { saved: true }).advice, judge(kinds[0]!.done.answer, { saved: true }).reason], "read from the record");
     const start = await (await fetch(`${base}/`)).text();
     assert.match(start, /<div class="first">\s*<form id="form"[\s\S]*?<\/form>\s*<section id="hero"[\s\S]*?<strong>Saved result, not live<\/strong>, \d+ \w+ 20\d\d<\/p>/);
     for (const { path, sites, recordedAt } of saved.kinds) {

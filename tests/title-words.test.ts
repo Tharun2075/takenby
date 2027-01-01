@@ -45,7 +45,7 @@ const isWeaker = ({ title, path, article, listed }: Firm) => WEAKER.includes(tit
 
 test("TW1 the saved runs are judged as by step-10, and so is every sort of firm but those listed: they were strong by a shop's words, or in another trade", async () => {
   assert.deepEqual(Object.entries(then.runs).map(([run, old]) => [run, old.length > 0]), readdirSync(new URL("../runs/", import.meta.url)).filter((f) => f.endsWith(".json")).sort().map((run) => [run, true]));
-  for (const [run, old] of Object.entries(then.runs)) assert.deepEqual(answersOf(run).map((answer) => short(judge(answer))), old.map(inNewWords), run);
+  for (const [run, old] of Object.entries(then.runs)) assert.deepEqual(answersOf(run).map((answer) => short(judge(answer, { saved: true }))), old.map(inNewWords), run);
   const told = await Promise.all(then.firms.map(async ({ firm }) => short(judge(await world(firm).check(parseName("Velmora"))))));
   const levelOf = ({ reasons }: Short) => reasons.find((r) => r.check === "companies")!.level;
   then.firms.forEach(({ firm, shown }, i) => {

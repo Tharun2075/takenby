@@ -10,6 +10,7 @@ import { ENDS_PHRASE, isGame, kindOf } from "./meanings.ts";
 import { domainLabel, projectName, sameName, spellingsOf } from "./names.ts";
 import { CODE_PLACE } from "./needs.ts";
 import { besideChecks, codeCut, companiesCut, foundLater, hostOf, newQuestion, type Gap, LEFT_OUT, NO_GLEIF, NO_LEI, NO_LEI_ABROAD, NOT_CONFIRMED, type Piece, SPOKEN, starsSaid, UNSURE, type Weights } from "./page-lines.ts";
+import { alreadySaid, longerSaid } from "./page-first.ts";
 import { countsForVerdict, projectAt, titleIs } from "./place-rule.ts";
 import { isOnPlace } from "./places.ts";
 import { stateSaid } from "./register.ts";
@@ -209,12 +210,12 @@ type Rung = (typeof RUNGS)[number];
 /** What a holder says of itself, and where that stands. */
 interface Holds { rung: Rung; kind: string | null; /** The text in which the kind was read. */ says?: string }
 
-interface JudgeOptions { /** One of several names that are compared. Their holders stand in the order they always had. */ compared?: boolean }
+interface JudgeOptions { /** One of several names that are compared. Their holders stand in the order they always had. */ compared?: boolean; /** A saved run, which is shown in the words that it always had. */ saved?: boolean }
 export const judge = (answer: Answer, options?: JudgeOptions): Verdict => weigh(answer, options).verdict;
 /** What kind of thing the leading holder is, by the words of its source. Null when they are not clear, or when none of the holders is strong and living. */
 export const leadingOf = (answer: Answer): Leading | null => weigh(answer).leading;
 
-function weigh(given: Answer, { compared = false }: JudgeOptions = {}): { verdict: Verdict; leading: Leading | null } {
+function weigh(given: Answer, { compared = false, saved = false }: JudgeOptions = {}): { verdict: Verdict; leading: Leading | null } {
   const answer = agreed(given);
   const { checks, followUps } = answer;
   // A kind or websites given by the visitor lead by other rules, and so does a comparison.
@@ -340,7 +341,7 @@ function weigh(given: Answer, { compared = false }: JudgeOptions = {}): { verdic
   // What is known that widely stays strong when it is gone, but then it is not "already" one of the kind.
   } else if (entry && sameKind && !entry.past && !entry.unclear) {
     // The encyclopedia says itself that the name is one of the very things the visitor is naming. Nothing says more.
-    add("strong", "encyclopedia", `${entry.title} is already ${sameKind}: ${entry.description}`, entry.url, { lead: -2 });
+    add("strong", "encyclopedia", alreadySaid(entry.title, sameKind, entry.description, saved), entry.url, { lead: -2 });
   } else if (entry?.kind === "organisation") {
     // The encyclopedia's main article under the bare name: known widely, so strong in any trade.
     if (entry.exact) add("strong", "encyclopedia", `${entry.title} is already well known: ${entry.description || "an encyclopedia has an article about it"}`, entry.url, { lead: 0, ...(article && { holds: article }) });
@@ -364,7 +365,7 @@ function weigh(given: Answer, { compared = false }: JudgeOptions = {}): { verdic
   const ownPage = asKind?.page;
   const what = oneKind(wanted ?? "");
   if (ownPage?.says && !ownPage.past && !ownPage.unclear) {
-    add("strong", "encyclopedia", `${answer.name} is already ${ownPage.says}: ${ownPage.description}`, ownPage.url, { lead: -2 });
+    add("strong", "encyclopedia", alreadySaid(answer.name, ownPage.says, ownPage.description, saved), ownPage.url, { lead: -2 });
   } else if (ownPage) {
     const about = ownPage.description && `: ${ownPage.description}`;
     addUse("encyclopedia", ownPage.past ? `Former or dated: ${ownPage.title}${about}` : ownPage.says ? unclearSaid(ownPage.title, ownPage.description) : `${ownPage.title} is in the encyclopedia${about}. Its own words do not say plainly that it is ${what}, so it does not count as one`, ownPage.url, ownPage.title);
@@ -748,7 +749,7 @@ function weigh(given: Answer, { compared = false }: JudgeOptions = {}): { verdic
       ...(legal?.unread !== undefined ? ["GLEIF, the register of companies with an LEI, was not read."] : []),
       ...unopenedSaid(places), CAUTION,
     ].join(" "),
-    next: advice === "Avoid" ? "Look for another name. If you want to keep this one, search trademarks yourself first:"
+    next: advice === "Avoid" ? `Look for another name.${saved ? "" : longerSaid(followUps.variants)} If you want to keep this one, search trademarks yourself first:`
       : holders.length + uses.filter(isHolding).length > 0 || !denied || unsure.length > 0 ? "Open the sources and see how close they are to what you make. Then search trademarks yourself:"
       : gaps.length + missing.length > 0 ? "Check again later for what is missing, and search trademarks yourself:" : "Search trademarks yourself before you decide:",
     found: kept.join(" "),
@@ -858,7 +859,7 @@ function cellOf(id: CheckId, { checks, followUps }: Answer, reasons: Reason[], m
   const own = reasons.filter((r) => r.check === id).sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level));
   const [top] = own;
   const failed = missing.find((m) => m.check === id)?.why;
-  const unknown = (text: string, source: string | null = null): Cell => ({ state: "unknown", word: "Could not check", text, source });
+  const unknown = (text: string, source: string | null = null): Cell => ({ state: "unknown", word: id === "companies" && checks.companies.state === "answered" ? "Checked in part" : "Could not check", text, source });
   if (failed && (!top || top.level === "note")) return unknown(id === "domains" && withSite.length > 0 ? `${spoken(withSite)} ${withSite.length === 1 ? "has" : "have"} a website; ${failed}` : failed);
   if (id === "domains" && checks.domains.state === "answered") {
     const { domains } = checks.domains.facts;

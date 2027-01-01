@@ -184,7 +184,7 @@ For a single name whose .com cannot be registered, the page says who is there, a
   title has exactly this name, no sentence of the result denies the page: the headline then says "no page with exactly this name was found, apart from the one at the .com". The
   .com stands under "Who holds it" only when the title has exactly this name.
 - **What names nobody** is said as what it looks like: for sale, parked, without content yet, a login, a check for robots, a title
-  that only says "Home" or the address ([src/com-page.ts:28](../src/com-page.ts#L28)). Offers and refusals are read by the same rules as for every
+  that only says "Home" or the address ([src/com-page.ts:30](../src/com-page.ts#L30)). Offers and refusals are read by the same rules as for every
   page that was found ([src/domain-offer.ts:385](../src/domain-offer.ts#L385), [src/place-rule.ts:79](../src/place-rule.ts#L79)); only here it also counts where the address led to and which status it gave. On the
   first page of the name's own address a title is read widely: "Domain for sale", "Make an offer" or "Premium domain broker service" are offers there when nothing but the name or a market stands beside them.
   So is a title that speaks of the domain itself and of a sale, a lease or an auction in any order, that has nothing but the name or its address and "for sale", that asks whether it is for sale, or that names a known market such as Sedo beside the name. A title with the whole address and only words of a deal beside it ("name.com - Buy Now") is an offer, or in doubt when no clear word of an offer is in it. Two words of a deal and nothing else ("Buy & Sell") are in doubt too, because a real trade says that of itself. A title that speaks only of the trade in domains ("Domain Brokers", "Premium domains", "Parked"), or that says too little ("Expired", "Get name.com"), names nobody and is not denied:
@@ -225,7 +225,7 @@ them. A failure that **we caused ourselves** is in a second run, labelled so; se
   from the moment the routes are known. When the router gives no answer at all, waiting for the routes is part of it. A check of three names can take up to about 37 seconds
   when a service hangs: two names are checked at a time, and the third waits for its turn. The page itself stops waiting when no line has come for 60 seconds, says so, and keeps what was found.
   The step for websites, which the app begins by itself after the advice, has 18.5 seconds of its own. What comes last, the question about the kind and the page at the .com, has what is left of
-  that time, and at least 10 seconds from its start, both together ([src/server.ts:524](../src/server.ts#L524)). So a single name takes about 28.5 seconds at most once the routes are known, and about 47 with the step. The advice stands before that and does not
+  that time, and at least 10 seconds from its start, both together ([src/server.ts:525](../src/server.ts#L525)). So a single name takes about 28.5 seconds at most once the routes are known, and about 47 with the step. The advice stands before that and does not
   wait for it; only the JSON answer, which comes as one piece, does. No time is added while paid calls are paused, or when the router or a service behind it let its whole time pass in this check without an answer.
 - **When nothing at all answers,** nothing was looked at, so nothing is said about the name: "NAME could not be checked now.
   This says nothing about the name." Then the reason, once. There is no advice, no kind to choose and no count, and the saved
@@ -348,7 +348,7 @@ about 38 good ones. We tried it on texts it was not made with, 1,054 description
 535 kinds read, we judged 2 and about 9 to be wrong or to say nothing.
 
 **Who is named first.** For a name typed alone, holders stand in this order. The headline names the first one, and the
-others stay in the list ([src/verdict.ts:205](../src/verdict.ts#L205)).
+others stay in the list ([src/verdict.ts:206](../src/verdict.ts#L206)).
 
 1. The encyclopedia's own article under exactly this name, about something made or run that is still there.
 2. The company on the name's .com.

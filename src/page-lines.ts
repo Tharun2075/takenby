@@ -170,7 +170,7 @@ export function basicLine({ verdict, checks, followUps, ran }: Pick<Answer, "che
   const failed = whatFailed([...gaps, ...unanswered], failuresIn([ran], BASIC), asPage ? "" : "none failed");
   return `Six basic checks: ${[failed, ...(asPage ? ["GLEIF answered only as a page"] : [])].filter(Boolean).join(", ")}`;
 }
-const BASIC: Part[] = ["domains", "variants", "legal", "encyclopedia", "meanings", "companies", "code", "repo", "web"];
+export const BASIC: Part[] = ["domains", "variants", "legal", "encyclopedia", "meanings", "companies", "code", "repo", "web"];
 /** With the searches that found the websites. */
 const ON_SITES: Part[] = ["places", "readback", "sites"];
 
@@ -644,6 +644,8 @@ export const changedSaid = ({ from, to }: NonNullable<StepResult["changed"]>): s
 /** Beside what another check has told of already. */
 export const foundTooSaid = ({ title, url, holder }: { title: string; url: string; holder?: true }): Piece[] =>
   [`The question about the kind of thing found ${holder ? "another page of this holder" : "this page"} too: `, { text: hostOf(url), url }, `, a page titled “${title}”.`];
+/** A question in quotation marks, unless it has some of its own. */
+export const quoted = (question: string): string => (question.includes('"') ? question : `“${question}”`);
 /** How the question about the kind came about, from its rows of the record: the goal, when, how many services, which one was asked and why, and how long each took. */
 export function kindHow(ran: RanRow[], question: string, clock: (iso: string) => string): string {
   const rows = ran.filter((r) => r.part === "kind");
@@ -657,13 +659,13 @@ export function kindHow(ran: RanRow[], question: string, clock: (iso: string) =>
       failed ? `It ${noRouteSaid(search.pinnedBecause!)}${/in time/.test(noRouteSaid(search.pinnedBecause!)) ? `: we waited ${secondsSaid(search.ms)}` : ""}.`
         : `It took ${secondsSaid(search.ms)} and offered ${count(search.servicesFound.length, "service")}${search.picked.length === 0 ? ", and none that takes this question" : ""}.`);
   }
-  if (saved) said.push(`The question was “${question}”. ${saved.service} answered it at most a day ago, and that answer is used here.${search ? "" : " Nothing was searched or asked for it now."}`);
+  if (saved) said.push(`The question was ${quoted(question)}. ${saved.service} answered it at most a day ago, and that answer is used here.${search ? "" : " Nothing was searched or asked for it now."}`);
   for (const [i, call] of calls.filter((c) => c !== saved).entries()) {
     const why = search?.picked.find((p) => p.service === call.service)?.why;
     const end = call.source === "shared" ? "" : call.outcome === "ok" ? ` It answered after ${secondsSaid(call.ms)}.` : cameBack(call) ? ` It answered, but ${call.note}.` : ` It failed after ${secondsSaid(call.ms)}: ${call.note}.`;
-    said.push(call.source === "shared" ? `Another check was already asking “${question}”${call.service && ` at ${call.service}`}, so its answer is used here.`
+    said.push(call.source === "shared" ? `Another check was already asking ${quoted(question)}${call.service && ` at ${call.service}`}, so its answer is used here.`
       : notAsked(call) ? `${call.service} was not asked, because ${call.note}.`
-      : i === 0 ? `We asked ${call.service} for “${question}”${why ? `, because ${why}` : ""}.${end}` : `Then we asked ${call.service}.${end}`);
+      : i === 0 ? `We asked ${call.service} for ${quoted(question)}${why ? `, because ${why}` : ""}.${end}` : `Then we asked ${call.service}.${end}`);
   }
   for (const read of rows.filter((r): r is CallRow => r.step === "call" && r.place !== undefined)) {
     said.push(read.source === "saved" ? `The page on ${read.place} was read at most a day ago.` : notAsked(read) ? `The page on ${read.place} was not read, because ${read.note}.`

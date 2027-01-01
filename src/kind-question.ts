@@ -63,13 +63,15 @@ const NOTHING = "That says nothing about the name.";
 const lost = (service: string, isLate: boolean, why: string) => (isLate ? `${service} did not answer it in time.` : `It got no answer: ${why}.`);
 const text = (title: string) => `titled “${quotable(title)}”`;
 
+/** Nothing that the page could say would change the advice. */
+export const NOT_NEEDED = "we did not open it, as the advice stands without it";
 /** The sentences about the pages. `results` is how many the service gave. */
 export function pagesSaid(kind: string, pages: KindPage[], results: number): Piece[][] {
   const one = oneKind(kind);
   const at = ({ url }: KindPage): Piece => ({ text: hostOf(url), url });
   const again = pages.filter((p) => p.state === "known").length;
   const said = pages.flatMap((page): Piece[][] => (page.state === "counts" ? [["It found ", at(page), `, a page ${text(page.title)} that says it is ${one}. We opened the page, and it works.`]]
-    : page.state === "look" ? [["Worth a look: ", at(page), `, a page ${text(page.title)} that says it is ${one}. It does not count here, because ${page.why}.`]] : []));
+    : page.state === "look" ? [["Worth a look: ", at(page), `, a page ${text(page.title)} that says it is ${one}. ${page.why === NOT_NEEDED ? "We found it and did not open it, as the advice stands without it" : `It does not count here, because ${page.why}`}.`]] : []));
   if (again > 0) said.push([`${again === 1 ? "One page that it found is" : `${again} pages that it found are`} told of by another check already, so ${again === 1 ? "it is" : "they are"} marked there.`]);
   return said.length > 0 ? said : [[`${results === 0 ? "It brought no results" : `${results === 1 ? "Its one result is not" : `None of its ${results} results is`} a page of exactly this name that says it is ${one}`}. That does not mean that there is none.`]];
 }

@@ -30,7 +30,7 @@ test("K20 an entry that says the name is what the visitor is naming leads the ad
   ];
   for (const [description, kind, said] of cases) {
     const verdict = await look({ description }, kind);
-    assert.equal(verdict.line, `Avoid. Zuvaqen is already ${said}: ${description}.`);
+    assert.equal(verdict.line, `Avoid. Zuvaqen is already ${said}${description === "2019 MUSICAL" ? ", from 2019" : `: ${description}`}.`, "the kind and the year are told once");
     assert.deepEqual([verdict.reasons[0]!.level, verdict.reasons[0]!.source, verdict.label], ["strong", url, "Avoid"]);
   }
 });

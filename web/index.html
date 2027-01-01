@@ -96,11 +96,12 @@
     <p id="verdict" class="verdict" role="status"></p>
     <ul id="lines" class="lines-of" hidden>
       <li id="who"></li>
-      <li id="com" hidden></li>
       <li id="listed" hidden></li>
-      <li id="lacks"></li>
       <li id="next"></li>
+      <li id="lacks"></li>
+      <li id="com" hidden></li>
     </ul>
+    <ul id="reasons" class="reasons"></ul>
     <p id="verdict-rest" class="after"></p>
     <div role="status"><p id="known" class="after" hidden></p></div>
     <p id="say-kind" class="quiet after" hidden></p>
@@ -112,7 +113,10 @@
     <div id="one-more" class="one-more" hidden>
       <h3>One more question about the kind of thing</h3>
       <div id="one-more-said" role="status"></div>
-      <p id="one-more-how" class="quiet"></p>
+      <details id="one-more-fold" hidden>
+        <summary>How it was found</summary>
+        <p id="one-more-how" class="quiet"></p>
+      </details>
     </div>
     <p id="finishing" class="finishing" role="status"></p>
     <div id="now" class="now" hidden>
@@ -120,7 +124,6 @@
       <ul id="now-steps"></ul>
     </div>
     <p id="checked" class="quiet"></p>
-    <ul id="reasons" class="reasons"></ul>
     <p id="meaning" class="meaning" hidden></p>
     <div id="missing" class="missing" hidden></div>
   </section>
@@ -137,8 +140,10 @@
       <div id="place-tiles" class="tiles"></div>
     </section>
   </details>
+  <p id="answered" class="quiet answered" hidden></p>
   <details id="basic-fold" open hidden>
     <summary id="basic-line"></summary>
+    <p id="stepped" class="stepped" hidden></p>
     <div id="tiles" class="tiles"></div>
   </details>
   <details id="ran" hidden>

@@ -18,7 +18,9 @@ export const quotable = (text: string, most?: number): string => cutTitle(text, 
 
 const NOT_READY = /\b(?:coming soon|under construction|launching soon|opening soon)\b|^(?:welcome to (?:nginx|openresty|centos|apache)\b.*|apache2? .*default page.*|iis (?:windows|\d).*|it works!?|(?:web ?site |web ?server(?:'s)? |plesk |cpanel )?default (?:web ?)?(?:page|site)|test page.*|future home of .*|index of \/.*|hello,? world!?|(?:just )?another wordpress site)$/i;
 /** A title that stands on any page. */
-const EMPTY = /^(?:home(?: ?page)?|index|welcome!?|untitled(?: (?:document|page|site))?|web ?site|web ?page|document|page|main|start|new tab|loading\.*|\W*)$/i;
+const EMPTY = /^(?:home(?: ?page)?|index|welcome!?|untitled(?: (?:document|page|site))?|web ?site|web ?page|document|page|main|start|about(?: us)?|contact(?: us)?|new tab|loading\.*|\W*)$/i;
+/** It says only that one can sign in, and not where. */
+const ONLY_LOGIN = /^(?:log|sign)[ -]?in$/i;
 const ADDRESS = /^(?:https?:\/\/)?(?:[\w-]+\.)+[a-z]{2,}\/?$/i;
 
 /**
@@ -128,11 +130,12 @@ export function readCom(domain: string, name: string, page: PageAt, by: { servic
   const says = readTitle({ title, url, status: page.status, ...(page.start && { start: page.start }) }, domain, name);
   const leadsTo = isSameHost(host, domain) ? undefined : host;
   const failed = says === "robot check" ? null : statusSays(page.status);
-  const what = title === "" ? "a page without a title" : `a page titled “${title}”`;
+  const isBare = says === "empty title" || (says === "login" && ONLY_LOGIN.test(page.title.trim()) && !sameName(page.title, name));
+  const what = isBare ? "a page that does not say who is there" : title === "" ? "a page without a title" : `a page titled “${title}”`;
   const who = leadsTo ? `${domain} leads to ${leadsTo}, which` : domain;
   const said = failed ? `${who} ${{ "no page": `answers that there is no page (${page.status}), so it shows nobody who uses the name.`, refused: `refused to show us the page (${page.status}), ${UNSEEN}`,
     "not working": `did not work when we asked (${page.status}), ${UNSEEN}`, error: `answers with the status ${page.status}, ${UNSEEN}` }[failed]}`
-    : [page.copy ? `The search service ${by.service} has a copy of ${domain}, ${what}.` : leadsTo ? `${domain} leads to ${leadsTo}, ${what}.` : `${domain} opens ${what}.`, ...looksOf(says, title, domain, name)].join(" ");
+    : [page.copy ? `The search service ${by.service} has a copy of ${domain}, ${what}.` : leadsTo ? `${domain} leads to ${leadsTo}, ${what}.` : `${domain} opens ${what}.`, ...(isBare ? [] : looksOf(says, title, domain, name))].join(" ");
   return { domain, state: "answered", from: "page", service: by.service, cached: by.cached, ...(by.savedAt && { savedAt: by.savedAt }), title, url, says, status: page.status, ...(leadsTo && { leadsTo }), ...holds({ says, title }, name), said };
 }
 

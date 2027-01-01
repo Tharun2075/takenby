@@ -5,7 +5,7 @@ import {
 } from "./facts.ts";
 import { quotable, readCom, unreadCom } from "./com-page.ts";
 import { WIKI } from "./entry-search.ts";
-import { askedByCode, KIND_SEARCH_MS, MOST_ON_KIND, pagesSaid, toldBefore, unasked } from "./kind-question.ts";
+import { askedByCode, KIND_SEARCH_MS, MOST_ON_KIND, NOT_NEEDED, pagesSaid, toldBefore, unasked } from "./kind-question.ts";
 import { saysItIs, titleKinds, whatPageSays } from "./kind.ts";
 import { inTitleCase, longerOf, lostInDomain, mentions, type Name, sameName, spellingsOf, titleKey } from "./names.ts";
 import { storesFor } from "./app-stores.ts";
@@ -563,7 +563,7 @@ export class Checker {
         const again = await this.#openAgain(name, kind, { url, site, exact }, report);
         pages.push(again.state === "look" ? look(again.why) : { ...link, ...again });
       }
-      else pages.push(look(isAvoid ? "we did not open it, as the advice is “Avoid” already" : !this.#placesCount ? "no page is opened again here" : isGone() ? stopped().why : "we did not open it, as only one page is opened"));
+      else pages.push(look(isAvoid ? NOT_NEEDED : !this.#placesCount ? "no page is opened again here" : isGone() ? stopped().why : "we did not open it, as only one page is opened"));
     }
     return done({ kind, question, state: "answered", service, ms: Math.round(performance.now() - asked), cached, ...(savedAt && { savedAt }), results, pages, ...(seen && { seen }), ...(offers && { offers }), said: pagesSaid(kind, pages, results) });
   }

@@ -166,11 +166,12 @@ test("FS5 a result: three lines first, one word for an address, a title as a tit
     await page.open(`${w.base}/?name=Velmora`, width);
     await until(page, DONE);
     await pause(100);
+    await page.js(`document.getElementById("basic-fold").open = true`); // the six tiles are folded when all have answered
     assert.deepEqual(await page.js("words"), [], "from the first line to the last card");
     assert.match(await page.js(text("who")), /^Who holds it: velmora\.com \(company(?:, website)?\)/);
     assert.match(await page.js(text("lacks")), /^What we could not check: .*Similar names and trademark registers were not checked\.$/);
     assert.match(await page.js(text("next")), /^What to do next: .*trademarks yourself.*: India, United States and European Union\./);
-    assert.deepEqual(await page.js(`(() => { const t = (id) => document.getElementById(id).getBoundingClientRect().top; const all = ["verdict", "who", "lacks", "next", "verdict-rest", "reasons"].map(t); return all.every((y, i) => i === 0 || y > all[i - 1]); })()`), true);
+    assert.deepEqual(await page.js(`(() => { const t = (id) => document.getElementById(id).getBoundingClientRect().top; const all = ["verdict", "who", "next", "lacks", "reasons", "verdict-rest"].map(t); return all.every((y, i) => i === 0 || y > all[i - 1]); })()`), true);
     assert.doesNotMatch(await page.js(`${text("who")} + ${text("reasons")}`), /Unit of length/i);
     assert.match(await page.js(`document.querySelector('[data-check="encyclopedia"] .article').innerText`), /^As a word: Velmora/);
     const sites: string[] = await page.js(`[...document.querySelectorAll('[data-check="web"] .body li')].map((li) => li.innerText)`);
@@ -185,6 +186,7 @@ test("FS5 a result: three lines first, one word for an address, a title as a tit
 test("FS8 what the word means stands apart from the holders and is not called one; said in the headline, it is not said again", { skip }, () => onPage(wordAnd("marl-lamps.example", "Marl"), async (page, w) => {
   await page.open(`${w.base}/?name=Marl`, 375);
   await until(page, `${DONE} && /Marl|Look/.test(${text("verdict")})`);
+  await page.js(`document.getElementById("basic-fold").open = true`);
   assert.match(await page.js(text("meaning")), /^What the word means: .*no holder of the name\. Source$/);
   assert.match(await page.js(`document.querySelector('[data-check="web"] .body').innerText`), /velmora\.com, a page titled “Marl”, and 2 more pages there/);
   assert.doesNotMatch(await page.js(`${text("who")} + ${text("reasons")}`), /unit of length|a word or subject/i);

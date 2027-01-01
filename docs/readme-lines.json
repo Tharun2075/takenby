@@ -39,16 +39,16 @@
   "src/router.ts:154": "spender.begin(",
   "src/needs.ts:113": "const COMPANY_SEARCH: Way",
   "src/known.ts:151": "export function kindRead",
-  "src/verdict.ts:205": "const RUNGS",
+  "src/verdict.ts:206": "const RUNGS",
   "src/purse.ts:71": "export function stepPurse",
   "src/unchecked.ts:16": "export function unansweredWhys(",
   "src/heard.ts:51": "tell(channel: Channel",
   "src/outage.ts:14": "export const OUTAGE_MS",
   "src/checker.ts:445": "async comPage(",
-  "src/com-page.ts:28": "export function readTitle(",
+  "src/com-page.ts:30": "export function readTitle(",
   "src/checker.ts:520": "async askKind(",
   "src/needs.ts:268": "export function kindNeed(",
   "src/domain-offer.ts:385": "export function offerOf(",
   "src/place-rule.ts:79": "/** What a site shows in place of a page",
-  "src/server.ts:524": "const lateEnd = async ("
+  "src/server.ts:525": "const lateEnd = async ("
 }
