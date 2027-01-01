@@ -177,6 +177,7 @@ details { margin-top: 32px; }
 @media (max-width: 700px) { .answered.open { min-height: 7.5em; } }
 .stepped { margin-top: 12px; }
 #compared, #not-fold, #ways, #chosen-fold, #basic-fold { margin-top: 16px; }
+.agents { margin-top: 24px; font-size: 0.8125rem; overflow-wrap: anywhere; }
 summary { cursor: pointer; font-weight: 600; }
 #offered { margin-top: 16px; }
 .ran-said { margin-top: 12px; max-width: 75ch; }

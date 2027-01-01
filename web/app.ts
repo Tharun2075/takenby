@@ -1888,6 +1888,9 @@ async function showSavedRun(path: string): Promise<void> {
   }
 }
 
+// The address is the one at which this page runs.
+get("agents-call").textContent = `curl "${location.origin}/api/check?name=Marrow&places=github.com"`;
+
 void showWho().catch(() => {}); // without them the sentences stand without names
 if (beganAtRun) void showSavedRun(location.pathname);
 else {

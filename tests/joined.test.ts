@@ -1,5 +1,6 @@
 /** The parts of step 13 together: saved examples without the server, the line for agents, the second sources, and one whole press. Recorded and invented answers only. Nothing is called. */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, test } from "node:test";
@@ -87,3 +88,30 @@ test("D1 a saved example that the page had not loaded yet says that it needs the
   await until(page, `/^This saved result needs the server/.test(${text("notice")})`);
   assert.deepEqual(await page.js(`[location.pathname, ${text("hero")}, ${text("outcome")}]`), ["/", first, ""]);
 }, (path) => PATHS.some((run) => path === `${run}.json`)));
+
+// ---- D2 the line for agents -------------------------------------------------
+
+test("D2 the line for agents stands near the foot, with the address at which the page runs, and what it says works", { skip }, async () => {
+  const w = await invented({ limits: { daily: 1000, event: 1000, visitor: 1000 } });
+  open.push(w);
+  const page = await browser();
+  try {
+    for (const [path, width] of [["/", 1280], ["/", 375], ["/saved-run", 375]] as const) {
+      await page.open(w.base + path, width);
+      await until(page, `document.readyState === "complete" && ${text("agents")}.includes("curl")`);
+      const line = await page.js(text("agents")) as string;
+      assert.equal(line, `An agent can ask too, and gets JSON: curl "${w.base}/api/check?name=Marrow&places=github.com"`);
+      assert.doesNotMatch(line, /_TO_FILL|localhost:3000|example\.com/);
+      assert.deepEqual(await page.js(`[document.querySelector("main").lastElementChild.id, ${isWide}]`), ["agents", true]);
+    }
+    const response = await fetch(`${w.base}/api/check?name=Marrow&places=github.com`);
+    assert.match(response.headers.get("content-type")!, /^application\/json/);
+    const answer = await response.json() as { name: string; verdict: { line: string } };
+    assert.ok(answer.name === "Marrow" && answer.verdict.line.length > 0);
+  } finally {
+    await page.close();
+  }
+  // Before the script runs it holds no address of its own, and no placeholder.
+  assert.match(await (await fetch(`${w.base}/`)).text(), /<code id="agents-call">\/api\/check\?name=Marrow&amp;places=github\.com<\/code>/);
+  assert.ok(readFileSync(new URL("../README.md", import.meta.url), "utf8").includes("An agent can ask too, and gets JSON:"));
+});
