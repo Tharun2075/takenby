@@ -358,7 +358,7 @@ test("W13 both times together are shown as one check: each call once, and an ans
   assert.ok(end.type === "done" && both.filter((l) => l.type === "done").length === 1);
   assert.ok(Object.values(end.answer.checks).every((c) => c.state === "answered" && !c.cached && !c.savedAt));
   assert.ok(end.answer.places!.every((p) => !p.cached && !/saved answer/i.test(p.how)));
-  assert.deepEqual(end.answer.verdict, (second.at(-1) as { answer: FullAnswer }).answer.verdict);
+  assert.deepEqual(end.answer.verdict, (second.findLast((l) => l.type === "done") as { answer: FullAnswer }).answer.verdict);
   assert.ok(both.findIndex((l) => l.type === "sites") < both.findIndex((l) => l.type === "ran"), "the tiles are there before their record");
 });
 

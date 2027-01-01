@@ -48,14 +48,15 @@ test("A2 bad names get 400 with a plain sentence", async () => {
   assert.equal(sent.length, 0);
 });
 
-test("A3 the stream sends each result as a line, then the full answer, and last the page at the .com when that is held", async () => {
+test("A3 the stream sends each result as a line, then the full answer, and then the page at the .com when that is held, and last the close names", async () => {
   const { base } = await start();
   const response = await fetch(`${base}/api/check?name=Linear`, { headers: { accept: "application/x-ndjson" } });
   const lines = (await response.text()).trim().split("\n").map((l) => JSON.parse(l));
   assert.equal(lines.filter((l) => l.type === "check").length, 6);
   const done = lines.findIndex((l) => l.type === "done");
   assert.equal(lastBeforeSecond(lines).type, "com");
-  assert.ok(lines.slice(done + 1).every((l) => ["asking", "over", "ran", "com", "uk", "registry"].includes(l.type)));
+  assert.equal(lines.at(-1).type, "close");
+  assert.ok(lines.slice(done + 1).every((l) => ["asking", "over", "ran", "com", "uk", "registry", "close"].includes(l.type)));
   assert.equal(lines[done].answer.verdict.label, "Avoid");
 });
 
@@ -80,7 +81,8 @@ test("A6 the verdict comes with the first strong holder, once, before the end, a
 test("simultaneous checks of one name ask each service once", async () => {
   const { base, sent } = await start();
   await Promise.all([1, 2, 3].map(async () => (await fetch(`${base}/api/check?name=Zuvaqen`)).text()));
-  assert.equal(sent.length, 7, "the six checks and the UK register");
+  assert.equal(sent.length, 9, "six checks, the UK register and the two free lookups of close names");
+  assert.equal(new Set(sent.map((s) => JSON.stringify(s))).size, 9);
 });
 
 test("A4 the page and its files hold no key, and nothing else is served", async () => {

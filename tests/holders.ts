@@ -7,7 +7,7 @@ import { Credits } from "../src/credits.ts";
 import { GATE, type GateLimits } from "../src/gate.ts";
 import { LIMITS } from "../src/settings.ts";
 import { createApp, type FullAnswer, type StepResult, type StreamLine } from "../src/server.ts";
-import { answers, opened, reply, type Sent, setup } from "./helpers.ts";
+import { answers, opened, reply, type Sent, setup, withoutClose } from "./helpers.ts";
 
 export const PAID = /^(exa|tavily|firecrawl|companyenrich):/;
 export const DEFAULTS = LIMITS;
@@ -158,7 +158,7 @@ export async function invented({ override, search, store = opened(new MemoryCoun
     }
     const answer = lines.flatMap((l) => (l.type === "done" ? [l.answer] : []))[0] as FullAnswer | undefined;
     const step = lines.flatMap((l) => (l.type === "step" ? [l.result] : []))[0] as StepResult | undefined;
-    return { lines, answer: answer!, next: answer?.next, step };
+    return { ...withoutClose(lines), answer: answer!, next: answer?.next, step };
   };
   const close = () => { server.closeAllConnections(); server.close(); };
   return { server, base, sent, paid, credits, checker, store, answerTo, check, close };

@@ -3,7 +3,8 @@ import { createServer, type Server, type ServerResponse } from "node:http";
 import { stripTypeScriptTypes } from "node:module";
 import { type Checker, type KindSearch, LATE_MS, type Naming } from "./checker.ts";
 import type { Down } from "./outage.ts";
-import { type Answer, type AskedAgain, type Asking, CHECK_IDS, type CheckEvent, type CheckId, type CheckResult, type ComPage, type KindAsked, type LeiAsked, type Outage, type PlaceResult, type RanRow, type RegistryAsked, type SitesResult, type Sources, type UkAsked, type VariantsFollowUp } from "./facts.ts";
+import { type Answer, type AskedAgain, type Asking, CHECK_IDS, type CheckEvent, type CheckId, type CheckResult, type ComPage, type KindAsked, type LeiAsked, type Outage, type PlaceResult, type RanRow, type RegistryAsked, type SitesResult, type Sources, type UkAsked, type VariantsFollowUp, type CloseNames } from "./facts.ts";
+import { closeNames, type Tried } from "./close-names.ts";
 import { besideFound, heldCom, knownCom, MOST_ON_COM, notReadCom, otherComs } from "./com-page.ts";
 import { MOST_ON_KIND, unasked } from "./kind-question.ts";
 import { MOST_ON_LEI, MOST_ON_REGISTRY, MOST_ON_UK, registryUnread, ukUnread } from "./register.ts";
@@ -13,7 +14,7 @@ import { type Screen, firstScreen } from "./first-screen.ts";
 import { type MayFinish, onlyWaited } from "./finish.ts";
 import { KindError, parseKind } from "./kind.ts";
 import { type Name, NameError, parseName, parseNames } from "./names.ts";
-import { count, type Failure, firstFailure, type Late, type RouterExample, routerExample, type SiteFound, sitesFrom, type Who, whoAnswered } from "./page-lines.ts";
+import { CLOSE_ALONE, count, type Failure, firstFailure, type Late, type RouterExample, routerExample, type SiteFound, sitesFrom, type Who, whoAnswered } from "./page-lines.ts";
 import { agreed, domainsOf, toldAs } from "./seen-there.ts";
 import { howFound, withAges } from "./place-said.ts";
 import { isOnPlace, parsePlaces, PlacesError } from "./places.ts";
@@ -46,6 +47,8 @@ export interface FullAnswer extends Answer, MayFinish {
   looking?: { uk?: true; lei?: true; registry?: string };
   /** Which sources the company register and the domains rest on, and through which service each was read. Not for a comparison. */
   sources?: Sources;
+  /** Close names are still to be looked for. Then a line "close" follows, the last of all. */
+  closing?: true;
 }
 /** With each line of a second source: the sources as they are known now, and the company register when it is answered by this. */
 interface SourceLine { sources: Sources; check?: CheckResult<"legal">; changed?: StepResult["changed"] }
@@ -61,7 +64,7 @@ export interface StepResult {
   changed?: { from: string; to: string; by: Reason };
 }
 /** "early" is sent once, when the first strong holder is known and other answers are still to come. */
-export type StreamLine = CheckEvent | { type: "early"; reason: string; line: string } | { type: "done"; answer: FullAnswer } | { type: "step"; result: StepResult } | { type: "com"; result: ComPage; /** The advice that stands, in words that do not deny this page. */ verdict: Verdict } | { type: "kind"; result: KindAsked; /** Of all that is known now. */ verdict: Verdict; /** Only there when the advice is another one than before. */ changed?: StepResult["changed"] } | ({ type: "uk"; result: UkAsked; /** As in "kind". */ verdict: Verdict } & SourceLine) | ({ type: "lei"; result: LeiAsked; verdict: Verdict } & SourceLine) | ({ type: "registry"; result: RegistryAsked; /** Only there when the registrar gave no answer about this .com. */ verdict?: Verdict } & SourceLine) | { type: "error"; error: string };
+export type StreamLine = CheckEvent | { type: "early"; reason: string; line: string } | { type: "done"; answer: FullAnswer } | { type: "step"; result: StepResult } | { type: "com"; result: ComPage; /** The advice that stands, in words that do not deny this page. */ verdict: Verdict } | { type: "kind"; result: KindAsked; /** Of all that is known now. */ verdict: Verdict; /** Only there when the advice is another one than before. */ changed?: StepResult["changed"] } | ({ type: "uk"; result: UkAsked; /** As in "kind". */ verdict: Verdict } & SourceLine) | ({ type: "lei"; result: LeiAsked; verdict: Verdict } & SourceLine) | ({ type: "registry"; result: RegistryAsked; /** Only there when the registrar gave no answer about this .com. */ verdict?: Verdict } & SourceLine) | { type: "close"; result: CloseNames; /** The advice that stands. Only what it says of similar names and of what to do next may be new. */ verdict: Verdict } | { type: "error"; error: string };
 /**
  * A real run written by scripts/save-run.ts: runs/saved-run.json, where nothing was made to fail,
  * and runs/caused-failure.json, where we made one service fail.
@@ -183,6 +186,12 @@ export function withRegister<A extends FullAnswer>(answer: A, got: SecondSource,
   const more = { ...answer, followUps: { ...answer.followUps, ...got }, ran: [...answer.ran, ...ran] };
   const whole = { ...more, checks: { ...more.checks, legal: joined(more) } };
   return { ...agreed(whole), verdict: judge(whole), sources: sourcesOf(whole) };
+}
+/** The answer with the close names. The advice is the one that it had: they are no part of what it is made from. */
+export function withClose<A extends FullAnswer>(answer: A, close: CloseNames, ran: RanRow[] = []): A {
+  const { closing: _, ...rest } = answer;
+  const whole = { ...(rest as A), followUps: { ...answer.followUps, close }, ran: [...answer.ran, ...ran] };
+  return { ...agreed(whole), verdict: judge(whole) };
 }
 
 /** The websites for the kind that a source gives the leading holder, and what they change. */
@@ -528,12 +537,12 @@ export function createApp(options: AppOptions): Server {
     return (await soon<Down | null | undefined>(checker.outage(), undefined)) === null ? own : until;
   };
   /**
-   * What follows when everything else has ended: the question about the kind, and the page at the .com. Side by side when the most that both
+   * What follows when everything else has ended: the question about the kind, the page at the .com, and the close names. The first two side by side when the most that both
    * may cost is left, as each has a purse of its own. Otherwise the page waits, because the question comes first. Both have one end, however
    * they run. Gives what is known then.
    */
   const thenRest = async ({ checker, name, visitor, plans, since, until: before, response, line = () => {}, answer: { looking, ...answer }, shown, from, reading, kind, search = null, priced = false }: After): Promise<FullAnswer> => {
-    if (kind === undefined && reading === undefined && !looking) return answer;
+    if (answer.verdict.unchecked) return answer;
     const until = await lateEnd(checker, since, before);
     let [now, stands, basis] = [answer, shown, from];
     /** What came late, beside the advice that stands on the page. */
@@ -623,6 +632,17 @@ export function createApp(options: AppOptions): Server {
       looking?.lei ? room(others + onUk + onLei) : null,
       looking?.registry ? room(others + onUk + onLei + MOST_ON_REGISTRY) : null,
     ]);
+    /** Free, so it runs beside the others. It is told last, as they may bring names too. What had to wait is asked for first. */
+    const near = async (): Promise<{ tried: Tried; ran: RanRow[] }> => {
+      const none = (missing: string) => ({ tried: { spellings: [], rows: [], missing, notRun: true as const }, ran: [] });
+      if (answer.mayFinish) return none(WAITS);
+      try {
+        return response.destroyed ? none("the visitor went on to something else") : await checker.closeSpellings(name, plans, until, line);
+      } catch {
+        return none("something went wrong on our side");
+      }
+    };
+    const looked = near();
     const asked = kind === undefined ? undefined : ask(kind);
     const second = async () => {
       const isRead = (looking?.uk && noUk === null) || (looking?.lei && noLei === null) || (looking?.registry !== undefined && noRegistry === null);
@@ -632,6 +652,10 @@ export function createApp(options: AppOptions): Server {
     const seconds = second();
     if (!both) await asked;
     await Promise.all([asked, reading === undefined ? undefined : read(reading), seconds]);
+    const { tried, ran } = await looked;
+    now = withClose(now, closeNames(now, tried), ran);
+    const { close } = now.followUps;
+    line({ type: "close", result: close!, verdict: beside({ close }) });
     return now;
   };
 
@@ -672,7 +696,7 @@ export function createApp(options: AppOptions): Server {
       name: answer.name, verdict: judge(answer, { compared: true }), ran: answer.ran, ...(answer.places && { places: answer.places }), ...(naming && { kind: naming }), ...(answer.sites?.state === "failed" && { unsought: { kind: answer.sites.kind, why: answer.sites.why, ...(answer.sites.notRun && { notRun: true as const }) } }),
     }));
     const ranked = rank(judged, before);
-    return { ...ranked, cost: price, about: ABOUT, ...(sites && { sites: await sites }), ...(await mayFinish(checker, names, wish, visitor, plans, answers, before)), ...(await outageOf(checker, answers.some(isDown) || (ranked.unchecked != null && isSilent(ranked.unchecked)))) };
+    return { ...ranked, ...(!ranked.unchecked && { caution: `${ranked.caution} ${CLOSE_ALONE}` }), cost: price, about: ABOUT, ...(sites && { sites: await sites }), ...(await mayFinish(checker, names, wish, visitor, plans, answers, before)), ...(await outageOf(checker, answers.some(isDown) || (ranked.unchecked != null && isSilent(ranked.unchecked)))) };
   }
 
   return createServer(async (request, response) => {
@@ -760,7 +784,8 @@ export function createApp(options: AppOptions): Server {
             thenRest({ checker, name, visitor, plans, since: began, until: from + checker.checkMs, response, line, answer: known, shown, from: of, reading: answer.reading, kind, search, priced: step !== null });
           if (!step || !step.next.starts) {
             const { next } = step ?? {};
-            line({ type: "done", answer: next ? { ...answer, next, ...(next.why === ROUTER_DOWN && (await outageOf(checker, true))) } : answer });
+            const live = answer.verdict.unchecked ? answer : { ...answer, closing: true as const };
+            line({ type: "done", answer: next ? { ...live, next, ...(next.why === ROUTER_DOWN && (await outageOf(checker, true))) } : live });
             await rest(began, answer, answer.verdict, answer, answer.asking);
             return null;
           }
@@ -770,7 +795,7 @@ export function createApp(options: AppOptions): Server {
           // Who leaves, or asks for something else, has no use for it. A call that is on its way ends, and its answer is kept.
           response.once("close", purse.stop);
           if (response.destroyed) purse.stop();
-          line({ type: "done", answer: { ...answer, next, asking: told } });
+          line({ type: "done", answer: { ...answer, next, asking: told, closing: true } });
           const stepBegan = performance.now();
           const search = response.destroyed ? null : checker.beginKind(name, told);
           const result = await runStep(checker, name, answer, answer.verdict, next, purse, plans, line);

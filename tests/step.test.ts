@@ -28,6 +28,8 @@ const types = (lines: StreamLine[]) => lines.map((l) => l.type);
 const afterDone = (lines: StreamLine[]) => lines.slice(types(lines).indexOf("done") + 1);
 const isOnSites = (s: Sent) => / called /.test(s.body?.query ?? "") || /\.example/.test(JSON.stringify(s.body ?? {}));
 /** The one question about the kind of thing: the name in quotes, and the kind. */
+/** The free lookups of close names, the last of all. */
+const isOnClose = (s: Sent) => (s.route_id.startsWith("vercel") && s.body.domains.every((d: string) => d.endsWith(".com"))) || / OR .* in:name$/.test(String(s.query?.q ?? ""));
 const isOnKind = (s: Sent) => /^"[^"]+" (?!company, product or app$)./.test(s.body?.query ?? "") && !s.body?.includeDomains && !s.body?.include_domains;
 const today = `takenby:day:${new Date().toISOString().slice(0, 10)}`;
 
@@ -52,7 +54,7 @@ test("ST1 a program, a game and a company: the kind comes with its source and it
     assert.ok(!answer.ran.some((r) => r.part === "sites" || r.part === "places"));
     assert.ok(!answer.kind && !answer.sites && !answer.places, "nobody said a kind");
     // Nothing of the six checks is asked a second time, nor the page titled with the name and the kind.
-    assert.ok(w.sent.slice(w.sent.findIndex(isOnSites)).every((s) => isOnSites(s) || isOnKind(s) || isSecond(s)), name);
+    assert.ok(w.sent.slice(w.sent.findIndex(isOnSites)).every((s) => isOnSites(s) || isOnKind(s) || isSecond(s) || isOnClose(s)), name);
     assert.ok(w.paid().filter((s) => !isSecond(s)).length <= 2 + PRICE);
   }
 });

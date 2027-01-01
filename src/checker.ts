@@ -1,8 +1,9 @@
 import type { AnswerCache } from "./cache.ts";
 import {
-  type Answer, type AskedAgain, type CallRow, CHECK_IDS, type ComPage, type PageAt, type CheckEvent, type CheckId, type CheckResult, type DomainFact, type FactsOf,
+  type Answer, type AskedAgain, type CallRow, CHECK_IDS, type ComPage, type PageAt, type CheckEvent, type CheckId, type CheckResult, type CloseRow, type DomainFact, type FactsOf,
   type Failed, type Found, type FoundSite, type KindAsked, type KindPage, type MeaningsFacts, type MeaningsFollowUp, type Part, type PlaceFact, type PlaceResult, type RanRow, type ReadBack, type ReadBackFacts, type RepoFacts, type RepoFollowUp, type SameKindFacts, type SameKindFollowUp, type SearchRow, type SitesResult, type UkAsked, type LeiAsked, type RegistryAsked, type VariantsFollowUp,
 } from "./facts.ts";
+import { spellingsNear, type Tried } from "./close-names.ts";
 import { quotable, readCom, unreadCom } from "./com-page.ts";
 import { WIKI } from "./entry-search.ts";
 import { askedByCode, KIND_SEARCH_MS, MOST_ON_KIND, NOT_NEEDED, pagesSaid, toldBefore, unasked } from "./kind-question.ts";
@@ -15,7 +16,7 @@ import { comRegistry, leiPage, leiUrl, registryAsked, registryUnread, registryUr
 import { type Anew, NONE_FITS, type Plan, type Planned, type PlannedRoute, type Planner, type Plans } from "./planner.ts";
 import type { Purse } from "./purse.ts";
 import {
-  codeProjects, companiesByName, domainPrices, encyclopediaPage, ENDINGS, ENTRY_KINDS, exampleHosts, type KindFound, type KindInput, kindPage, kindPages, type KindQuestion, kindQuestion, legalRegister, loadedPage, pageAt, type MeaningsInput, meaningsPage, type MissingInput, missingPage, missingQuestion,
+  closeDomains, closeProjects, codeProjects, companiesByName, domainPrices, encyclopediaPage, ENDINGS, ENTRY_KINDS, exampleHosts, type KindFound, type KindInput, kindPage, kindPages, type KindQuestion, kindQuestion, legalRegister, loadedPage, pageAt, type MeaningsInput, meaningsPage, type MissingInput, missingPage, missingQuestion,
   type PlaceInput, placePages, type ReadBackInput, type Reader, repoDetails, type SameKindInput, sameKindPage, webMentions, NAMES_NONE,
 } from "./readers.ts";
 import { CallError, noTime, outlasting, ROUTER_DOWN } from "./reliability.ts";
@@ -47,6 +48,8 @@ interface Job<Input, Facts> {
   sameSearch?: boolean;
   /** Only a free route that gives one page by its title. When its service has asked us to wait, it is not asked at all. */
   freeByTitle?: true;
+  /** Only routes like this, for a question that we could leave out. When their services have asked us to wait, nothing is asked. */
+  only?: (route: PlannedRoute) => boolean;
   /** A new question for the fact that this check could not get, not to be put to the services that failed. */
   missing?: { id: CheckId; not: string[]; ended: CallRow[]; lately: string[]; plan?: Promise<Planned> | undefined };
   /** A need of its own, with the plan of a search that was made for this check alone. */
@@ -492,6 +495,27 @@ export class Checker {
       return { got: { ...failed(error), ...(calls.every(notAsked) && { notRun: true as const }) }, ran };
     }
   }
+  /**
+   * After a check: a few close spellings, all in one free question to the registrar and one to the code host's own search. Nothing is
+   * paid for them, and no service that has asked us to wait is asked. `until` is a time of performance.now(). Never rejects.
+   */
+  async closeSpellings(name: Name, plans: Plans, until: number, listen: Listen = () => {}): Promise<{ tried: Tried; ran: RanRow[] }> {
+    const spellings = spellingsNear(spellingsOf(name.display)[0] ?? "");
+    const ran: RanRow[] = [];
+    if (spellings.length === 0) return { tried: { spellings, rows: [] }, ran };
+    const now = performance.now();
+    const report: Report = Object.assign((event: CheckEvent) => {
+      if (event.type === "ran") ran.push(event.row);
+      listen(event);
+    }, { asked: new Map() as Asked, plans, limit: new Limit(Math.max(0, until - now), now, () => this.#router.silentSince(now)) });
+    const base = { part: "close" as const, cacheHours: 24, sameSearch: true };
+    const answers = await Promise.allSettled([
+      this.#run({ ...base, need: "domains", about: "close spellings as .com addresses", cacheKey: `close to ${name.key}`, input: spellings.map((label) => `${label}.com`), reader: closeDomains, only: (route) => !route.paid }, report),
+      this.#run({ ...base, need: "code", about: "close spellings among code projects", cacheKey: `close to ${name.key}`, input: { spellings, name, now: this.#now() }, reader: closeProjects, only: (route) => !route.paid && route.way.own === true }, report),
+    ]);
+    const whys = [...new Set(answers.flatMap((a) => (a.status === "rejected" ? [reason(a.reason)] : [])))];
+    return { tried: { spellings, rows: answers.flatMap((a) => (a.status === "fulfilled" ? a.value.facts : [])), ...(whys.length > 0 && { missing: whys.join("; ") }), ...(ran.every((r) => r.step === "call" && notAsked(r)) && { notRun: true as const }) }, ran };
+  }
   /** Begins the search for the question about the kind. Null when its answer is saved: then nobody is asked. */
   beginKind(name: Name, kind: string): KindSearch | null {
     if (this.#keptKind(name, kind)) return null;
@@ -540,8 +564,8 @@ export class Checker {
       if (isGone()) return done(unasked(kind, question, "question", stopped()));
       own = { need: search.need, plan };
     }
-    const job: Job<KindQuestion, { found: KindFound[]; results: number; seen?: string[]; offers?: Found[] }> = { need: "web", part: "kind", about: question, cacheKey: kindKey(name, kind), cacheHours: 24, input: { name, kind }, reader: kindPages, sameSearch: true, own };
-    let outcome: Outcome<{ found: KindFound[]; results: number; seen?: string[]; offers?: Found[] }>;
+    const job: Job<KindQuestion, { found: KindFound[]; results: number; seen?: string[]; offers?: Found[]; close?: CloseRow[] }> = { need: "web", part: "kind", about: question, cacheKey: kindKey(name, kind), cacheHours: 24, input: { name, kind }, reader: kindPages, sameSearch: true, own };
+    let outcome: Outcome<{ found: KindFound[]; results: number; seen?: string[]; offers?: Found[]; close?: CloseRow[] }>;
     const asked = performance.now();
     try {
       outcome = await this.#run(job, report);
@@ -550,7 +574,7 @@ export class Checker {
       const late = error instanceof CallError && !error.down && (error.kind === "timeout" || (error.kind === "busy" && !calls.every(notAsked)));
       return done(unasked(kind, question, "question", { ...failed(error), ...(calls.every(notAsked) && { notRun: true as const }) }, { late, service: calls.findLast((r) => !notAsked(r))?.service ?? "" }));
     }
-    const { facts: { found, results, seen, offers }, service, cached, savedAt } = outcome;
+    const { facts: { found, results, seen, offers, close }, service, cached, savedAt } = outcome;
     const open = isGone() ? undefined : this.#toOpen(found, kind, before, isAvoid);
     const pages: KindPage[] = [];
     for (const { title, url, site, exact, past } of found) {
@@ -565,7 +589,7 @@ export class Checker {
       }
       else pages.push(look(isAvoid ? NOT_NEEDED : !this.#placesCount ? "no page is opened again here" : isGone() ? stopped().why : "we did not open it, as only one page is opened"));
     }
-    return done({ kind, question, state: "answered", service, ms: Math.round(performance.now() - asked), cached, ...(savedAt && { savedAt }), results, pages, ...(seen && { seen }), ...(offers && { offers }), said: pagesSaid(kind, pages, results) });
+    return done({ kind, question, state: "answered", service, ms: Math.round(performance.now() - asked), cached, ...(savedAt && { savedAt }), results, pages, ...(seen && { seen }), ...(offers && { offers }), ...(close && { close }), said: pagesSaid(kind, pages, results) });
   }
   /** The plan of the new search, waited for until it has had its time. Its row is told once, also when it gave nothing. */
   async #kindPlan(search: KindSearch, askedBefore: string[], until: number, report: Report): Promise<Plan> {
@@ -1040,11 +1064,12 @@ export class Checker {
     let noMorePaid = false;
     let switchedFrom: string | undefined;
     let waiting = typeof job.cut === "object" ? job.cut : undefined;
-    const left = plan.routes.filter((r) => r.routeId !== waiting?.route.routeId &&!job.missing?.not.includes(r.service) && (!job.freeByTitle || (!r.paid && r.way.byTitle)));
+    const left = plan.routes.filter((r) => r.routeId !== waiting?.route.routeId &&!job.missing?.not.includes(r.service) && (!job.freeByTitle || (!r.paid && r.way.byTitle)) && (job.only?.(r) ?? true));
+    const isExtra = job.freeByTitle === true || job.only !== undefined;
     // Another service sees more than the one that has just answered in part.
     if (job.missing) left.sort((a, b) => Number(job.missing!.lately.includes(a.service)) - Number(job.missing!.lately.includes(b.service)));
     if (job.missing && left.length === 0) throw new CallError("bad_request", noneLeftSaid(plan, job.missing.ended));
-    if (job.freeByTitle && left.every((r) => this.#pausedUntil(r.service) ?? this.#pausedUntil(r.service, this.#pausedExtras))) throw new CallError("bad_request", left.length > 0 ? `${left[0]!.service} has asked us to wait` : "no free service for it is open to us");
+    if (isExtra && left.every((r) => this.#pausedUntil(r.service) ?? this.#pausedUntil(r.service, this.#pausedExtras))) throw new CallError("bad_request", left.length > 0 ? `${left[0]!.service} has asked us to wait` : "no free service for it is open to us");
     while (waiting || left.length > 0) {
       if (last && performance.now() >= report.limit.until) break; // the first reason says more than "no time left"
       /** The part that came earlier, until it is asked for again. */
@@ -1081,7 +1106,7 @@ export class Checker {
           ms: earlier?.ms ?? Math.round(performance.now() - started), ...rest, ...(shared && { attempts: [], paid: 0 }),
         } });
       };
-      const failedWith = (error: CallError, extra = job.freeByTitle === true) => {
+      const failedWith = (error: CallError, extra = isExtra) => {
         if (error.status === 429 && error.layer === "inner") (extra ? this.#pausedExtras : this.#paused).set(service, this.#now() + (error.retryAfterMs ?? PAUSE_MS));
         return { outcome: error.kind, status: error.status ?? null, attempts: error.attempts, paid: error.paid, note: error.down ? "the router or some of the services behind it did not answer" : error.message };
       };

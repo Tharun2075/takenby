@@ -31,6 +31,15 @@ export type Found = Link & { offer?: Offer; /** It stands at an address of the n
 /** Addresses with the name in their domain at which a search met a page that says nothing else of the name. */
 interface SeenAt { seen?: string[]; /** Pages that offer a domain of the name, whatever else the search was asked for. */ offers?: Found[] }
 
+/** A name as a source has it, for the search for close names. The first three are all that a source must give. */
+export interface CloseRow { name: string; source: string; link: string; /** What the source says beside it. */ about?: string; /** It was listed where things of this kind are. */ sameKind?: true; /** Only a page is called so, and not surely a thing. */ title?: true; stars?: number; /** Only an address that is taken. */ taken?: true }
+/** One that is told. `taken`: nobody is known to use it, only the address is taken. */
+export interface CloseName { name: string; source: string; link: string; sameKind?: true; taken?: true }
+/** Names nearly like this one. `said` is all that is claimed beside the list. It never changes the advice. */
+export type CloseNames = { said: string[] } & ({ state: "answered"; names: CloseName[]; /** The spellings that were looked up. */ tried: string[]; /** Why some of it has no answer. */ missing?: string } | { state: "failed"; why: string; notRun?: true });
+/** Rows of an answer that are not this name but nearly it. Left out when there are none. */
+interface Near { close?: CloseRow[] }
+
 export interface FactsOf {
   /** `spelled` says which spellings were checked, when a domain cannot hold the name as typed. */
   domains: { domains: DomainFact[]; spelled?: string };
@@ -41,7 +50,7 @@ export interface FactsOf {
     read: number;
     /** GLEIF did not answer, and this is why. The check then rests on UK Companies House alone, and nothing is known from GLEIF. */
     unread?: string;
-  };
+  } & Near;
   encyclopedia: {
     entry: (Link & {
       /** What the page is about. "common" is a list of meanings: a word with several of them. */
@@ -70,10 +79,10 @@ export interface FactsOf {
     usualWaits?: true;
     /** Names in the answer that are only spelled nearly like this one. */
     similar?: string[];
-  };
+  } & Near;
   /** `details` are there when the search itself told them. */
-  code: { repos: { path: string; url: string; sameRepoName: boolean; details?: RepoFacts }[]; account: Link | null; nearNames: number; /** So many projects came back, as many as asked for, and none has exactly this name. */ noneOf?: number; /** The search ran out of time, says its answer, and what it gave has no such project. */ timedOut?: true };
-  web: { /** Never a page that only offers the domain. */ site: Link | null; entry: Link | null; mentions: Found[]; nearNames: number } & SeenAt;
+  code: { repos: { path: string; url: string; sameRepoName: boolean; details?: RepoFacts }[]; account: Link | null; nearNames: number; /** So many projects came back, as many as asked for, and none has exactly this name. */ noneOf?: number; /** The search ran out of time, says its answer, and what it gave has no such project. */ timedOut?: true } & Near;
+  web: { /** Never a page that only offers the domain. */ site: Link | null; entry: Link | null; mentions: Found[]; nearNames: number } & SeenAt & Near;
 }
 
 /** `savedAt` is when a saved answer was given. */
@@ -144,7 +153,7 @@ export type ComPage = { domain: string; said: string } & (
 export type KindPage = Link & { site: string } & ({ state: "counts" } | { state: "look"; why: string; /** Its title is this name and says no more. */ exact?: true } | { state: "known"; by: { check: CheckId } | { place: string } | { com: true }; /** Another page of a holder that is named there already. */ holder?: true });
 /** What came of the one question about the kind of thing. `said` is all that is claimed, one sentence or more in each. It only ever adds. */
 export type KindAsked = { kind: string; question: string; said: Piece[][] } & (
-  | { state: "answered"; service: string; ms: number; cached: boolean; savedAt?: string; results: number; pages: KindPage[] } & SeenAt
+  | { state: "answered"; service: string; ms: number; cached: boolean; savedAt?: string; results: number; pages: KindPage[] } & SeenAt & Near
   | (Failed & { /** What went wrong: the router's search, or the question itself. */ at: "search" | "question" }));
 
 /** A company of the UK register with exactly this name. `state` and `on` as the register writes them, `active` when it is still registered. Its address is never kept. */
@@ -179,6 +188,7 @@ export interface PlaceFact {
   titled?: TitleSays;
   seen?: string[];
   offers?: Found[];
+  close?: CloseRow[];
 }
 /** What came back when the found page was read again. `titles` only for a found site. */
 export type ReadBackFacts = { works: true; titles?: string[] } | { works: false; why: string; /** The site did not show us the page, so nothing is known about it. */ unread?: true };
@@ -197,8 +207,8 @@ export interface FoundSite { site: string; times: number }
 export type SitesResult = { kind: string; words: string[]; service: string; ms: number; cached: boolean; savedAt?: string; /** From another check, after searches of this one had got no turn. */ afterWaiting?: true } &
   ({ state: "answered"; of: number; sites: FoundSite[]; /** They came up as well, but are not searched. */ more: number; /** General talk sites that came up and were not searched. */ talk?: string[]; /** The app stores among `sites`. They were not found: the visitor is naming an app. */ stores?: string[]; /** One of the searches got no answer, because the router itself did not answer. */ down?: true } | Failed);
 
-/** What a step was for. "variants" uses the domains need a second time, and "com", the page at the name's own .com, that of reading a page. "kind" is the question about the kind of thing, with a need made of its words. */
-export type Part = NeedId | "variants" | "com" | "kind" | "registry" | "lei";
+/** What a step was for. "variants" uses the domains need a second time, and "com", the page at the name's own .com, that of reading a page. "kind" is the question about the kind of thing, with a need made of its words, and "close" the free lookups of close spellings. */
+export type Part = NeedId | "variants" | "com" | "kind" | "registry" | "lei" | "close";
 
 /** How the routes for a need were found. */
 export interface SearchRow {
@@ -281,7 +291,7 @@ export interface Answer {
   /** Only there when the visitor said what is being named, and chose no places, or when a source told a kind. */
   sites?: SitesResult;
   checks: { [Id in CheckId]: CheckResult<Id> };
-  followUps: { meanings: MeaningsFollowUp | null; repo: RepoFollowUp | null; variants: VariantsFollowUp | null; /** Only there when a kind was typed and the page was asked for. */ sameKind?: SameKindFollowUp; /** Only for a single name whose .com cannot be registered. */ com?: ComPage; /** Only for a single name of which the kind is known. */ kindAsked?: KindAsked; /** Only for a single name. */ uk?: UkAsked; /** Only when GLEIF's own service had failed. */ lei?: LeiAsked; /** Only for a single name whose .com the registrar does not call free. */ registry?: RegistryAsked; again?: Partial<Record<CheckId, AskedAgain>> };
+  followUps: { meanings: MeaningsFollowUp | null; repo: RepoFollowUp | null; variants: VariantsFollowUp | null; /** Only there when a kind was typed and the page was asked for. */ sameKind?: SameKindFollowUp; /** Only for a single name whose .com cannot be registered. */ com?: ComPage; /** Only for a single name of which the kind is known. */ kindAsked?: KindAsked; /** Only for a single name. */ uk?: UkAsked; /** Only when GLEIF's own service had failed. */ lei?: LeiAsked; /** Only for a single name whose .com the registrar does not call free. */ registry?: RegistryAsked; /** Only for a single name. Not there in runs saved before this was looked for. */ close?: CloseNames; again?: Partial<Record<CheckId, AskedAgain>> };
   ran: RanRow[];
 }
 

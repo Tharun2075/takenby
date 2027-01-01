@@ -72,7 +72,7 @@ Each line says "recorded", with the date, or "made up".
 
 ## What it does not check
 
-- **Similar names.** Only exactly the same name counts.
+- **Every similar name.** Only exactly the same name counts for the advice. For a single name we also list a few close names that we saw, such as Ghostty for "Ghosty". We try one changed letter and sound-alikes, not every close name.
 - **Trademark registers.** The page links the official searches of [India](https://tmrsearch.ipindia.gov.in/tmrpublicsearch/), the [United States](https://tmsearch.uspto.gov/search/search-information) and the [European Union](https://euipo.europa.eu/eSearch/).
 - **Social media handles.**
 - **The app stores' own lists.**

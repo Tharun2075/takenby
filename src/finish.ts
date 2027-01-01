@@ -65,7 +65,7 @@ const samePlace = (now: PlaceResult, then: PlaceResult | undefined): PlaceResult
 };
 
 /** A check asks its new question only when it got no answer, and each of those calls names it. Three other parts name their question from the start. */
-const isNewQuestion = (row: RanRow): boolean => (row.step === "search" ? row.again === true : row.about !== undefined && row.part !== "meanings" && row.part !== "sites" && row.part !== "kind");
+const isNewQuestion = (row: RanRow): boolean => (row.step === "search" ? row.again === true : row.about !== undefined && row.part !== "meanings" && row.part !== "sites" && row.part !== "kind" && row.part !== "close");
 const sameWork = (a: RanRow, b: RanRow) => a.part === b.part && a.place === b.place && isNewQuestion(a) === isNewQuestion(b);
 const sameQuestion = (a: CallRow, b: CallRow) => a.part === b.part && a.place === b.place && a.about === b.about;
 /**

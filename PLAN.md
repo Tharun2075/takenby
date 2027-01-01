@@ -411,8 +411,9 @@ code projects or companies without the name, an unread list of meanings, and a p
 be read again, is named right after it.
 
 If a check is missing, it is named and "this may change" is said. The trade of a holder is said, or that
-the source does not say it. Beside every verdict stands that similar names and trademark registers
-were not checked, with links to the official searches of India, the United States and the EU.
+the source does not say it. Beside every verdict stands that trademark registers
+were not checked, and some similar names only: for a single name a few close spellings are looked at, and they never
+change the verdict. A comparison and older saved runs say that similar names were not checked. There are links to the official searches of India, the United States and the EU.
 
 **The leading holder.** When the name has any strong clash, the company on the name's own .com counts as strong
 too. The verdict is Avoid already, so this only keeps that company from standing below a code project. A

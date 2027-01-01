@@ -64,7 +64,14 @@ function secondSource(url: string): unknown {
 /** A call for one of the two second sources, which come after all else. */
 export const isSecond = (sent: Sent): boolean => /company-information\.service\.gov\.uk|rdap\.verisign\.com/.test(JSON.stringify(sent.body ?? {}));
 /** The last line of a stream that tells a result, without those of the second sources. */
-export const lastBeforeSecond = <L extends { type: string }>(lines: L[]): L => lines.findLast((l) => !["asking", "over", "ran", "uk", "registry"].includes(l.type))!;
+export const lastBeforeSecond = <L extends { type: string }>(lines: L[]): L => lines.findLast((l) => !["asking", "over", "ran", "uk", "registry", "close"].includes(l.type))!;
+
+/** The lines of a check in two parts: what belongs to its last step, the close names, and all before it. */
+export function withoutClose<Line extends { type: string }>(lines: Line[]): { lines: Line[]; close: Line[] } {
+  const ids = new Set(lines.flatMap((l) => { const a = l as unknown as { id: number; part: string }; return l.type === "asking" && a.part === "close" ? [a.id] : []; }));
+  const isClose = (l: Line) => { const a = l as unknown as { id: number; part: string; row: { part: string } }; return l.type === "close" || (l.type === "ran" && a.row.part === "close") || ((l.type === "asking" || l.type === "over") && ids.has(a.id)); };
+  return { lines: lines.filter((l) => !isClose(l)), close: lines.filter(isClose) };
+}
 
 /** Which recorded answer belongs to a call. */
 function recordedFor(sent: Sent): unknown {
@@ -80,6 +87,10 @@ function recordedFor(sent: Sent): unknown {
   const second = secondSource(sent.body?.url ?? "");
   if (second) return second;
   if (sent.route_id.startsWith("firecrawl")) return sent.body.url.includes("raycast") ? readBacks.works : readBacks.dead;
+  // The lookups of close spellings: nobody has any of them.
+  if (sent.route_id.startsWith("vercel") && !answers.linear.domains.result.body.results.concat(answers.zuvaqen.domains.result.body.results, answers.linear.variants.result.body.results, answers.zuvaqen.variants?.result.body.results ?? []).some((r: { domain: string }) => sent.body.domains.includes(r.domain)) && sent.body.domains.every((d: string) => d.endsWith(".com")))
+    return reply(200, { results: sent.body.domains.map((domain: string) => ({ domain, available: true, price: 12, renewalPrice: 12, years: 1, premium: false })) });
+  if (/ OR .* in:name$/.test(String(sent.query?.q))) return reply(200, { total_count: 0, items: [] });
   if (sent.route_id.startsWith("vercel")) return sent.body.domains[0].startsWith("get") ? from.variants : from.domains;
   if (sent.route_id.startsWith("gleif")) return from.legal;
   if (sent.route_id.includes("/page/html/")) {

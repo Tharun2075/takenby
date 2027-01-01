@@ -105,6 +105,10 @@ section > h2 + * { margin-top: 8px; }
 @media (max-width: 480px) { .step { min-height: 9em; } }
 /* The room of its usual answer is kept from the start, so that nothing moves when it comes. */
 .second-source { margin-top: 8px; overflow-wrap: anywhere; }
+.close { margin-top: 12px; font-size: 0.875rem; min-height: 6.5em; overflow-wrap: anywhere; }
+@media (max-width: 480px) { .close { min-height: 9.5em; } }
+.close h3 { font-size: 0.875rem; }
+.close p, .close ul { margin-top: 4px; }
 .one-more { margin-top: 12px; font-size: 0.875rem; min-height: 8em; overflow-wrap: anywhere; }
 @media (max-width: 800px) { .one-more { min-height: 10em; } }
 @media (max-width: 480px) { .one-more { min-height: 15em; } }
