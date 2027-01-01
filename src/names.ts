@@ -160,9 +160,11 @@ const LEGAL_ENDINGS = new Set(
     "limited mbh nv oo oy oyj ou plc private pte pty pvt sa sab sarl sas se sl spa spzoo sro srl ug").split(" "),
 );
 
+/** The words of the name of a company, with its legal ending. */
+export const companyWords = (legal: string): string[] => legal.replace(/\./g, "").split(/[\s,()/]+/).filter(Boolean);
 /** "Acme Inc." as "Acme". Never empty. */
 export function withoutLegalEnding(legal: string): string {
-  const words = legal.replace(/\./g, "").split(/[\s,()/]+/).filter(Boolean);
+  const words = companyWords(legal);
   while (words.length > 1 && LEGAL_ENDINGS.has(fold(words.at(-1)!))) words.pop();
   return words.join(" ");
 }

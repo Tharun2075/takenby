@@ -5,7 +5,7 @@
 import type { Answer, CloseName, CloseNames, CloseRow } from "./facts.ts";
 import { partsOf } from "./kind.ts";
 import * as words from "./known-words.ts";
-import { domainLabel, fold, isSameWriting, isSameSigns, lettersApart, mentions, sameName, webLink, withoutLegalEnding } from "./names.ts";
+import { companyWords, domainLabel, fold, isSameWriting, isSameSigns, lettersApart, mentions, sameName, webLink, withoutLegalEnding } from "./names.ts";
 import { CODE_HOSTS } from "./needs.ts";
 import { hostOf, NOTHING_KNOWN } from "./page-lines.ts";
 import { isAccount, mayHold } from "./place-rule.ts";
@@ -63,8 +63,18 @@ const OF_PERSON = /\/(?:in|u|users?|people|person|profiles?|authors?|members?|ac
 /** With fewer stars a project is somebody's own try, and confuses nobody. */
 const LEAST_STARS = 50;
 
+/**
+ * How near a typed name is to `own`, which has no legal ending. It is compared without its ending first, and then with its last words one by one,
+ * as that of "Golden Spa" only looks like an ending. Null also when one of these is the same name.
+ */
+function nearness(typed: string, own: string): number | null {
+  const [all, least] = [companyWords(typed), companyWords(withoutLegalEnding(typed)).length];
+  const ways = all.slice(least - 1).map((_, i) => all.slice(0, least + i).join(" "));
+  return ways.some((way) => isSameWriting(way, own)) ? null : ways.map((way) => closeness(way, own)).find((near) => near !== null) ?? null;
+}
+
 export const closeOnly = (rows: CloseRow[], name: string): { close?: CloseRow[] } => {
-  const close = rows.filter((row) => closeness(withoutLegalEnding(name), withoutLegalEnding(row.name)) !== null);
+  const close = rows.filter((row) => nearness(name, withoutLegalEnding(row.name)) !== null);
   return close.length > 0 ? { close } : {};
 };
 
@@ -142,7 +152,7 @@ export function pickClose(name: string, rows: CloseRow[], kind = ""): CloseName[
   const fits = rows.flatMap((row) => {
     const own = withoutLegalEnding(row.name);
     // For a taken address the spelling that was asked counts, not its ending.
-    const near = closeness(row.taken ? name : withoutLegalEnding(name), row.taken ? domainLabel(row.name) : own);
+    const near = row.taken ? closeness(name, domainLabel(row.name)) : nearness(name, own);
     if (near === null || !webLink(row.link) || (row.title && ORDINARY.has(fold(own))) || (row.stars !== undefined && row.stars < LEAST_STARS)) return [];
     return [{ row, near, key: fold(row.taken ? domainLabel(row.name) : own), same: row.sameKind === true || (kind !== "" && mentions(row.about ?? "", kind)) }];
   }).sort((a, b) => Number(a.row.taken ?? false) - Number(b.row.taken ?? false) || Number(b.same) - Number(a.same) || a.near - b.near || weightOf(a.row) - weightOf(b.row) || (b.row.stars ?? 0) - (a.row.stars ?? 0));
@@ -162,13 +172,16 @@ export const NONE_SEEN = "We saw no close name in the sources that this check re
 const NONE_ANSWERED = "We saw no close name in the sources that answered in this check.";
 export const NOT_EVERY = "We tried one changed letter and sound-alikes, not every close name.";
 export const TOO_SHORT = `a name of fewer than ${LEAST_LETTERS} letters is close to too many others`;
-/** Without its legal ending. Then no spelling is looked up either, as the page says that we did not look. */
+/** Without its legal ending. Then no spelling is looked up, as the page says that we did not look. */
 export const isTooShort = (name: string): boolean => fold(withoutLegalEnding(name)).length < LEAST_LETTERS;
 /** All that the page says of close names. With a gap and nothing found it is a failure, and never "none". */
 export function closeNames(answer: Answer, { spellings, rows, missing, notRun }: Tried): CloseNames {
   const failed = (why: string): CloseNames & { state: "failed" } => ({ state: "failed", why, ...(notRun && { notRun }), said: [`${notRun ? "We did not look for close names" : "We could not look for close names"}, because ${why}. ${NOTHING_KNOWN}`] });
-  if (isTooShort(answer.name)) return { state: "failed", why: TOO_SHORT, notRun: true, said: [`We did not look for close names, because ${TOO_SHORT}.`] };
   const names = pickClose(answer.name, [...heldRows(answer), ...rows], answer.kind ?? answer.known?.kind);
+  if (names.length === 0 && isTooShort(answer.name)) {
+    const bare = withoutLegalEnding(answer.name);
+    return { state: "failed", why: TOO_SHORT, notRun: true, said: [`We did not look for close names${fold(bare) === fold(answer.name) ? "" : ` of “${bare}”`}, because ${TOO_SHORT}.`] };
+  }
   if (names.length === 0 && missing !== undefined) return failed(missing);
   const isWhole = [answer.checks.companies, answer.checks.code, answer.checks.web, answer.checks.legal].every((c) => c.state === "answered") && answer.followUps.uk?.state !== "failed";
   return {

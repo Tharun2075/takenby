@@ -61,6 +61,33 @@ test("E11 a name that is only a legal ending, or hardly more, finds no odd close
   }
 });
 
+/** A UK company with this name. */
+const uk = (name: string) => row(name, { source: "UK Companies House" });
+const PAIRS: [string, string, boolean][] = [
+  // The last word only looks like an ending, so it counts too, also written together and with a real ending behind it.
+  ["Golden Spa", "GOLDEN SPAS LIMITED", true], ["Golden Spa", "GOLDENSPAS LIMITED", true], ["Golden Spa Ltd", "GOLDEN SPAS LIMITED", true], ["Golden Spa Ltd", "GOLDENSPAS LIMITED", true],
+  ["Marrow Company", "MARROW COMPANYS LIMITED", true], ["Art Spa", "ART SPAS LIMITED", true], ["Golden Spa", "GOLDENS LIMITED", true],
+  // The name itself, however it is written, and another name.
+  ["Solutions SE", "Solutionsse", false], ["Solutions SE", "SOLUTIONS LTD", false], ["Solutions SE Ltd", "SOLUTIONSSE LTD", false], ["Golden Spa", "GOLDEN SPA LIMITED", false], ["Golden Spa", "GOLDENSPA LTD", false], ["Golden Spa", "SILVER SPAS LIMITED", false],
+  ["Ace", "ACES LIMITED", false], ["Ace Ltd", "ACES LIMITED", false], ["Ace Ltd", "ACELTD", false],
+];
+test("E13 a name is compared without its legal ending first, and then with its last words; the name itself is never close", () => {
+  for (const [typed, company, isClose] of PAIRS) {
+    assert.deepEqual(names(typed, [uk(company)]), isClose ? [company] : [], `${typed}, ${company}`);
+    assert.equal(closeOnly([uk(company)], typed).close !== undefined, isClose, `${typed}, ${company}`);
+  }
+});
+test("E13 we saw none is never said beside a close name, and a short name says that we did not look", async () => {
+  const answer = await checked("Zuvaqen");
+  const said = (typed: string, company: string) => closeNames({ ...answer, name: typed }, { spellings: [], rows: [uk(company)] });
+  for (const [typed, company, isClose] of PAIRS) if (isClose) assert.equal(said(typed, company).said[0], NOT_ADVICE, `${typed}, ${company}`);
+  const why = "because a name of fewer than 4 letters is close to too many others.";
+  assert.deepEqual(said("Ace", "ACES LIMITED").said, [`We did not look for close names, ${why}`]);
+  assert.deepEqual(said("Ace Ltd", "ACES LIMITED").said, [`We did not look for close names of “Ace”, ${why}`]);
+  // "Art Spa" has more letters, so the sentence says which name is meant.
+  assert.deepEqual(said("Art Spa", "ACES LIMITED").said, [`We did not look for close names of “Art”, ${why}`]);
+});
+
 const SAMPLE: CloseRow[] = [
   row("Ghostty", { source: "github.com", link: "https://github.com/ghostty-org/ghostty", stars: 30_000, about: "A fast terminal emulator" }), row("Ghostly"), row("Ghostty config"), row("Ghost"), row("Obsidian"), row("Ghosty"),
 ];
@@ -249,7 +276,7 @@ test("E10 a UK company with a close name is told, one that has ended is not, and
   assert.deepEqual(result.names, [{ name: "ZUVAQENN LTD", source: "UK Companies House", link: "https://find-and-update.company-information.service.gov.uk/company/13976585" }]);
   assert.doesNotMatch(JSON.stringify(result), /Invented Street/);
 });
-test("E12 a short name typed with its legal ending says the same as without it, and then nothing was looked up; a longer one is looked for as before", async () => {
+test("E12 a short name typed with its legal ending says like the name alone that we did not look, and then nothing was looked up; a longer one is looked for as before", async () => {
   const w = await world();
   const asked = async (typed: string) => {
     const from = w.sent.length;
@@ -261,7 +288,8 @@ test("E12 a short name typed with its legal ending says the same as without it, 
   };
   const kik = await asked("Kik");
   assert.deepEqual([kik.result.said, kik.looked, kik.told], [["We did not look for close names, because a name of fewer than 4 letters is close to too many others."], 0, 0]);
-  for (const typed of ["Kik Ltd", "Kik Limited", "Kik Inc"]) assert.deepEqual(await asked(typed), kik, typed);
+  const short = { ...kik, result: { ...kik.result, said: ["We did not look for close names of “Kik”, because a name of fewer than 4 letters is close to too many others."] } };
+  for (const typed of ["Kik Ltd", "Kik Limited", "Kik Inc"]) assert.deepEqual(await asked(typed), short, typed);
   for (const [typed, tried] of [["Cascadia Ltd", ["cascaddialtd", "kascadialtd", "cascadyaltd", "cazcadialtd"]], ["Limited", ["limitted", "limmited", "limyted", "limiteed"]]] as const) {
     const { result, looked, told } = await asked(typed);
     assert.ok(result.state === "answered", typed);
