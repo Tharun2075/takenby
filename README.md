@@ -13,11 +13,9 @@ It is easy to miss a holder, because names live in many places. TakenBy asks dom
 
 ![The first screen of TakenBy: a saved result with its date, and the form for new names](docs/screenshot.png)
 
-**Live:** LIVE_ADDRESS_TO_FILL
+**Live:** <https://takenby.onrender.com>
 
-**Video:** VIDEO_TO_FILL
-
-**Produck proof:** PRODUCK_PROOF_TO_FILL
+**Video:** handed in with the entry form.
 
 Both checks are saved from 30 December 2026: [board game](runs/one-kind.json), [python package](runs/other-kind.json). [A saved comparison](runs/saved-comparison.json) puts three names side by side.
 

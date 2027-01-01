@@ -550,7 +550,7 @@ saved and costs nothing. Rules in `src/shortlist.ts`:
   this service refused.
 - Fully saved answers always pass. A limit of 0 means none at all.
 - Requests that another website makes are refused (Sec-Fetch-Site, or a foreign Origin).
-- `render.yaml` holds the settings for a free Node service. We have not deployed it.
+- `render.yaml` holds the settings for a free Node service.
 
 ## Saved run
 

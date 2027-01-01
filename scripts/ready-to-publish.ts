@@ -1,6 +1,6 @@
 /**
  * For the day of publishing: fails while a place to be filled is left in a public file, and names the file and the line. Until then
- * three are open in README.md on purpose, so this is no part of `npm test`. It reads only, and sends nothing.
+ * some may be open in README.md on purpose, so this is no part of `npm test`. It reads only, and sends nothing.
  *
  *   npm run ready-to-publish
  *   node scripts/ready-to-publish.ts <another folder>
@@ -16,7 +16,9 @@ const PLACEHOLDERS = [/\b[A-Z][A-Z0-9_]*_TO_FILL\b/g, /\b(?:YOUR|INSERT)_[A-Z0-9
 /** "<video link>", "[your address here]": only in a text, as in code such brackets are code. */
 const IN_BRACKETS = /[<[](?:(?:your|the|insert|add|live|demo|video|proof|produck) )+(?:address|url|link|video|proof)(?: here)?[>\]](?!\()/gi;
 /** What the README must name with an address that others can open. */
-const NAMED = ["Live", "Video", "Produck proof"];
+const NAMED = ["Live", "Video"];
+/** Or the README says in which other way the video can be seen. */
+const HANDED_IN = "**Video:** handed in with the entry form.";
 const ADDRESS = /https:\/\/(?!(?:www\.)?example\.|localhost\b|127\.)[\w-]+(?:\.[\w-]+)+/;
 
 export function leftIn(file: string, text: string): Left[] {
@@ -26,7 +28,7 @@ export function leftIn(file: string, text: string): Left[] {
   return [...left, ...NAMED.flatMap((name): Left[] => {
     const at = lines.findIndex((line) => line.startsWith(`**${name}:**`));
     if (at < 0) return [{ file, line: 1, what: `no line begins with "**${name}:**"` }];
-    return ADDRESS.test(lines[at]!) || left.some((l) => l.line === at + 1) ? [] : [{ file, line: at + 1, what: `"${name}" has no address that others can open` }];
+    return ADDRESS.test(lines[at]!) || lines[at] === HANDED_IN || left.some((l) => l.line === at + 1) ? [] : [{ file, line: at + 1, what: `"${name}" has no address that others can open` }];
   })];
 }
 

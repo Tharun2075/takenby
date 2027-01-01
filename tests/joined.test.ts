@@ -204,7 +204,8 @@ test("D4 the script for the day of publishing names file and line of each place 
     [1, [`README.md:3: ${filled("LIVE_ADDRESS")}`, `web/index.html:2: ${filled("VIDEO")}`], "2 places are left to be filled. Not ready to publish."]);
   for (const [line, what] of [["**Video:** <video link>", "<video link>"], ["**Video:** YOUR_VIDEO_URL", "YOUR_VIDEO_URL"], ["**Video:** TBD", "TBD"], ["**Video:** soon", '"Video" has no address that others can open'], ["**Video:** http://localhost:3000", '"Video" has no address that others can open'], ["", 'no line begins with "**Video:**"']] as const)
     assert.deepEqual(leftIn("README.md", README.replace(/^\*\*Video.*$/m, line)).map((l) => l.what), [what], line);
-  // Of this repository only the three that wait for the day are open, and they are found.
+  assert.deepEqual(leftIn("README.md", README.replace(/^\*\*Video.*$/m, "**Video:** handed in with the entry form.").replace(/^\*\*Produck.*\n\n/m, "")), []);
+  // Of this repository only those that wait for the day may be open, and they are found.
   const left = leftInFolder(fileURLToPath(new URL("..", import.meta.url)));
   assert.ok(left.every(({ file, what }) => file === "README.md" && ["LIVE_ADDRESS", "VIDEO", "PRODUCK_PROOF"].some((word) => what === filled(word))), JSON.stringify(left));
 });
