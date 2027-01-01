@@ -11,7 +11,7 @@ import { isExactPage, judgeReadBack } from "../src/place-rule.ts";
 import { MOST_COMPARED, MOST_FOUND, pickSites } from "../src/sites.ts";
 import { judge } from "../src/verdict.ts";
 import { browser, found, pause } from "./browser.ts";
-import { reply, type Sent } from "./helpers.ts";
+import { isSecond, reply, type Sent } from "./helpers.ts";
 import { invented, type WorldOptions } from "./holders.ts";
 
 const skip = found ? false : "no Chromium is installed here";
@@ -139,7 +139,7 @@ test("B8 the stores come first, and the number of places and the most paid calls
   }
   assert.deepEqual(pickSites(often(APPLE, "google.com", A, B), 3, storesFor("app")), { sites: [{ site: APPLE, times: 3 }, { site: GOOGLE, times: 0 }, { site: A, times: 3 }], more: 1, stores: [APPLE, GOOGLE] });
   for (const [kind, hosts, pages, before] of CALLS) {
-    const now = [await world(brings(hosts, pages), async (w) => { await w.check(query(kind)); return w.paid().length; }), await world(brings(hosts, pages), async (w) => { await compare(w, kind); return w.paid().length; })];
+    const now = [await world(brings(hosts, pages), async (w) => { await w.check(query(kind)); return w.paid().filter((s) => !isSecond(s)).length; }), await world(brings(hosts, pages), async (w) => { await compare(w, kind); return w.paid().length; })];
     t.diagnostic(`${kind}, ${hosts.join(" ") || "no site"}: before ${before.join(" and ")}, now ${now.join(" and ")}`);
     assert.ok(now.every((n, i) => n <= MOST[i]!), `${kind}: ${now}`);
     if (!isApp(kind)) assert.ok(now.every((n, i) => n <= before[i]!), `${kind}: ${now}`);

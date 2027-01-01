@@ -97,13 +97,14 @@ export function rowsOnPlace({ title, url, place, kind, about = title }: { title:
 /** All that the check holds already, as one plain list. Another source only has to add its rows here. */
 export function heldRows({ checks, followUps, places = [] }: Answer): CloseRow[] {
   const entry = checks.encyclopedia.state === "answered" ? checks.encyclopedia.facts.entry : null;
-  const { meanings, kindAsked } = followUps;
+  const { meanings, kindAsked, uk } = followUps;
   const listed = meanings?.state === "answered" ? meanings.shown.filter((m) => !m.exact && !m.past) : [];
   const bare = (title: string) => title.replace(/ \([^()]*\)$/, "");
   return [
     ...(entry && (entry.kind === "organisation" || entry.kind === "made") ? [{ name: bare(entry.title), source: "the encyclopedia", link: entry.url, about: entry.description }] : []),
     ...listed.flatMap((m) => (m.url ? [{ name: bare(m.title), source: "the encyclopedia", link: m.url, about: m.description }] : [])),
     ...[checks.companies, checks.code, checks.web, checks.legal].flatMap((c) => (c.state === "answered" ? c.facts.close ?? [] : [])),
+    ...(uk?.state === "answered" ? uk.close ?? [] : []),
     ...places.flatMap((p) => (p.state === "answered" ? p.close ?? [] : [])),
     ...(kindAsked?.state === "answered" ? kindAsked.close ?? [] : []),
   ];
@@ -157,8 +158,8 @@ export function pickClose(name: string, rows: CloseRow[], kind = ""): CloseName[
 export interface Tried { spellings: string[]; rows: CloseRow[]; missing?: string; /** None was sent at all. */ notRun?: true }
 
 export const NOT_ADVICE = "Close names can confuse people. This is a list of what we saw, not legal advice.";
-export const NONE_SEEN = "We saw no close name in the sources above.";
-const NONE_ANSWERED = "We saw no close name in the sources above that answered.";
+export const NONE_SEEN = "We saw no close name in the sources that this check read.";
+const NONE_ANSWERED = "We saw no close name in the sources that answered in this check.";
 export const NOT_EVERY = "We tried one changed letter and sound-alikes, not every close name.";
 export const TOO_SHORT = `a name of fewer than ${LEAST_LETTERS} letters is close to too many others`;
 /** All that the page says of close names. With a gap and nothing found it is a failure, and never "none". */
@@ -167,7 +168,7 @@ export function closeNames(answer: Answer, { spellings, rows, missing, notRun }:
   if (fold(answer.name).length < LEAST_LETTERS) return { state: "failed", why: TOO_SHORT, notRun: true, said: [`We did not look for close names, because ${TOO_SHORT}.`] };
   const names = pickClose(answer.name, [...heldRows(answer), ...rows], answer.kind ?? answer.known?.kind);
   if (names.length === 0 && missing !== undefined) return failed(missing);
-  const isWhole = [answer.checks.companies, answer.checks.code, answer.checks.web, answer.checks.legal].every((c) => c.state === "answered");
+  const isWhole = [answer.checks.companies, answer.checks.code, answer.checks.web, answer.checks.legal].every((c) => c.state === "answered") && answer.followUps.uk?.state !== "failed";
   return {
     state: "answered", names, tried: spellings, ...(missing !== undefined && { missing }),
     said: [...(names.length > 0 ? [NOT_ADVICE] : [isWhole ? NONE_SEEN : NONE_ANSWERED]), ...(missing === undefined ? [] : [`Not all of it was looked up, because ${missing}. So there may be more.`]), NOT_EVERY],

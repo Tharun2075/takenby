@@ -13,6 +13,8 @@ import { RouterClient } from "../src/router.ts";
 
 const load = (file: string) => JSON.parse(readFileSync(new URL(`fixtures/${file}`, import.meta.url), "utf8"));
 export const plans = load("plans.json");
+/** The app's own search for a service that loads a page of a register, as the router answered it on 1 January 2027 at 03:40 UTC. */
+export const registerSearch = load("register-search.json");
 export const answers = load("answers.json");
 export const places = load("places.json");
 /** The code host's own search, and a real refusal by a model site (401). */
@@ -20,7 +22,7 @@ export const code = load("code.json");
 
 /** Every recorded search, by the script that asked for it. */
 const searches = new Map([
-  ...NEED_IDS.filter((id) => id !== "places").map((id) => [searchScript(needOf(id)), plans[searchKey(id)] ?? (id === "register" ? plans.readback : undefined)] as const), // the same services load both pages
+  ...NEED_IDS.filter((id) => id !== "places").map((id) => [searchScript(needOf(id)), id === "register" ? registerSearch : plans[searchKey(id)]] as const),
   [searchScript(ANY_PLACE), plans.places] as const,
   ...CHECK_IDS.map((id) => [searchScript(missingFact(id)), plans[`missing ${id}`]] as const),
   ...PLACE_EXAMPLES.map((place) => [searchScript(needOf("places", place)), plans[searchKey("places", place)]] as const),

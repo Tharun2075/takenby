@@ -159,7 +159,7 @@ export type KindAsked = { kind: string; question: string; said: Piece[][] } & (
 /** A company of the UK register with exactly this name. `state` and `on` as the register writes them, `active` when it is still registered. Its address is never kept. */
 export interface UkCompany { name: string; number: string; state: string; on: string; active: boolean; url: string }
 /** `read`: how many companies the one page of results showed. */
-export interface UkFacts { read: number; companies: UkCompany[] }
+export interface UkFacts extends Near { read: number; companies: UkCompany[] }
 /** The second source for the company register. `said` is all that is claimed. */
 export type UkAsked = { said: Piece[][] } & (({ state: "answered"; service: string; cached: boolean; savedAt?: string } & UkFacts) | Failed);
 /** GLEIF once more, as a page, after its own service had failed. */

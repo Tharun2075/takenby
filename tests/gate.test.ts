@@ -223,6 +223,7 @@ const slow = (store: CountStore): CountStore => new Proxy(store, { get: (of, key
   };
 } });
 
+// A caller that may wait for 2.5 s only gives up when the computer is busy, and then the room is not used. So each waits until it is sent or told that calls rest.
 test("C7 with a slow store 14 callers never make more than 8 failures, also when the answers are 200 and unreadable", async () => {
   const round = async (answer: () => unknown) => {
     const store = new MemoryCounts();
@@ -234,7 +235,7 @@ test("C7 with a slow store 14 callers never make more than 8 failures, also when
       await new Promise((done) => setTimeout(done, Math.random() * 15));
       return answer();
     } } }));
-    await Promise.all(Array.from({ length: 14 }, (_, i) => routers[i % 2]!.call({ ...CALL, timeoutMs: 8000, isUseless: ({ body }) => (body as { odd?: true }).odd === true }).then((got) => got.broke(), () => {})));
+    await Promise.all(Array.from({ length: 14 }, (_, i) => routers[i % 2]!.call({ ...CALL, until: performance.now() + 60_000, isUseless: ({ body }) => (body as { odd?: true }).odd === true }).then((got) => got.broke(), () => {})));
     const failed = (await store.read(`takenby:failed:${Math.floor(Date.now() / HOUR)}`)) ?? 0;
     assert.equal(failed, sent, "each is written down once");
     return failed;

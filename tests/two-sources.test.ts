@@ -9,7 +9,7 @@ import { needOf } from "../src/needs.ts";
 import { basicLine } from "../src/page-lines.ts";
 import type { FullAnswer, StreamLine } from "../src/server.ts";
 import { browser, found, pause } from "./browser.ts";
-import { answers, plans, reply, type Sent } from "./helpers.ts";
+import { answers, plans, registerSearch, reply, type Sent } from "./helpers.ts";
 import { DEFAULTS, invented, PAID, type WorldOptions } from "./holders.ts";
 
 const recorded = JSON.parse(readFileSync(new URL("fixtures/register.json", import.meta.url), "utf8"));
@@ -31,7 +31,8 @@ const registered = (s: Sent) => recorded["rdap-firecrawl"].result.body.data.mark
 
 const listRoute = (service: string, path: string, more: string[] = []) => ({ routeId: `${service}:post:${path}`, service, auth: "instant", method: "POST", path, host: `api.${service}.example`, schema: { accepts: ["body:urls", ...more], requires: ["body:urls"], gives: ["application/json"], fields: ["results"] } });
 const ROUTES = [plans.readback.result.routes.find((r: { routeId: string }) => r.routeId === "firecrawl:post:/scrape"), listRoute("tavily", "/extract"), listRoute("exa", "/contents", ["body:text"])];
-const FIRST = ["firecrawl", "tavily", "parallel", "notion", "exa"];
+/** As the router answered it. */
+const FIRST: string[] = registerSearch.result.services;
 const OTHERWISE = ["tavily", "exa", "firecrawl", "parallel", "notion"];
 const inOrder = (services: string[]) => ({ services, closed: ["notion"], routes: services.flatMap((s) => ROUTES.filter((r) => r.service === s)) });
 
@@ -41,7 +42,7 @@ after(() => open.forEach((w) => w.close()));
 async function world({ order = FIRST, uk, lei, registry, gleifFails = false, registrar = "held" }: Given = {}, options: WorldOptions = {}) {
   const w = await invented({
     limits: { daily: 1000, event: 1000, visitor: 1000 }, ...options,
-    search: (script) => (script.includes('["load one page by url","open a web page by its address and return its text"]') ? { result: inOrder(order), error: null } : undefined),
+    search: (script) => (script.includes('["load one page by url","open a web page by its address and return its text"]') ? order === FIRST ? registerSearch : { result: inOrder(order), error: null } : undefined),
     override: async (s) => {
       if (isUk(s)) return (await uk?.(s)) ?? page(s, OTHER);
       if (isLei(s)) return (await lei?.(s)) ?? page(s, gleif());
@@ -64,8 +65,8 @@ const legalOf = (answer: FullAnswer) => { const { legal } = answer.checks; asser
 
 test("T1 both registers answer, and the record names each with its service and the place that the search gave it", async () => {
   const answer = await (await world()).json();
-  assert.deepEqual(said(answer, "legal"), ["answered: GLEIF, asked through gleif", "answered: UK Companies House, read by firecrawl, which Produck's search put first"]);
-  assert.deepEqual(answer.sources!.legal[1], { source: "UK Companies House", state: "answered", service: "firecrawl", offered: FIRST, place: 1, said: "UK Companies House, read by firecrawl, which Produck's search put first" });
+  assert.deepEqual(said(answer, "legal"), ["answered: GLEIF, asked through gleif", "answered: UK Companies House, read by firecrawl, number 2 in the order of Produck's search and the first that can do it"]);
+  assert.deepEqual(answer.sources!.legal[1], { source: "UK Companies House", state: "answered", service: "firecrawl", offered: FIRST, place: 2, said: "UK Companies House, read by firecrawl, number 2 in the order of Produck's search and the first that can do it" });
   assert.deepEqual([answer.verdict.restsOn, answer.followUps.lei], [6, undefined]);
   const again = await (await world()).json("Zuvaqen");
   assert.deepEqual(again.sources, answer.sources);
@@ -81,7 +82,7 @@ test("T2 GLEIF fails twice and the UK register answers: the check is answered, a
   assert.match(uk.verdict.lines.lacks, /GLEIF, the register of companies with an LEI, was not read\./);
   assert.ok(uk.verdict.notChecked.some((t) => t === "GLEIF, the register of companies with an LEI, was not read, so companies outside the UK are not checked."));
   const whole = await (await world({ gleifFails: true, lei: down, registrar: "free" })).json();
-  assert.deepEqual(said(whole, "legal"), ["failed: GLEIF", "answered: UK Companies House, read by firecrawl, which Produck's search put first"]);
+  assert.deepEqual(said(whole, "legal"), ["failed: GLEIF", "answered: UK Companies House, read by firecrawl, number 2 in the order of Produck's search and the first that can do it"]);
   assert.equal(w.sent.filter(isLei).length, MOST_ON_LEI, "once more as a page, and not again");
 });
 
@@ -111,7 +112,7 @@ test("T5 GLEIF as a page: read by the same reader at the address of its own serv
   assert.ok(lei.result.state === "answered" && lei.check?.state === "answered");
   assert.deepEqual(lei.check.facts, { entities: [{ name: "ZUVAQEN AB", lei: "00000000000000000A11", active: true, country: "SE", url: "https://search.gleif.org/#/record/00000000000000000A11" }], total: 2, read: 2 });
   assert.deepEqual([lei.changed?.from, lei.changed?.to, lei.verdict.advice], ["No exact page found", "Look closer", "Look closer"]);
-  assert.equal(lei.sources.legal[0]!.said, "GLEIF, read as a page by firecrawl, which Produck's search put first");
+  assert.equal(lei.sources.legal[0]!.said, "GLEIF, read as a page by firecrawl, number 2 in the order of Produck's search and the first that can do it");
   assert.doesNotMatch(JSON.stringify(lines), /Invented Street/);
   assert.equal(w.sent.filter(isLei).length, 1);
   assert.match(basicLine(await w.json()), /GLEIF answered only as a page$/);
@@ -132,7 +133,7 @@ test("T6 the registrar and the registry agree, and neither the advice nor the he
   const registry = of(lines, "registry")!;
   assert.equal(registry.result.said, "Both say zuvaqen.com is registered: the registrar, and the .com registry since 14 August 2019, at Atom.com Domains LLC.");
   assert.deepEqual([registry.verdict, registry.changed], [undefined, undefined]);
-  assert.deepEqual(registry.sources.domains.map((s) => s.said), ["the registrar, asked through vercel", "the .com registry, read by firecrawl, which Produck's search put first"]);
+  assert.deepEqual(registry.sources.domains.map((s) => s.said), ["the registrar, asked through vercel", "the .com registry, read by firecrawl, number 2 in the order of Produck's search and the first that can do it"]);
   assert.match(answer.verdict.line, /zuvaqen\.com cannot be registered/);
   const free = await world({ registrar: "free" });
   const one = await free.json();
@@ -177,13 +178,13 @@ test("T9 a 404 of the registry, or an answer that cannot be read, is never free 
 
 test("T10 the first page service fails and the next one answers, and the page says so", async () => {
   const answer = await (await world({ uk: (s) => (s.route_id.startsWith("firecrawl") ? down() : undefined) })).json();
-  assert.equal(said(answer, "legal")[1], "answered: UK Companies House, read by tavily, number 2 in the order of Produck's search, after firecrawl had failed");
+  assert.equal(said(answer, "legal")[1], "answered: UK Companies House, read by tavily, number 4 in the order of Produck's search, after firecrawl had failed");
   assert.equal(answer.sources!.legal[1]!.insteadOf, "firecrawl");
 });
 
 test("T11 another order of the search leads to another service, for both checks", async () => {
   const used = async (order: string[], name: string) => { const w = await world({ order }); const a = await w.json(name); return [a.sources!.legal[1]!, a.sources!.domains[1]!].map((s) => [s.service, s.place, s.offered]); };
-  assert.deepEqual(await used(FIRST, "Zuvaqen"), Array(2).fill(["firecrawl", 1, FIRST]));
+  assert.deepEqual(await used(FIRST, "Zuvaqen"), Array(2).fill(["firecrawl", 2, FIRST]));
   assert.deepEqual(await used(OTHERWISE, "Marl"), Array(2).fill(["tavily", 1, OTHERWISE]));
 });
 
@@ -209,21 +210,21 @@ test("T12 too little left: the registry goes first, then GLEIF as a page, then t
   assert.deepEqual([several.sent.some((s) => isUk(s) || isLei(s) || isRegistry(s)), /Companies House|\.com registry|"sources"/.test(text)], [false, false]);
 });
 
-test("T13 in a real browser both tiles name two sources and the service that the search picked, with no fold opened; and a register that answers late completes its check", { skip: found ? false : "no Chromium is installed here" }, async () => {
+test("T13 in a real browser both tiles name two sources and the service that the search picked, each in its own tile; and a register that answers late completes its check", { skip: found ? false : "no Chromium is installed here" }, async () => {
   const tab = await browser();
-  const until = async (what: string) => { for (let i = 0; i < 400; i++) { if (await tab.js(what)) return; await pause(25); } assert.fail(`never: ${what}; the page says: ${await tab.js("document.querySelector('main').innerText.slice(0, 2500)")}`); };
+  const until = async (what: string) => { for (let i = 0; i < 400; i++) { if (await tab.js(`(document.getElementById("basic-fold").open = true, ${what})`)) return; await pause(25); } assert.fail(`never: ${what}; the page says: ${await tab.js("document.querySelector('main').innerText.slice(0, 2500)")}`); };
   const text = (id: string, part = ".body") => tab.js(`document.querySelector('[data-check="${id}"] ${part}').innerText`) as Promise<string>;
   try {
     for (const width of [1280, 375]) {
       const w = await world();
       await tab.open(`${w.base}/?name=Ghostty`, width);
       await until(`/Both say/.test(document.querySelector('[data-check="domains"]')?.innerText ?? "") && /Companies House, read by/.test(document.querySelector('[data-check="legal"]').innerText)`);
-      assert.match(await text("legal"), /^Answered: GLEIF, asked through gleif; UK Companies House, read by firecrawl, which Produck's search put first\./);
-      assert.match(await text("domains"), /^Answered: the registrar, asked through vercel; the \.com registry, read by firecrawl, which Produck's search put first\.[\s\S]*Both say ghostty\.com is registered: the registrar, and the \.com registry since 14 August 2019, at Atom\.com Domains LLC\. Source/);
+      assert.match(await text("legal"), /^Answered: GLEIF, asked through gleif; UK Companies House, read by firecrawl, number 2 in the order of Produck's search and the first that can do it\./);
+      assert.match(await text("domains"), /^Answered: the registrar, asked through vercel; the \.com registry, read by firecrawl, number 2 in the order of Produck's search and the first that can do it\.[\s\S]*Both say ghostty\.com is registered: the registrar, and the \.com registry since 14 August 2019, at Atom\.com Domains LLC\. Source/);
       assert.match(await text("legal"), /exactly this name in GLEIF[\s\S]*UK companies\s+No company with exactly this name among the 1 result we read/);
       assert.equal(await tab.js("document.documentElement.scrollWidth <= innerWidth"), true);
       await tab.js(`document.querySelectorAll(".tile details").forEach((d) => { d.open = true; })`);
-      for (const id of ["legal", "domains"]) assert.match(await text(id, ".trail"), /It returned, best first: firecrawl, tavily, parallel, notion, exa\s+Chose firecrawl/, id);
+      for (const id of ["legal", "domains"]) assert.match(await text(id, ".trail"), /It returned, best first: notion, firecrawl, parallel, tavily, exa, spotify, jina\s+Chose firecrawl/, id);
     }
     const w = await world({ gleifFails: true, registrar: "free", lei: async () => { await pause(900); return down(); }, uk: async () => { await pause(500); return undefined; } });
     await tab.open(`${w.base}/?name=Zuvaqen`, 375);
@@ -231,7 +232,7 @@ test("T13 in a real browser both tiles name two sources and the service that the
     assert.match(await text("legal"), /Reason: the service had an error \(500\)/);
     await until(`/We asked GLEIF once more/.test(document.querySelector('[data-check="legal"]').innerText)`);
     const legal = await text("legal");
-    assert.match(legal, /^Answered: UK Companies House, read by firecrawl, which Produck's search put first\. Not read: GLEIF\.\s+GLEIF, the register of companies with an LEI, was not read: the service had an error \(500\)\. So nothing is said of it\.\s+We asked GLEIF once more, as a page, and that gave no answer we can read: /);
+    assert.match(legal, /^Answered: UK Companies House, read by firecrawl, number 2 in the order of Produck's search and the first that can do it\. Not read: GLEIF\.\s+GLEIF, the register of companies with an LEI, was not read: the service had an error \(500\)\. So nothing is said of it\.\s+We asked GLEIF once more, as a page, and that gave no answer we can read: /);
     assert.match(legal, /UK companies\s+No company with exactly this name/);
     assert.doesNotMatch(legal, /still to/);
     assert.equal(await tab.js(`document.getElementById("uk-changed").innerText`), "The company register is answered after all, by UK Companies House.");

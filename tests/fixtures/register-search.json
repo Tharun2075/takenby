@@ -1,0 +1,301 @@
+{
+ "recordedAt": "2027-01-01T03:40:00Z",
+ "about": "The true answer of Produck's router to the app's own search for the need `register`. The search is free, and nothing was executed.",
+ "result": {
+  "services": [
+   "notion",
+   "firecrawl",
+   "parallel",
+   "tavily",
+   "exa",
+   "spotify",
+   "jina"
+  ],
+  "closed": [
+   "notion",
+   "spotify",
+   "jina"
+  ],
+  "routes": [
+   {
+    "routeId": "firecrawl:post:/scrape",
+    "service": "firecrawl",
+    "auth": "instant",
+    "method": "POST",
+    "path": "/scrape",
+    "host": "api.firecrawl.dev",
+    "schema": {
+     "accepts": [
+      "body:url",
+      "body:proxy",
+      "body:maxAge",
+      "body:minAge",
+      "body:mobile",
+      "body:actions",
+      "body:formats",
+      "body:headers",
+      "body:parsers",
+      "body:profile",
+      "body:timeout",
+      "body:waitFor",
+      "body:blockAds",
+      "body:location",
+      "body:lockdown",
+      "body:viewport",
+      "body:redactPII",
+      "body:webBotAuth",
+      "body:colorScheme",
+      "body:excludeTags",
+      "body:includeTags",
+      "body:storeInCache",
+      "body:auditMetadata",
+      "body:dismissPopups",
+      "body:includeFrames",
+      "body:dismissCookies",
+      "body:onlyMainContent",
+      "body:timeoutBehavior",
+      "body:onlyCleanContent",
+      "body:threatProtection",
+      "body:removeBase64Images",
+      "body:skipTlsVerification",
+      "body:checkPromptInjection",
+      "body:zeroDataRetention",
+      "body:alexandria",
+      "body:toolDetail",
+      "body:domainTools"
+     ],
+     "requires": [
+      "body:url"
+     ],
+     "gives": [
+      "application/json"
+     ],
+     "fields": [
+      "statusCode"
+     ]
+    }
+   },
+   {
+    "routeId": "firecrawl:post:/map",
+    "service": "firecrawl",
+    "auth": "instant",
+    "method": "POST",
+    "path": "/map",
+    "host": "api.firecrawl.dev",
+    "schema": {
+     "accepts": [
+      "body:url",
+      "body:limit",
+      "body:search",
+      "body:sitemap",
+      "body:timeout",
+      "body:location",
+      "body:ignoreCache",
+      "body:auditMetadata",
+      "body:threatProtection",
+      "body:includeSubdomains",
+      "body:ignoreQueryParameters"
+     ],
+     "requires": [
+      "body:url"
+     ],
+     "gives": [
+      "application/json"
+     ],
+     "fields": []
+    }
+   },
+   {
+    "routeId": "firecrawl:post:/batch/scrape",
+    "service": "firecrawl",
+    "auth": "connect_required"
+   },
+   {
+    "routeId": "firecrawl:post:/crawl",
+    "service": "firecrawl",
+    "auth": "connect_required"
+   },
+   {
+    "routeId": "firecrawl:get:/interact",
+    "service": "firecrawl",
+    "auth": "connect_required"
+   },
+   {
+    "routeId": "parallel:post:/v1/monitors/{monitor_id}/trigger",
+    "service": "parallel",
+    "auth": "connect_required"
+   },
+   {
+    "routeId": "parallel:get:/v1/tasks/groups/{taskgroup_id}/events",
+    "service": "parallel",
+    "auth": "connect_required"
+   },
+   {
+    "routeId": "parallel:post:/v1/monitors/{monitor_id}/update",
+    "service": "parallel",
+    "auth": "connect_required"
+   },
+   {
+    "routeId": "parallel:post:/v1/extract",
+    "service": "parallel",
+    "auth": "connect_required"
+   },
+   {
+    "routeId": "parallel:post:/v1/hotels/search",
+    "service": "parallel",
+    "auth": "connect_required"
+   },
+   {
+    "routeId": "tavily:post:/extract",
+    "service": "tavily",
+    "auth": "instant",
+    "method": "POST",
+    "path": "/extract",
+    "host": "api.tavily.com",
+    "schema": {
+     "accepts": [
+      "body:urls",
+      "body:query",
+      "body:format",
+      "body:timeout",
+      "body:extract_depth",
+      "body:include_usage",
+      "body:include_images",
+      "body:include_favicon",
+      "body:chunks_per_source",
+      "body:include_published_date"
+     ],
+     "requires": [
+      "body:urls"
+     ],
+     "gives": [
+      "application/json"
+     ],
+     "fields": [
+      "results"
+     ]
+    }
+   },
+   {
+    "routeId": "tavily:post:/map",
+    "service": "tavily",
+    "auth": "connect_required"
+   },
+   {
+    "routeId": "tavily:post:/crawl",
+    "service": "tavily",
+    "auth": "connect_required"
+   },
+   {
+    "routeId": "tavily:post:/org-usage",
+    "service": "tavily",
+    "auth": "connect_required"
+   },
+   {
+    "routeId": "tavily:post:/search",
+    "service": "tavily",
+    "auth": "instant",
+    "method": "POST",
+    "path": "/search",
+    "host": "api.tavily.com",
+    "schema": {
+     "accepts": [
+      "body:query",
+      "body:topic",
+      "body:country",
+      "body:end_date",
+      "body:language",
+      "body:start_date",
+      "body:time_range",
+      "body:exact_match",
+      "body:max_results",
+      "body:safe_search",
+      "body:search_depth",
+      "body:include_usage",
+      "body:max_age_hours",
+      "body:include_answer",
+      "body:include_images",
+      "body:auto_parameters",
+      "body:exclude_domains",
+      "body:include_domains",
+      "body:include_favicon",
+      "body:chunks_per_source",
+      "body:filter_by_language",
+      "body:include_raw_content",
+      "body:include_domains_mode",
+      "body:include_published_date",
+      "body:filter_by_published_date",
+      "body:include_image_descriptions"
+     ],
+     "requires": [
+      "body:query"
+     ],
+     "gives": [
+      "application/json"
+     ],
+     "fields": [
+      "results"
+     ]
+    }
+   },
+   {
+    "routeId": "exa:post:/contents",
+    "service": "exa",
+    "auth": "instant",
+    "method": "POST",
+    "path": "/contents",
+    "host": "api.exa.ai",
+    "schema": {
+     "accepts": [
+      "body:ids",
+      "body:text",
+      "body:urls",
+      "body:extras",
+      "body:context",
+      "body:summary",
+      "body:subpages",
+      "body:livecrawl",
+      "body:compliance",
+      "body:highlights",
+      "body:maxAgeHours",
+      "body:snapshotAsOf",
+      "body:subpageTarget",
+      "body:userIdentifier",
+      "body:livecrawlTimeout",
+      "body:crawledBeforeDate"
+     ],
+     "requires": [],
+     "gives": [
+      "application/json"
+     ],
+     "fields": [
+      "results"
+     ]
+    }
+   },
+   {
+    "routeId": "exa:delete:/v0/webhooks/{id}",
+    "service": "exa",
+    "auth": "connect_required"
+   },
+   {
+    "routeId": "exa:patch:/v0/webhooks/{id}",
+    "service": "exa",
+    "auth": "connect_required"
+   },
+   {
+    "routeId": "exa:get:/v0/webhooks/{id}",
+    "service": "exa",
+    "auth": "connect_required"
+   },
+   {
+    "routeId": "exa:post:/v0/webhooks",
+    "service": "exa",
+    "auth": "connect_required"
+   }
+  ]
+ },
+ "error": null,
+ "logs": [],
+ "latency_ms": 4623
+}

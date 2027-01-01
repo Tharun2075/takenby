@@ -272,6 +272,11 @@ for (const [name, make, query, holder] of [["ghostty", world({ override: ghostty
 /** What the saved pages said before this step and do not say any more, and what they say in its place. */
 const CHANGED: Record<string, string> = {
   "Page found, does not count": "Page found, not opened",
+  // The rest of that line is rewritten where two checks have two sources.
+  "Which services answer: two basic checks always use the same one": "Which services answer: two basic checks have a second source, read by the first service of the search that can do it",
+  "Domains (vercel) and the company register (gleif) always use the same service. If it fails, that check is missing and the result says so. Companies (companyenrich) have a spare that is asked only when the usual service fails. It may miss companies, and then the result says so.":
+    "Domains (vercel) and the company register (gleif) ask one sure source first, always through the same service. For a single name each has a second source: the .com registry, when the .com is not free, and UK Companies House. Both are read by the first page service in the order of Produck’s search that can do it; when it fails for UK Companies House, the next one takes over. Each of these two checks names its sources. Companies (companyenrich) have a spare that is asked only when the usual service fails. It may miss companies, and then the result says so.",
+  "We found no registered company with exactly this name.": "We found no registered company with exactly this name in GLEIF, the register of companies with an LEI.",
   "Six basic checks: none failed": "Six basic checks: none failed, 3 found holders",
   "Six basic checks: 1 failure we caused on purpose, exa took over": "Six basic checks: 1 failure we caused on purpose, exa took over, 2 checks found holders",
 };

@@ -4,6 +4,7 @@
  * one of these pages could not be read, and is never "none". The address line of a company is never kept: it can be a private home.
  */
 import { z } from "zod";
+import { closeOnly } from "./close-names.ts";
 import { quotable } from "./com-page.ts";
 import type { FactsOf, Failed, RegistryAsked, RegistryFacts, UkAsked, UkCompany, UkFacts } from "./facts.ts";
 import { type Name, sameLegalName, withoutLegalEnding } from "./names.ts";
@@ -99,7 +100,9 @@ export const ukRegister: Reader<{ name: Name; url: string }, UkFacts> = {
     const { rows, broken } = rowsOf(text);
     if (broken.some((company) => isExactly(company, name.display))) throw unreadable("the line of a company with this name could not be read");
     if (rows.length === 0 && !(/search results/i.test(`${title}\n${text}`) && NO_RESULTS.test(text) && broken.length === 0)) throw unreadable("the page shows neither companies nor that there are none");
-    return { read: rows.length, companies: rows.filter((row) => isExactly(row.name, name.display)).sort((a, b) => Number(b.active) - Number(a.active)) };
+    return { read: rows.length, companies: rows.filter((row) => isExactly(row.name, name.display)).sort((a, b) => Number(b.active) - Number(a.active)),
+      // One that has ended uses no name any more.
+      ...closeOnly(rows.filter((row) => row.active && !isExactly(row.name, name.display)).map((row) => ({ name: row.name, source: "UK Companies House", link: row.url })), name.display) };
   },
 };
 
@@ -109,10 +112,10 @@ interface By { service: string; cached: boolean; savedAt?: string | undefined }
 const byOf = ({ service, cached, savedAt }: By) => ({ service, cached, ...(savedAt && { savedAt }) });
 
 /** What the page says of it: each company with its number, its state and its link, or that none has the name. */
-export function ukAsked(name: Name, { read, companies }: UkFacts, by: By): UkAsked {
+export function ukAsked(name: Name, { read, companies, close }: UkFacts, by: By): UkAsked {
   const more = companies.length - SHOWN;
   const source: Piece[] = ["Source: ", { text: "UK Companies House", url: ukUrl(name.display) }, "."];
-  return { state: "answered", ...byOf(by), read, companies, said: [
+  return { state: "answered", ...byOf(by), read, companies, ...(close && { close }), said: [
     ...companies.slice(0, SHOWN).map((c): Piece[] => [{ text: c.name, url: c.url }, `, company ${c.number}, ${stateSaid(c)}`]),
     ...(more > 0 ? [[`and ${more} more`]] : []),
     ...(companies.length > 0 ? [] : [[read === 0 ? "The register's search gave no results for this name." : `No company with exactly this name among the ${read === 1 ? "1 result" : `${read} results`} we read.`]]),

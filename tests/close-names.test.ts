@@ -9,7 +9,7 @@ import { CLOSE_ALONE, NOT_ALL_CLOSE } from "../src/page-lines.ts";
 import { presentRules, type SavedRun, type StreamLine, withClose } from "../src/server.ts";
 import { CAUTION, CAUTION_CLOSE, judge } from "../src/verdict.ts";
 import { browser, found, pause } from "./browser.ts";
-import { answers, reply, type Sent, setup } from "./helpers.ts";
+import { answers, isSecond, reply, type Sent, setup } from "./helpers.ts";
 import { invented, type WorldOptions } from "./holders.ts";
 
 const row = (name: string, over: Partial<CloseRow> = {}): CloseRow => ({ name, source: "company records", link: `https://${name.toLowerCase().replace(/\W/g, "")}.example/`, ...over });
@@ -69,7 +69,7 @@ test("E4 nothing found, failed and not run are three texts, and only the first s
   assert.ok(part.state === "answered" && part.names.length === 1 && /because it failed\. So there may be more\./.test(plain(part)));
   assert.match(plain(closeNames({ ...answer, name: "Kik" }, TRIED)), /^We did not look for close names, because a name of fewer than 4 letters/);
   const gap = { ...answer, checks: { ...answer.checks, web: { ...answer.checks.web, state: "failed" as const, why: "x" } } } as Answer;
-  assert.match(plain(closeNames(gap, TRIED)), /^We saw no close name in the sources above that answered\./);
+  assert.match(plain(closeNames(gap, TRIED)), /^We saw no close name in the sources that answered in this check\./);
 });
 
 test("E5 the advice, the reasons and the order stay as they are, whatever close names there are", async () => {
@@ -154,8 +154,8 @@ test("E8 no paid call more than before, at most two free ones, both after everyt
     const w = await world({ override: ghosty });
     await w.check(query);
     const own = w.sent.filter((s) => isProjects(s) || isAddresses(s));
-    assert.deepEqual([w.paid().length, own.length], [paid, 2], query);
-    assert.ok(w.sent.slice(-2).every((s) => own.includes(s)) || query.includes("step"), "they come last");
+    assert.deepEqual([w.paid().filter((s) => !isSecond(s)).length, own.length], [paid, 2], query);
+    assert.ok(w.sent.filter((s) => !isSecond(s)).slice(-2).every((s) => own.includes(s)) || query.includes("step"), "they come last");
     const sent = w.sent.length;
     const { close } = await w.check(query);
     assert.deepEqual([w.sent.length, close.at(-1)!.type], [sent, "close"], "the answers are saved");
@@ -171,7 +171,7 @@ test("E8 a free service that asks us to wait is not replaced by a paid one, and 
   const { close } = await w.check("name=Ghosty");
   const { result } = close.at(-1) as Extract<StreamLine, { type: "close" }>;
   assert.ok(result.state === "answered" && result.missing !== undefined && result.names[0]!.name === "Ghostty", "what the web search held is still told");
-  assert.equal(w.paid().length, 2);
+  assert.equal(w.paid().filter((s) => !isSecond(s)).length, 2);
   const { answer } = await w.check("name=Tamberly");
   assert.ok(answer.checks.code.state === "answered" && answer.checks.code.service === "github");
 });
@@ -217,4 +217,15 @@ for (const width of [1280, 375]) test(`E9 at ${width} px the close names stand a
   } finally {
     await page.close();
   }
+});
+
+test("E10 a UK company with a close name is told, one that has ended is not, and the register's own name for it stays", async () => {
+  const uk = (name: string, number: string, state: string) => `### [${name}](/company/${number})\n\n${number} - ${state}\n\n1 Invented Street, Testtown, ZZ1 1ZZ\n\n`;
+  const w = await world({ override: (s) => (/company-information/.test(s.body?.url ?? "")
+    ? reply(200, { success: true, data: { markdown: `# Search results\n\n${uk("ZUVAQENN LTD", "13976585", "Incorporated on 15 March 2022")}${uk("ZUVAKEN LTD", "08277524", "Dissolved on 15 January 2019")}${uk("GHOST TYRES LTD", "14176881", "Incorporated on 16 June 2022")}`, metadata: { statusCode: 200, title: "", url: s.body.url } } }) : undefined) });
+  const { close } = await w.check("name=Zuvaqen");
+  const { result } = close.at(-1) as Extract<StreamLine, { type: "close" }>;
+  assert.ok(result.state === "answered");
+  assert.deepEqual(result.names, [{ name: "ZUVAQENN LTD", source: "UK Companies House", link: "https://find-and-update.company-information.service.gov.uk/company/13976585" }]);
+  assert.doesNotMatch(JSON.stringify(result), /Invented Street/);
 });

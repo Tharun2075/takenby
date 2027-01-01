@@ -2,9 +2,9 @@
  * What a result says first, and in plain words: what the six checks came to, who answered, who stepped in for whom, and what can be
  * done next. All of it is read from the record of the run. The page and the server both run this file.
  */
-import type { CallRow, CheckId, PlaceResult, RanRow, VariantsFollowUp } from "./facts.ts";
+import type { CallRow, CheckId, Part, PlaceResult, RanRow, VariantsFollowUp } from "./facts.ts";
 import { oneKind } from "./kind.ts";
-import { BASIC, count, failuresIn } from "./page-lines.ts";
+import { BASIC, count, failuresIn, LEI_PAGE } from "./page-lines.ts";
 import type { Cell } from "./verdict.ts";
 
 const spoken = (all: string[]): string => all.join(", ").replace(/, ([^,]*)$/, " and $1");
@@ -36,11 +36,15 @@ export function answeredSaid(ran: RanRow[]): string {
 }
 
 const ENDED = { "timed out": "did not answer in time", refused: "refused us", "not run": "could not be asked", "gave no usable answer": "gave no usable answer", failed: "did not answer" } as const;
-/** "tavily did not answer, so exa stepped in." Only for the six checks, and empty when nobody had to. */
+/** The second sources of two of the six checks. */
+const SECOND: Partial<Record<Part, string>> = { register: "UK Companies House", registry: "the .com registry", lei: LEI_PAGE };
+/** "tavily did not answer, so exa stepped in." Only for the six checks and their second sources, and empty when nobody had to. */
 export function steppedSaid(ran: RanRow[]): string {
-  const failed = failuresIn([ran], BASIC).filter((f) => f.then !== null && f.then !== "again" && !f.search)
-    .map(({ service, how, caused, then }) => `${caused ? `We made ${service} fail on purpose` : `${service} ${ENDED[how]}`}, so ${then} stepped in.`);
-  const waited = ran.flatMap((r) => (isAnswer(r) && r.leftAlone && BASIC.includes(r.part) ? [`${r.leftAlone.service} had asked us to wait, so ${r.service} stepped in.`] : []));
+  const ours = [...BASIC, ...Object.keys(SECOND) as Part[]];
+  const of = (part: Part) => (SECOND[part] ? ` for ${SECOND[part]}` : "");
+  const failed = failuresIn([ran], ours).filter((f) => f.then !== null && f.then !== "again" && !f.search)
+    .map(({ service, how, caused, then, part }) => `${caused ? `We made ${service} fail on purpose` : `${service} ${ENDED[how]}`}, so ${then} stepped in${of(part)}.`);
+  const waited = ran.flatMap((r) => (isAnswer(r) && r.leftAlone && ours.includes(r.part) ? [`${r.leftAlone.service} had asked us to wait, so ${r.service} stepped in${of(r.part)}.`] : []));
   return [...new Set([...failed, ...waited])].join(" ");
 }
 

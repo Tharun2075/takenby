@@ -10,7 +10,7 @@ import { MOST_ON_COM } from "../src/com-page.ts";
 import { MOST_ON_KIND } from "../src/kind-question.ts";
 import type { FullAnswer, StreamLine } from "../src/server.ts";
 import { browser, found, pause } from "./browser.ts";
-import { answers, plans, reply, type Sent } from "./helpers.ts";
+import { answers, plans, registerSearch, reply, type Sent } from "./helpers.ts";
 import { DEFAULTS, invented, type WorldOptions } from "./holders.ts";
 
 const recorded = JSON.parse(readFileSync(new URL("fixtures/register.json", import.meta.url), "utf8"));
@@ -81,9 +81,8 @@ test("R9 the line of the registry, from the recording", () => {
   assert.throws(() => comRegistry.read(bodyOf("rdap-firecrawl"), { domain: "other.com", url: input.url }, way), { kind: "unreadable" });
 });
 
-/** Services for the new need in the order that a free search gave on 1 January 2027. The brief tells this order; what each route takes is written by hand from the public descriptions. */
-const listRoute = (service: string, path: string, more: string[] = []) => ({ routeId: `${service}:post:${path}`, service, auth: "instant", method: "POST", path, host: `api.${service}.example`, schema: { accepts: ["body:urls", ...more], requires: ["body:urls"], gives: ["application/json"], fields: ["results"] } });
-const LOADERS = { services: ["firecrawl", "tavily", "parallel", "notion", "exa"], closed: ["notion"], routes: [plans.readback.result.routes.find((r: { routeId: string }) => r.routeId === "firecrawl:post:/scrape"), listRoute("tavily", "/extract", ["body:format"]), listRoute("exa", "/contents", ["body:text"])] };
+/** Services for the new need, as the router itself answered the app's own search on 1 January 2027 at 03:40 UTC. */
+const LOADERS = registerSearch.result;
 const isRegisterSearch = (script: string) => script.includes('["load one page by url","open a web page by its address and return its text"]');
 
 test("R10 the picks of all other needs are the same on the recorded searches, and the new one takes both shapes", () => {
@@ -97,7 +96,7 @@ test("R10 the picks of all other needs are the same on the recorded searches, an
   assert.deepEqual(Object.fromEntries(NEED_IDS.filter((id) => id !== "register").map((id) => [id, picked(id, plans[id].result).map((r) => r.routeId)])), BEFORE);
   const own = picked("register", LOADERS as never);
   assert.deepEqual(own.map((r) => [r.routeId, Object.keys(r.inputs)]), [["firecrawl:post:/scrape", ["url", "formats", "tags"]], ["tavily:post:/extract", ["urls"]], ["exa:post:/contents", ["urls", "pageText"]]]);
-  assert.match(own[0]!.why, /ranked it 1 of 5/);
+  assert.match(own[0]!.why, /ranked it 2 of 7/);
   // For no other need may a list of addresses be sent there.
   assert.ok(picked("readback", LOADERS as never).every((r) => r.service === "firecrawl"));
 });
@@ -114,7 +113,7 @@ interface Given { uk?: (s: Sent) => unknown; rows?: string; held?: boolean }
 async function world({ uk, rows = row("GHOST TYRES LTD", "14176881", "Incorporated on 16 June 2022"), held = true }: Given = {}, options: WorldOptions = {}) {
   const w = await invented({
     limits: { daily: 1000, event: 1000, visitor: 1000 }, ...options,
-    search: (script) => (isRegisterSearch(script) ? { result: LOADERS, error: null } : options.search?.(script)),
+    search: (script) => (isRegisterSearch(script) ? registerSearch : options.search?.(script)),
     override: async (s) => {
       const own = await options.override?.(s);
       if (own !== undefined) return own;
@@ -207,7 +206,7 @@ test("R11 the tile in a real browser: both second sources, who loaded them, the 
   const w = await world({ rows: EVERDELL.replaceAll("EVERDELL", "ZUVAQEN") }, { override: async (s) => { if (isUk(s)) await pause(400); return undefined; } });
   const page = await browser();
   try {
-    const until = async (what: string) => { for (let i = 0; i < 400; i++) { if (await page.js(what)) return; await pause(25); } assert.fail(`never: ${what}; the page says: ${await page.js("document.querySelector('main').innerText.slice(0, 1500)")}`); };
+    const until = async (what: string) => { for (let i = 0; i < 400; i++) { if (await page.js(`(document.getElementById("basic-fold").open = true, ${what})`)) return; await pause(25); } assert.fail(`never: ${what}; the page says: ${await page.js("document.querySelector('main').innerText.slice(0, 1500)")}`); };
     const tile = (id: string, part = ".body") => page.js(`document.querySelector('[data-check="${id}"] ${part}').innerText`) as Promise<string>;
     await page.open(w.base, 375);
     await until(`document.readyState === "complete" && !document.getElementById("hero").hidden`);
@@ -215,10 +214,10 @@ test("R11 the tile in a real browser: both second sources, who loaded them, the 
     await until(`/We are still to read UK Companies House/.test(document.querySelector('[data-check="legal"]')?.innerText ?? "")`);
     await until(`/13976585/.test(document.querySelector('[data-check="legal"]').innerText) && /Both say zuvaqen\\.com is registered/.test(document.querySelector('[data-check="domains"]').innerText)`);
     const legal = await tile("legal");
-    assert.match(legal, /UK companies\s+ZUVAQEN LTD, company 13976585, registered 15 March 2022\s+ZUVAQEN LTD, company 08277524, dissolved 15 January 2019\s+Source: UK Companies House\.\s+Produck's search offered 5 services, we took firecrawl, the first one that fits/);
+    assert.match(legal, /UK companies\s+ZUVAQEN LTD, company 13976585, registered 15 March 2022\s+ZUVAQEN LTD, company 08277524, dissolved 15 January 2019\s+Source: UK Companies House\.\s+Produck's search offered 7 services, we took firecrawl, the first one that fits/);
     assert.doesNotMatch(await page.js("document.body.innerText"), ADDRESS);
     await page.js(`document.querySelectorAll("details").forEach((d) => { d.open = true; })`);
-    assert.match(await tile("legal", ".trail"), /It returned, best first: firecrawl, tavily, parallel, notion, exa\s+Chose firecrawl/);
+    assert.match(await tile("legal", ".trail"), /It returned, best first: notion, firecrawl, parallel, tavily, exa, spotify, jina\s+Chose firecrawl/);
     assert.match(await tile("domains", ".trail"), /Called firecrawl to load the registry's answer about zuvaqen\.com/);
     assert.equal(await page.js("document.documentElement.scrollWidth <= innerWidth"), true);
     assert.match(await page.js(`document.getElementById("who").innerText`), /ZUVAQEN LTD/);

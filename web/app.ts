@@ -258,7 +258,7 @@ function showBeside(late: Late, verdict: Verdict): void {
 
 /** The closed line of the six checks, who answered, and who stepped in for whom. */
 function showOutcome(answer: FullAnswer): void {
-  get("basic-line").textContent = outcomeSaid(basicLine(answer), answer.verdict.cells);
+  get("basic-line").textContent = outcomeSaid(basicLine({ ...answer, ran: ranNow }), answer.verdict.cells);
   for (const [id, said] of [["answered", answeredSaid(ranNow)], ["stepped", steppedSaid(ranNow)]] as const) {
     get(id).textContent = said;
     get(id).hidden = said === "";
@@ -1541,7 +1541,7 @@ function followStep(answer: FullAnswer, step: Step, mine: number, own: AbortCont
       if (check || line.type === "registry") stayingPut(() => showThree(verdict));
       for (const id of ["legal", "domains"] as const) if (id === "legal" || line.type === "registry") tile(id).querySelector(".state")!.replaceChildren(word(...cellWord(verdict.cells[id])));
       showNotChecked(verdict.notChecked);
-      if (answerNow) get("basic-line").textContent = basicLine({ ...answerNow, ran: ranNow });
+      if (answerNow) showOutcome(answerNow);
       sayStepAgain();
       return isDone();
     }
