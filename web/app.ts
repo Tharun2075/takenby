@@ -943,11 +943,15 @@ async function readLines<Line extends { type: string }>(address: string, show: (
       finished ||= parsed.type === "done";
     }
   }
-  if (!finished) throw new Error("The connection closed before the check was done. Check again.");
+  if (!finished) throw new Closed("The connection closed before the check was done. Check again.");
 }
+/** The server ended its answer too early. */
+class Closed extends Error {}
+const isKnown = (error: unknown): error is Error => error instanceof Error && !(error instanceof TypeError) && !(error instanceof SyntaxError);
+/** The server is not there, or went away. So it refused nothing, and nothing more can be asked of it. */
+const isAway = (error: unknown): boolean => !isKnown(error) || error instanceof Closed;
 function problemText(error: unknown): string {
-  const known = error instanceof Error && !(error instanceof TypeError) && !(error instanceof SyntaxError);
-  return known ? error.message : "The server could not be reached. Check your connection and try again.";
+  return isKnown(error) ? error.message : "The server could not be reached. Check your connection and try again.";
 }
 
 function cell(name: string, [text, state]: [string, State], detail: string, source: string | null): HTMLElement {
@@ -1092,6 +1096,7 @@ async function refuse(error: unknown): Promise<void> {
   if (error instanceof CannotCheck) return showUnchecked(error.unchecked);
   clear();
   get("notice").textContent = problemText(error);
+  if (isAway(error)) return showFirstAgain();
   if (error instanceof Refusal) {
     hintResting();
     await showRest(error.startsAgain);
@@ -1100,13 +1105,27 @@ async function refuse(error: unknown): Promise<void> {
 }
 const dated = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
+/** The saved comparison, once the page has it. */
+let heldComparison: ShownComparison | null = null;
+/** What the first screen showed, each with its own label and date, from what the page holds: the server is away. */
+function showFirstAgain(): void {
+  get("notice").after(get("hero"), get("samples"));
+  for (const id of ["hero", "samples"]) get(id).hidden = false;
+  fit(get("hero-found"));
+  if (heldComparison) drawSavedComparison(heldComparison);
+  setFolds(false, "compared", "side-fold");
+}
 /** What the first screen shows before anybody has checked a name. */
 async function showSavedComparison(): Promise<void> {
   const mine = turn;
   const response = await fetch("/saved-comparison.json");
   if (!response.ok) return;
   const run = (await response.json()) as ShownComparison;
+  heldComparison = run;
   if (turn !== mine) return; // a check was started meanwhile
+  drawSavedComparison(run);
+}
+function drawSavedComparison(run: ShownComparison): void {
   showShortlist(run.shortlist, { places: [], kind: "" }, true);
   get("saved").hidden = false;
   get("saved").replaceChildren(el("strong", {}, "Saved comparison, not live."), ` ${dated(run.recordedAt)}: ${run.shortlist.names.length} names, ${run.services.length} services answered in ${run.seconds} s. `,
@@ -1332,7 +1351,8 @@ async function check(name: string, wish: Wish): Promise<void> {
       if (held) holdKinds();
     }, own);
   } catch (error) {
-    if (lines.length === 0) {
+    // What was asked and what ran is no finding. Without any, it is the same as a server that was never there.
+    if (lines.length === 0 || (isAway(error) && lines.every((l) => ["asking", "over", "ran"].includes(l.type)))) {
       button.disabled = false;
       const pressed = held !== null;
       if (error instanceof CannotCheck) return letGo(() => showUnchecked(error.unchecked));

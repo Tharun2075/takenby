@@ -629,6 +629,9 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
   seen without a press. What a word means stands apart from the holders. When no line comes for 60 seconds the page says so and keeps what was found.
 - FS9 (`tests/first-screen.test.ts`) Check, Enter and the live button do nothing before the script runs, held back for 3 seconds; then Check opens the saved run without a call.
   FS10 They also work when what the page loads later fails.
+- SA1 to SA4 (`tests/server-away.test.ts`) In a real browser. When the server cannot be reached, or the connection breaks before anything was found, the
+  message stands first and under it all that the first screen showed, each with its label and date, from what the page holds and without a request.
+  A finding that came before the break stands alone. When the server is back the next check works as before. A refusal of the server looks as it did.
 - NL1 to NL4 (`tests/not-loaded.test.ts`) In a real browser. When `/app.js` or a module it imports fails or never comes, the page says after 8 seconds under Check that it did not
   load fully, with a link that reloads it; until then the line is not read out, takes no focus and no click. It goes when the script comes late. On a normal
   load it is never shown and nothing moves. Without JavaScript another line stands there at once.
