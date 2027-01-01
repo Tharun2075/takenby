@@ -617,6 +617,7 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
 - ND7 A website where our search found nothing, and another question found a page after all, does not say that there is none.
 - ND9 In a real browser no sentence of the whole visible page denies such a page, live and from the saved answer (skipped where no Chromium is installed).
 - CP22 CP23 Of a page at the .com that refused us, or did not work just then, we say that we did not see who is there; only 404 and 410 say that there is no page. A market's address is an offer, and so is a title that offers the domain, read widely at the name's own address; the titles of real firms stay.
+- C5f (`tests/page-first.test.ts`) Of a page at the .com whose title is only "About" or "Home" we say that the title does not say who is there, and not that the page does not. Of one titled "Coming soon" we say that we did not see who is there.
 - CP21 An offer and a refusal are read by one rule, whether the web search, a found website or the page at the .com shows them.
 - CS1 to CS6 (`tests/com-seen.test.ts`) The line of the .com, the card of the domains and the headline never deny one another: the registrar saying free, held, unknown and nothing, each with a page of
   the name, one without it, an offer, a parked page, a refusal, an error, a 404 and no answer; streamed, not streamed, saved and in a real browser, also when the web search has met the page too. A .com

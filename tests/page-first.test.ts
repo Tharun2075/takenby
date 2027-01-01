@@ -1,6 +1,6 @@
 /** What a result says first, and that nothing odd stands there. In a real browser where one is installed. Ghostty and Everdell are recorded, all other names and answers are invented. */
 import assert from "node:assert/strict";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { test } from "node:test";
@@ -181,8 +181,14 @@ test("C5e the kind and the year are told once, a description that tells more sta
 
 test("C5f a title at the .com that says nothing is not quoted, unless the name is that word", () => {
   const said = (title: string, name = "Cascadia", url = `https://${name.toLowerCase()}.com/`) => readCom(`${name.toLowerCase()}.com`, name, { status: 200, title, url }, { service: "s", cached: false });
-  for (const title of ["About", "About us", "Contact", "Home", "Login", "Sign in"]) assert.equal(said(title).said, "cascadia.com opens a page that does not say who is there.", title);
-  assert.equal(said("About", "Cascadia", "https://other.example/").said, "cascadia.com leads to other.example, a page that does not say who is there.");
+  for (const title of ["About", "About us", "Contact", "Home", "Login", "Sign in"]) assert.equal(said(title).said, "cascadia.com opens a page whose title does not say who is there. Look yourself.", title);
+  assert.equal(said("About", "Cascadia", "https://other.example/").said, "cascadia.com leads to other.example, a page whose title does not say who is there. Look yourself.");
+  const read = (title: string, copy?: true) => readCom("cascadia.com", "Cascadia", { status: 200, title, url: "https://cascadia.com/", start: "Cascadia Cross-Border Law", ...(copy && { copy }) }, { service: "s", cached: false });
+  assert.equal(read("About", true).said, "The search service s has a copy of cascadia.com, a page whose title does not say who is there. Look yourself.");
+  // Only the title was judged, and this page names a law firm. So nobody is denied.
+  assert.equal(read("Coming soon").said, "cascadia.com opens a page titled “Coming soon”. That looks like a page without content yet, so we did not see who is there.");
+  const files = ["src", "web", "docs"].flatMap((dir) => readdirSync(new URL(`../${dir}/`, import.meta.url), { recursive: true, encoding: "utf8" }).filter((f) => /\.(?:ts|html|css|md|json|txt)$/.test(f)).map((f) => `../${dir}/${f}`));
+  for (const file of [...files, "../README.md"]) assert.ok(!readFileSync(new URL(file, import.meta.url), "utf8").includes("a page that does not say who is there"), file);
   for (const name of ["About", "Contact", "Login"]) assert.match(said(name, name).said, new RegExp(`a page titled “${name}”`), name);
   assert.match(said("Cascadia | Login").said, /looks like a login page/);
   assert.match(said("Cascadia Partners").said, /a page titled “Cascadia Partners”\.$/);
