@@ -8,7 +8,7 @@ import { LIST_FIELDS } from "./items.ts";
 import { oneKind } from "./kind.ts";
 import { domainLabel } from "./names.ts";
 
-export const NEED_IDS = ["domains", "legal", "encyclopedia", "companies", "code", "web", "meanings", "repo", "places", "readback", "sites"] as const;
+export const NEED_IDS = ["domains", "legal", "encyclopedia", "companies", "code", "web", "meanings", "repo", "places", "readback", "sites", "register"] as const;
 export type NeedId = (typeof NEED_IDS)[number];
 
 /** The things we can tell a service, and the words in which services ask for them. */
@@ -23,6 +23,10 @@ const SPELLINGS = {
   owner: ["path:owner"],
   repo: ["path:repo"],
   url: ["body:url"],
+  /** A list of addresses, for a service that loads several pages at once. */
+  urls: ["body:urls"],
+  /** With each address, the text of its page. */
+  pageText: ["body:text"],
   formats: ["body:formats"],
   tags: ["body:includeTags"],
   /** With each result, the start of its page. */
@@ -73,6 +77,8 @@ export interface Need {
   /** A second search whose answer serves other questions too. Both answers make one list. */
   shared?: Need;
   timeoutMs: number;
+  /** Other endings of a POST address that only reads, for this need alone. */
+  alsoReads?: RegExp;
   /** Free calls to one service start a little apart, because it limits all users of the router together. */
   spaced?: true;
   /** What the address of a route must speak of, where the fields we look for are common to many things. */
@@ -113,6 +119,8 @@ const SEARCHED_ENTRY: Way = { name: "web search of the encyclopedia with the sta
 const LOADED_ENTRY: Way = { ...LOAD, name: "the entry's ordinary page", timeoutMs: 12_000 };
 /** The second way to read a page again: a web search limited to its address, which fetches a fresh copy. */
 const SEARCHED_PAGE: Way = { ...SEARCHED_ENTRY, name: "web search limited to the page's address, with a fresh copy of the page", timeoutMs: 12_000 };
+/** The same for services that take a list of addresses. */
+const LOAD_LIST: Way = { name: "load a list of pages", needs: ["urls"], uses: ["pageText"], gives: JSON_TYPE, fields: [["results"]] };
 const LOAD_WORDS = "load one page by url";
 const LOAD_ROUTE: KnownRoute = { service: "firecrawl", routeId: "firecrawl:post:/scrape", paid: true, way: LOAD, inputs: { url: "body:url", formats: "body:formats", tags: "body:includeTags" } };
 
@@ -221,6 +229,16 @@ const NEEDS: Record<Exclude<NeedId, "places">, Need> = {
     timeoutMs: 12_000, // a page nobody asked for lately took 6 s
     ways: [LOAD, SEARCHED_PAGE],
     known: [LOAD_ROUTE, { ...ENTRY_SEARCH, way: SEARCHED_PAGE }],
+  },
+  // An official register that has a page and no service of its own (register.ts).
+  register: {
+    id: "register",
+    words: [LOAD_WORDS, "open a web page by its address and return its text"],
+    routeWords: [LOAD_WORDS],
+    timeoutMs: 4500, // it took 2.9 to 3.4 s, and the next service needs 5.5 of the 10 s
+    alsoReads: /\/(?:extract|contents)$/,
+    ways: [LOAD, LOAD_LIST],
+    known: [LOAD_ROUTE],
   },
 };
 

@@ -20,7 +20,7 @@ export const code = load("code.json");
 
 /** Every recorded search, by the script that asked for it. */
 const searches = new Map([
-  ...NEED_IDS.filter((id) => id !== "places").map((id) => [searchScript(needOf(id)), plans[searchKey(id)]] as const),
+  ...NEED_IDS.filter((id) => id !== "places").map((id) => [searchScript(needOf(id)), plans[searchKey(id)] ?? (id === "register" ? plans.readback : undefined)] as const), // the same services load both pages
   [searchScript(ANY_PLACE), plans.places] as const,
   ...CHECK_IDS.map((id) => [searchScript(missingFact(id)), plans[`missing ${id}`]] as const),
   ...PLACE_EXAMPLES.map((place) => [searchScript(needOf("places", place)), plans[searchKey("places", place)]] as const),
@@ -52,6 +52,20 @@ export const repoBody = (over: object = {}) => ({
   pushed_at: "2026-12-01T00:00:00Z", archived: false, ...over,
 });
 
+const register = load("register.json");
+/** The recorded pages of UK Companies House, where no company has the name, and of the .com registry, for whatever name is asked. */
+function secondSource(url: string): unknown {
+  const as = (page: unknown, markdown: string) => { const { result } = structuredClone(page) as { result: { body: { data: { markdown: string; metadata: { url: string } } } } }; Object.assign(result.body.data, { markdown }); result.body.data.metadata.url = url; return { result, error: null }; };
+  if (url.includes("company-information.service.gov.uk/search/")) return as(register["ch-firecrawl"], register["ch-tavily"].result.body.results[0].raw_content);
+  if (!url.startsWith("https://rdap.verisign.com/")) return undefined;
+  return as(register["rdap-firecrawl"], register["rdap-firecrawl"].result.body.data.markdown.replaceAll("GHOSTTY.COM", url.split("/").pop()!.toUpperCase()));
+}
+
+/** A call for one of the two second sources, which come after all else. */
+export const isSecond = (sent: Sent): boolean => /company-information\.service\.gov\.uk|rdap\.verisign\.com/.test(JSON.stringify(sent.body ?? {}));
+/** The last line of a stream that tells a result, without those of the second sources. */
+export const lastBeforeSecond = <L extends { type: string }>(lines: L[]): L => lines.findLast((l) => !["asking", "over", "ran", "uk", "registry"].includes(l.type))!;
+
 /** Which recorded answer belongs to a call. */
 function recordedFor(sent: Sent): unknown {
   const name = JSON.stringify(sent).toLowerCase().includes("linear") ? "linear" : "zuvaqen";
@@ -63,6 +77,8 @@ function recordedFor(sent: Sent): unknown {
   if (sites) return from.code;
   // The encyclopedia's second way is down too, unless a test gives it an answer.
   if (sent.route_id.startsWith("firecrawl") && sent.body.url.startsWith("https://en.wikipedia.org/")) return reply(500, null);
+  const second = secondSource(sent.body?.url ?? "");
+  if (second) return second;
   if (sent.route_id.startsWith("firecrawl")) return sent.body.url.includes("raycast") ? readBacks.works : readBacks.dead;
   if (sent.route_id.startsWith("vercel")) return sent.body.domains[0].startsWith("get") ? from.variants : from.domains;
   if (sent.route_id.startsWith("gleif")) return from.legal;

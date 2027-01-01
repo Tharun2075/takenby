@@ -182,7 +182,7 @@ test("CS6 what a search has of the .com is opened as often as before: a refusal 
     const answer = await w.json("name=Zuvaqen");
     assert.match(answer.followUps.com!.said, line, title);
     assert.equal(w.sent.filter(isCom).length, opened, title);
-    assert.equal(w.paid().length, 2 + opened, title);
+    assert.equal(w.paid().length, 2 + opened + 2, `${title}: with the two second sources`);
     fits(answer, "held", true, title);
   }
 });

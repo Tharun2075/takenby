@@ -3,9 +3,11 @@ import { createServer, type Server, type ServerResponse } from "node:http";
 import { stripTypeScriptTypes } from "node:module";
 import { type Checker, type KindSearch, LATE_MS, type Naming } from "./checker.ts";
 import type { Down } from "./outage.ts";
-import { type Answer, type AskedAgain, type Asking, CHECK_IDS, type CheckEvent, type CheckId, type ComPage, type KindAsked, type Outage, type PlaceResult, type RanRow, type SitesResult, type VariantsFollowUp } from "./facts.ts";
+import { type Answer, type AskedAgain, type Asking, CHECK_IDS, type CheckEvent, type CheckId, type CheckResult, type ComPage, type KindAsked, type LeiAsked, type Outage, type PlaceResult, type RanRow, type RegistryAsked, type SitesResult, type Sources, type UkAsked, type VariantsFollowUp } from "./facts.ts";
 import { besideFound, heldCom, knownCom, MOST_ON_COM, notReadCom, otherComs } from "./com-page.ts";
 import { MOST_ON_KIND, unasked } from "./kind-question.ts";
+import { MOST_ON_LEI, MOST_ON_REGISTRY, MOST_ON_UK, registryUnread, ukUnread } from "./register.ts";
+import { comToAsk, joined, sourcesOf } from "./sources.ts";
 import { kindQuestion } from "./readers.ts";
 import { type Screen, firstScreen } from "./first-screen.ts";
 import { type MayFinish, onlyWaited } from "./finish.ts";
@@ -24,8 +26,9 @@ import type { CountStore } from "./counts.ts";
 import { type Allowance, type Credits, NO_ANSWER } from "./credits.ts";
 import type { Plans } from "./planner.ts";
 import { closedPurse, type Purse, purseOf, stepPurse } from "./purse.ts";
-import { NOT_FOR_STEP } from "./gate.ts";
+import { LEFT_FREE, NOT_FOR_STEP } from "./gate.ts";
 import { ROUTER_DOWN } from "./reliability.ts";
+import { LEAST_PAID_MS } from "./router.ts";
 import { fromAnotherSite, VisitorLimit, visitorOf } from "./visitors.ts";
 
 export interface FullAnswer extends Answer, MayFinish {
@@ -39,7 +42,13 @@ export interface FullAnswer extends Answer, MayFinish {
   reading?: string;
   /** The kind, when one more question about it is still to be put. Then a line "kind" follows. */
   asking?: string;
+  /** What is still to be read for a second source: the UK register, GLEIF once more, and the registry for this .com. Then a line "uk", "lei" or "registry" follows for each. */
+  looking?: { uk?: true; lei?: true; registry?: string };
+  /** Which sources the company register and the domains rest on, and through which service each was read. Not for a comparison. */
+  sources?: Sources;
 }
+/** With each line of a second source: the sources as they are known now, and the company register when it is answered by this. */
+interface SourceLine { sources: Sources; check?: CheckResult<"legal">; changed?: StepResult["changed"] }
 /** What came of looking for websites by the kind that the first answers told. */
 export interface StepResult {
   sites: SitesResult;
@@ -52,7 +61,7 @@ export interface StepResult {
   changed?: { from: string; to: string; by: Reason };
 }
 /** "early" is sent once, when the first strong holder is known and other answers are still to come. */
-export type StreamLine = CheckEvent | { type: "early"; reason: string; line: string } | { type: "done"; answer: FullAnswer } | { type: "step"; result: StepResult } | { type: "com"; result: ComPage; /** The advice that stands, in words that do not deny this page. */ verdict: Verdict } | { type: "kind"; result: KindAsked; /** Of all that is known now. */ verdict: Verdict; /** Only there when the advice is another one than before. */ changed?: StepResult["changed"] } | { type: "error"; error: string };
+export type StreamLine = CheckEvent | { type: "early"; reason: string; line: string } | { type: "done"; answer: FullAnswer } | { type: "step"; result: StepResult } | { type: "com"; result: ComPage; /** The advice that stands, in words that do not deny this page. */ verdict: Verdict } | { type: "kind"; result: KindAsked; /** Of all that is known now. */ verdict: Verdict; /** Only there when the advice is another one than before. */ changed?: StepResult["changed"] } | ({ type: "uk"; result: UkAsked; /** As in "kind". */ verdict: Verdict } & SourceLine) | ({ type: "lei"; result: LeiAsked; verdict: Verdict } & SourceLine) | ({ type: "registry"; result: RegistryAsked; /** Only there when the registrar gave no answer about this .com. */ verdict?: Verdict } & SourceLine) | { type: "error"; error: string };
 /**
  * A real run written by scripts/save-run.ts: runs/saved-run.json, where nothing was made to fail,
  * and runs/caused-failure.json, where we made one service fail.
@@ -166,6 +175,14 @@ export function withKind<A extends FullAnswer>(answer: A, result: KindAsked, ran
   const { asking: _, ...rest } = answer;
   const whole = { ...(rest as A), followUps: { ...answer.followUps, kindAsked: result }, ran: [...answer.ran, ...ran] };
   return { ...agreed(whole), verdict: judge(whole) };
+}
+
+type SecondSource = Pick<Answer["followUps"], "uk" | "lei" | "registry">;
+/** The answer with what a second source has brought, judged anew. One that was not read changes nothing. */
+export function withRegister<A extends FullAnswer>(answer: A, got: SecondSource, ran: RanRow[] = []): A {
+  const more = { ...answer, followUps: { ...answer.followUps, ...got }, ran: [...answer.ran, ...ran] };
+  const whole = { ...more, checks: { ...more.checks, legal: joined(more) } };
+  return { ...agreed(whole), verdict: judge(whole), sources: sourcesOf(whole) };
 }
 
 /** The websites for the kind that a source gives the leading holder, and what they change. */
@@ -310,6 +327,8 @@ const isDown = (of: { places?: PlaceResult[]; sites?: SitesResult; checks?: Answ
     .some((r) => r != null && "down" in r && r.down === true);
 };
 const STILL = "Still checking the rest.";
+/** So long the second sources let the steps beside them go first, so that none of these waits for a place because of them. */
+const HEAD_START_MS = 300;
 /** Longer than the page takes to ask once more. */
 const SEARCHED_MS = 60_000;
 const WAITS = "some checks had to wait for their turn, and they come first";
@@ -470,6 +489,34 @@ export function createApp(options: AppOptions): Server {
   };
   const searchedKey = (visitor: string, name: Name, kind: string) => JSON.stringify([visitor, name.key, kind.toLowerCase()]);
 
+  /** The second sources, as far as nobody has to be asked for them. `looking` tells what is to be read after the advice. */
+  const settleRegisters = async (checker: Checker, name: Name, answer: FullAnswer, plans: Plans, line?: (value: StreamLine) => void): Promise<FullAnswer> => {
+    if (answer.verdict.unchecked) return answer;
+    const domain = comToAsk(answer);
+    const registrar = heldCom(answer) ? answer.checks.domains.service : null;
+    const waits = { state: "failed" as const, why: WAITS, notRun: true as const };
+    const kept = () => [closedPurse(WAITS, null), plans, performance.now() + checker.checkMs, line] as const;
+    let now = withRegister(answer, {});
+    const looking: NonNullable<FullAnswer["looking"]> = {};
+    if (answer.checks.legal.state === "failed") {
+      if (checker.hasRegister({ lei: name })) {
+        const { lei, ran } = await checker.readLei(name, ...kept());
+        now = withRegister(now, { lei }, ran);
+      } else if (!answer.mayFinish) looking.lei = true;
+    }
+    if (checker.hasRegister({ uk: name })) {
+      const { uk, ran } = await checker.readUk(name, ...kept());
+      now = withRegister(now, { uk }, ran);
+    } else if (answer.mayFinish) now = withRegister(now, { uk: ukUnread(waits) });
+    else looking.uk = true;
+    if (domain && checker.hasRegister({ registry: domain })) {
+      const { registry, ran } = await checker.readRegistry(domain, registrar, ...kept());
+      now = withRegister(now, { registry }, ran);
+    } else if (domain && answer.mayFinish) now = withRegister(now, { registry: registryUnread(domain, waits) });
+    else if (domain) looking.registry = domain;
+    return Object.keys(looking).length > 0 ? { ...now, looking } : now;
+  };
+
   interface After { checker: Checker; name: Name; visitor: string; plans: Plans; /** When the request came. */ since: number; /** The end of what ran before: the check, or the step. */ until: number; response: ServerResponse; line?: ((value: StreamLine) => void) | undefined;
     /** What is known, and the advice that stands on the page. */ answer: FullAnswer; shown: Verdict; /** The answer that this advice was read from. */ from: FullAnswer; reading?: string | undefined; kind?: string | undefined; search?: KindSearch | null; /** The step has its price already, so nothing is asked of the limits again. */ priced?: boolean }
   /** When what follows after the advice must have ended: LATE_MS from now, or later when more is left. No time is added while the router or a service behind it is silent. */
@@ -483,8 +530,8 @@ export function createApp(options: AppOptions): Server {
    * may cost is left, as each has a purse of its own. Otherwise the page waits, because the question comes first. Both have one end, however
    * they run. Gives what is known then.
    */
-  const thenRest = async ({ checker, name, visitor, plans, since, until: before, response, line = () => {}, answer, shown, from, reading, kind, search = null, priced = false }: After): Promise<FullAnswer> => {
-    if (kind === undefined && reading === undefined) return answer;
+  const thenRest = async ({ checker, name, visitor, plans, since, until: before, response, line = () => {}, answer: { looking, ...answer }, shown, from, reading, kind, search = null, priced = false }: After): Promise<FullAnswer> => {
+    if (kind === undefined && reading === undefined && !looking) return answer;
     const until = await lateEnd(checker, since, before);
     let [now, stands, basis] = [answer, shown, from];
     /** What came late, beside the advice that stands on the page. */
@@ -525,10 +572,64 @@ export function createApp(options: AppOptions): Server {
       const { com: result = com } = now.followUps;
       line({ type: "com", result, verdict: beside({ com: result }) });
     };
-    const both = kind !== undefined && reading !== undefined && (await soon(whyNot(checker, MOST_ON_KIND + MOST_ON_COM, visitor), NO_ANSWER)) === null;
+    /** The purse of one second source. It leaves more failures and places to others than the two steps before it do, so it is the first to be refused or to wait. */
+    const ownPurse = (most: number, left: { keep: number; free: number }): Purse => {
+      const purse = stepPurse(purseOf(visitor, limit, options.credits, false).sites, most, left);
+      response.once("close", purse.stop);
+      if (response.destroyed) purse.stop();
+      return purse;
+    };
+    const wrong = { state: "failed" as const, why: "something went wrong on our side" };
+    const unread = (why: string) => ({ state: "failed" as const, why, notRun: true as const });
+    /** Puts a second source beside what stands. It changes the advice when it has a holder, or when it alone answers the check. */
+    const add = (got: SecondSource, ran: RanRow[], isBy: (reason: Reason) => boolean): SourceLine & { verdict: Verdict } => {
+      const had = now.checks.legal;
+      now = withRegister(now, got, ran);
+      const check = now.checks.legal === had ? undefined : now.checks.legal;
+      const by = now.verdict.reasons.find(isBy);
+      const changed = by && now.verdict.shown !== stands.shown ? { from: stands.shown, to: now.verdict.shown, by } : undefined;
+      if (changed) [stands, basis] = [now.verdict, now];
+      else {
+        if (check) basis = { ...basis, checks: { ...basis.checks, legal: check } };
+        beside(got);
+        if (check) stands = { ...stands, advice: judge(basis).advice };
+      }
+      return { sources: now.sources!, verdict: stands, ...(check && { check }), ...(changed && { changed }) };
+    };
+    const readUk = async (why: string | null) => {
+      const { uk, ran } = why !== null ? { uk: ukUnread(unread(why)), ran: [] } : await checker.readUk(name, ownPurse(MOST_ON_UK, { keep: NOT_FOR_STEP + 1, free: LEFT_FREE }), plans, until, line).catch(() => ({ uk: ukUnread(wrong), ran: [] }));
+      line({ type: "uk", result: uk, ...add({ uk }, ran, (r) => uk.state === "answered" && uk.companies.some((c) => c.active && c.url === r.source)) });
+    };
+    const readLei = async (why: string | null) => {
+      const { lei, ran } = why !== null ? { lei: unread(why), ran: [] } : await checker.readLei(name, ownPurse(MOST_ON_LEI, { keep: NOT_FOR_STEP + 2, free: LEFT_FREE }), plans, until, line).catch(() => ({ lei: wrong, ran: [] }));
+      const firms = lei.state === "answered" ? lei.facts.entities.filter((e) => e.active) : [];
+      line({ type: "lei", result: lei, ...add({ lei }, ran, (r) => firms.some((e) => e.url === r.source || r.text.includes(e.name))) });
+    };
+    const readRegistry = async (domain: string, why: string | null) => {
+      const registrar = heldCom(now) ? now.checks.domains.service : null;
+      const { registry, ran } = why !== null ? { registry: registryUnread(domain, unread(why)), ran: [] } : await checker.readRegistry(domain, registrar, ownPurse(MOST_ON_REGISTRY, { keep: NOT_FOR_STEP + 2, free: LEFT_FREE + 1 }), plans, until, line).catch(() => ({ registry: registryUnread(domain, wrong), ran: [] }));
+      const { verdict, ...more } = add({ registry }, ran, (r) => registry.state === "answered" && r.source === registry.url);
+      line({ type: "registry", result: registry, ...more, ...(registrar === null && { verdict }) });
+    };
+    const room = (most: number) => soon(whyNot(checker, most, visitor, "all that follows after the advice"), NO_ANSWER);
+    // The second sources are the first to be left out, the registry first, then GLEIF as a page, then the UK register: nothing else may miss its calls because of them.
+    const others = (kind === undefined ? 0 : MOST_ON_KIND) + (reading === undefined ? 0 : MOST_ON_COM);
+    const [onUk, onLei] = [looking?.uk ? MOST_ON_UK : 0, looking?.lei ? MOST_ON_LEI : 0];
+    const [both, noUk, noLei, noRegistry] = await Promise.all([
+      kind !== undefined && reading !== undefined && soon(whyNot(checker, MOST_ON_KIND + MOST_ON_COM, visitor), NO_ANSWER).then((why) => why === null),
+      looking?.uk ? room(others + onUk) : null,
+      looking?.lei ? room(others + onUk + onLei) : null,
+      looking?.registry ? room(others + onUk + onLei + MOST_ON_REGISTRY) : null,
+    ]);
     const asked = kind === undefined ? undefined : ask(kind);
+    const second = async () => {
+      const isRead = (looking?.uk && noUk === null) || (looking?.lei && noLei === null) || (looking?.registry !== undefined && noRegistry === null);
+      if (others > 0 && isRead && until - performance.now() > HEAD_START_MS + LEAST_PAID_MS) await new Promise((done) => setTimeout(done, HEAD_START_MS));
+      await Promise.all([looking?.uk && readUk(noUk), looking?.lei && readLei(noLei), looking?.registry && readRegistry(looking.registry, noRegistry)]);
+    };
+    const seconds = second();
     if (!both) await asked;
-    await Promise.all([asked, reading === undefined ? undefined : read(reading)]);
+    await Promise.all([asked, reading === undefined ? undefined : read(reading), seconds]);
     return now;
   };
 
@@ -640,7 +741,7 @@ export function createApp(options: AppOptions): Server {
           const priced = costs(checker, [name], wish, plans);
           const answer = await runCheck(checker, name, places, line, wish.naming, purseOf(visitor, limit, options.credits, false), wish.finishing, plans, priced, anew);
           const whole: FullAnswer = { ...answer, ...(await mayFinish(checker, [name], wish, visitor, plans, [answer])), ...(await outageOf(checker, isDown(answer) || (answer.verdict.unchecked != null && isSilent(answer.verdict.unchecked)))) };
-          return settleKind(checker, name, kind, await settleCom(checker, name, whole, plans, line), visitor, plans, kindSearch, line);
+          return settleRegisters(checker, name, await settleKind(checker, name, kind, await settleCom(checker, name, whole, plans, line), visitor, plans, kindSearch, line), plans, line);
         };
         if (!streamed) {
           const answer = await run();

@@ -107,6 +107,7 @@
       <p class="quiet">Or use your own words in the form above. For some kinds we find no websites.</p>
     </div>
     <div id="step" class="step" hidden><p id="step-said" role="status"></p></div>
+    <div role="status"><p id="uk-changed" class="after" hidden></p></div>
     <div id="one-more" class="one-more" hidden>
       <h3>One more question about the kind of thing</h3>
       <div id="one-more-said" role="status"></div>
@@ -157,8 +158,8 @@
     <ul id="not-checked-list" class="quiet"></ul>
   </details>
   <details id="ways">
-    <summary>Which services answer: two basic checks always use the same one</summary>
-    <p class="quiet">Domains<span data-who="domains"></span> and the company register<span data-who="legal"></span> always use the same service. If it fails, that check is missing and the result says so. Companies<span data-who="companies"></span> have a spare that is asked only when the usual service fails. It may miss companies, and then the result says so.</p>
+    <summary>Which services answer: two basic checks have a second source, read by the first service of the search that can do it</summary>
+    <p class="quiet">Domains<span data-who="domains"></span> and the company register<span data-who="legal"></span> ask one sure source first, always through the same service. For a single name each has a second source: the .com registry, when the .com is not free, and UK Companies House. Both are read by the first page service in the order of Produck’s search that can do it; when it fails for UK Companies House, the next one takes over. Each of these two checks names its sources. Companies<span data-who="companies"></span> have a spare that is asked only when the usual service fails. It may miss companies, and then the result says so.</p>
     <p class="quiet">For code projects and web mentions, Produck’s search offers the services, and the next one takes over when the first fails. The encyclopedia starts with wikipedia; others read it when wikipedia fails. <span id="who-sites"></span></p>
   </details>
 </main>

@@ -3,7 +3,7 @@ import { request } from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, test } from "node:test";
 import { createApp } from "../src/server.ts";
-import { setup } from "./helpers.ts";
+import { setup, lastBeforeSecond } from "./helpers.ts";
 
 const open: { close(): void }[] = [];
 after(() => open.forEach((s) => s.close()));
@@ -33,8 +33,9 @@ test("A1 the JSON address gives the whole answer", async () => {
 test("A1 a failing service is named in the JSON", async () => {
   const { base } = await start({ fail: "gleif:500" });
   const body = await (await fetch(`${base}/api/check?name=Zuvaqen`)).json() as any;
-  assert.equal(body.verdict.label, null);
-  assert.deepEqual(body.verdict.missing.map((m: any) => [m.check, m.why]), [["legal", "the service had an error (500)"]]);
+  // The other register answered, so the check is answered, and the record says which one did not and why.
+  assert.deepEqual([body.verdict.missing, body.checks.legal.facts.unread], [[], "the service had an error (500)"]);
+  assert.deepEqual(body.sources.legal.map((s: any) => [s.source, s.state, s.service]), [["GLEIF", "failed", ""], ["UK Companies House", "answered", "firecrawl"]]);
 });
 
 test("A2 bad names get 400 with a plain sentence", async () => {
@@ -53,8 +54,8 @@ test("A3 the stream sends each result as a line, then the full answer, and last 
   const lines = (await response.text()).trim().split("\n").map((l) => JSON.parse(l));
   assert.equal(lines.filter((l) => l.type === "check").length, 6);
   const done = lines.findIndex((l) => l.type === "done");
-  assert.equal(lines.at(-1).type, "com");
-  assert.ok(lines.slice(done + 1).every((l) => ["asking", "over", "ran", "com"].includes(l.type)));
+  assert.equal(lastBeforeSecond(lines).type, "com");
+  assert.ok(lines.slice(done + 1).every((l) => ["asking", "over", "ran", "com", "uk", "registry"].includes(l.type)));
   assert.equal(lines[done].answer.verdict.label, "Avoid");
 });
 
@@ -79,7 +80,7 @@ test("A6 the verdict comes with the first strong holder, once, before the end, a
 test("simultaneous checks of one name ask each service once", async () => {
   const { base, sent } = await start();
   await Promise.all([1, 2, 3].map(async () => (await fetch(`${base}/api/check?name=Zuvaqen`)).text()));
-  assert.equal(sent.length, 6);
+  assert.equal(sent.length, 7, "the six checks and the UK register");
 });
 
 test("A4 the page and its files hold no key, and nothing else is served", async () => {

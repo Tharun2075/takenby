@@ -61,7 +61,7 @@ test("C1 ten visitors at once have at most five paid calls on their way, and all
   const get = await start(checker, credits);
   const all = await Promise.all(Array.from({ length: 10 }, (_, i) => get(`/api/check?name=Zuvaqen${"abcdefghij"[i]}`, `203.0.113.${i}`)));
   assert.equal(seen.most, 5);
-  assert.equal(seen.paid, 20);
+  assert.equal(seen.paid, 30, "companies, web and the UK register for each");
   for (const { checks } of all) assert.deepEqual([checks.companies.state, checks.web.state], ["answered", "answered"]);
 });
 

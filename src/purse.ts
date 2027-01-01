@@ -68,7 +68,7 @@ export function purseOf(visitor: string, limit: VisitorLimit, credits: SomeCredi
  * leaves some of the places and of the failures that fit to those who asked for something. Whoever waits for the same
  * answer may still ask for it, so whatever stops this purse is said as a limit of its own.
  */
-export function stepPurse(sites: Spender, most: number): Purse & { stop: () => void } {
+export function stepPurse(sites: Spender, most: number, /** The last failures and the places that it leaves to others. */ { keep: own = NOT_FOR_STEP, free = LEFT_FREE }: { keep?: number; free?: number } = {}): Purse & { stop: () => void } {
   let begun = 0;
   let stopped = false;
   const refuse = (why: string) => Object.assign(new CallError("budget", why), { onlyThis: true });
@@ -81,7 +81,7 @@ export function stepPurse(sites: Spender, most: number): Purse & { stop: () => v
       begun++;
       let call: PaidCall;
       try {
-        call = await sites.begin(waitMs, Math.max(keep, NOT_FOR_STEP), LEFT_FREE);
+        call = await sites.begin(waitMs, Math.max(keep, own), free);
       } catch (error) {
         begun--;
         throw error instanceof CallError && error.kind === "busy" ? refuse(error.message) : error;

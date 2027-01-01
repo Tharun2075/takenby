@@ -8,7 +8,7 @@ import type { StreamLine } from "../src/server.ts";
 import { CHECK_MS } from "../src/checker.ts";
 import { parseName } from "../src/names.ts";
 import { type Spender } from "../src/purse.ts";
-import { onClock, opened, reply, type Sent, setup } from "./helpers.ts";
+import { onClock, opened, reply, type Sent, setup, isSecond, lastBeforeSecond } from "./helpers.ts";
 import { answerOf, DEFAULTS, HOLDERS, invented, NO_STEP, PAID, pause, type WorldOptions } from "./holders.ts";
 import { ownFile } from "./temp.ts";
 
@@ -46,14 +46,14 @@ test("ST1 a program, a game and a company: the kind comes with its source and it
     assert.equal(step.sites.sites.length, sites, name);
     assert.deepEqual(step.places.map((p) => p.place), step.sites.sites.map((s) => s.site));
     assert.deepEqual(types(lines).filter((t) => t === "step" || t === "kind"), ["step", "kind"]);
-    assert.equal(lines.at(-1)!.type, "kind");
+    assert.equal(lastBeforeSecond(lines).type, "kind");
     // All of the step comes after the advice, and the advice waited for none of it.
     assert.ok(!types(lines.slice(0, types(lines).indexOf("done"))).some((t) => t === "sites" || t === "place"), name);
     assert.ok(!answer.ran.some((r) => r.part === "sites" || r.part === "places"));
     assert.ok(!answer.kind && !answer.sites && !answer.places, "nobody said a kind");
     // Nothing of the six checks is asked a second time, nor the page titled with the name and the kind.
-    assert.ok(w.sent.slice(w.sent.findIndex(isOnSites)).every((s) => isOnSites(s) || isOnKind(s)), name);
-    assert.ok(w.paid().length <= 2 + PRICE);
+    assert.ok(w.sent.slice(w.sent.findIndex(isOnSites)).every((s) => isOnSites(s) || isOnKind(s) || isSecond(s)), name);
+    assert.ok(w.paid().filter((s) => !isSecond(s)).length <= 2 + PRICE);
   }
 });
 
@@ -77,7 +77,7 @@ test("ST3 a plain word, an invented name and every unclear clue: no step, and th
     const asked = await one.check(`name=${name}&step=1`);
     const plain = await two.check(`name=${name}`);
     assert.equal(asked.next, undefined, `${name}: ${JSON.stringify(asked.next)}`);
-    assert.equal(asked.lines.at(-1)!.type, "done");
+    assert.equal(lastBeforeSecond(asked.lines).type, "done");
     assert.equal(strip({ ...asked.answer, ran: [] }), strip({ ...plain.answer, ran: [] }), name);
     assert.equal(one.paid().length, two.paid().length);
     assert.ok(!one.sent.some((s) => / called /.test(s.body?.query ?? "")), name);
@@ -89,7 +89,7 @@ test("ST4 two strong holders of different kinds: both are told with their source
   const { next, step, lines } = await w.check("name=Orbelin&step=1");
   assert.deepEqual([next?.known.kind, next?.also?.kind, next?.level, next?.starts, next?.why], ["web browser", "video editor", true, false, undefined]);
   assert.ok(next!.known.source && next!.also!.source);
-  assert.deepEqual([step, lines.at(-1)!.type], [undefined, "done"]);
+  assert.deepEqual([step, lastBeforeSecond(lines).type], [undefined, "done"]);
   assert.ok(!w.sent.some(isOnSites));
 });
 
@@ -98,7 +98,7 @@ test("ST5 only the page's own request for one name has a step: no other caller, 
   assert.equal(((await (await fetch(`${w.base}/api/check?name=Velmora&step=1`)).json()) as any).next, undefined, "an agent's JSON");
   for (const query of ["name=Velmora", "name=Velmora&step=1&kind=font", "name=Velmora&step=1&places=fontbarn.example", "name=Velmora&step=0"]) {
     const { next, lines } = await w.check(query);
-    assert.deepEqual([next, lines.at(-1)!.type], [undefined, query.includes("kind=") ? "kind" : "done"], query);
+    assert.deepEqual([next, lastBeforeSecond(lines).type], [undefined, query.includes("kind=") ? "kind" : "done"], query);
   }
   const list = await (await fetch(`${w.base}/api/shortlist?names=Velmora,Quillhaven&step=1`)).text();
   assert.doesNotMatch(list, /"next"|"known"/);
@@ -146,8 +146,8 @@ test("ST8 the step starts only when its highest cost is left beside the part kep
     const no = await short.check("name=Velmora&step=1");
     assert.equal(no.next?.starts, false, `${what}, one too few`);
     assert.match(no.next!.why!, new RegExp(`up to 15 limited lookups, and ${what === "the visitor" ? "of your share of today only 14 are" : "only 14 are"} left for searches of websites`), what);
-    assert.equal(short.paid().length, six, "the six checks ran, and nothing more was paid");
-    assert.deepEqual([no.lines.at(-1)!.type, no.step], ["done", undefined]);
+    assert.equal(short.paid().filter((s) => !isSecond(s)).length, six, "the six checks ran, and of the step nothing was paid");
+    assert.deepEqual([lastBeforeSecond(no.lines).type, no.step], ["done", undefined]);
     const none = await world({ limits: of(six) });
     const { next } = await none.check("name=Velmora&step=1");
     assert.match(next!.why!, /used up|used your share/, `${what}, nothing left`);
@@ -323,7 +323,7 @@ test("ST18 a restart in the middle of the step: the count goes on where it was, 
 test("ST19 every row of the step is in the record, with what it cost", async () => {
   const w = await world();
   const { lines } = await w.check("name=Velmora&step=1");
-  const rows = afterDone(lines).flatMap((l) => (l.type === "ran" && l.row.step === "call" ? [l.row as CallRow] : []));
+  const rows = afterDone(lines).flatMap((l) => (l.type === "ran" && l.row.step === "call" && l.row.part !== "register" ? [l.row as CallRow] : []));
   assert.equal(rows.reduce((sum, r) => sum + r.paid, 0), w.paid().filter((s) => isOnSites(s) || isOnKind(s)).length);
   assert.ok(rows.every((r) => ["sites", "places", "readback", "kind"].includes(r.part)));
 });

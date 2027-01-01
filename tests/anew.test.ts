@@ -145,13 +145,13 @@ test("AN4 no paid call waits for it, and no price or count changes because of it
   const answer = await w.get(ONE);
   assert.match(said(answer)[0]!, /what fits first there would have been a paid lookup, so its answer of 12:00 was used/);
   assert.equal(1000 - (await w.credits.left()).left, w.state.sent.filter((r) => PAID.test(r)).length);
-  assert.equal(w.state.sent.filter((r) => PAID.test(r)).length, 2, "companies and web, as without it");
+  assert.equal(w.state.sent.filter((r) => PAID.test(r)).length, 3, "companies, web and the UK register, as without it");
 
   const slow = await warm({ takes: 150, paidTakes: 200 });
   const { paid: price } = await slow.get("/api/shortlist/cost?names=Zuvaqen,Tavoriq");
   assert.equal(slow.state.searches.length, 0, "a price asks nobody");
   await slow.get(ONE);
-  assert.ok(slow.state.paidAt.length === 2 && slow.state.paidAt.every((at) => at < slow.state.searchEnded), "both were sent before the search had ended");
+  assert.ok(slow.state.paidAt.length === 3 && slow.state.paidAt.slice(0, 2).every((at) => at < slow.state.searchEnded), "both were sent before the search had ended");
   assert.equal(price, 4);
 });
 

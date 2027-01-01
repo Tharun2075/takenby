@@ -1,7 +1,7 @@
 import type { AnswerCache } from "./cache.ts";
 import {
   type Answer, type AskedAgain, type CallRow, CHECK_IDS, type ComPage, type PageAt, type CheckEvent, type CheckId, type CheckResult, type DomainFact, type FactsOf,
-  type Failed, type Found, type FoundSite, type KindAsked, type KindPage, type MeaningsFacts, type MeaningsFollowUp, type Part, type PlaceFact, type PlaceResult, type RanRow, type ReadBack, type ReadBackFacts, type RepoFacts, type RepoFollowUp, type SameKindFacts, type SameKindFollowUp, type SearchRow, type SitesResult, type VariantsFollowUp,
+  type Failed, type Found, type FoundSite, type KindAsked, type KindPage, type MeaningsFacts, type MeaningsFollowUp, type Part, type PlaceFact, type PlaceResult, type RanRow, type ReadBack, type ReadBackFacts, type RepoFacts, type RepoFollowUp, type SameKindFacts, type SameKindFollowUp, type SearchRow, type SitesResult, type UkAsked, type LeiAsked, type RegistryAsked, type VariantsFollowUp,
 } from "./facts.ts";
 import { quotable, readCom, unreadCom } from "./com-page.ts";
 import { WIKI } from "./entry-search.ts";
@@ -10,6 +10,7 @@ import { saysItIs, titleKinds, whatPageSays } from "./kind.ts";
 import { inTitleCase, longerOf, lostInDomain, mentions, type Name, sameName, spellingsOf, titleKey } from "./names.ts";
 import { anyWords, commonSites, EXAMPLE_WORDS, MOST_FOUND, wholeSite, WORDS_ASKED } from "./sites.ts";
 import { argsFor, CODE_PLACE, kindNeed, missingFact, type Need, NEED_IDS, needOf, type NeedId } from "./needs.ts";
+import { comRegistry, leiPage, leiUrl, registryAsked, registryUnread, registryUrl, ukAsked, ukRegister, ukUnread, ukUrl } from "./register.ts";
 import { type Anew, NONE_FITS, type Plan, type Planned, type PlannedRoute, type Planner, type Plans } from "./planner.ts";
 import type { Purse } from "./purse.ts";
 import {
@@ -73,7 +74,7 @@ export const CHECK_MS = 18_500;
 /** What follows after the advice, the question about the kind and the page at the .com, has at least so long, both together. */
 export const LATE_MS = 10_000;
 /** What has to do with websites is larger work. All else belongs to the six checks. */
-const ON_WEBSITES: Part[] = ["sites", "places", "readback", "com", "kind"];
+const ON_WEBSITES: Part[] = ["sites", "places", "readback", "com", "kind", "register", "registry", "lei"];
 
 /** The new search for the question about the kind, begun beside the first answers, as it costs nothing. */
 export interface KindSearch { need: Need; began: number; searchedAt: string; found: Promise<(askedBefore: string[]) => Plan> }
@@ -454,6 +455,40 @@ export class Checker {
     } catch (error) {
       const calls = ran.filter((r) => r.step === "call");
       return { com: unreadCom(domain, { ...failed(error), ...(calls.every(notAsked) && { notRun: true as const }) }), ran };
+    }
+  }
+  /** Whether this source was read in the last day: the UK register or GLEIF for this name, or the .com registry for a domain. */
+  hasRegister(of: { uk: Name } | { lei: Name } | { registry: string }): boolean {
+    const kept = this.#cache.get<{ service: string }>(`register:${"uk" in of ? ukKey(of.uk) : "lei" in of ? leiKey(of.lei) : registryKey(of.registry)}`);
+    return kept !== undefined && !this.#router.isFaulted(kept.service);
+  }
+  /** After a check: the companies of the UK register with exactly this name, from one page of its public search. Never rejects. */
+  async readUk(name: Name, purse: Purse, plans: Plans, until: number, listen: Listen = () => {}): Promise<{ uk: UkAsked; ran: RanRow[] }> {
+    const { got, ran } = await this.#readPage({ need: "register", cacheKey: ukKey(name), cacheHours: 24, input: { name, url: ukUrl(name.display) }, reader: ukRegister }, purse, plans, until, listen);
+    return { uk: "facts" in got ? ukAsked(name, got.facts, got) : ukUnread(got), ran };
+  }
+  /** After a check in which GLEIF's own service failed: the same question once more, as a page. Never rejects. */
+  async readLei(name: Name, purse: Purse, plans: Plans, until: number, listen: Listen = () => {}): Promise<{ lei: LeiAsked; ran: RanRow[] }> {
+    const { got, ran } = await this.#readPage({ need: "register", part: "lei", cacheKey: leiKey(name), cacheHours: 24, input: { name, url: leiUrl(name.display) }, reader: leiPage }, purse, plans, until, listen);
+    return { lei: "facts" in got ? { state: "answered", service: got.service, cached: got.cached, ...(got.savedAt && { savedAt: got.savedAt }), facts: got.facts } : got, ran };
+  }
+  /** After a check: since when the .com registry has this domain. `registrar` as in `registryAsked`. Never rejects. */
+  async readRegistry(domain: string, registrar: string | null, purse: Purse, plans: Plans, until: number, listen: Listen = () => {}): Promise<{ registry: RegistryAsked; ran: RanRow[] }> {
+    const { got, ran } = await this.#readPage({ need: "register", part: "registry", place: domain, cacheKey: registryKey(domain), cacheHours: 24, input: { domain, url: registryUrl(domain) }, reader: comRegistry }, purse, plans, until, listen);
+    return { registry: "facts" in got ? registryAsked(domain, got.facts, got, registrar) : registryUnread(domain, got), ran };
+  }
+  async #readPage<Input, Facts>(job: Job<Input, Facts>, purse: Purse, plans: Plans, until: number, listen: Listen): Promise<{ got: Outcome<Facts> | Failed; ran: RanRow[] }> {
+    const ran: RanRow[] = [];
+    const now = performance.now();
+    const report: Report = Object.assign((event: CheckEvent) => {
+      if (event.type === "ran") ran.push(event.row);
+      listen(event);
+    }, { asked: new Map() as Asked, plans, purse, limit: new Limit(Math.max(0, until - now), now, () => this.#router.silentSince(now)) });
+    try {
+      return { got: await this.#run(job, report), ran };
+    } catch (error) {
+      const calls = ran.filter((r) => r.step === "call");
+      return { got: { ...failed(error), ...(calls.every(notAsked) && { notRun: true as const }) }, ran };
     }
   }
   /** Begins the search for the question about the kind. Null when its answer is saved: then nobody is asked. */
@@ -1166,6 +1201,9 @@ const placeKey = (name: Name, place: string, kind?: string) => `${name.key} on $
 const readBackKey = (name: Name, url: string, kind?: string) => `${name.key} at ${url}${asKind(kind)}`;
 const kindKey = (name: Name, kind: string) => `${name.key}, asked as ${kind.toLowerCase()}`;
 const comKey = (domain: string) => `the page at ${domain}`;
+const ukKey = (name: Name) => `UK companies called ${name.key}`;
+const leiKey = (name: Name) => `gleif ${name.key}`;
+const registryKey = (domain: string) => `the registry on ${domain}`;
 const sitesKey = (kind: string) => `sites:${kind.toLowerCase()}`;
 const soFarKey = (kind: string, names: Name[]) => `${sitesKey(kind)} so far, for ${names.map((n) => n.key).join(",")}`;
 /** Second tries and other services that a search for websites begun by the app may need beyond its first questions. */
