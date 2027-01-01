@@ -195,7 +195,7 @@ export type PlaceResult = {
 export interface FoundSite { site: string; times: number }
 /** The sites found for what the visitor is naming. `words` are the example words asked, `of` how many of those searches answered. */
 export type SitesResult = { kind: string; words: string[]; service: string; ms: number; cached: boolean; savedAt?: string; /** From another check, after searches of this one had got no turn. */ afterWaiting?: true } &
-  ({ state: "answered"; of: number; sites: FoundSite[]; /** They came up as well, but are not searched. */ more: number; /** One of the searches got no answer, because the router itself did not answer. */ down?: true } | Failed);
+  ({ state: "answered"; of: number; sites: FoundSite[]; /** They came up as well, but are not searched. */ more: number; /** General talk sites that came up and were not searched. */ talk?: string[]; /** The app stores among `sites`. They were not found: the visitor is naming an app. */ stores?: string[]; /** One of the searches got no answer, because the router itself did not answer. */ down?: true } | Failed);
 
 /** What a step was for. "variants" uses the domains need a second time, and "com", the page at the name's own .com, that of reading a page. "kind" is the question about the kind of thing, with a need made of its words. */
 export type Part = NeedId | "variants" | "com" | "kind" | "registry" | "lei";

@@ -4,13 +4,14 @@ import type {
 import { finishOnce, joined, joinedList, type MayFinish } from "../src/finish.ts";
 import { articleSaid, comparedSaid, isTitledWithKind, KindError, oneKind, parseKind, sitesSaid } from "../src/kind.ts";
 import { NameError, parseNames, projectName } from "../src/names.ts";
-import { AGAIN_NOW, againFrom, besideChecks, foundLater, type Late, hostOf, starsSaid, MEANING, type Piece, onePerSite, searchedOn, SILENT_MS, silentSaid, SITES_FOR_IT, containSaid, ASKING_AGAIN, outageOfNames, outageParts, outageSaid, tooEarly, KINDS_TO_PRESS, knownSaid, LAST_RESORT, STEP_STOPPED, stepSaid, withoutStays, comNext, comStopped, changedSaid, foundTooSaid, kindHow, kindNext, kindStopped, LEI_AGAIN, LEI_PAGE, leiChangedSaid, leiNext, leiUnread, NO_FIRM, leiSaid, leiStopped, answeredLate, registryChangedSaid, registryNext, registryStopped, sourcesSaid, ukChangedSaid, ukNext, ukSameReason, ukStopped, TITLES, addressParts, anewSaid, basicLine, byWeight, chosenLine, comparedLine, newQuestion, savedFrom, savedSaid, whySwitched, INDEX_ONLY, noCompany, noPage, noProject, notCheckedLine, offeredSaid, passedBefore, passedSaid, sayKind, searchedSaid, servicesSaid, sideLine, UNSURE, webRead, type Weights } from "../src/page-lines.ts";
+import { AGAIN_NOW, againFrom, besideChecks, foundLater, type Late, hostOf, starsSaid, MEANING, type Piece, onePerSite, searchedOn, SILENT_MS, silentSaid, SITES_FOR_IT, containSaid, ASKING_AGAIN, outageOfNames, outageParts, outageSaid, tooEarly, KINDS_TO_PRESS, knownSaid, LAST_RESORT, STEP_STOPPED, stepSaid, withoutStays, comNext, comStopped, changedSaid, foundTooSaid, kindHow, kindNext, kindStopped, LEI_AGAIN, LEI_PAGE, leiChangedSaid, leiNext, leiUnread, NO_FIRM, leiSaid, leiStopped, answeredLate, registryChangedSaid, registryNext, registryStopped, sourcesSaid, ukChangedSaid, ukNext, ukSameReason, ukStopped, TITLES, addressParts, anewSaid, basicLine, byWeight, chosenLine, comparedLine, newQuestion, savedFrom, savedSaid, whySwitched, INDEX_ONLY, noCompany, noPage, noProject, notCheckedLine, offeredSaid, passedBefore, passedSaid, sayKind, searchedSaid, servicesSaid, sideLine, UNSURE, webRead, type Weights, seekingSaid } from "../src/page-lines.ts";
 import { parsePlaces, PlacesError } from "../src/places.ts";
 import { chosenSaid, noRouteSaid } from "../src/place-said.ts";
 import type { Attempt } from "../src/reliability.ts";
 import type { CostLine, FullAnswer, FullShortlist, SavedRecords, SavedRun, ShortlistLine, ShownComparison, StepResult, StreamLine } from "../src/server.ts";
 import type { Cost } from "../src/shortlist.ts";
 import { onceEach, ROUTER_DOWN } from "../src/told.ts";
+import { isApp } from "../src/app-stores.ts";
 import { untitled } from "../src/sites.ts";
 import type { Unchecked } from "../src/unchecked.ts";
 import type { Cell, Reason, Verdict } from "../src/verdict.ts";
@@ -250,7 +251,7 @@ function showBeside(late: Late, verdict: Verdict): void {
   const later = foundLater(placesNow, followUps);
   if (later.length === 0) return;
   if (places.length > 0) get("chosen-line").textContent = chosenLine(answerNow);
-  if (sitesNow) get("sites-said").replaceChildren(...sitesSaid(sitesNow, name, placesNow, later).map((text) => el("p", {}, text)));
+  if (sitesNow) get("sites-said").replaceChildren(...sitesSaid(sitesNow, name, placesNow, later, isToldByStep()).map((text) => el("p", {}, text)));
 }
 
 /** What is known so far of the sites that were found, and of the name on them. */
@@ -295,8 +296,14 @@ function showSites(result: SitesResult, name: string, others: KindSeen[]): void 
   showKinds([...others, { kind: result.kind, sites }]);
   get("chosen-title").textContent = `The name on ${sites.length === 1 ? "that site" : "those sites"}`;
   newPlaces(sites);
-  showLines(sitesTitle(result.kind), sitesSaid(result, name, placesNow));
+  showRanSaid();
+  // Nothing to show under a heading. What was asked stands in "What ran".
+  if (sites.length === 0) get("sites").hidden = true;
+  else showLines(sitesTitle(result.kind), sitesSaid(result, name, placesNow, [], isToldByStep()));
 }
+
+/** The step that the app began by itself has a line of its own, which names the talk sites. */
+const isToldByStep = (): boolean => !get("step").hidden;
 
 /** An empty tile for each website. The line of their fold says more when all have answered. */
 function newPlaces(sites: string[]): void {
@@ -577,12 +584,15 @@ function whatFor(row: RanRow): string {
   return row.part === "readback" ? `reading the page on ${row.place} again` : row.part === "com" ? `reading the page at ${row.place}` : row.part === "register" ? "reading UK Companies House" : row.part === "lei" ? `reading ${LEI_PAGE}` : row.part === "registry" ? `asking the .com registry about ${row.place}` : row.place ?? row.part;
 }
 
+function showRanSaid(): void {
+  get("ran-said").replaceChildren(...[...servicesSaid(ranNow), seekingSaid(sitesNow)].filter(Boolean).map((text) => item(text)));
+}
 /** All that ran so far in the check on the page. */
 let ranNow: RanRow[] = [];
 function showRan(row: RanRow): void {
   showTrail(row);
   ranNow.push(row);
-  get("ran-said").replaceChildren(...servicesSaid(ranNow).map((text) => item(text)));
+  showRanSaid();
   showChosen(row.part);
 
   const result: (Node | string)[] = row.step === "call"
@@ -944,7 +954,7 @@ function showLine(line: StreamLine, name: string, others?: KindSeen[]): void {
       return;
     case "place":
       placesNow.push(line.result);
-      if (sitesNow) get("sites-said").replaceChildren(...sitesSaid(sitesNow, name, placesNow).map((text) => el("p", {}, text)));
+      if (sitesNow) get("sites-said").replaceChildren(...sitesSaid(sitesNow, name, placesNow, [], isToldByStep()).map((text) => el("p", {}, text)));
       return showPlace(line.result, name);
     case "ran": return showRan(line.row);
     case "early": return showEarly(line.reason);
@@ -1028,7 +1038,7 @@ function reset({ places, kind }: Wish): void {
   get("verdict").style.minHeight = "";
   tiles.replaceChildren(...(Object.keys(TITLES) as CheckId[]).map((id) => newTile(TITLES[id], { "data-check": id })));
   get("outcome").after(get("sites"), get("chosen-fold"));
-  if (kind) showLines(sitesTitle(kind), [places.length > 0 ? "You chose the sites yourself, so none were looked for." : "We know no such sites beforehand. We are looking for them now."]);
+  if (kind) showLines(sitesTitle(kind), [places.length > 0 ? "You chose the sites yourself, so none were looked for." : isApp(kind) ? "We look in the App Store and on Google Play. We know no other sites for it beforehand, so we are looking for them now." : "We know no such sites beforehand. We are looking for them now."]);
   get("chosen-title").textContent = "Places that matter to you";
   newPlaces(places);
   get("basic-fold").hidden = false;
@@ -1101,7 +1111,10 @@ function showShortlist(shortlist: Omit<FullShortlist, "cost" | "about">, wish: W
   get("side-line").textContent = sideLine(shortlist, places.length, sites);
   setFolds(!saved, "compared", "side-fold");
   get("shortlist").hidden = false;
-  if (sites) {
+  const isNone = sites?.state === "answered" && sites.sites.length === 0;
+  get("side-sites").hidden = !isNone;
+  get("side-sites").textContent = isNone ? seekingSaid(sites) : "";
+  if (sites && !isNone) {
     get("shortlist").after(get("sites"));
     const [how, which, ...rest] = sitesSaid(sites, "", []);
     showLines(sitesTitle(sites.kind), [how!, ...(which ? [which] : []), ...(rest.length > 0 ? [comparedSaid(names)] : [])]);

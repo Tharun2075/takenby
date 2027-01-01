@@ -3,6 +3,7 @@
  * time. A route is chosen by the inputs it takes and the answer it describes, never by the
  * name of its service. The `known` routes are only the last resort.
  */
+import { isStorePlace } from "./app-stores.ts";
 import type { CheckId } from "./facts.ts";
 import { LIST_FIELDS } from "./items.ts";
 import { oneKind } from "./kind.ts";
@@ -141,9 +142,10 @@ const LIMITED_WORDS = "web search limited to chosen websites";
 const ON_ONE_SITE = { timeoutMs: 8000, ways: SITE_WAYS, known: LIMITED_ROUTES };
 /** The half that is the same for every website, so it is asked once and is there before a website is known. */
 export const ANY_PLACE: Need = { id: "places", words: [LIMITED_WORDS], routeWords: [LIMITED_ROUTE], ...ON_ONE_SITE };
-/** The goal is made of the website's own address, typed by the visitor or found in this run. We know no website beforehand. */
+/** The goal is made of the website's own address, typed by the visitor or found in this run. Apart from the app stores we know no website beforehand. */
 const atPlace = (place: string): Need =>
-  ({ id: "places", words: [`${domainLabel(place)}: search by name`], routeWords: ["search by name", "one page by title"], shared: ANY_PLACE, ...ON_ONE_SITE });
+  // An app store is searched by the limited web search alone, never by a service that asks the store's own search.
+  isStorePlace(place) ? { ...ANY_PLACE, ways: [LIMITED] } : ({ id: "places", words: [`${domainLabel(place)}: search by name`], routeWords: ["search by name", "one page by title"], shared: ANY_PLACE, ...ON_ONE_SITE });
 
 /** For the check of code projects: where it looks, and the addresses at which a web page is such a project. */
 export const CODE_PLACE = "github.com";

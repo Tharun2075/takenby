@@ -302,6 +302,7 @@ function loadPage(): Map<string, { type: string; body: string | Buffer }> {
     ["/src/page-lines.ts", script("../src/page-lines.ts")],
     ["/src/places.ts", script("../src/places.ts")],
     ["/src/sites.ts", script("../src/sites.ts")],
+    ["/src/app-stores.ts", script("../src/app-stores.ts")],
     ["/src/place-said.ts", script("../src/place-said.ts")],
     ...asIs("text/css; charset=utf-8", "app.css", "tokens.css"),
     ...asIs("image/svg+xml", "logo/logo-tile.svg"),

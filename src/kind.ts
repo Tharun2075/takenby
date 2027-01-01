@@ -3,6 +3,7 @@
  * how the sites were found. The page and the server both run this file, so it uses nothing that
  * only one of them has. It knows no kind of thing and no site.
  */
+import { storesSaid, withoutStore } from "./app-stores.ts";
 import type { PlaceResult, SitesResult } from "./facts.ts";
 import { fold, sameName, withoutHidden } from "./names.ts";
 
@@ -182,7 +183,8 @@ function namesCategory(title: string, name: string, kind: string, place: string,
  *
  * `text` is what else the search result holds of the page.
  */
-export function isNameWithKind(title: string, name: string, kind: string, place = "", text = ""): boolean {
+export function isNameWithKind(whole: string, name: string, kind: string, place = "", text = ""): boolean {
+  const title = withoutStore(whole, place);
   const [first = ""] = partsOf(title);
   const wanted = kind.trim().split(/[\s-]+/).filter(Boolean).map(fold);
   if (wanted.length === 0) return false;
@@ -221,7 +223,7 @@ export function whatPageSays(titles: string[], url: URL, { name, kind, place, us
 
   let exact = false;
   const about: string[] = [];
-  for (const title of titles) {
+  for (const title of titles.map((whole) => withoutStore(whole, place))) {
     const after = behindName(title, name);
     // An encyclopedia, which has no `place`, puts no category into its titles.
     if (!after || (place && namesCategory(title, name, kind, place, text))) continue;
@@ -279,17 +281,28 @@ export function comparedSaid(names: { name: string; places?: PlaceResult[] }[]):
   ].join(" ");
 }
 
-/** Two or three short sentences for the page. `places` are what was found on the sites, as far as it is known. `later` are those where another question found a page after all. */
-export function sitesSaid(result: SitesResult, name: string, places: PlaceResult[], later: string[] = []): string[] {
+/** The talk sites that came up and were not searched. Empty when there was none. */
+export const talkSaid = (result: SitesResult): string => (result.state !== "answered" || !result.talk ? ""
+  : `${spoken(result.talk)} came up, but people write about everything there, so we did not search ${result.talk.length === 1 ? "it" : "them"}.`);
+
+/** Two or three short sentences for the page. `places` are what was found on the sites, as far as it is known. `isTold`: the line of the step names the talk sites already. `later` are those where another question found a page after all. */
+export function sitesSaid(result: SitesResult, name: string, places: PlaceResult[], later: string[] = [], isTold = false): string[] {
   if (result.state === "failed") return [`Sites for “${result.kind}” could not be looked for. The reason: ${result.why}. No site was added.`];
-  const { kind, words, of, sites, more } = result;
+  const { kind, words, of, sites, more, stores = [] } = result;
+  const talk = isTold ? "" : talkSaid(result);
+  const cameUp = sites.filter((s) => !stores.includes(s.site));
+  const theSites = stores.length > 0 ? "the other sites" : "the sites";
   const asked = spoken(words.map((word) => `“${kind} called ${word}”`));
   const lost = of < words.length ? ` Only ${of} of the ${words.length} searches got an answer.` : "";
   const first = result.cached
-    ? `We did not know the sites beforehand. An earlier check asked a web search (${result.service}) for ${asked}, and the result is kept for a day. ${result.afterWaiting ? "It is used here, because not every search of this check got a turn." : "Nothing was asked for them now."}`
-    : `We did not know the sites beforehand. ${lost ? `We looked for them with a web search (${result.service}):` : `We asked a web search (${result.service}) for`} ${asked}.${lost}`;
-  if (sites.length === 0) return [first, `No website came up for two of the three words, so none was searched for ${name || "the names"}. That does not mean that nobody uses ${name || "them"}.`];
-  const second = `Sites that came up again and again: ${spoken(sites.map((s) => `${s.site} (${s.times} of ${of})`))}.${more > 0 ? ` ${more} more came up too, but ${more === 1 ? "is" : "are"} not searched.` : ""}`;
+    ? `We did not know ${theSites} beforehand. An earlier check asked a web search (${result.service}) for ${asked}, and the result is kept for a day. ${result.afterWaiting ? "It is used here, because not every search of this check got a turn." : "Nothing was asked for them now."}`
+    : `We did not know ${theSites} beforehand. ${lost ? `We looked for them with a web search (${result.service}):` : `We asked a web search (${result.service}) for`} ${asked}.${lost}`;
+  if (sites.length === 0) return [first, `${talkSaid(result) ? talkSaid(result).replace(/, so we did not search .+$/, "") : "No website came up for two of the three words"}, so none was searched for ${name || "the names"}. That does not mean that nobody uses ${name || "them"}.`];
+  const second = [
+    ...(stores.length > 0 ? [storesSaid(stores.every((store) => places.some((p) => p.place === store && p.state === "answered")))] : []),
+    ...(cameUp.length > 0 ? [`Sites that came up again and again: ${spoken(cameUp.map((s) => `${s.site} (${s.times} of ${of})`))}.`] : !result.talk && more === 0 ? ["No other website came up for two of the three words."] : []),
+    ...(more > 0 ? [`${more} more came up too, but ${more === 1 ? "is" : "are"} not searched.`] : []), ...(talk ? [talk] : []),
+  ].join(" ");
   if (places.length < sites.length) return [first, second, `Now ${name} is being searched on each of them.`];
   const none = sitesOf(places, (p) => hasNoPage(p) && !later.includes(p.place));
   const failed = sitesOf(places, (p) => p.state === "failed");
