@@ -1,14 +1,14 @@
 /**
  * The real pages and answers of the registers in `fixtures/real`, each fetched once; its own line there says from where and when. Nothing is fetched here.
  * A service that loads pages gives the html as text. What firecrawl gave for the page without results is in `uk-none-firecrawl.json`, and our
- * step writes "the main part" just so (RP10). For tavily and exa we did not see that page, and for none of them the one with 20 rows. There the
- * step is ours, made after what they gave for this site in `fixtures/register.json`.
+ * step writes "the main part" just so (RP10). What it gave for a page with 20 rows, of another name, is in `uk-found-firecrawl.json` (RP11). For
+ * tavily and exa we did not see these pages. There the step is ours, made after what they gave for this site in `fixtures/register.json`.
  */
 import { readFileSync } from "node:fs";
 
 const file = (name: string): string => readFileSync(new URL(`fixtures/real/${name}`, import.meta.url), "utf8");
 /** An answer in JSON as the source gave it. */
-export const real = (name: "gleif-found" | "gleif-none" | "gleif-ended" | "com-found" | "com-none" | "uk-none-firecrawl"): any => JSON.parse(file(`${name}.json`)).body;
+export const real = (name: "gleif-found" | "gleif-none" | "gleif-ended" | "com-found" | "com-none" | "uk-none-firecrawl" | "uk-found-firecrawl"): any => JSON.parse(file(`${name}.json`)).body;
 export const TITLE = "Company search results - Find and update company information - GOV.UK";
 
 /** `from`: the address of the page, when links are written whole. */

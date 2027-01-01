@@ -752,6 +752,7 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
 - RP5 Found, none and ended at GLEIF. RP6 Found and none at the .com registry. RP7 Free and held at the registrar.
 - RP8 A whole check of a free name says that both registers have none. RP9 Liquidation is no end, dissolved is one, and no .com is called free by the registry.
 - RP10 The page "No results found" as firecrawl really gave it on 1 January 2027 is read and told as none, and our own step writes it just so. From tavily and exa that page was not seen.
+- RP11 RP12 The page with 20 results for Cascadia as firecrawl really gave it: the living company of this name is told as registered, the four dissolved ones as dissolved, and neither a previous name nor a longer name counts as this name. The exact sentences are in the test. RP13 The same answer after 7 seconds, in the browser: read with one paid call, and the verdict is that of a quick answer.
 
 ## 6 API and page
 - A1 `/api/check?name=` gives the whole answer as JSON.

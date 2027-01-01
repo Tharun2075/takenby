@@ -8,7 +8,8 @@ import { domainPrices, legalRegister } from "../src/readers.ts";
 import { comRegistry, leiPage, leiUrl, registryUrl, ukAsked, ukRegister, ukUrl } from "../src/register.ts";
 import type { FullAnswer } from "../src/server.ts";
 import { registerSearch, reply, type Sent } from "./helpers.ts";
-import { invented } from "./holders.ts";
+import { browser, found } from "./browser.ts";
+import { invented, pause } from "./holders.ts";
 import { type Body, real, shapesOf } from "./real-pages.ts";
 
 const way = needOf("register").ways[0]!;
@@ -104,14 +105,15 @@ test("RP7 the registrar, recorded: linear.com cannot be registered and zuvaqen.c
   assert.deepEqual(read("zuvaqen"), [{ domain: "zuvaqen.com", state: "free", price: 11.9, renewal: 11.9, years: 1, premium: false }]);
 });
 
-/** A whole check with the real answers of the second sources, as firecrawl, the first service, would hand them over. */
-async function check(name: string, { uk, gleif = "gleif-none", registrar }: { uk: Body; gleif?: Parameters<typeof real>[0]; registrar?: "held" | "fails" }): Promise<FullAnswer> {
+interface Given { uk: Body; gleif?: Parameters<typeof real>[0]; registrar?: "held" | "fails"; /** How long the UK register takes, in ms. */ ms?: number }
+/** A server with the real answers of the second sources, as firecrawl, the first service, would hand them over. */
+async function world({ uk, gleif = "gleif-none", registrar, ms = 0 }: Given) {
   const target = (s: Sent): string => s.body?.url ?? "";
   const w = await invented({
     limits: { daily: 1000, event: 1000, visitor: 1000 },
     search: (script) => (script.includes('["load one page by url","open a web page by its address and return its text"]') ? registerSearch : undefined),
-    override: (s) => {
-      if (target(s).includes("company-information.service.gov.uk")) return reply(200, uk(target(s)));
+    override: async (s) => {
+      if (target(s).includes("company-information.service.gov.uk")) return (await pause(ms), reply(200, uk(target(s))));
       if (s.route_id.startsWith("gleif:")) return reply(200, real(gleif));
       if (target(s).startsWith("https://rdap.verisign.com/")) return reply(200, empty404({ url: target(s) }));
       if (registrar && s.route_id.startsWith("vercel:")) return registrar === "fails" ? reply(500, null) : reply(200, { results: s.body.domains.map((domain: string) => ({ domain, available: false })) });
@@ -119,6 +121,10 @@ async function check(name: string, { uk, gleif = "gleif-none", registrar }: { uk
     },
   });
   open.push(w);
+  return { ...w, ukCalls: () => w.sent.filter((s) => target(s).includes("company-information.service.gov.uk")).map((s) => s.route_id) };
+}
+async function check(name: string, given: Given): Promise<FullAnswer> {
+  const w = await world(given);
   return (await (await fetch(`${w.base}/api/check?name=${encodeURIComponent(name)}`, { headers: { "x-visitor": "203.0.113.9" } })).json()) as FullAnswer;
 }
 test("RP8 a whole check of a free name on the real pages: both registers were read and have none", async () => {
@@ -155,4 +161,57 @@ test("RP10 UK Companies House, none, as firecrawl really gave it: read as none, 
   const answer = await check("Zuvaqenix", { uk: () => given });
   assert.match(JSON.stringify(answer.followUps.uk), /The register's search gave no results for this name\./);
   assert.deepEqual([answer.verdict.cells.legal.word, answer.sources!.legal.map((s) => s.state)], ["No holder found", ["answered", "answered"]]);
+});
+
+// ---- a real page with results, as firecrawl gave it ---------------------------------
+
+const cascadia: Body = () => real("uk-found-firecrawl");
+test("RP11 UK Companies House, found, as firecrawl really gave it: the living company and the four dissolved ones of exactly this name, each told as what it is", () => {
+  const facts = readUk(cascadia, "Cascadia");
+  assert.deepEqual([facts.read, facts.companies.map((c) => [c.name, c.number, c.state, c.on, c.active])], [20, [
+    ["CASCADIA LTD", "16246761", "incorporated", "12 February 2025", true], ["CASCADIA LIMITED", "13198775", "dissolved", "29 October 2024", false], ["CASCADIA LIMITED", "10879928", "dissolved", "22 September 2020", false],
+    ["CASCADIA LTD", "08688108", "dissolved", "28 April 2015", false], ["CASCADIA LIMITED", "05907771", "dissolved", "30 April 2013", false],
+  ]]);
+  assert.deepEqual(saidUk(cascadia, "Cascadia"), ["CASCADIA LTD, company 16246761, registered 12 February 2025", "CASCADIA LIMITED, company 13198775, dissolved 29 October 2024", "CASCADIA LIMITED, company 10879928, dissolved 22 September 2020", "and 2 more", "We read the first 20 results. Source: UK Companies House."]);
+  // A close name is told only of a company that lives.
+  assert.deepEqual(facts.close?.map((c) => c.name), ["CASCADIAN LIMITED"]);
+});
+test("RP12 on the same page a previous name and a longer name are not this name", () => {
+  const text = real("uk-found-firecrawl").data.markdown as string;
+  assert.match(text, /NEWBOLD VERDON [^\n]+\/company\/05201951 "View company"\)\s+Matching previous names:\s+CASCADIA LIMITED\s+05201951 - Incorporated on 10 August 2004/);
+  assert.match(text, /\[CASCADIA AUTHOR SERVICES LIMITED\]/);
+  const told = JSON.stringify([readUk(cascadia, "Cascadia"), saidUk(cascadia, "Cascadia")]);
+  assert.doesNotMatch(told, /05201951|NEWBOLD|14394443|AUTHOR/);
+  // Under its own name the longer one is found, and under a name that it had before it is not.
+  const asked = (typed: string): string[] => readUk((url) => { const given = real("uk-found-firecrawl"); given.data.metadata.url = url; return given; }, typed).companies.map((c) => `${c.number} ${c.active}`);
+  assert.deepEqual([asked("Cascadia Author Services"), asked("Cascadia UK"), asked("Cascadia Group")], [["14394443 true"], [], []]);
+});
+test("RP13 from start to finish in a browser, with this answer after 7 s: the register is read with one paid call, and the verdict is that of a quick answer", { skip: found ? false : "no Chromium is installed here" }, async () => {
+  const quick = await check("Cascadia", { uk: cascadia });
+  assert.deepEqual([quick.verdict.advice, quick.verdict.reason], ["Look closer", "CASCADIA LTD is a registered company in the UK, number 16246761."]);
+  const w = await world({ uk: cascadia, ms: 7000 });
+  const tab = await browser();
+  const text = (what: string) => tab.js(`document.querySelector(${JSON.stringify(what)})?.innerText ?? ""`) as Promise<string>;
+  try {
+    const began = performance.now();
+    await tab.open(`${w.base}/?name=Cascadia`, 375);
+    const legal = `[data-check="legal"]`;
+    while (!(await tab.js(`(document.getElementById("basic-fold").open = true, /UK Companies House, read by/.test(document.querySelector('${legal}')?.innerText ?? ""))`))) {
+      assert.ok(performance.now() - began < 20_000, `never read: ${await text("main")}`);
+      await pause(50);
+    }
+    assert.ok(performance.now() - began >= 7000);
+    assert.deepEqual(w.ukCalls(), ["firecrawl:post:/scrape"]);
+    const tile = (await text(legal)).replace(/\s+/g, " ");
+    assert.ok(tile.includes(`UK companies ${saidUk(cascadia, "Cascadia").join(" ")}`), tile);
+    const page = await text("main");
+    assert.ok(page.includes(quick.verdict.line), page.slice(0, 1500));
+    assert.match(page, /UK Companies House has a company with exactly this name\. This changed the advice from “No exact page found” to “Look closer”\./);
+    assert.doesNotMatch(page, /was not read|NEWBOLD|AUTHOR SERVICES/);
+  } finally {
+    await tab.close();
+  }
+  const late = await (await world({ uk: cascadia, ms: 7000 })).check("name=Cascadia");
+  const uk = late.lines.flatMap((l) => (l.type === "uk" ? [l] : []))[0]!;
+  assert.deepEqual([uk.verdict.advice, uk.verdict.line, uk.verdict.cells.legal], [quick.verdict.advice, quick.verdict.line, quick.verdict.cells.legal]);
 });
