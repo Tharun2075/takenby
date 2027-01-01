@@ -741,8 +741,9 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
 - V2 A company is called gone only for the states that end one, in UK Companies House and in GLEIF. Any other wording leaves it registered.
 - V3 An error, a robot check, a cut page or an odd answer is never told as none or as free, in all readers of registers and domains.
 - V4 A name with an entity or with marks for bold, italic or code is matched. V5 The tile says why the service in our code was taken.
-- V6 When the next service is asked, as README and page say it. V7 Chosen sites without a page are named in view beside another finding.
+- V6 For each status, whether the same service is asked once more or the next one, as README and page say it. V7 Chosen sites without a page are named in view beside another finding.
 - V8 The page "No results found" of UK Companies House is read as none, whole or as each service may give it; cut before that, with an error or beside a company it is not read. A company of that name stays one.
+- V9 UK Companies House has none only when its page says nothing that the real one does not say: an unknown line, heading or title makes it not read. An error beside an answer of GLEIF, the registrar, the .com registry or a page service is never none, no entry or free.
 
 ## The registers and the domains on real answers (`tests/real-pages.test.ts`, `tests/fixtures/real`)
 - RP1 Our step from html to text gives rows as the recorded services gave them. RP2 Found, RP3 ended and RP4 none at UK Companies House.

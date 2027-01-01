@@ -295,14 +295,16 @@ test("V8 the real page of a name that no company has is read as none, in every s
   assert.deepEqual(saidOf(SHAPES.tavily!(NO_ROWS)), ["The register's search gave no results for this name.", "Source: UK Companies House."]);
   // Other marks, and the next wordings of the same page.
   for (const middle of [NONE.join("\n\n"), NONE[1], `## ${NO_ROWS.slice(4)}`, `#### ${NO_ROWS.slice(4)}`, `### **${NONE[0]}**\n\n${NONE[1]}`, `**${NONE[0]}**\n\n${NONE[1]}`, `### ${NONE[0]} \n${NONE[1]}`, `### ${NONE[0]}.`, "### No company results found", "### No matching results found", "### No companies found",
-    "### No results found for “Zuvaqen”", "There are no companies that match your search.", "There are no results matching your search. Try a different search."]) assert.deepEqual(readUk(SHAPES.tavily!(middle)), { read: 0, companies: [] }, middle);
+    "### No results found for “Zuvaqen”", "There are no companies that match your search.", "There are no results matching your search. Try searching again."]) assert.deepEqual(readUk(SHAPES.tavily!(middle)), { read: 0, companies: [] }, middle);
 });
 test("V8 the same page cut before it says so, with an error, or beside a company row, could not be read", () => {
   for (const [shape, whole] of Object.entries(SHAPES)) {
     const text = whole(NO_ROWS);
     const said = text.indexOf("No results found") + "No results found".length;
     for (let end = 0; end < said; end++) assert.throws(() => readUk(text.slice(0, end)), unread, `${shape} cut to: ${text.slice(0, end).slice(-30)}`);
-    for (let end = said; end <= text.length; end++) assert.equal(readUk(text.slice(0, end)).read, 0, `${shape} cut to: ${text.slice(0, end).slice(-30)}`);
+    // Cut behind it the page is none or not read, and never anything else.
+    for (let end = said; end < text.length; end++) try { assert.equal(readUk(text.slice(0, end)).read, 0); } catch (error) { assert.equal((error as { kind?: string }).kind, "unreadable", text.slice(0, end).slice(-30)); }
+    assert.equal(readUk(text).read, 0, shape);
     for (const trouble of ["Sorry, some results could not be loaded because of an error.", "Checking that you are not a robot", "This service is temporarily unavailable"]) {
       assert.throws(() => readUk(whole(`${NO_ROWS}\n\n${trouble}`)), unread, `${shape}: ${trouble}`);
       assert.throws(() => readUk(whole(`${trouble}\n\n${NO_ROWS}`)), unread, `${shape}: ${trouble}`);
@@ -344,6 +346,66 @@ test("V8 in a whole check the real page of a free name is told as read and as no
   assert.equal(answer.checks.legal.state, "answered");
 });
 
+// ---- nothing unknown is read as none ------------------------------------------------
+
+const SEARCH = "# Search results\n\n";
+/** The first nine are those of the second review. */
+const STRANGE: Record<string, string> = {
+  "technical difficulties": `${SEARCH}We are experiencing technical difficulties.\n\nNo results found`, "try again later": `${SEARCH}Please try again later.\n\nNo results`, "timed out": `${SEARCH}Your request timed out.\n\nNo results found`,
+  "service not available": `${SEARCH}This service is not available right now.\n\nNo results`, "service unavailable, a heading": "# Service unavailable\n\n## Search results\n\nNo results found", "sorry, a heading": "# Sorry, there is a problem with the service\n\n## Search results\n\nNo results found",
+  "loading": `${SEARCH}Loading...\n\nNo results`, "errors": `${SEARCH}Errors occurred.\n\nNo results found`, "javascript": `${SEARCH}You need to enable JavaScript to run this app.\n\nNo results`,
+  "a word behind it": `${SEARCH}No results found\n\nHmm`, "a level 3 heading": `${SEARCH}### Oh dear\n\nNo results found`, "a level 4 heading": `${SEARCH}#### Oh dear\n\nNo results found`, "a number": `${SEARCH}503\n\nNo results found`, "a linked text": `${SEARCH}[Reload](/search)\n\nNo results found`,
+  "a picture with words": `${SEARCH}![Out of order](/x.png)\n\nNo results found`, "another language": `${SEARCH}サービス停止中\n\nNo results found`, "inside a known line": `${SEARCH}Companies House search is down\n\nNo results found`, "only under the foot": `${SEARCH}## Support links\n\nOh dear\n\nNo results found`,
+  "the second copy of the page": `${SEARCH}No results found\n\n## Support links\n\n${SEARCH}Oh dear\n\nNo results found`,
+};
+test("V9 UK register: none only from a page that says nothing else than the real one; any unknown line, before or after, and any unknown title make it not read", async () => {
+  for (const [what, text] of Object.entries(STRANGE)) assert.throws(() => readUk(text), unread, what);
+  for (const [shape, whole] of Object.entries(SHAPES)) for (const line of ["We are experiencing technical difficulties.", "# Service unavailable", "## Oh dear", "Hmm"]) for (const middle of [`${line}\n\n${NO_ROWS}`, `${NO_ROWS}\n\n${line}`]) assert.throws(() => readUk(whole(middle)), unread, `${shape}: ${line}`);
+  for (const title of ["Service unavailable", "Search results - service unavailable", "Access denied"]) assert.throws(() => readUk(`${SEARCH}No results found`, NAME, title), unread, title);
+  // Beside companies of other names it is no proof either.
+  for (const line of ["We are having technical difficulties", "# Service unavailable", "## Oh dear"]) assert.throws(() => readUk(`${SEARCH}${OTHER}${line}`), unread, line);
+  assert.equal(readUk(`${SEARCH}${THIS("Incorporated on 1 May 2001")}We are having technical difficulties`).companies.length, 1);
+  // The harmless forms of the second review.
+  for (const text of ["No results found", "**No results found**", "No results found for *zuvaqen*", 'No results found for **"Zuvaqen"**', "## No results found\n\nIs there anything wrong with this page?\n\n[Cookies](/c) [Contact us](/d)"]) assert.equal(readUk(SEARCH + text).read, 0, text);
+  assert.equal(readUk("## No results found").read, 0);
+  // Hints that the real page does not have are not known, so it is not read.
+  assert.throws(() => readUk(`${SEARCH}No results found\n\n- check your spelling\n- try a different name`), unread);
+  await Promise.all(Object.entries(STRANGE).slice(0, 9).map(async ([what, text]) => {
+    const answer = await (await world({ gleif: fails, lei: fails, uk: (s) => page(s, text) })).json();
+    assert.equal(answer.followUps.uk?.state, "failed", what);
+    assert.notEqual(answer.verdict.advice, "Take it", what);
+  }));
+});
+test("V9 an error beside an answer is never none, no entry or free: GLEIF, the registrar, the .com registry and the services that load pages", async () => {
+  const ERRORS = [{ error: "busy" }, { message: "rate limited" }, { errors: [{ status: "503" }] }, { errors: "busy" }, { success: false }];
+  for (const more of ERRORS) {
+    const what = JSON.stringify(more);
+    for (const read of LEI_READERS) assert.throws(() => read({ ...gleifSays(), ...more }), unread, what);
+    const answer = await (await world({ gleif: () => reply(200, { ...gleifSays(), ...more }), lei: fails, uk: fails })).json();
+    assert.notEqual(answer.verdict.advice, "Take it", what);
+    const free = { domain: "zuvaqen.com", available: true, price: 12, renewalPrice: 12, years: 1, premium: false };
+    assert.throws(() => domainPrices.read({ results: [free], ...more }, ["zuvaqen.com"], way), unread, what);
+    assert.deepEqual(domainPrices.read({ results: [{ ...free, ...more }] }, ["zuvaqen.com"], way).map((d) => d.state), ["unknown"], what);
+    const url = registryUrl("zuvaqen.com");
+    const load = (markdown: string, statusCode: number, beside: object, inside: object = {}) => comRegistry.read({ success: true, data: { markdown, metadata: { statusCode, title: "", url }, ...inside }, ...beside }, { domain: "zuvaqen.com", url }, way);
+    const none = { rdapConformance: ["rdap_level_0"], errorCode: 404, title: "Not Found" };
+    assert.deepEqual([load("", 404, {}), load(JSON.stringify(none), 200, {})], [{ none: true }, { none: true }]);
+    for (const [text, status] of [["", 404], [JSON.stringify(none), 200]] as const) {
+      assert.throws(() => load(text, status, more), unread, what);
+      assert.throws(() => load(text, status, {}, more), unread, what);
+    }
+    assert.throws(() => load(JSON.stringify({ ...none, ...more }), 200, {}), unread, what);
+    const uk = { name: name(NAME), url: ukUrl(name(NAME).display) };
+    for (const body of [{ success: true, data: { markdown: NO_ROWS, metadata: { statusCode: 200, title: TITLE, url: uk.url } }, ...more }, { results: [{ url: uk.url, title: TITLE, raw_content: NO_ROWS, ...more }] }, { results: [{ url: uk.url, title: TITLE, text: NO_ROWS }], ...more }]) assert.throws(() => ukRegister.read(body, uk, way), unread, what);
+  }
+  // Something else that the real empty list does not have is no whole answer either. Empty error fields say nothing.
+  for (const read of LEI_READERS) {
+    assert.throws(() => read({ ...gleifSays(), notice: "partly loaded" }), unread);
+    assert.throws(() => read({ ...gleifSays(), meta: { pagination: { total: 0 }, message: "partly loaded" } }), unread);
+  }
+  assert.equal(domainPrices.read({ results: [{ domain: "zuvaqen.com", available: true, price: 12, renewalPrice: 12, years: 1, premium: false, error: null }], errors: [] }, ["zuvaqen.com"], way)[0]!.state, "free");
+});
+
 // ---- 4 a name as the page writes it --------------------------------------------
 
 test("V4 a company is matched though its name holds an entity, or is bold, italic or code", () => {
@@ -382,20 +444,26 @@ test("V5 the tile says why the service in our code read the page: the search fai
 
 // ---- 6 when the next service is asked --------------------------------------------
 
-test("V6 for the UK register the next service is asked after a refusal, a long wait or an answer we cannot read, and after any other failure the same one once more; README and page say just that", async () => {
+test("V6 for the UK register the same service is asked once more after a server error, too many requests or no answer in time, and the next one after a long wait or any other failure; README and page say just that", async () => {
   const by = async (first: (s: Sent) => unknown) => {
     const w = await world({ uk: (s) => (s.route_id.startsWith("firecrawl:") ? first(s) : undefined) });
     const answer = await w.json();
     return [w.sent.filter(isUk).map((s) => s.route_id.split(":")[0]).join(" "), answer.followUps.uk!.state];
   };
-  assert.deepEqual(await by(() => reply(403, null)), ["firecrawl tavily", "answered"]);
-  assert.deepEqual(await by(() => reply(401, null)), ["firecrawl tavily", "answered"]);
+  const waits = (status: number, seconds: string) => () => ({ result: { status, headers: { "retry-after": seconds }, body: null, body_truncated: false, validation_warnings: [] }, error: null });
+  const [same, next] = [["firecrawl firecrawl", "failed"], ["firecrawl tavily", "answered"]];
+  const all = [
+    ...[300, 302, 400, 401, 402, 403, 404, 405, 408, 409, 410, 413, 422, 425, 451].map((status) => [status, () => reply(status, null), next] as const),
+    ...[429, 500, 501, 502, 503, 504, 520, 529].map((status) => [status, () => reply(status, null), same] as const),
+    ...[429, 500, 503].map((status) => [`${status}, wait 4 s`, waits(status, "4"), next] as const),
+    ...[429, 503].map((status) => [`${status}, wait 1 s`, waits(status, "1"), same] as const),
+    ["another shape", () => reply(200, { hello: 1 }), next], ["an unknown page", (s: Sent) => page(s, `${HEAD}Please try again later.\n\nNo results`), next],
+  ] as const;
+  await Promise.all(all.map(async ([what, first, want]) => assert.deepEqual(await by(first), want, String(what))));
   assert.deepEqual(await by((s) => page(s, "busy")), ["firecrawl tavily", "answered"]);
-  assert.deepEqual(await by(() => ({ result: { status: 429, headers: { "retry-after": "60" }, body: null, body_truncated: false, validation_warnings: [] }, error: null })), ["firecrawl tavily", "answered"]);
-  assert.deepEqual(await by(() => reply(500, null)), ["firecrawl firecrawl", "failed"]);
-  assert.deepEqual(await by(() => reply(429, null)), ["firecrawl firecrawl", "failed"]);
+  assert.deepEqual(await by(waits(429, "60")), next);
   const [readme, html] = ["../README.md", "../web/index.html"].map((file) => readFileSync(new URL(file, import.meta.url), "utf8")) as [string, string];
-  const RULE = /For UK Companies House the next one is asked when that service refuses us, asks for a long wait or gives an answer we cannot read\. After any other failure the same service is asked once more, and if that fails too, the page says that this register was not read\./;
+  const RULE = /For UK Companies House there are two calls at most\. After a server error, too many requests or no answer in time, that service is asked once more, unless it asks for a wait of more than 3 seconds\. Then, and after any other failure of that service, the next one is asked at once\. If the second call fails too, the page says that this register was not read\./;
   for (const text of [readme, html]) {
     assert.match(text, RULE);
     assert.doesNotMatch(text, /for UK Companies House, the next one (?:steps in|takes over)/);

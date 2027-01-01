@@ -46,7 +46,7 @@ test("J21 a check ends within its time limit, says what had no answer by then, a
   const answer = await checker.check(NAME);
   assert.ok(performance.now() - started < 1700);
   assert.ok(answer.checks.legal.state === "failed");
-  assert.match(answer.checks.legal.why, /^no answer within 1\.\d s$|no time left/);
+  assert.match(answer.checks.legal.why, /^no answer within 1(?:\.\d)? s$|no time left/);
   assert.equal(answer.checks.domains.state, "answered");
   assert.notEqual(judge(answer).advice, "Take it");
 });

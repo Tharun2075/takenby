@@ -55,13 +55,14 @@ function listOf(body: unknown): Listed[] {
 /** Without .in: invented .in names also come back as not available, so that answer says nothing. */
 export const ENDINGS = ["com", "dev", "io", "app", "ai"];
 
-/** An error beside an answer says that it is not the registrar's whole answer. */
-const noError = z.null().optional();
+/** Whether one of these tells of an error beside what it gives. Then it is no whole answer, so it proves neither "none" nor "free". */
+export const hasError = (...given: unknown[]): boolean => given.some((one) => typeof one === "object" && one !== null
+  && ["error", "errors", "message"].some((key) => { const said = (one as Record<string, unknown>)[key]; return said != null && said !== "" && said !== false && !(Array.isArray(said) && said.length === 0); })
+  || (one as { success?: unknown } | null)?.success === false);
 const domainsBody = z.object({
-  error: noError, errors: noError,
   results: z.array(z.union([
-    z.object({ domain: z.string(), available: z.literal(true), price: z.number(), renewalPrice: z.number(), years: z.number(), premium: z.boolean(), error: z.unknown().optional() }),
-    z.object({ domain: z.string(), available: z.literal(false), error: z.unknown().optional() }),
+    z.object({ domain: z.string(), available: z.literal(true), price: z.number(), renewalPrice: z.number(), years: z.number(), premium: z.boolean() }).loose(),
+    z.object({ domain: z.string(), available: z.literal(false) }).loose(),
   ])),
 });
 
@@ -69,10 +70,11 @@ export const domainPrices: Reader<string[], DomainFact[]> = {
   say: (domains) => ({ domains }),
   read: (body, domains) => {
     const { results } = parse(domainsBody, body);
+    if (hasError(body)) throw oddShape();
     return domains.map((domain): DomainFact => {
       const url = `https://www.whois.com/whois/${domain}`;
       const [found, ...more] = results.filter((r) => r.domain === domain);
-      if (!found || found.error != null || more.some((r) => r.available !== found.available)) return { domain, state: "unknown", url };
+      if (!found || hasError(found) || more.some((r) => r.available !== found.available)) return { domain, state: "unknown", url };
       if (!found.available) return { domain, state: "held", url };
       return { domain, state: "free", price: found.price, renewal: found.renewalPrice, years: found.years, premium: found.premium, url };
     });
@@ -82,8 +84,7 @@ export const domainPrices: Reader<string[], DomainFact[]> = {
 // ---- Legal register ------------------------------------------------------
 
 const legalBody = z.object({
-  errors: noError,
-  meta: z.object({ pagination: z.object({ total: z.number().int().nonnegative() }) }),
+  meta: z.object({ pagination: z.object({ total: z.number().int().nonnegative() }) }).loose(),
   data: z.array(z.object({
     id: z.string().regex(/^[A-Z0-9]{20}$/),
     attributes: z.object({
@@ -96,12 +97,15 @@ const legalBody = z.object({
   })),
 });
 
+const isOnly = (body: unknown, keys: string[]): boolean => Object.keys(body as object).every((key) => keys.includes(key));
 /** Only the word INACTIVE ends a company. One without a state, or with one that we do not know, is still registered. */
 const isActive = ({ status }: { status?: string | null | undefined }): boolean => status?.trim().toUpperCase() !== "INACTIVE";
 export const legalRegister: Reader<Name, FactsOf["legal"]> = {
   say: (name) => ({ legalName: name.display, legalCount: 50 }),
   read: (body, name) => {
     const { meta, data } = parse(legalBody, body);
+    // An empty list is believed only in the shape of the real one, with nothing beside it.
+    if (hasError(body, meta) || (data.length === 0 && !(isOnly(body, ["meta", "links", "data"]) && isOnly(meta, ["goldenCopy", "pagination"])))) throw oddShape();
     return {
       entities: data.filter((d) => isSameCompany(d.attributes.entity.legalName.name, name.display)).map(({ id, attributes: { entity } }) => ({
         name: entity.legalName.name,

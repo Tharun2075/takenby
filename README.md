@@ -36,7 +36,7 @@ TakenBy speaks to the router with the official MCP SDK. It uses both tools:
 
 **Who is at the .com?** When the name's own .com cannot be registered, TakenBy says what it finds there. If the companies check or the web check has it already, that is quoted. If not, one more call opens the page after the advice, and its title is quoted: 'example.com opens a page titled "…"'. A title proves no owner, so the advice never changes by it. Only a single name gets this, not a comparison.
 
-**Two checks with two sources each.** The company register and the domains each ask one sure free source first: GLEIF, and the registrar. For a single name each also has a second source: UK Companies House, and the Verisign registry for a .com that is not free. These have no service of their own at the router, so the search is asked who can load a page, and the first one in its order that can do it reads them. That question holds no name, so the order is the same for every name. For UK Companies House the next one is asked when that service refuses us, asks for a long wait or gives an answer we cannot read. After any other failure the same service is asked once more, and if that fails too, the page says that this register was not read. Each tile names its sources and that service, and a line above the tiles says it in view. The company register is answered when one of its two registers is, and "no company" is said only of one that was read. When GLEIF's own service fails, its answer is asked for once more as a page. When the registrar fails, the registry can still say that the .com is registered, and never that it is free.
+**Two checks with two sources each.** The company register and the domains each ask one sure free source first: GLEIF, and the registrar. For a single name each also has a second source: UK Companies House, and the Verisign registry for a .com that is not free. These have no service of their own at the router, so the search is asked who can load a page, and the first one in its order that can do it reads them. That question holds no name, so the order is the same for every name. For UK Companies House there are two calls at most. After a server error, too many requests or no answer in time, that service is asked once more, unless it asks for a wait of more than 3 seconds. Then, and after any other failure of that service, the next one is asked at once. If the second call fails too, the page says that this register was not read. Each tile names its sources and that service, and a line above the tiles says it in view. The company register is answered when one of its two registers is, and "no company" is said only of one that was read. When GLEIF's own service fails, its answer is asked for once more as a page. When the registrar fails, the registry can still say that the .com is registered, and never that it is free.
 
 **When the first choice refuses.** This chain is from [another saved run](runs/saved-run.json). We checked the name Marrow and asked for replicate.com, a site for machine learning models.
 
@@ -114,7 +114,7 @@ An agent can ask too, and gets JSON:
 curl "http://localhost:3000/api/check?name=Marrow&places=github.com"
 ```
 
-To test everything, run `npm run check`. It needs no key and costs nothing. The [saved output](docs/test-output.txt) shows **1151** automatic tests, and none fails.
+To test everything, run `npm run check`. It needs no key and costs nothing. The [saved output](docs/test-output.txt) shows **1153** automatic tests, and none fails.
 
 ## Read more
 
