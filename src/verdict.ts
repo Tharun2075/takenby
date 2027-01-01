@@ -289,11 +289,15 @@ function weigh(given: Answer, { compared = false, saved = false }: JudgeOptions 
   }
 
   const legal = facts("legal");
+  const ukFirms = followUps.uk?.state === "answered" ? followUps.uk.companies : [];
+  const isTold = (c: { name: string }) => legal?.entities.some((e) => e.active && e.country === "GB" && e.name.toLowerCase() === c.name.toLowerCase());
+  const ukActive = ukFirms.filter((c) => c.active && !isTold(c));
   if (legal) {
     const active = legal.entities.filter((e) => e.active);
     const shown = active[0] ?? legal.entities[0];
     if (shown) {
-      const more = (active.length || legal.entities.length) - 1;
+      // With the living ones of the UK register, as the number is told of the name and not of one register.
+      const more = (active.length || legal.entities.length) - 1 + (shown.active ? ukActive.length : 0);
       const text = `${shown.name}${shown.country && `, ${countryName(shown.country)},`} is a registered company${shown.active ? "" : ", but no longer an active one"}${more ? `, and so ${more === 1 ? "is 1 more" : `are ${more} more`} with this name` : ""}`;
       const aside = "The register does not say what a company does.";
       if (shown.active) add("clash", "legal", text, shown.url, { aside, who: shown.name });
@@ -306,9 +310,6 @@ function weigh(given: Answer, { compared = false, saved = false }: JudgeOptions 
   }
 
   // The second source for companies counts like the first and never more, so it has no part in `together` below. One company in both is told once.
-  const ukFirms = followUps.uk?.state === "answered" ? followUps.uk.companies : [];
-  const isTold = (c: { name: string }) => legal?.entities.some((e) => e.active && e.country === "GB" && e.name.toLowerCase() === c.name.toLowerCase());
-  const ukActive = ukFirms.filter((c) => c.active && !isTold(c));
   if (ukActive[0]) {
     const [{ name, number, url }, { length: more }] = [ukActive[0], ukActive.slice(1)];
     add("clash", "legal", `${name} is a registered company in the UK, number ${number}${more ? `, and so ${more === 1 ? "is 1 more" : `are ${more} more`} with this name` : ""}`, url, { aside: "We did not read what the company does.", who: name });

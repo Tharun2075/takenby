@@ -1,0 +1,75 @@
+{
+ "source": "What the app read of Cascadia in both registers in one live press on 1 January 2027 at 07:12 UTC, as it was saved: GLEIF by its own service, UK Companies House as a page through exa. Not the raw answers. Nothing is changed.",
+ "gleif": {
+  "entities": [
+   {
+    "name": "Cascadia GmbH",
+    "lei": "391200R2SGJEWQY6ST05",
+    "active": true,
+    "country": "DE",
+    "url": "https://search.gleif.org/#/record/391200R2SGJEWQY6ST05"
+   },
+   {
+    "name": "Cascadia, LLC",
+    "lei": "549300H5EF7SMYKTQX66",
+    "active": true,
+    "country": "US",
+    "url": "https://search.gleif.org/#/record/549300H5EF7SMYKTQX66"
+   }
+  ],
+  "total": 25,
+  "read": 25
+ },
+ "uk": {
+  "read": 20,
+  "companies": [
+   {
+    "name": "CASCADIA LTD",
+    "number": "16246761",
+    "state": "incorporated",
+    "on": "12 February 2025",
+    "active": true,
+    "url": "https://find-and-update.company-information.service.gov.uk/company/16246761"
+   },
+   {
+    "name": "CASCADIA LIMITED",
+    "number": "13198775",
+    "state": "dissolved",
+    "on": "29 October 2024",
+    "active": false,
+    "url": "https://find-and-update.company-information.service.gov.uk/company/13198775"
+   },
+   {
+    "name": "CASCADIA LIMITED",
+    "number": "10879928",
+    "state": "dissolved",
+    "on": "22 September 2020",
+    "active": false,
+    "url": "https://find-and-update.company-information.service.gov.uk/company/10879928"
+   },
+   {
+    "name": "CASCADIA LTD",
+    "number": "08688108",
+    "state": "dissolved",
+    "on": "28 April 2015",
+    "active": false,
+    "url": "https://find-and-update.company-information.service.gov.uk/company/08688108"
+   },
+   {
+    "name": "CASCADIA LIMITED",
+    "number": "05907771",
+    "state": "dissolved",
+    "on": "30 April 2013",
+    "active": false,
+    "url": "https://find-and-update.company-information.service.gov.uk/company/05907771"
+   }
+  ],
+  "close": [
+   {
+    "name": "CASCADIAN LIMITED",
+    "source": "UK Companies House",
+    "link": "https://find-and-update.company-information.service.gov.uk/company/13332722"
+   }
+  ]
+ }
+}

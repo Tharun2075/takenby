@@ -2,11 +2,13 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { after, test } from "node:test";
+import type { UkFacts } from "../src/facts.ts";
 import { parseName } from "../src/names.ts";
 import { needOf } from "../src/needs.ts";
 import { domainPrices, legalRegister } from "../src/readers.ts";
-import { comRegistry, leiPage, leiUrl, registryUrl, ukAsked, ukRegister, ukUrl } from "../src/register.ts";
+import { comRegistry, leiPage, leiUrl, registryUrl, ukAsked, ukRegister, ukUnread, ukUrl } from "../src/register.ts";
 import type { FullAnswer } from "../src/server.ts";
+import { judge } from "../src/verdict.ts";
 import { registerSearch, reply, type Sent } from "./helpers.ts";
 import { browser, found } from "./browser.ts";
 import { invented, pause } from "./holders.ts";
@@ -105,7 +107,7 @@ test("RP7 the registrar, recorded: linear.com cannot be registered and zuvaqen.c
   assert.deepEqual(read("zuvaqen"), [{ domain: "zuvaqen.com", state: "free", price: 11.9, renewal: 11.9, years: 1, premium: false }]);
 });
 
-interface Given { uk: Body; gleif?: Parameters<typeof real>[0]; registrar?: "held" | "fails"; /** How long the UK register takes, in ms. */ ms?: number }
+interface Given { uk: Body; /** One of the real answers, or an answer. */ gleif?: Parameters<typeof real>[0] | object; registrar?: "held" | "fails"; /** How long the UK register takes, in ms. */ ms?: number }
 /** A server with the real answers of the second sources, as firecrawl, the first service, would hand them over. */
 async function world({ uk, gleif = "gleif-none", registrar, ms = 0 }: Given) {
   const target = (s: Sent): string => s.body?.url ?? "";
@@ -114,7 +116,7 @@ async function world({ uk, gleif = "gleif-none", registrar, ms = 0 }: Given) {
     search: (script) => (script.includes('["load one page by url","open a web page by its address and return its text"]') ? registerSearch : undefined),
     override: async (s) => {
       if (target(s).includes("company-information.service.gov.uk")) return (await pause(ms), reply(200, uk(target(s))));
-      if (s.route_id.startsWith("gleif:")) return reply(200, real(gleif));
+      if (s.route_id.startsWith("gleif:")) return reply(200, typeof gleif === "string" ? real(gleif) : gleif);
       if (target(s).startsWith("https://rdap.verisign.com/")) return reply(200, empty404({ url: target(s) }));
       if (registrar && s.route_id.startsWith("vercel:")) return registrar === "fails" ? reply(500, null) : reply(200, { results: s.body.domains.map((domain: string) => ({ domain, available: false })) });
       return undefined;
@@ -225,4 +227,50 @@ test("RP14 on the same page a name typed with its legal ending finds its close n
     assert.ok(close.names.every((n) => !/^cascadia(?: (?:ltd|limited))?$/i.test(n.name)), `${typed}: ${close.names.map((n) => n.name)}`);
   }));
   assert.deepEqual(wrong, []);
+});
+
+// ---- the number in the headline ------------------------------------------------------
+
+type Firm = { name: string; lei: string; active: boolean; country: string };
+const both = JSON.parse(readFileSync(new URL("fixtures/real/cascadia-both-registers.json", import.meta.url), "utf8")) as { gleif: { entities: Firm[] }; uk: UkFacts };
+/** What GLEIF answers when it has these companies. */
+const gleifOf = (firms: Firm[]) => ({ meta: { pagination: { total: firms.length } }, data: firms.map(({ name, lei, active, country }) => ({ id: lei, attributes: { entity: { legalName: { name }, status: active ? "ACTIVE" : "INACTIVE", legalAddress: { country } } } })) });
+test("RP15 the headline counts the living companies of both registers: Cascadia as both really answered, before the UK register is read and after it", async () => {
+  const w = await world({ uk: cascadia, gleif: gleifOf(both.gleif.entities) });
+  const { lines, answer } = await w.check("name=Cascadia");
+  const uk = lines.flatMap((l) => (l.type === "uk" ? [l] : []))[0]!;
+  assert.deepEqual(uk.result.state === "answered" && uk.result.companies, both.uk.companies, "the page through firecrawl gives what the live press read through exa");
+  const [before, after] = ["is 1 more", "are 2 more"].map((more) => `Look closer. Cascadia GmbH, Germany, is a registered company, and so ${more} with this name.`);
+  assert.deepEqual([answer.verdict.line, uk.verdict.line], [before, after]);
+  assert.match(JSON.stringify(uk.verdict.lines.who), /CASCADIA LTD/);
+  // The number is all that is new: the advice, the reasons, their order and their links stay.
+  const shape = (v: typeof uk.verdict) => v.reasons.map((r) => [r.level, r.check, r.source, r.text.replace(after!.slice(13, -1), before!.slice(13, -1))]);
+  const own = uk.verdict.reasons.filter((r) => r.text.startsWith("CASCADIA LTD"));
+  assert.deepEqual([uk.verdict.advice, own.map((r) => r.text)], [answer.verdict.advice, ["CASCADIA LTD is a registered company in the UK, number 16246761"]]);
+  assert.deepEqual(shape(uk.verdict).filter(([, , source]) => source !== own[0]!.source), shape(answer.verdict));
+});
+test("RP15 a company in both registers counts once, a dissolved one never, and without a living one in GLEIF or without the UK register the line is that of today", async () => {
+  const [gmbh, llc] = both.gleif.entities as [Firm, Firm];
+  const gb: Firm = { name: "Cascadia Ltd", lei: "549300H5EF7SMYKTQX67", active: true, country: "GB" };
+  const checked = await check("Cascadia", { uk: cascadia });
+  const answered = checked.followUps.uk!;
+  assert.ok(checked.checks.legal.state === "answered" && answered.state === "answered");
+  const { legal } = checked.checks;
+  /** The line about companies, with these in GLEIF and these in the UK register. Without the second it was not read. */
+  const textOf = (firms: Firm[], companies?: UkFacts["companies"]) => judge({ ...checked, checks: { ...checked.checks, legal: { ...legal, facts: { total: firms.length, read: firms.length, entities: firms.map((f) => ({ ...f, url: `https://search.gleif.org/#/record/${f.lei}` })) } } },
+    followUps: { ...checked.followUps, uk: companies ? { ...answered, companies } : ukUnread({ state: "failed", why: "no answer within 9 s" }) } }).reasons.filter((r) => r.check === "legal").map((r) => r.text);
+  const [living, ...ended] = both.uk.companies;
+  const german = "Cascadia GmbH, Germany, is a registered company";
+  const british = "CASCADIA LTD is a registered company in the UK, number 16246761";
+  const second = { ...living!, name: "CASCADIA CIC", number: "01234567", url: "https://find-and-update.company-information.service.gov.uk/company/01234567" };
+  for (const [what, got, want] of [
+    ["one each", textOf([gmbh], [living!]), [`${german}, and so is 1 more with this name`, british]],
+    ["two and two", textOf([gmbh, llc], [living!, second, ...ended]), [`${german}, and so are 3 more with this name`, `${british}, and so is 1 more with this name`]],
+    ["the same one in both", textOf([gmbh, gb], both.uk.companies), [`${german}, and so is 1 more with this name`]],
+    ["the same one alone", textOf([gb], both.uk.companies), ["Cascadia Ltd, United Kingdom, is a registered company"]],
+    ["only dissolved ones", textOf([gmbh, llc], ended), [`${german}, and so is 1 more with this name`]],
+    ["none in GLEIF", textOf([], both.uk.companies), [british]],
+    ["an ended one in GLEIF", textOf([{ ...gmbh, active: false }], both.uk.companies), [british, `${german}, but no longer an active one`]],
+    ["the UK register not read", textOf([gmbh, llc]), [`${german}, and so is 1 more with this name`]],
+  ] as const) assert.deepEqual([...got].sort(), [...want].sort(), what);
 });

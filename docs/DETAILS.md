@@ -5,7 +5,7 @@ For developers. The [README](../README.md) says what TakenBy does and shows one 
 Three numbers. The first is from the saved test output, [test-output.txt](test-output.txt), the others from
 [the saved run](../runs/saved-run.json):
 
-- **1173** automatic tests, and none fails
+- **1175** automatic tests, and none fails
 - **1 of 1** failed searches in the saved run was answered by another service (a refusal that we did
   not cause)
 - **4** paid calls for that whole check, three chosen websites included
@@ -167,7 +167,7 @@ as a page ([src/register.ts](../src/register.ts)), and [src/sources.ts](../src/s
 
 - **One need for all pages:** "load one page by url". A service that takes one address fits, and so does one that takes a list of addresses. The first one in the order of the search that can do it is asked. The question holds no name, so the order is the same for every name.
   On 1 January 2027 at 03:40 UTC the search gave notion, firecrawl, parallel, tavily, exa, spotify and jina; of these firecrawl, then tavily, then exa are open to us and can load a page ([the answer](../tests/fixtures/register-search.json)).
-- **The company register** is answered when GLEIF or UK Companies House is. Both count the same. What is missing is named, and "no company" is said only of a register that was read.
+- **The company register** is answered when GLEIF or UK Companies House is. Both count the same. When GLEIF has a living company, the number in its line holds the living ones of both, and one that both have counts once. What is missing is named, and "no company" is said only of a register that was read.
   Of UK Companies House one page of at most 20 results is read. Only a name that is exactly this one counts, without Ltd and the like; a previous name does not.
 - **A company is called gone only when its register says so.** At UK Companies House that is dissolved, converted or closed, closed and removed; at GLEIF it is INACTIVE. Any other state, also an unknown or a missing one, leaves it registered. The line of a UK company can have a second part, as in "Incorporated on 23 July 1909 - Liquidation"; the page says it too, and only such an ended state in it ends the company. The .com registry has no such state for us: a domain with an entry is registered.
 - **"None" is said only when the source itself says it, in an answer that is whole.** At UK Companies House that is its page of results with a line or heading of its own that there are none and no company beside it, or rows that are all whole without this name. Above its foot that page may hold only what the real one holds: any other line or heading, and any other title, means that it was not read. At GLEIF it is an empty list with the total 0 and nothing beside it that the real one does not have; at the .com registry a 404 with an empty body, which is how it answers for a domain that it does not have, and only when the page service reports that status for this very address. A domain can be registered only when the registrar says so for it, with its price. An error beside an answer, from the source or from the service that loaded the page, makes it no whole answer. Everything else could not be checked.
