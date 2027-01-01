@@ -1,0 +1,6 @@
+{
+ "source": "The .com registry (rdap.verisign.com) about a domain that it does not have, fetched once on 1 January 2027 at 05:06 UTC. Status 404, and the body had 0 bytes.",
+ "status": 404,
+ "type": "application/rdap+json",
+ "body": ""
+}

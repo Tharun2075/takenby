@@ -1,0 +1,159 @@
+{
+ "source": "https://api.gleif.org/api/v1/lei-records?filter%5Bentity.legalName%5D=Spotify+AB&page%5Bnumber%5D=1&page%5Bsize%5D=15, fetched once on 1 January 2027 at 05:06 UTC, status 200. Addresses and the number in the national register are replaced.",
+ "body": {
+  "meta": {
+   "goldenCopy": {
+    "publishDate": "2027-01-01T00:00:00Z"
+   },
+   "pagination": {
+    "currentPage": 1,
+    "perPage": 15,
+    "from": 1,
+    "to": 1,
+    "total": 1,
+    "lastPage": 1
+   }
+  },
+  "links": {
+   "first": "https://api.gleif.org/api/v1/lei-records?filter%5Bentity.legalName%5D=Spotify+AB&page%5Bnumber%5D=1&page%5Bsize%5D=15",
+   "last": "https://api.gleif.org/api/v1/lei-records?filter%5Bentity.legalName%5D=Spotify+AB&page%5Bnumber%5D=1&page%5Bsize%5D=15"
+  },
+  "data": [
+   {
+    "type": "lei-records",
+    "id": "5493004INDUJX1TDHI57",
+    "attributes": {
+     "lei": "5493004INDUJX1TDHI57",
+     "entity": {
+      "legalName": {
+       "name": "Spotify AB",
+       "language": "sv"
+      },
+      "otherNames": [],
+      "transliteratedOtherNames": [],
+      "legalAddress": {
+       "language": "sv",
+       "addressLines": [
+        "1 Invented Street"
+       ],
+       "addressNumber": null,
+       "addressNumberWithinBuilding": null,
+       "mailRouting": null,
+       "city": "Testtown",
+       "region": "SE-AB",
+       "country": "SE",
+       "postalCode": "ZZ1 1ZZ"
+      },
+      "headquartersAddress": {
+       "language": "sv",
+       "addressLines": [
+        "1 Invented Street"
+       ],
+       "addressNumber": null,
+       "addressNumberWithinBuilding": null,
+       "mailRouting": null,
+       "city": "Testtown",
+       "region": "SE-AB",
+       "country": "SE",
+       "postalCode": "ZZ1 1ZZ"
+      },
+      "registeredAt": {
+       "id": "RA000544",
+       "other": null
+      },
+      "registeredAs": "00000000",
+      "jurisdiction": "SE",
+      "category": "GENERAL",
+      "legalForm": {
+       "id": "XJHM",
+       "other": null
+      },
+      "associatedEntity": {
+       "lei": null,
+       "name": null
+      },
+      "status": "ACTIVE",
+      "expiration": {
+       "date": null,
+       "reason": null
+      },
+      "successorEntity": {
+       "lei": null,
+       "name": null
+      },
+      "successorEntities": [],
+      "creationDate": "2006-05-10T00:00:00Z",
+      "subCategory": null,
+      "otherAddresses": [],
+      "eventGroups": []
+     },
+     "registration": {
+      "initialRegistrationDate": "2016-03-04T02:15:00Z",
+      "lastUpdateDate": "2026-02-12T07:16:00Z",
+      "status": "ISSUED",
+      "nextRenewalDate": "2027-03-07T14:29:00Z",
+      "managingLou": "549300O897ZC5H7CY412",
+      "corroborationLevel": "FULLY_CORROBORATED",
+      "validatedAt": {
+       "id": "RA000544",
+       "other": null
+      },
+      "validatedAs": "00000000",
+      "otherValidationAuthorities": []
+     },
+     "bic": [
+      "SPOTSESSXXX"
+     ],
+     "mic": null,
+     "ocid": "se/000000-0000",
+     "qcc": "QSE1GRFWS4",
+     "gem": null,
+     "permid": "4298094062",
+     "openSupplyHub": null,
+     "spglobal": [
+      "145460788"
+     ],
+     "conformityFlag": "CONFORMING"
+    },
+    "relationships": {
+     "managing-lou": {
+      "links": {
+       "related": "https://api.gleif.org/api/v1/lei-records/5493004INDUJX1TDHI57/managing-lou"
+      }
+     },
+     "lei-issuer": {
+      "links": {
+       "related": "https://api.gleif.org/api/v1/lei-records/5493004INDUJX1TDHI57/lei-issuer"
+      }
+     },
+     "field-modifications": {
+      "links": {
+       "related": "https://api.gleif.org/api/v1/lei-records/5493004INDUJX1TDHI57/field-modifications"
+      }
+     },
+     "direct-parent": {
+      "links": {
+       "relationship-record": "https://api.gleif.org/api/v1/lei-records/5493004INDUJX1TDHI57/direct-parent-relationship",
+       "lei-record": "https://api.gleif.org/api/v1/lei-records/5493004INDUJX1TDHI57/direct-parent"
+      }
+     },
+     "ultimate-parent": {
+      "links": {
+       "relationship-record": "https://api.gleif.org/api/v1/lei-records/5493004INDUJX1TDHI57/ultimate-parent-relationship",
+       "lei-record": "https://api.gleif.org/api/v1/lei-records/5493004INDUJX1TDHI57/ultimate-parent"
+      }
+     },
+     "direct-children": {
+      "links": {
+       "relationship-records": "https://api.gleif.org/api/v1/lei-records/5493004INDUJX1TDHI57/direct-child-relationships",
+       "related": "https://api.gleif.org/api/v1/lei-records/5493004INDUJX1TDHI57/direct-children"
+      }
+     }
+    },
+    "links": {
+     "self": "https://api.gleif.org/api/v1/lei-records/5493004INDUJX1TDHI57"
+    }
+   }
+  ]
+ }
+}

@@ -264,6 +264,86 @@ test("V3 the .com registry: no entry only from its own answer that says so, and 
   assert.throws(() => read(none, 503), { kind: "unreadable" });
 });
 
+// ---- the real page of a name that no company has ---------------------------------
+
+/** The real page of 1 January 2027 for a made-up word, with its top and its footer, in the markdown that each service makes of this site. */
+const TITLE = "Company search results - Find and update company information - GOV.UK";
+const NONE = ["No results found", "There are no results that match your search. Try searching again using different search criteria."] as const;
+const COOKIES = "## Cookies on Companies House services\n\nWe use some essential cookies to make our services work.\n\nWe'd also like to use analytics cookies so we can understand how you use our services and to make improvements.\n\nAccept analytics cookies\nReject analytics cookies\n[View cookies](/help/cookies)\n\nYou've accepted analytics cookies. You can [change your cookie settings](/help/cookies) at any time.\n\nHide this message\n\nYou've rejected analytics cookies. You can [change your cookie settings](/help/cookies) at any time.\n\nHide this message\n\n## Cookies on Companies House services\n\nWe use cookies to make our services work and collect analytics information. To accept or reject analytics cookies, turn on JavaScript in your browser settings and reload this page.\n\n";
+const TOP = "[Skip to main content](#content)\n\n[GOV.UK](https://www.gov.uk/)\n\n[Find and update company information](/ \"Go to the Companies House homepage\")\n\n[Companies House does not check the accuracy of the information filed(link opens a new window)](https://www.gov.uk/guidance/searching-the-companies-house-register)\n\n[Sign in / Register](/signin)\n\n- [Sign in / Register](/signin)\n\nSearch\n\nPlease press ENTER to search\n\n[Advanced company searchLink opens in new window](/advanced-search)\n\n";
+const TABS = "- [Search for companies or officers All](/search?q=zuvaqen)\n- [Search for Companies](#) selected\n- [Search for Officers](/search/officers?q=zuvaqen)\n- [Search for disqualified officersDisqualifications](/search/disqualified-officers?q=zuvaqen)\n\n";
+const FOOT = "[Tell us what you think of this service(link opens a new window)](https://www.smartsurvey.co.uk/s/getcompanyinformation/) Is there anything wrong with this page?(link opens a new window)\n\n## Support links\n\n- [Policies Link opens in new tab](https://www.gov.uk/guidance/search-the-companies-house-register)\n- [Cookies](/help/cookies)\n- [Contact us Link opens in new tab](https://www.gov.uk/find-contact-details-companies-house)\n- [Accessibility statement](/help/accessibility-statement)\n- [Developers Link opens in new tab](https://developer.companieshouse.gov.uk/)\n\nBuilt by [Companies House](https://www.gov.uk/government/organisations/companies-house)\n\n[© Crown copyright](https://www.nationalarchives.gov.uk/)\n\n![](https://livechgci.matomo.cloud/piwik.php?idsite=2)";
+/** `middle` is what stands under "Company results". */
+const SHAPES: Record<string, (middle: string) => string> = {
+  "firecrawl, the main part": (middle) => middle,
+  "firecrawl, with headings": (middle) => `# Search results\n\n${TABS}## Company results\n\n${middle}`,
+  "firecrawl, the whole page": (middle) => `${COOKIES}${TOP}# Search results\n\n${TABS}## Company results\n\n${middle}\n\n${FOOT}`,
+  tavily: (middle) => `${COOKIES}Please press ENTER to search\n\n# Search results\n\n## Company results\n\n${middle}\n\n## Support links\n\n![](https://livechgci.matomo.cloud/piwik.php?idsite=2)\n\n![](https://livechgci.matomo.cloud/piwik.php?idsite=2)`,
+  exa: (middle) => `${TITLE}\n\n# Search results \n\n## Company results\n\n${middle}\n\n© Crown copyright`,
+  "with an empty item at the end": (middle) => `# Search results\n\n## Company results\n\n${middle}\n\n${FOOT}\n\n- `,
+};
+const NO_ROWS = `### ${NONE[0]}\n\n${NONE[1]}`;
+const unread = { kind: "unreadable" };
+
+test("V8 the real page of a name that no company has is read as none, in every shape, with and without its title", () => {
+  for (const [shape, whole] of Object.entries(SHAPES)) for (const title of [TITLE, ""]) {
+    if (title === "" && shape === "firecrawl, the main part") continue; // then nothing says which page it is
+    assert.deepEqual(readUk(whole(NO_ROWS), NAME, title), { read: 0, companies: [] }, `${shape}, title "${title}"`);
+  }
+  assert.throws(() => readUk(NO_ROWS, NAME, ""), unread);
+  assert.throws(() => readUk(NO_ROWS, NAME, "Access denied"), unread);
+  assert.deepEqual(saidOf(SHAPES.tavily!(NO_ROWS)), ["The register's search gave no results for this name.", "Source: UK Companies House."]);
+  // Other marks, and the next wordings of the same page.
+  for (const middle of [NONE.join("\n\n"), NONE[1], `## ${NO_ROWS.slice(4)}`, `#### ${NO_ROWS.slice(4)}`, `### **${NONE[0]}**\n\n${NONE[1]}`, `**${NONE[0]}**\n\n${NONE[1]}`, `### ${NONE[0]} \n${NONE[1]}`, `### ${NONE[0]}.`, "### No company results found", "### No matching results found", "### No companies found",
+    "### No results found for “Zuvaqen”", "There are no companies that match your search.", "There are no results matching your search. Try a different search."]) assert.deepEqual(readUk(SHAPES.tavily!(middle)), { read: 0, companies: [] }, middle);
+});
+test("V8 the same page cut before it says so, with an error, or beside a company row, could not be read", () => {
+  for (const [shape, whole] of Object.entries(SHAPES)) {
+    const text = whole(NO_ROWS);
+    const said = text.indexOf("No results found") + "No results found".length;
+    for (let end = 0; end < said; end++) assert.throws(() => readUk(text.slice(0, end)), unread, `${shape} cut to: ${text.slice(0, end).slice(-30)}`);
+    for (let end = said; end <= text.length; end++) assert.equal(readUk(text.slice(0, end)).read, 0, `${shape} cut to: ${text.slice(0, end).slice(-30)}`);
+    for (const trouble of ["Sorry, some results could not be loaded because of an error.", "Checking that you are not a robot", "This service is temporarily unavailable"]) {
+      assert.throws(() => readUk(whole(`${NO_ROWS}\n\n${trouble}`)), unread, `${shape}: ${trouble}`);
+      assert.throws(() => readUk(whole(`${trouble}\n\n${NO_ROWS}`)), unread, `${shape}: ${trouble}`);
+    }
+    // It says two things at once.
+    for (const middle of [`${NO_ROWS}\n\n${OTHER}`, `${OTHER}${NO_ROWS}`, `${NO_ROWS}\n\n### [GHOST TY`, `${NO_ROWS}\n\n### [GHOST LTD](/company/14176881)\n\nsomething new`, `${THIS("Dissolved on 1 May 2001")}${NO_ROWS}`]) assert.throws(() => readUk(whole(middle)), unread, `${shape}: ${middle.slice(0, 60)}`);
+    // A company that stands there is a finding all the same.
+    assert.equal(readUk(whole(`${THIS("Incorporated on 1 May 2001")}${NO_ROWS}`)).companies.length, 1);
+  }
+  for (const middle of ["### No results could be loaded", "### No results yet", "### No results found in time", `${NONE[0]} because of a fault`, "No results found. Please try again later.", "There are no results that match your search. Try again in a few minutes."]) assert.throws(() => readUk(SHAPES.tavily!(middle)), unread, middle);
+});
+test("V8 a company that is called No Results Found stays a company, with and without a link, and cut it is not read as none", () => {
+  const on = "01234567 - Incorporated on 1 May 2001";
+  for (const company of ["NO RESULTS FOUND LTD", "NO RESULTS FOUND", "No Results Found Ltd", "No Results Found"]) for (const heading of [`### [${company}](/company/01234567 "View company")`, `- ### [${company}](/company/01234567)`, `- ### ${company} `]) for (const whole of Object.values(SHAPES)) {
+    assert.deepEqual(readUk(whole(`${heading}\n\n${on}`), "No Results Found").companies.map((c) => [c.name, c.active]), [[company, true]], heading);
+    assert.deepEqual([readUk(whole(`${heading}\n\n${on}`)).read, readUk(whole(`${heading}\n\n${on}`)).companies.length], [1, 0], heading);
+  }
+  for (const heading of ["### [NO RESULTS FOUND](/company/01234567)", "- ### NO RESULTS FOUND", "### NO RESULTS FOUND"]) assert.throws(() => readUk(`# Search results\n\n${heading}`), unread, heading);
+  // As the previous name of another one it says nothing of the page.
+  assert.equal(readUk(`# Search results\n\n### [GHOST LTD](/company/14176881)\n\nMatching previous names:\n\nNO RESULTS FOUND\n\n14176881 - Closed`).read, 1);
+});
+test("V8 the top, the footer and the address on a page with rows do not make it unreadable", () => {
+  const rows = (address: string) => `### [GHOST TYRES LTD](/company/14176881 "View company")\n\nMatching previous names:\n\nROBOT MAINTENANCE LIMITED\n\n14176881 - Incorporated on 16 June 2022\n\n${address}`;
+  for (const [shape, whole] of Object.entries(SHAPES)) for (const title of [TITLE, ""]) {
+    for (const address of ["1 Invented Street, Testtown, ZZ1 1ZZ", "The Maintenance Depot, 1 Invented Street, Testtown, ZZ1 1ZZ", "Forbidden Books, 1 Invented Street, Testtown", "C/O A Robot, 1 Invented Street, Testtown, ZZ1 1ZZ"]) assert.deepEqual([readUk(whole(rows(address)), NAME, title).read, readUk(whole(rows(address)), NAME, title).companies.length], [1, 0], `${shape}: ${address}`);
+    assert.throws(() => readUk(whole(`${rows("1 Invented Street, Testtown")}\n\nSorry, some results could not be loaded because of an error`), NAME, title), unread, shape);
+    assert.throws(() => readUk(whole(`### [GHOST LTD](/company/14176881)\n\n14176881 - Closed\n\nSorry, the other results could not be loaded.`), NAME, title), unread, shape);
+  }
+});
+test("V8 in a whole check the real page of a free name is told as read and as none, also with GLEIF down", async () => {
+  for (const [shape, whole] of Object.entries(SHAPES).slice(1)) {
+    const answer = await (await world({ uk: (s) => page(s, whole(NO_ROWS)) })).json();
+    assert.ok(answer.followUps.uk?.state === "answered", shape);
+    assert.match(JSON.stringify(answer.followUps.uk.said), /The register's search gave no results for this name\./);
+    assert.equal(answer.verdict.advice, "Take it");
+    assert.ok(answer.sources!.legal.every((s) => s.state === "answered"));
+  }
+  const answer = await (await world({ gleif: fails, lei: fails, uk: (s) => page(s, SHAPES.tavily!(NO_ROWS)) })).json();
+  assert.equal(answer.checks.legal.state, "answered");
+});
+
 // ---- 4 a name as the page writes it --------------------------------------------
 
 test("V4 a company is matched though its name holds an entity, or is bold, italic or code", () => {

@@ -156,8 +156,8 @@ export type KindAsked = { kind: string; question: string; said: Piece[][] } & (
   | { state: "answered"; service: string; ms: number; cached: boolean; savedAt?: string; results: number; pages: KindPage[] } & SeenAt & Near
   | (Failed & { /** What went wrong: the router's search, or the question itself. */ at: "search" | "question" }));
 
-/** A company of the UK register with exactly this name. `state` and `on` as the register writes them, `active` when it is still registered. Its address is never kept. */
-export interface UkCompany { name: string; number: string; state: string; on: string; active: boolean; url: string }
+/** A company of the UK register with exactly this name. `state` and `on` as the register writes them, `also` what its line says besides, `active` when it is still registered. Its address is never kept. */
+export interface UkCompany { name: string; number: string; state: string; on: string; also?: string; active: boolean; url: string }
 /** `read`: how many companies the one page of results showed. */
 export interface UkFacts extends Near { read: number; companies: UkCompany[] }
 /** The second source for the company register. `said` is all that is claimed. */

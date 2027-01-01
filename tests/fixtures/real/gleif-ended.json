@@ -1,0 +1,163 @@
+{
+ "source": "https://api.gleif.org/api/v1/lei-records?filter%5Bentity.legalName%5D=Yalmaz+Service&page%5Bnumber%5D=1&page%5Bsize%5D=15, fetched once on 1 January 2027 at 05:06 UTC, status 200. Addresses and the number in the national register are replaced.",
+ "body": {
+  "meta": {
+   "goldenCopy": {
+    "publishDate": "2027-01-01T00:00:00Z"
+   },
+   "pagination": {
+    "currentPage": 1,
+    "perPage": 15,
+    "from": 1,
+    "to": 1,
+    "total": 1,
+    "lastPage": 1
+   }
+  },
+  "links": {
+   "first": "https://api.gleif.org/api/v1/lei-records?filter%5Bentity.legalName%5D=Yalmaz+Service&page%5Bnumber%5D=1&page%5Bsize%5D=15",
+   "last": "https://api.gleif.org/api/v1/lei-records?filter%5Bentity.legalName%5D=Yalmaz+Service&page%5Bnumber%5D=1&page%5Bsize%5D=15"
+  },
+  "data": [
+   {
+    "type": "lei-records",
+    "id": "724500ZSHWXD541S8Z55",
+    "attributes": {
+     "lei": "724500ZSHWXD541S8Z55",
+     "entity": {
+      "legalName": {
+       "name": "Yalmaz Service",
+       "language": "nl"
+      },
+      "otherNames": [],
+      "transliteratedOtherNames": [],
+      "legalAddress": {
+       "language": "nl",
+       "addressLines": [
+        "1 Invented Street"
+       ],
+       "addressNumber": null,
+       "addressNumberWithinBuilding": null,
+       "mailRouting": null,
+       "city": "Testtown",
+       "region": null,
+       "country": "NL",
+       "postalCode": "ZZ1 1ZZ"
+      },
+      "headquartersAddress": {
+       "language": "nl",
+       "addressLines": [
+        "1 Invented Street"
+       ],
+       "addressNumber": null,
+       "addressNumberWithinBuilding": null,
+       "mailRouting": null,
+       "city": "Testtown",
+       "region": null,
+       "country": "NL",
+       "postalCode": "ZZ1 1ZZ"
+      },
+      "registeredAt": {
+       "id": "RA000463",
+       "other": null
+      },
+      "registeredAs": "00000000",
+      "jurisdiction": "NL",
+      "category": "SOLE_PROPRIETOR",
+      "legalForm": {
+       "id": "4QXM",
+       "other": null
+      },
+      "associatedEntity": {
+       "lei": null,
+       "name": null
+      },
+      "status": "INACTIVE",
+      "expiration": {
+       "date": null,
+       "reason": null
+      },
+      "successorEntity": {
+       "lei": null,
+       "name": null
+      },
+      "successorEntities": [],
+      "creationDate": "2026-12-13T23:00:00Z",
+      "subCategory": null,
+      "otherAddresses": [],
+      "eventGroups": [
+       {
+        "groupType": "STANDALONE",
+        "events": [
+         {
+          "validationDocuments": "SUPPORTING_DOCUMENTS",
+          "validationReference": "https://example.com/",
+          "effectiveDate": "2026-12-20T23:00:00Z",
+          "recordedDate": "2026-12-24T10:23:14Z",
+          "type": "DISSOLUTION",
+          "status": "COMPLETED"
+         }
+        ]
+       }
+      ]
+     },
+     "registration": {
+      "initialRegistrationDate": "2026-12-14T16:20:04Z",
+      "lastUpdateDate": "2026-12-24T10:23:19Z",
+      "status": "RETIRED",
+      "nextRenewalDate": "2027-12-14T16:19:56Z",
+      "managingLou": "724500A93Z8V1MJK5349",
+      "corroborationLevel": "FULLY_CORROBORATED",
+      "validatedAt": {
+       "id": "RA000463",
+       "other": null
+      },
+      "validatedAs": "00000000",
+      "otherValidationAuthorities": []
+     },
+     "bic": null,
+     "mic": null,
+     "ocid": null,
+     "qcc": null,
+     "gem": null,
+     "permid": null,
+     "openSupplyHub": null,
+     "spglobal": [
+      "2036155743"
+     ],
+     "conformityFlag": "NOT_APPLICABLE"
+    },
+    "relationships": {
+     "managing-lou": {
+      "links": {
+       "related": "https://api.gleif.org/api/v1/lei-records/724500ZSHWXD541S8Z55/managing-lou"
+      }
+     },
+     "lei-issuer": {
+      "links": {
+       "related": "https://api.gleif.org/api/v1/lei-records/724500ZSHWXD541S8Z55/lei-issuer"
+      }
+     },
+     "field-modifications": {
+      "links": {
+       "related": "https://api.gleif.org/api/v1/lei-records/724500ZSHWXD541S8Z55/field-modifications"
+      }
+     },
+     "direct-parent": {
+      "links": {
+       "reporting-exception": "https://api.gleif.org/api/v1/lei-records/724500ZSHWXD541S8Z55/direct-parent-reporting-exception"
+      }
+     },
+     "ultimate-parent": {
+      "links": {
+       "reporting-exception": "https://api.gleif.org/api/v1/lei-records/724500ZSHWXD541S8Z55/ultimate-parent-reporting-exception"
+      }
+     }
+    },
+    "links": {
+     "self": "https://api.gleif.org/api/v1/lei-records/724500ZSHWXD541S8Z55"
+    }
+   }
+  ]
+ }
+}

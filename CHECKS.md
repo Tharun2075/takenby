@@ -742,6 +742,12 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
 - V3 An error, a robot check, a cut page or an odd answer is never told as none or as free, in all readers of registers and domains.
 - V4 A name with an entity or with marks for bold, italic or code is matched. V5 The tile says why the service in our code was taken.
 - V6 When the next service is asked, as README and page say it. V7 Chosen sites without a page are named in view beside another finding.
+- V8 The page "No results found" of UK Companies House is read as none, whole or as each service may give it; cut before that, with an error or beside a company it is not read. A company of that name stays one.
+
+## The registers and the domains on real answers (`tests/real-pages.test.ts`, `tests/fixtures/real`)
+- RP1 Our step from html to text gives rows as the recorded services gave them. RP2 Found, RP3 ended and RP4 none at UK Companies House.
+- RP5 Found, none and ended at GLEIF. RP6 Found and none at the .com registry. RP7 Free and held at the registrar.
+- RP8 A whole check of a free name says that both registers have none. RP9 Liquidation is no end, dissolved is one, and no .com is called free by the registry.
 
 ## 6 API and page
 - A1 `/api/check?name=` gives the whole answer as JSON.

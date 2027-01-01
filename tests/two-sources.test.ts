@@ -163,9 +163,9 @@ test("T8 the registrar fails and the registry says registered: that is told, the
   assert.doesNotMatch(JSON.stringify(none.verdict), /zuvaqen\.com can be registered/);
 });
 
-test("T9 a 404 of the registry, or an answer that cannot be read, is never free and never none", async () => {
+test("T9 a 404 of the registry with a page, or an answer that cannot be read, is never free and never none", async () => {
   const input = { domain: "zuvaqen.com", url: registryUrl("zuvaqen.com") };
-  for (const text of ["", NO_ENTRY, "404 Not Found"]) assert.throws(() => comRegistry.read({ data: { markdown: text, metadata: { statusCode: 404, url: input.url } } }, input, way), { kind: "unreadable" });
+  for (const text of [NO_ENTRY, "404 Not Found"]) assert.throws(() => comRegistry.read({ data: { markdown: text, metadata: { statusCode: 404, url: input.url } } }, input, way), { kind: "unreadable" });
   for (const registrar of ["held", "fails"] as const) for (const registry of [(s: Sent) => page(s, NO_ENTRY, 404), down, (s: Sent) => page(s, "404 Not Found")]) {
     const answer = await (await world({ registrar, registry })).json();
     assert.equal(answer.followUps.registry!.state, "failed");

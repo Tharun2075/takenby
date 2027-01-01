@@ -37,13 +37,13 @@ const samePage = (given: string, asked: string): boolean => {
     && [...other.searchParams].every(([key, value]) => one.searchParams.get(key)?.toLowerCase() === value.toLowerCase());
 };
 /** The text of the page that was asked for, whichever kind of service loaded it. */
-function textOf(body: unknown, url: string): { title: string; text: string } {
+function textOf(body: unknown, url: string, allowed = [200]): { title: string; text: string; status?: number } {
   const one = onePage.safeParse(body);
   if (one.success) {
     const { markdown, metadata } = one.data.data;
-    if (metadata.statusCode !== 200) throw unreadable(`the page answered with the status ${metadata.statusCode}`);
+    if (!allowed.includes(metadata.statusCode)) throw unreadable(`the page answered with the status ${metadata.statusCode}`);
     if (!samePage(metadata.url ?? "", url)) throw unreadable("the service answered about another page");
-    return { title: [metadata.title ?? ""].flat()[0] ?? "", text: markdown ?? "" };
+    return { title: [metadata.title ?? ""].flat()[0] ?? "", text: markdown ?? "", status: metadata.statusCode };
   }
   const list = listOfPages.safeParse(body);
   if (!list.success) throw unreadable("the service's answer had an unexpected shape");
@@ -68,48 +68,78 @@ const plain = (text: string): string => unmarked(text).replace(/\\([\\`*_{}[\]()
   .replace(/&(?:#(\d+)|#x([\da-f]+)|(\w+));/gi, (all, number?: string, hex?: string, word?: string) => (word ? ENTITIES[word.toLowerCase()] : signOf(number ? Number(number) : parseInt(hex!, 16))) ?? all);
 const HEADING = /^(?:[-*+]\s+)?###\s+(.+)$/;
 const LINKED = /^\[(.+)\]\([^()\s]*(?:\s+"[^"]*")?\)$/;
-/** "SC778846 - Incorporated on 11 August 2023", "BR011836 - Closed", and any other state, as we do not know them all. */
-const NUMBER_LINE = /^((?=(?:[A-Z]*\d){5})[A-Z0-9]{6,8})\s+[-–]\s+([^\d\s][^\d]{0,80}?)(?:\s+on\s+(\d{1,2} [A-Z][a-z]+ \d{4}))?$/;
+/** "SC778846 - Incorporated on 11 August 2023", "BR011836 - Closed", "00104206 - Incorporated on 23 July 1909 - Liquidation", and any other state, as we do not know them all. */
+const NUMBER_LINE = /^((?=(?:[A-Z]*\d){5})[A-Z0-9]{6,8})\s+[-–]\s+(.+)$/;
+const STATE_PART = /^([^\d\s–-]\D{0,80}?)(?:\s+on\s+(\d{1,2} [A-Z][a-z]+ \d{4}))?$/;
 /** Only these states end a company. Every other one, also one that we have never seen, leaves it registered. */
 const ENDED = /^(?:dissolved|converted ?\/ ?closed|closed|removed)$/i;
 const USUAL = /^(?:incorporated|registered)$/i;
+/** The state of the line, or null when a part of it is not understood. One part that ends the company is enough, and it is told first. */
+function stateOf(said: string): Pick<UkCompany, "state" | "on" | "also" | "active"> | null {
+  const parts = said.split(/\s+[-–]\s+/).map((part) => STATE_PART.exec(part));
+  if (!parts.every((part) => part !== null)) return null;
+  const ended = parts.find(([, state]) => ENDED.test(state!));
+  const first = ended ?? parts[0]!;
+  const [, state = "", on = ""] = first;
+  const also = parts.filter((part) => part !== first).map(([whole]) => whole).join(", ");
+  return { state: USUAL.test(state) || ended ? state.toLowerCase() : state, on, ...(also && { also }), active: !ended };
+}
 /** The heading or the title of the page with the results, a line that says by itself that there are none, and words of a page that failed. */
-const RESULTS_PAGE = /^(?:#+ )?(?:company )?search results(?: - .*)?\s*$/im;
-const NO_RESULTS = /^(?:there (?:are|were) |your search returned )?no (?:matching |company )?(?:results?|companies)(?: (?:were )?found)?(?: for (.+?))?\.?$/i;
+const RESULTS_PAGE = /^(?:#+ )?(?:(?:company )?search results|company results)(?: - .*)?\s*$/im;
+const NO_RESULTS = /^(?:there (?:are|were) |your search returned )?no (?:matching |company )?(?:results?|companies)(?: (?:were )?found)?(?: (?:that match|matching) your search| for (.+?))?\.?(?: (?:please )?(?:try|check) (?!again\b)(?!.*\b(?:later|minutes?|moment|soon)\b).*)?$/i;
 const TROUBLE = /\b(?:an? (?:\w+ )?error|maintenance|problem with|temporarily|went wrong|could not|cannot be|(?:is|are|currently) unavailable|(?:a|are) (?:human|robot)|captcha|too many requests|access denied|forbidden)\b/i;
-/** Whether the page itself says that no company came up: in a line of its own, for this name or for none in particular. */
-const saysNone = (text: string, name: string): boolean => text.split("\n").some((raw) => {
-  const said = NO_RESULTS.exec(plain(raw.trim().replace(/^#+ /, "")));
+/** The names of companies stand in capitals, so such a line may be one of them. */
+const isCapitals = (line: string): boolean => line === line.toUpperCase();
+/** Whether a line says by itself that no company came up, for this name or for none in particular. */
+const saysNone = (line: string, name: string): boolean => {
+  const words = plain(line.replace(/^#+ /, "")).trim();
+  const said = isCapitals(words) ? null : NO_RESULTS.exec(words);
   return said !== null && (said[1] === undefined || ["your search", "this search", "this name", name.toLowerCase()].includes(said[1].replace(/^["'“‘]|["'”’]$/g, "").toLowerCase()));
-});
-/** Names and addresses stand in capitals, and a heading is a name, so there these words say nothing of the page. */
-const hasTrouble = (text: string): boolean => text.split("\n").some((line) => TROUBLE.test(line) && line !== line.toUpperCase() && !/^\s*(?:[-*+]\s+)?#/.test(line));
+};
 
-/** The companies on the page, and the names of those whose own line we could not read. No other line of a row is looked at. `isCut`: it ends inside a row, or a row has another shape. */
-export function rowsOf(text: string): { rows: UkCompany[]; broken: string[]; isCut: boolean } {
+/**
+ * The companies on the page, and the names of those whose own line we could not read. No other line of a row is looked at.
+ * `isCut`: it ends inside a row, or a row has another shape. `isNone`: it says that there are none. That may be a heading like those of the rows.
+ * `hasTrouble`: a line that belongs to no row tells of an error.
+ */
+export function rowsOf(text: string, typed = ""): { rows: UkCompany[]; broken: string[]; isCut: boolean; isNone: boolean; hasTrouble: boolean } {
   const rows = new Map<string, UkCompany>();
   const broken: string[] = [];
-  let isCut = /(?:^|\n)\s*(?:[-*+]|(?:[-*+]\s+)?#{1,6})\s*$/.test(text);
+  let [isCut, isNone, hasTrouble, isAddress, isInRows] = [false, false, false, false, false];
   let name: string | null = null;
-  const end = () => { if (name !== null) broken.push(name); name = null; };
+  /** The name so far is the heading that says that there are none. Only a number under it would make it a company. */
+  let isSaying = false;
+  const end = () => { if (name !== null) { if (isSaying) isNone = true; else broken.push(name); } name = null; };
   for (const raw of text.split("\n")) {
     const line = raw.trim();
+    if (!line) continue;
     const heading = HEADING.exec(line)?.[1]?.trim();
     const linked = heading === undefined ? undefined : LINKED.exec(unmarked(heading))?.[1];
     if (heading !== undefined || /^#{1,6}\s/.test(line)) {
       end();
+      isAddress = false;
+      isSaying = heading !== undefined && linked === undefined && /\b(?:found|for|match)/i.test(heading) && saysNone(heading, typed);
+      isInRows = heading !== undefined && !isSaying;
       if (heading !== undefined) name = plain(linked ?? heading).trim();
+      else isNone ||= saysNone(line, typed);
       isCut ||= linked === undefined && /^[*_`]*\[/.test(heading ?? "");
       continue;
     }
-    const [, number, state, on = ""] = (name !== null && NUMBER_LINE.exec(plain(line))) || [];
-    if (name === null || !number || !state) continue;
-    if (!rows.has(number)) rows.set(number, { name, number, state: USUAL.test(state) || ENDED.test(state) ? state.toLowerCase() : state, on, active: !ENDED.test(state), url: `${UK_HOST}/company/${number}` });
-    name = null;
+    const [, number, said] = (name !== null && NUMBER_LINE.exec(plain(line))) || [];
+    const state = said === undefined ? null : stateOf(said);
+    if (name !== null && number && state) {
+      if (!rows.has(number)) rows.set(number, { name, number, ...state, url: `${UK_HOST}/company/${number}` });
+      [name, isAddress, isInRows] = [null, true, true];
+      continue;
+    }
+    isNone ||= saysNone(line, typed);
+    // An address may hold any word. It is the one line after that of the number, and no sentence.
+    hasTrouble ||= TROUBLE.test(line) && !isCapitals(line) && !(isAddress && !line.endsWith("."));
+    isAddress = false;
   }
-  isCut ||= name !== null;
+  isCut ||= (name !== null && !isSaying) || (isInRows && /(?:^|\n)\s*(?:[-*+]|(?:[-*+]\s+)?#{1,6})\s*$/.test(text));
   end();
-  return { rows: [...rows.values()], broken, isCut };
+  return { rows: [...rows.values()], broken, isCut, isNone, hasTrouble };
 }
 
 /** Endings that the list for every country does not have. */
@@ -122,13 +152,14 @@ export const ukRegister: Reader<{ name: Name; url: string }, UkFacts> = {
   say,
   read: (body, { name, url }) => {
     const { title, text } = textOf(body, url);
-    const { rows, broken, isCut } = rowsOf(text);
+    const { rows, broken, isCut, isNone, hasTrouble } = rowsOf(text, name.display);
     const companies = rows.filter((row) => isExactly(row.name, name.display)).sort((a, b) => Number(b.active) - Number(a.active));
     if (broken.some((company) => isExactly(company, name.display))) throw unreadable("the line of a company with this name could not be read");
     // One that stands there is a finding, whatever became of the rest. Without one, only a whole page may say so.
     if (!companies[0]?.active && isCut) throw unreadable("the page ends inside a row, or its rows have another shape");
-    if (!companies[0]?.active && hasTrouble(text)) throw unreadable("the page tells of an error");
-    if (rows.length === 0 && !(RESULTS_PAGE.test(`${title}\n${text}`) && saysNone(text, name.display) && broken.length === 0)) throw unreadable("the page shows neither companies nor that there are none");
+    if (!companies[0]?.active && hasTrouble) throw unreadable("the page tells of an error");
+    if (!companies[0]?.active && isNone && rows.length > 0) throw unreadable("the page shows companies and says that there are none");
+    if (rows.length === 0 && !(RESULTS_PAGE.test(`${title}\n${text}`) && isNone && broken.length === 0)) throw unreadable("the page shows neither companies nor that there are none");
     return { read: rows.length, companies,
       // One that has ended uses no name any more.
       ...closeOnly(rows.filter((row) => row.active && !isExactly(row.name, name.display)).map((row) => ({ name: row.name, source: "UK Companies House", link: row.url })), name.display) };
@@ -136,7 +167,8 @@ export const ukRegister: Reader<{ name: Name; url: string }, UkFacts> = {
 };
 
 const STATE: Record<string, string> = { incorporated: "registered" };
-export const stateSaid = ({ state, on }: Pick<UkCompany, "state" | "on">): string => `${STATE[state] ?? state}${on && `${USUAL.test(state) || ENDED.test(state) ? "" : " on"} ${on}`}`;
+/** With what else its line says, as the register writes it. */
+export const stateSaid = ({ state, on, also }: Pick<UkCompany, "state" | "on" | "also">): string => `${STATE[state] ?? state}${on && `${USUAL.test(state) || ENDED.test(state) ? "" : " on"} ${on}`}${also ? `, ${also}` : ""}`;
 interface By { service: string; cached: boolean; savedAt?: string | undefined }
 const byOf = ({ service, cached, savedAt }: By) => ({ service, cached, ...(savedAt && { savedAt }) });
 
@@ -155,6 +187,14 @@ export const ukUnread = (failed: Failed): UkAsked => ({ ...failed, said: [[`UK C
 
 // ---- The .com registry ----------------------------------------------------
 
+/**
+ * For a domain that it does not have, the registry of .com answers 404 with an empty body (seen on 1 January 2027). So that is its own answer
+ * when a service reports just that for this address, with no failure of its own beside it. Only firecrawl is known to report a status.
+ */
+const isEmpty404 = (body: unknown, { status, text, title }: { status?: number; text: string; title: string }): boolean =>
+  status === 404 && text.trim() === "" && /^(?:404)?[\s:-]*(?:not found)?$/i.test(title.trim()) && noTrouble.safeParse(body).success;
+const only404 = z.string().regex(/^(?:404)?[\s:-]*(?:not found)?$/i).nullish();
+const noTrouble = z.object({ success: z.literal(true).optional(), error: z.null().optional(), data: z.object({ metadata: z.object({ error: only404 }) }) });
 /** What a registry says itself of a domain that it does not have (RFC 9083), with the mark that each of its answers has. A page that merely could not be loaded is none of it. */
 const rdapNone = z.object({ rdapConformance: z.array(z.string()).min(1), errorCode: z.literal(404), ldhName: z.undefined().optional() });
 const rdapBody = z.object({
@@ -177,7 +217,10 @@ function jsonIn(text: string): unknown {
 export const comRegistry: Reader<{ domain: string; url: string }, RegistryFacts> = {
   say,
   read: (body, { domain, url }) => {
-    const json = jsonIn(textOf(body, url).text);
+    const page = textOf(body, url, [200, 404]);
+    if (isEmpty404(body, page)) return { none: true };
+    if (page.status === 404) throw unreadable("the page answered with the status 404");
+    const json = jsonIn(page.text);
     if (rdapNone.safeParse(json).success) return { none: true };
     const parsed = rdapBody.safeParse(json);
     if (!parsed.success || "errorCode" in (json as object) || parsed.data.ldhName.toLowerCase() !== domain.toLowerCase()) throw unreadable("the page is no answer about this domain");
@@ -199,7 +242,7 @@ export function registryAsked(domain: string, facts: RegistryFacts, by: By, regi
       : `The .com registry says ${domain} is registered ${has}. The registrar gave no answer about it, and the registry says nothing about other endings.`;
   return { domain, state: "answered", ...byOf(by), ...facts, url: registryUrl(domain), said };
 }
-/** An answer that we cannot read proves nothing, and neither does a 404: we have seen none through a service that loads pages. */
+/** An answer that we cannot read proves nothing. */
 export const registryUnread = (domain: string, failed: Failed): RegistryAsked =>
   ({ domain, ...failed, said: failed.notRun ? `Second source for .com: the registry was not read, because ${failed.why}.` : "Second source for .com. The registry gave us no answer we can read." });
 

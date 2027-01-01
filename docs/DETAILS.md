@@ -5,7 +5,7 @@ For developers. The [README](../README.md) says what TakenBy does and shows one 
 Three numbers. The first is from the saved test output, [test-output.txt](test-output.txt), the others from
 [the saved run](../runs/saved-run.json):
 
-- **1137** automatic tests, and none fails
+- **1151** automatic tests, and none fails
 - **1 of 1** failed searches in the saved run was answered by another service (a refusal that we did
   not cause)
 - **4** paid calls for that whole check, three chosen websites included
@@ -169,13 +169,13 @@ as a page ([src/register.ts](../src/register.ts)), and [src/sources.ts](../src/s
   On 1 January 2027 at 03:40 UTC the search gave notion, firecrawl, parallel, tavily, exa, spotify and jina; of these firecrawl, then tavily, then exa are open to us and can load a page ([the answer](../tests/fixtures/register-search.json)).
 - **The company register** is answered when GLEIF or UK Companies House is. Both count the same. What is missing is named, and "no company" is said only of a register that was read.
   Of UK Companies House one page of at most 20 results is read. Only a name that is exactly this one counts, without Ltd and the like; a previous name does not.
-- **A company is called gone only when its register says so.** At UK Companies House that is dissolved, converted or closed, closed and removed; at GLEIF it is INACTIVE. Any other state, also an unknown or a missing one, leaves it registered. The .com registry has no such state for us: a domain with an entry is registered.
-- **"None" is said only when the source itself says it, in an answer that is whole.** At UK Companies House that is its page of results with a line of its own that there are none, or rows that are all whole without this name; at GLEIF an empty list with the total 0 and no error; at the .com registry its own answer with the code 404. A domain can be registered only when the registrar says so for it, with its price. Everything else could not be checked.
+- **A company is called gone only when its register says so.** At UK Companies House that is dissolved, converted or closed, closed and removed; at GLEIF it is INACTIVE. Any other state, also an unknown or a missing one, leaves it registered. The line of a UK company can have a second part, as in "Incorporated on 23 July 1909 - Liquidation"; the page says it too, and only such an ended state in it ends the company. The .com registry has no such state for us: a domain with an entry is registered.
+- **"None" is said only when the source itself says it, in an answer that is whole.** At UK Companies House that is its page of results with a line or heading of its own that there are none and no company beside it, or rows that are all whole without this name; at GLEIF an empty list with the total 0 and no error; at the .com registry a 404 with an empty body, which is how it answers for a domain that it does not have, and only when the page service reports that status for this very address. A domain can be registered only when the registrar says so for it, with its price. Everything else could not be checked.
   An ended company is only a note. The address of a company is never kept or shown, as it can be a private home.
 - **GLEIF once more:** only when its own service fails, the same question goes to GLEIF's public address through a page service, and the same reader reads it. This was not seen live yet. What cannot be read is a failure.
 - **The domains:** when the registrar says that the .com cannot be registered, the .com registry at Verisign is asked too. The tile says that both agree, or what each says when they differ.
   A difference never makes a .com look free. When the registrar fails, the registry alone may say that the .com is registered, and nothing about other endings, so the check stays missing.
-  A 404 or an answer that cannot be read is told as just that. When the registrar says that the .com can be registered, the registry is not asked.
+  A 404 with a page in it, an empty page without that status, and an answer that cannot be read are told as not read. Of the page services we know only from firecrawl that it reports the status; none was seen with such an empty 404. When the registrar says that the .com can be registered, the registry is not asked.
 - **In the record:** the answer has `sources`, for both checks: each source, whether it answered, the service, its place in the order of the search and that whole order.
 - **They are the first to be left out.** UK Companies House makes at most 2 paid calls, GLEIF as a page 1 and the registry 1, only when these are left beside the most that the question about the kind and the page at the .com may cost.
   They start a moment after those two and leave more places and more failures to others. The registry goes first, then GLEIF as a page, then UK Companies House.
