@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { after, test } from "node:test";
-import { closeNames, closeness, MOST_TRIED, NONE_SEEN, NOT_ADVICE, NOT_EVERY, pickClose, rowsOfPage, rowsOnPlace, spellingsNear } from "../src/close-names.ts";
+import { closeNames, closeness, closeOnly, MOST_TRIED, NONE_SEEN, NOT_ADVICE, NOT_EVERY, pickClose, rowsOfPage, rowsOnPlace, spellingsNear } from "../src/close-names.ts";
 import type { Answer, CloseRow } from "../src/facts.ts";
 import { parseName } from "../src/names.ts";
 import { CLOSE_ALONE, NOT_ALL_CLOSE } from "../src/page-lines.ts";
@@ -39,6 +39,26 @@ test("E2 a name under 4 letters has no close name, and one of 4 or 5 only by a d
   }
   assert.equal(spellingsNear("ghosty")[0], "ghostty", "the likeliest first");
   assert.equal(spellingsNear("ghostty")[0], "ghosty");
+});
+
+test("E11 a name typed with its legal ending is close to what it is close to without it; a taken address goes by the spelling that was asked", () => {
+  const found = [row("CASCADIAN LIMITED"), row("CASCADIA LTD"), row("Cascadia"), row("CASCADIA HOLDINGS LTD")];
+  for (const typed of ["Cascadia", "Cascadia Ltd", "Cascadia Limited", "Cascadia LLC", "Cascadia, Inc.", "Cascadia GmbH", "Cascadia PLC", "Cascadia Co., Ltd."]) {
+    assert.deepEqual(names(typed, found), ["CASCADIAN LIMITED"], typed);
+    assert.deepEqual(closeOnly(found, typed).close?.map((r) => r.name), ["CASCADIAN LIMITED"], typed);
+  }
+  assert.deepEqual(names("Cascadian Ltd", found), ["CASCADIA LTD"], "the other way round, each name once");
+  // "cascadialdt.com" is nearly "cascadialtd.com", and "cascadian.com" is not. Without the ending it is the other way round.
+  const taken = ["cascadialdt.com", "cascadian.com", "cascadialtd.com", "cascadia.com"].map((name) => row(name, { taken: true }));
+  assert.deepEqual([names("Cascadia Ltd", taken), names("Cascadia", taken)], [["cascadialdt.com"], ["cascadian.com"]]);
+});
+test("E11 a name that is only a legal ending, or hardly more, finds no odd close name and breaks nothing", async () => {
+  const rows = ["LIMITED", "LIMITED LTD", "INC", "INC LTD", "INK LTD", "LTD", "CO LTD", "COO LTD", "KICK LTD", "GMBH", "PLC LIMITED", "ACME LTD", "Ltd Inc"].map((name) => row(name));
+  for (const typed of ["Limited", "Inc", "Ltd", "PLC", "GmbH", "Inc Ltd", "Co Ltd", "Ltd Limited", "Limited Inc", "Kik Ltd", "A Ltd", "Inc."]) {
+    assert.deepEqual([names(typed, rows), closeOnly(rows, typed)], [[], {}], typed);
+    const close = closeNames({ ...(await checked("Zuvaqen")), name: typed }, { spellings: [], rows });
+    assert.doesNotMatch(plain(close), /undefined|Close names can confuse/, typed);
+  }
 });
 
 const SAMPLE: CloseRow[] = [

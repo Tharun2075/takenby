@@ -729,6 +729,7 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
 - E3 "Ghosty" finds Ghostty, and "Ghostty" does not find itself. E6 At most 5, no ordinary word, no address of a person.
 - E4 Nothing found, failed and not run are three different texts. E5 The advice never changes.
 - E7 Saved runs keep their words. E8 No paid call, and at most two free ones. E9 The page at 1280 and 375 px.
+- E11 A legal ending on the typed name makes no difference to its close names. A taken address goes by the spelling that was asked. A name that is hardly more than an ending finds no odd one.
 
 ## The parts of step 13 together (`tests/joined.test.ts`)
 - D1 With the server away a saved example opens with its date from what the page holds, and so does the way back. One that was not loaded yet says so, and no live check starts.
@@ -753,6 +754,7 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
 - RP8 A whole check of a free name says that both registers have none. RP9 Liquidation is no end, dissolved is one, and no .com is called free by the registry.
 - RP10 The page "No results found" as firecrawl really gave it on 1 January 2027 is read and told as none, and our own step writes it just so. From tavily and exa that page was not seen.
 - RP11 RP12 The page with 20 results for Cascadia as firecrawl really gave it: the living company of this name is told as registered, the four dissolved ones as dissolved, and neither a previous name nor a longer name counts as this name. The exact sentences are in the test. RP13 The same answer after 7 seconds, in the browser: read with one paid call, and the verdict is that of a quick answer.
+- RP14 On the same page "Cascadia" with each of six legal endings finds CASCADIAN LIMITED as a close name, and never CASCADIA LTD itself.
 
 ## 6 API and page
 - A1 `/api/check?name=` gives the whole answer as JSON.

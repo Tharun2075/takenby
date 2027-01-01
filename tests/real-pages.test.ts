@@ -215,3 +215,14 @@ test("RP13 from start to finish in a browser, with this answer after 7 s: the re
   const uk = late.lines.flatMap((l) => (l.type === "uk" ? [l] : []))[0]!;
   assert.deepEqual([uk.verdict.advice, uk.verdict.line, uk.verdict.cells.legal], [quick.verdict.advice, quick.verdict.line, quick.verdict.cells.legal]);
 });
+test("RP14 on the same page a name typed with its legal ending finds its close name too, and the company that is the name is never told as close", async () => {
+  const uk: Body = (url) => { const given = real("uk-found-firecrawl"); given.data.metadata.url = url; return given; };
+  const wrong: string[] = [];
+  await Promise.all(["Cascadia", ...["Ltd", "Limited", "LLC", "Inc", "GmbH", "PLC"].map((ending) => `Cascadia ${ending}`)].map(async (typed) => {
+    const { close } = (await check(typed, { uk })).followUps;
+    assert.ok(close?.state === "answered", typed);
+    if (close.said.some((said) => said.startsWith("We saw no close name")) || !close.names.some((n) => n.name === "CASCADIAN LIMITED")) wrong.push(typed);
+    assert.ok(close.names.every((n) => !/^cascadia(?: (?:ltd|limited))?$/i.test(n.name)), `${typed}: ${close.names.map((n) => n.name)}`);
+  }));
+  assert.deepEqual(wrong, []);
+});

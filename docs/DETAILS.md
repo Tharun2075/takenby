@@ -5,7 +5,7 @@ For developers. The [README](../README.md) says what TakenBy does and shows one 
 Three numbers. The first is from the saved test output, [test-output.txt](test-output.txt), the others from
 [the saved run](../runs/saved-run.json):
 
-- **1167** automatic tests, and none fails
+- **1170** automatic tests, and none fails
 - **1 of 1** failed searches in the saved run was answered by another service (a refusal that we did
   not cause)
 - **4** paid calls for that whole check, three chosen websites included
@@ -179,7 +179,7 @@ as a page ([src/register.ts](../src/register.ts)), and [src/sources.ts](../src/s
 - **In the record:** the answer has `sources`, for both checks: each source, whether it answered, the service, its place in the order of the search and that whole order.
 - **They are the first to be left out.** UK Companies House makes at most 2 paid calls, GLEIF as a page 1 and the registry 1, only when these are left beside the most that the question about the kind and the page at the .com may cost.
   They start a moment after those two and leave more places and more failures to others. The registry goes first, then GLEIF as a page, then UK Companies House.
-- **One try of UK Companies House may take 9 seconds,** as its page is slow: one without a result took 4.0 seconds, and a fresh one with 20 results takes about 5 to 7, as measured on 1 January 2027. It ends within 10 seconds of the start of the last steps, also when more is left.
+- **One try of UK Companies House may take 9 seconds,** as its page is slow: one without a result took 4.0 seconds, as measured on 1 January 2027. For a fresh one with 20 results only the parts were measured: it was ready after about 4 seconds, and the way back took 1 to 2.7 more. So we work out about 5 to 7 seconds in all. It ends within 10 seconds of the start of the last steps, also when more is left.
   A second call is made only while 5.5 seconds are left for it. So a slow register costs one paid call, and one that fails early still gets a second. One try of the .com registry, or of GLEIF as a page, may take 4.5 seconds.
 
 ### Who is at the .com

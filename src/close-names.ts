@@ -64,7 +64,7 @@ const OF_PERSON = /\/(?:in|u|users?|people|person|profiles?|authors?|members?|ac
 const LEAST_STARS = 50;
 
 export const closeOnly = (rows: CloseRow[], name: string): { close?: CloseRow[] } => {
-  const close = rows.filter((row) => closeness(name, withoutLegalEnding(row.name)) !== null);
+  const close = rows.filter((row) => closeness(withoutLegalEnding(name), withoutLegalEnding(row.name)) !== null);
   return close.length > 0 ? { close } : {};
 };
 
@@ -142,7 +142,7 @@ export function pickClose(name: string, rows: CloseRow[], kind = ""): CloseName[
   const fits = rows.flatMap((row) => {
     const own = withoutLegalEnding(row.name);
     // For a taken address the spelling that was asked counts, not its ending.
-    const near = closeness(name, row.taken ? domainLabel(row.name) : own);
+    const near = closeness(row.taken ? name : withoutLegalEnding(name), row.taken ? domainLabel(row.name) : own);
     if (near === null || !webLink(row.link) || (row.title && ORDINARY.has(fold(own))) || (row.stars !== undefined && row.stars < LEAST_STARS)) return [];
     return [{ row, near, key: fold(row.taken ? domainLabel(row.name) : own), same: row.sameKind === true || (kind !== "" && mentions(row.about ?? "", kind)) }];
   }).sort((a, b) => Number(a.row.taken ?? false) - Number(b.row.taken ?? false) || Number(b.same) - Number(a.same) || a.near - b.near || weightOf(a.row) - weightOf(b.row) || (b.row.stars ?? 0) - (a.row.stars ?? 0));
