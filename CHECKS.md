@@ -760,6 +760,7 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
 - RP14 On the same page "Cascadia" with each of six legal endings finds CASCADIAN LIMITED as a close name, and never CASCADIA LTD itself.
 - RP15 The headline counts the living companies of both registers, on what both really answered about Cascadia in one live press: "so is 1 more" before the UK register is read, "so are 2 more" after it. One company in both counts once and a dissolved one never. Without a living one in GLEIF, or without the UK register, the line is as before.
 - RP16 One British company counts once and is named once, also when one register writes "Limited" and the other "Ltd" or "Ltd.". The same words in another country, and a PLC beside a Ltd, stay two.
+- RP17 RP18 "Who holds it" names the companies that the headline counts, from the same list and each with its own entry in its register: three for Cascadia, also in the browser at 1280 and 375. With many the first few are named, and "and N more registered companies with this name" makes up the rest. Two that are called alike have the country beside them. Saved runs keep their words.
 
 ## 6 API and page
 - A1 `/api/check?name=` gives the whole answer as JSON.

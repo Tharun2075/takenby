@@ -290,16 +290,18 @@ function weigh(given: Answer, { compared = false, saved = false }: JudgeOptions 
 
   const legal = facts("legal");
   const ukFirms = followUps.uk?.state === "answered" ? followUps.uk.companies : [];
-  // "Cascadia Limited" and "CASCADIA LTD." are one company: the registers write its ending each in their own way.
-  const firmOf = (name: string) => companyWords(name).join(" ").toLowerCase().replace(/ limited$/, " ltd");
   const isTold = (c: { name: string }) => legal?.entities.some((e) => e.active && e.country === "GB" && firmOf(e.name) === firmOf(c.name));
   const ukActive = ukFirms.filter((c) => c.active && !isTold(c));
+  const active = legal?.entities.filter((e) => e.active) ?? [];
+  const firmsOf = (entities: NonNullable<typeof legal>["entities"]) => entities.map((e): Firm => ({ name: e.name, url: e.url, where: countryName(e.country), id: e.lei }));
+  /** The living companies of exactly this name in both registers, each once. The headline counts this list and "Who holds it" names it, so the two cannot differ. */
+  const firms = [...firmsOf(active), ...ukActive.map((c): Firm => ({ name: c.name, url: c.url, where: countryName("GB"), id: c.number }))];
+  /** Those that the register no longer has as active. They are only told when GLEIF has no living one. */
+  const endedFirms = active.length > 0 ? [] : firmsOf(legal?.entities ?? []);
   if (legal) {
-    const active = legal.entities.filter((e) => e.active);
     const shown = active[0] ?? legal.entities[0];
     if (shown) {
-      // With the living ones of the UK register, as the number is told of the name and not of one register.
-      const more = (active.length || legal.entities.length) - 1 + (shown.active ? ukActive.length : 0);
+      const more = (shown.active ? firms : endedFirms).length - 1;
       const text = `${shown.name}${shown.country && `, ${countryName(shown.country)},`} is a registered company${shown.active ? "" : ", but no longer an active one"}${more ? `, and so ${more === 1 ? "is 1 more" : `are ${more} more`} with this name` : ""}`;
       const aside = "The register does not say what a company does.";
       if (shown.active) add("clash", "legal", text, shown.url, { aside, who: shown.name });
@@ -746,7 +748,7 @@ function weigh(given: Answer, { compared = false, saved = false }: JudgeOptions 
   /** The headline names a thing of the list already, so it is not followed by "We name no holder". */
   const isInHeadline = found.some((r) => r.check === "encyclopedia" && r.place < HOLDERS.length && listAt(r.source) && inReason(r.text));
   const lines: Lines = {
-    who: whoWith(onlyList ? [`${isInHeadline ? "" : "We name no holder. "}The encyclopedia `, { text: "lists this name with several meanings", url: onlyList.url }, "."] : whoSaid(named, small.map((u) => (found.some((r) => r.source === u.url && r.check === "web") && u.title !== untitled(new URL(u.url)) ? { ...u, title: `${hostOf(u.url)}, titled “${u.title}”` } : u)), isUnclear || (hasLook && !offerText) ? "Not clear yet. Open the page that was found and see for yourself." : offerText ? "We name no holder." : gaps.length + missing.length > 0 ? "Nobody with exactly this name was found in the checks that answered." : "Nobody with exactly this name was found."), followUps.com),
+    who: whoWith(onlyList ? [`${isInHeadline ? "" : "We name no holder. "}The encyclopedia `, { text: "lists this name with several meanings", url: onlyList.url }, "."] : whoSaid(named, saved ? [] : firms, saved ? [] : endedFirms, small.map((u) => (found.some((r) => r.source === u.url && r.check === "web") && u.title !== untitled(new URL(u.url)) ? { ...u, title: `${hostOf(u.url)}, titled “${u.title}”` } : u)), isUnclear || (hasLook && !offerText) ? "Not clear yet. Open the page that was found and see for yourself." : offerText ? "We name no holder." : gaps.length + missing.length > 0 ? "Nobody with exactly this name was found in the checks that answered." : "Nobody with exactly this name was found."), followUps.com),
     ...(cited && !onlyList && { listed: [{ text: cited.title, url: cited.url }, ", a list in the encyclopedia."] }),
     lacks: [
       ...(open ? [`${capital(open)}, ${settled ? "which can only add to this" : "so this may change"}.`] : []),
@@ -825,12 +827,44 @@ function labelOf({ check, source, who }: { check: Reason["check"]; source: strin
   const path = decodeURIComponent(new URL(source).pathname);
   return check === "encyclopedia" && path.startsWith("/wiki/") ? path.slice(6).replaceAll("_", " ") : check === "code" && /^\/[^/]+\/[^/]+$/.test(path) ? path.slice(1) : hostOf(source);
 }
+/** A registered company that the headline counts. `where` and `id` tell it from another one that is called alike. */
+interface Firm { name: string; url: string; where: string; id: string }
+/** "Cascadia Limited" and "CASCADIA LTD." are one company: the registers write its ending each in their own way. */
+const firmOf = (name: string): string => companyWords(name).join(" ").toLowerCase().replace(/ limited$/, " ltd");
+/** A holder in the line, with what stands in brackets behind it. */
+interface Named { text: string; url: string; what: string[] }
 /** Each holder once, however many checks found it, with what it is. In full it stands in the list below and in the cards. */
-function whoSaid(holders: { check: Reason["check"]; source: string; who?: string }[], uses: Link[], nobody: string): Piece[] {
-  if (holders.length === 0) return uses.length === 0 ? [nobody] : ["Only small uses: ", ...uses.slice(0, MOST_NAMED).flatMap((u, i): Piece[] => [...(i > 0 ? [", "] : []), { text: u.title, url: u.url }]), ...(uses.length > MOST_NAMED ? [` and ${uses.length - MOST_NAMED} more`] : []), "."];
-  const all = [...Map.groupBy(holders, labelOf)];
-  return [...all.slice(0, MOST_NAMED).flatMap(([text, of], i): Piece[] => [...(i > 0 ? [", "] : []), { text, url: of[0]!.source }, ` (${[...new Set(of.map((r) => NOUN[r.check]))].join(", ")})`]),
-    ...(all.length > MOST_NAMED ? [` and ${all.length - MOST_NAMED} more`] : []), "."];
+function whoSaid(holders: { check: Reason["check"]; source: string; who?: string }[], firms: Firm[], ended: Firm[], uses: Link[], nobody: string): Piece[] {
+  if (holders.length === 0) return uses.length === 0 ? [nobody] : ["Only small uses: ", ...nameAll(uses.map((u) => ({ text: u.title, url: u.url, what: [] })), ended, [], "companies with this name, no longer active")];
+  const all = [...Map.groupBy(holders, labelOf)].map(([text, of]): Named => ({ text, url: of[0]!.source, what: [...new Set(of.map((r) => NOUN[r.check]))] }));
+  // Found by its company check too, a registered company is in one of these already.
+  const isFirm = new Set(holders.filter((r) => r.check === "legal").map(labelOf));
+  return nameAll(all, firms, [...isFirm], "registered companies with this name");
+}
+/**
+ * The first few holders by name, and the number of the others. All of `firms` stand where the first of them stood, by name or in
+ * the number behind them, so that they come to the number in the headline. Of two that are called alike each has its country.
+ */
+function nameAll(all: Named[], firms: Firm[], called: string[], rest: string): Piece[] {
+  const isFirm = (n: Named) => firms.length > 0 && (called.includes(n.text) || firms.some((f) => f.url === n.url));
+  const at = all.findIndex(isFirm);
+  const others = all.filter((n) => !isFirm(n));
+  const before = all.slice(0, MOST_NAMED).filter((n) => !isFirm(n));
+  const room = Math.max(1, MOST_NAMED - before.length);
+  // A number that stands for one company only is longer than its name.
+  const shown = firms.slice(0, firms.length - room === 1 ? firms.length : room).map((f): Named => {
+    const alike = firms.filter((o) => firmOf(o.name) === firmOf(f.name));
+    const beside = alike.length === 1 ? [] : [f.where, ...(alike.filter((o) => o.where === f.where).length > 1 ? [f.id] : [])].filter(Boolean);
+    const what = all.find((n) => called.includes(n.text) && n.text === f.name)?.what ?? (called.length > 0 ? [NOUN.legal] : []);
+    return { text: f.name, url: f.url, what: [...what, ...beside] };
+  });
+  const say = (list: Named[]) => list.map(({ text, url, what }): Piece[] => [{ text, url }, ...(what.length > 0 ? [` (${what.join(", ")})`] : [])]);
+  const [first, second] = [before.filter((n) => all.indexOf(n) < at), before.filter((n) => all.indexOf(n) > at)];
+  const company = say(shown);
+  if (firms.length > shown.length) company.at(-1)!.push(` and ${firms.length - shown.length} more ${rest}`);
+  const left = others.length - before.length;
+  return [...[...say(first), ...company, ...say(second)].flatMap((pieces, i): Piece[] => [...(i > 0 ? [", "] : []), ...pieces]),
+    ...(left > 0 ? [` and ${left} more${firms.length > 0 ? " of other kinds" : ""}`] : []), "."];
 }
 /** One for each spelling of the name; most names have one. */
 const comsOf = (domains: DomainFact[]): DomainFact[] => domains.filter((d) => d.domain.endsWith(".com"));

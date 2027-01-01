@@ -17,7 +17,8 @@ import { opened, recordedSearch, type Sent, setup } from "./helpers.ts";
 
 const PAID = /^(exa|tavily|firecrawl|companyenrich):/;
 const { answerTo } = setup();
-const later = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+/** So long, or until that has happened. */
+const later = (ms: number | Promise<void>) => (typeof ms === "number" ? new Promise<void>((resolve) => setTimeout(resolve, ms)) : ms);
 const open: { close(): void }[] = [];
 after(() => open.forEach((s) => s.close()));
 const clock = (iso: string) => iso.slice(11, 16);
@@ -26,7 +27,7 @@ const START = Date.parse("2026-12-30T12:00:00Z");
 
 /** A warm app. `oldest` was searched a minute before the others. `search` answers what is asked from then on. */
 async function warm({ oldest = "legal", search = recordedSearch, takes = 5, paidTakes = 60, limits = { daily: 1000, event: 1000 }, credits, answer = answerTo }: {
-  oldest?: NeedId; search?: (script: string) => unknown; takes?: number; paidTakes?: number; limits?: { daily: number; event: number }; credits?: Credits; answer?: (s: Sent) => unknown;
+  oldest?: NeedId; search?: (script: string) => unknown; takes?: number | Promise<void>; paidTakes?: number | Promise<void>; limits?: { daily: number; event: number }; credits?: Credits; answer?: (s: Sent) => unknown;
 } = {}) {
   let now = START;
   let live = false;
@@ -156,7 +157,12 @@ test("AN4 no paid call waits for it, and no price or count changes because of it
 });
 
 test("AN5 two visitors at once make one search, and the second uses its answer and says so", async () => {
-  const w = await warm({ takes: 30 });
+  // The search ends when the second has asked for it too, however late that is on a busy computer. Two seconds are the end of it: then it failed.
+  const second = Promise.withResolvers<void>();
+  const asked = Promise.race([second.promise, later(2000)]);
+  const w = await warm({ takes: asked, paidTakes: asked.then(() => later(60)) });
+  const { anew } = w.planner;
+  w.planner.anew = (...of) => { const search = anew.apply(w.planner, of); if (search.joined) second.resolve(); return search; };
   const both = await Promise.all([w.get(ONE), w.get("/api/check?name=Tavoriq")]);
   assert.equal(w.state.searches.length, 1);
   const lines = both.flatMap(said).sort();

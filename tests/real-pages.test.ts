@@ -249,14 +249,19 @@ test("RP15 the headline counts the living companies of both registers: Cascadia 
   assert.deepEqual([uk.verdict.advice, own.map((r) => r.text)], [answer.verdict.advice, ["CASCADIA LTD is a registered company in the UK, number 16246761"]]);
   assert.deepEqual(shape(uk.verdict).filter(([, , source]) => source !== own[0]!.source), shape(answer.verdict));
 });
-/** Makes the lines about companies, with these in GLEIF and these in the UK register. Without the second it was not read. */
-async function companyLines() {
+/** Makes the verdict with these in GLEIF and these in the UK register. Without the second it was not read. */
+async function companyVerdict() {
   const checked = await check("Cascadia", { uk: cascadia });
   const answered = checked.followUps.uk!;
   assert.ok(checked.checks.legal.state === "answered" && answered.state === "answered");
   const { legal } = checked.checks;
-  return (firms: Firm[], companies?: UkFacts["companies"]) => judge({ ...checked, checks: { ...checked.checks, legal: { ...legal, facts: { total: firms.length, read: firms.length, entities: firms.map((f) => ({ ...f, url: `https://search.gleif.org/#/record/${f.lei}` })) } } },
-    followUps: { ...checked.followUps, uk: companies ? { ...answered, companies } : ukUnread({ state: "failed", why: "no answer within 9 s" }) } }).reasons.filter((r) => r.check === "legal").map((r) => r.text);
+  return (firms: Firm[], companies?: UkFacts["companies"], options?: Parameters<typeof judge>[1]) => judge({ ...checked, checks: { ...checked.checks, legal: { ...legal, facts: { total: firms.length, read: firms.length, entities: firms.map((f) => ({ ...f, url: `https://search.gleif.org/#/record/${f.lei}` })) } } },
+    followUps: { ...checked.followUps, uk: companies ? { ...answered, companies } : ukUnread({ state: "failed", why: "no answer within 9 s" }) } }, options);
+}
+/** The lines about companies in it. */
+async function companyLines() {
+  const verdictOf = await companyVerdict();
+  return (...given: Parameters<typeof verdictOf>) => verdictOf(...given).reasons.filter((r) => r.check === "legal").map((r) => r.text);
 }
 test("RP15 a company in both registers counts once, a dissolved one never, and without a living one in GLEIF or without the UK register the line is that of today", async () => {
   const [gmbh, llc] = both.gleif.entities as [Firm, Firm];
@@ -286,4 +291,66 @@ test("RP16 one British company counts once and is named once, also when one regi
   // Another country or another kind of company is another company.
   for (const [gleif, country, said] of [["CASCADIA LIMITED", "IE", "Ireland"], ["Cascadia PLC", "GB", "United Kingdom"]] as const)
     assert.deepEqual(textOf([firm(gleif, country)], uk("CASCADIA LTD")).sort(), [`${gleif}, ${said}, is a registered company, and so is 1 more with this name`, "CASCADIA LTD is a registered company in the UK, number 16246761"].sort(), gleif);
+});
+
+// ---- "Who holds it" names what the headline counts -----------------------------------
+
+type Who = ReturnType<typeof judge>["lines"]["who"];
+const whoText = (who: Who) => who.map((p) => (typeof p === "string" ? p : p.text)).join("");
+/** Where each company of the line leads to. */
+const entriesIn = (who: Who) => who.flatMap((p) => (typeof p !== "string" && /gleif\.org|company-information/.test(p.url) ? [p.url] : []));
+const gleifUrl = (f: Firm) => `https://search.gleif.org/#/record/${f.lei}`;
+test("RP17 \"Who holds it\" names the three companies of Cascadia that the headline counts, each with its own entry in its register", { skip: found ? false : "no browser" }, async () => {
+  const w = await world({ uk: cascadia, gleif: gleifOf(both.gleif.entities) });
+  const { lines, answer } = await w.check("name=Cascadia");
+  const { verdict } = lines.flatMap((l) => (l.type === "uk" ? [l] : []))[0]!;
+  const three = "Cascadia GmbH (registered company), Cascadia, LLC (registered company), CASCADIA LTD (registered company)";
+  assert.match(verdict.line, /and so are 2 more with this name\.$/);
+  assert.ok(whoText(verdict.lines.who).startsWith(three), whoText(verdict.lines.who));
+  assert.deepEqual(entriesIn(verdict.lines.who), [...both.gleif.entities.map(gleifUrl), both.uk.companies[0]!.url]);
+  // Before the UK register is read both speak of two.
+  assert.match(answer.verdict.line, /and so is 1 more with this name\.$/);
+  assert.deepEqual(entriesIn(answer.verdict.lines.who), both.gleif.entities.map(gleifUrl));
+  const page = await browser();
+  after(() => page.close());
+  for (const width of [1280, 375]) {
+    await page.open("about:blank", width);
+    await page.open(`${w.base}/?name=Cascadia`, width);
+    for (let i = 0; i < 200 && !(await page.js(`document.getElementById("who")?.textContent.includes("CASCADIA LTD") === true`)); i++) await pause(50);
+    assert.ok((await page.js(`document.getElementById("who").textContent`)).includes(three), `${width}`);
+    assert.ok(await page.js("document.documentElement.scrollWidth <= innerWidth"), `${width}: no wider than the screen`);
+  }
+});
+test("RP18 the companies that are named and the number behind them come to the number in the headline", async () => {
+  const verdictOf = await companyVerdict();
+  const firms = (n: number, active = true) => Array.from({ length: n }, (_, i): Firm => ({ name: `Cascadia ${["GmbH", "LLC", "AG", "SA", "BV", "AB"][i % 6]}`, lei: `LEI${i}`, active, country: ["DE", "US", "CH", "FR", "NL", "SE"][Math.floor(i / 6) + (i % 6)] ?? "IT" }));
+  const uk = (n: number) => Array.from({ length: n }, (_, i) => ({ ...both.uk.companies[0]!, name: `CASCADIA ${["LTD", "CIC", "LLP", "PLC"][i % 4]}`, number: `0000000${i}`, url: `https://find-and-update.company-information.service.gov.uk/company/0000000${i}` }));
+  const [living, ...ended] = both.uk.companies;
+  const british: Firm = { name: "CASCADIA LIMITED", lei: "GB1", active: true, country: "GB" };
+  for (const [what, gleif, register, count] of [
+    ...[1, 2, 3, 4, 5, 6, 12].map((n) => [`GLEIF alone, ${n}`, firms(n), undefined, n] as const),
+    ...[1, 2, 3, 4].map((n) => [`UK alone, ${n}`, [], uk(n), n] as const),
+    ["both, 2 and 3", firms(2), uk(3), 5], ["both, 9 and 3", firms(9), uk(3), 12],
+    ["one British company in both", [british], [living!], 1], ["the same beside another", [...firms(1), british], [living!], 2],
+    ["dissolved ones are not counted", firms(2), ended, 2], ["an ended one in GLEIF beside a living one in the UK", firms(1, false), [living!], 1],
+    ["an ended one beside living ones in GLEIF", [...firms(1, false), ...firms(3).slice(1)], undefined, 2],
+    ["only ended ones in GLEIF", firms(3, false), undefined, 3], ["many ended ones", firms(12, false), undefined, 12],
+  ] as const) for (const compared of [false, true]) {
+    const { lines, reasons } = verdictOf([...gleif], register && [...register], { compared });
+    const said = reasons.find((r) => r.check === "legal")!.text;
+    assert.equal(1 + Number(/(?:is|are) (\d+) more with this name/.exec(said)?.[1] ?? 0), count, `${what}: ${said}`);
+    const [line, entries] = [whoText(lines.who), entriesIn(lines.who)];
+    assert.equal(entries.length + Number(/ and (\d+) more (?:registered )?companies with this name/.exec(line)?.[1] ?? 0), count, `${what}: ${line}`);
+    assert.equal(new Set(entries).size, entries.length, what);
+    assert.ok(entries.length <= 5 && !/ and \d+ more[.,]/.test(line), `${what}: ${line}`);
+    // No two read the same.
+    const names = line.split(/\), |\)\.? and |\)\./);
+    assert.equal(new Set(names).size, names.length, line);
+  }
+  // Two alike names have the country beside them, and the number too when that is alike as well. The others have none.
+  const alike = (country: string, lei: string): Firm => ({ name: "Cascadia Limited", lei, active: true, country });
+  assert.match(whoText(verdictOf([alike("IE", "IE1"), ...firms(1)], [living!]).lines.who), /^Cascadia Limited \(registered company, Ireland\), Cascadia GmbH \(registered company\), CASCADIA LTD \(registered company, United Kingdom\)/);
+  assert.match(whoText(verdictOf([alike("US", "US1"), alike("US", "US2")]).lines.who), /^Cascadia Limited \(registered company, United States, US1\), Cascadia Limited \(registered company, United States, US2\)/);
+  // A saved run keeps the words that it always had.
+  assert.match(whoText(verdictOf(both.gleif.entities, both.uk.companies, { saved: true }).lines.who), /^Cascadia GmbH \(registered company\), CASCADIA LTD \(registered company\)(?!, Cascadia)/);
 });
