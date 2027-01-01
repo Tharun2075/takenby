@@ -7,7 +7,7 @@ import { agreed, NOT_SAID_WHICH, offeredIn, offersIn, ownHostSeen } from "./seen
 import { articleSaid, hasNoPage, isUnopened, isUnsure, oneKind, saysItIs, titledWithKind, unopenedSaid, unsureSaid } from "./kind.ts";
 import { isSameKind, isWhere, kindRead, type Known, type Leading, startOf } from "./known.ts";
 import { ENDS_PHRASE, isGame, kindOf } from "./meanings.ts";
-import { domainLabel, projectName, sameName, spellingsOf } from "./names.ts";
+import { companyWords, domainLabel, projectName, sameName, spellingsOf } from "./names.ts";
 import { CODE_PLACE } from "./needs.ts";
 import { besideChecks, codeCut, companiesCut, foundLater, hostOf, newQuestion, type Gap, LEFT_OUT, NO_GLEIF, NO_LEI, NO_LEI_ABROAD, NOT_CONFIRMED, type Piece, SPOKEN, starsSaid, UNSURE, type Weights, NOT_ALL_CLOSE } from "./page-lines.ts";
 import { alreadySaid, longerSaid } from "./page-first.ts";
@@ -290,7 +290,9 @@ function weigh(given: Answer, { compared = false, saved = false }: JudgeOptions 
 
   const legal = facts("legal");
   const ukFirms = followUps.uk?.state === "answered" ? followUps.uk.companies : [];
-  const isTold = (c: { name: string }) => legal?.entities.some((e) => e.active && e.country === "GB" && e.name.toLowerCase() === c.name.toLowerCase());
+  // "Cascadia Limited" and "CASCADIA LTD." are one company: the registers write its ending each in their own way.
+  const firmOf = (name: string) => companyWords(name).join(" ").toLowerCase().replace(/ limited$/, " ltd");
+  const isTold = (c: { name: string }) => legal?.entities.some((e) => e.active && e.country === "GB" && firmOf(e.name) === firmOf(c.name));
   const ukActive = ukFirms.filter((c) => c.active && !isTold(c));
   if (legal) {
     const active = legal.entities.filter((e) => e.active);

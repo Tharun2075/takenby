@@ -249,16 +249,19 @@ test("RP15 the headline counts the living companies of both registers: Cascadia 
   assert.deepEqual([uk.verdict.advice, own.map((r) => r.text)], [answer.verdict.advice, ["CASCADIA LTD is a registered company in the UK, number 16246761"]]);
   assert.deepEqual(shape(uk.verdict).filter(([, , source]) => source !== own[0]!.source), shape(answer.verdict));
 });
-test("RP15 a company in both registers counts once, a dissolved one never, and without a living one in GLEIF or without the UK register the line is that of today", async () => {
-  const [gmbh, llc] = both.gleif.entities as [Firm, Firm];
-  const gb: Firm = { name: "Cascadia Ltd", lei: "549300H5EF7SMYKTQX67", active: true, country: "GB" };
+/** Makes the lines about companies, with these in GLEIF and these in the UK register. Without the second it was not read. */
+async function companyLines() {
   const checked = await check("Cascadia", { uk: cascadia });
   const answered = checked.followUps.uk!;
   assert.ok(checked.checks.legal.state === "answered" && answered.state === "answered");
   const { legal } = checked.checks;
-  /** The line about companies, with these in GLEIF and these in the UK register. Without the second it was not read. */
-  const textOf = (firms: Firm[], companies?: UkFacts["companies"]) => judge({ ...checked, checks: { ...checked.checks, legal: { ...legal, facts: { total: firms.length, read: firms.length, entities: firms.map((f) => ({ ...f, url: `https://search.gleif.org/#/record/${f.lei}` })) } } },
+  return (firms: Firm[], companies?: UkFacts["companies"]) => judge({ ...checked, checks: { ...checked.checks, legal: { ...legal, facts: { total: firms.length, read: firms.length, entities: firms.map((f) => ({ ...f, url: `https://search.gleif.org/#/record/${f.lei}` })) } } },
     followUps: { ...checked.followUps, uk: companies ? { ...answered, companies } : ukUnread({ state: "failed", why: "no answer within 9 s" }) } }).reasons.filter((r) => r.check === "legal").map((r) => r.text);
+}
+test("RP15 a company in both registers counts once, a dissolved one never, and without a living one in GLEIF or without the UK register the line is that of today", async () => {
+  const [gmbh, llc] = both.gleif.entities as [Firm, Firm];
+  const gb: Firm = { name: "Cascadia Ltd", lei: "549300H5EF7SMYKTQX67", active: true, country: "GB" };
+  const textOf = await companyLines();
   const [living, ...ended] = both.uk.companies;
   const german = "Cascadia GmbH, Germany, is a registered company";
   const british = "CASCADIA LTD is a registered company in the UK, number 16246761";
@@ -273,4 +276,14 @@ test("RP15 a company in both registers counts once, a dissolved one never, and w
     ["an ended one in GLEIF", textOf([{ ...gmbh, active: false }], both.uk.companies), [british, `${german}, but no longer an active one`]],
     ["the UK register not read", textOf([gmbh, llc]), [`${german}, and so is 1 more with this name`]],
   ] as const) assert.deepEqual([...got].sort(), [...want].sort(), what);
+});
+test("RP16 one British company counts once and is named once, also when one register writes Limited and the other Ltd", async () => {
+  const textOf = await companyLines();
+  const firm = (name: string, country = "GB"): Firm => ({ name, lei: "549300H5EF7SMYKTQX67", active: true, country });
+  const uk = (name: string) => [{ ...both.uk.companies[0]!, name }];
+  for (const [gleif, register] of [["CASCADIA LIMITED", "CASCADIA LTD"], ["Cascadia Ltd.", "CASCADIA LIMITED"], ["cascadia limited", "Cascadia LTD."], ["Cascadia, Ltd.", "CASCADIA LTD"]] as const)
+    assert.deepEqual(textOf([firm(gleif)], uk(register)), [`${gleif}, United Kingdom, is a registered company`], `${gleif} and ${register}`);
+  // Another country or another kind of company is another company.
+  for (const [gleif, country, said] of [["CASCADIA LIMITED", "IE", "Ireland"], ["Cascadia PLC", "GB", "United Kingdom"]] as const)
+    assert.deepEqual(textOf([firm(gleif, country)], uk("CASCADIA LTD")).sort(), [`${gleif}, ${said}, is a registered company, and so is 1 more with this name`, "CASCADIA LTD is a registered company in the UK, number 16246761"].sort(), gleif);
 });

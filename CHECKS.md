@@ -758,6 +758,7 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
 - RP11 RP12 The page with 20 results for Cascadia as firecrawl really gave it: the living company of this name is told as registered, the four dissolved ones as dissolved, and neither a previous name nor a longer name counts as this name. The exact sentences are in the test. RP13 The same answer after 7 seconds, in the browser: read with one paid call, and the verdict is that of a quick answer.
 - RP14 On the same page "Cascadia" with each of six legal endings finds CASCADIAN LIMITED as a close name, and never CASCADIA LTD itself.
 - RP15 The headline counts the living companies of both registers, on what both really answered about Cascadia in one live press: "so is 1 more" before the UK register is read, "so are 2 more" after it. One company in both counts once and a dissolved one never. Without a living one in GLEIF, or without the UK register, the line is as before.
+- RP16 One British company counts once and is named once, also when one register writes "Limited" and the other "Ltd" or "Ltd.". The same words in another country, and a PLC beside a Ltd, stay two.
 
 ## 6 API and page
 - A1 `/api/check?name=` gives the whole answer as JSON.
