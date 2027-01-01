@@ -5,7 +5,7 @@
  */
 import { cameBack, noRouteSaid, notAsked } from "./place-said.ts";
 import type { AskedAgain, Answer, CallRow, CheckId, FactsOf, KindPage, Part, PlaceResult, RanRow, SearchRow, SitesResult } from "./facts.ts";
-import { hasNoPage, isTitledWithKind, isUnsure, oneKind } from "./kind.ts";
+import { hasNoPage, isTitledWithKind, isUnsure, oneKind, talkSaid } from "./kind.ts";
 import type { Known, Next } from "./known.ts";
 import { isOnPlace } from "./places.ts";
 import type { StepResult } from "./server.ts";
@@ -291,19 +291,29 @@ export function knownSaid(name: string, { known, also, level, starts, why }: Nex
   ];
 }
 /** What was asked to find websites, when none came up. */
-const noSites = ({ kind, words, of }: Extract<SitesResult, { state: "answered" }>): string =>
-  `We searched the web for ${spoken(words.map((word) => `“${kind} called ${word}”`))} and picked out no website that lists such things.${of < words.length ? ` Only ${of} of the ${words.length} searches got an answer.` : ""}`;
+const noSites = (sites: Extract<SitesResult, { state: "answered" }>): string => {
+  const { kind, words, of } = sites;
+  const talk = talkSaid(sites);
+  return `We searched the web for ${spoken(words.map((word) => `“${kind} called ${word}”`))} and picked out no website that lists such things.${of < words.length ? ` Only ${of} of the ${words.length} searches got an answer.` : ""}${talk && ` ${talk}`}`;
+};
+/** What the record says of the search for websites: that it brought none that lists such things, or which ones we did not search. Empty when there is nothing to say. */
+export const seekingSaid = (sites: SitesResult | null | undefined): string => (sites?.state !== "answered" ? ""
+  : sites.sites.length === 0 ? `${noSites(sites)} That does not mean that nobody uses the name.` : talkSaid(sites));
 const STAYS = "The advice stays as it is.";
 /** The same line without that sentence, for when something after the step has changed the advice. */
 export const withoutStays = (said: string): string => (said.endsWith(` ${STAYS}`) ? said.slice(0, -STAYS.length - 1) : said);
 /** What came of it. It is said once, and read aloud. `ran` is the record of the check. */
-export function stepSaid(name: string, { sites, places, changed }: Pick<StepResult, "sites" | "places" | "changed">, ran: RanRow[], followUps: Late = {}): string {
-  if (changed) return `${changed.by.text}. ${changedSaid(changed)}`;
+export function stepSaid(name: string, { sites, places, changed, verdict }: Pick<StepResult, "sites" | "places" | "changed"> & { verdict?: Pick<StepResult["verdict"], "shown"> }, ran: RanRow[], followUps: Late = {}): string {
+  const talk = talkSaid(sites) && `${talkSaid(sites)} `;
+  if (changed) return `${changed.by.text}. ${changedSaid(changed)}${talk && ` ${talk.trim()}`}`;
   if (sites.state === "failed") return `We could not look for the websites: ${sites.why}. ${STAYS}`;
   if (sites.sites.length === 0) return `${noSites(sites)} That does not mean that nobody uses ${name}. ${STAYS}`;
   // Nothing found and nothing missing: in one line what was searched, and what that does not say.
-  if (places.every((p) => stateOf(p, name, sites.kind) === "none") && sites.of === sites.words.length) return `We searched ${spoken(places.map((p) => p.place))} for ${name} and found no page with exactly this name. That does not mean that nobody uses it there. ${STAYS}`;
-  return `${chosenLine({ places, sites, name, kind: sites.kind, ran, followUps })}. ${STAYS}`;
+  // The websites are named there only when nothing at all was found. Beside a finding they would read like one; they stand in their own part below.
+  if (places.every((p) => stateOf(p, name, sites.kind) === "none") && sites.of === sites.words.length) return verdict?.shown === "No exact page found"
+    ? `We searched ${spoken(places.map((p) => p.place))} for ${name} and found no page with exactly this name. That does not mean that nobody uses it there. ${talk}${STAYS}`
+    : `We searched the websites found for “${sites.kind}” too, and that changed nothing. That does not mean that nobody uses ${name} there. ${talk}${STAYS}`;
+  return `${chosenLine({ places, sites, name, kind: sites.kind, ran, followUps })}. ${talk}${STAYS}`;
 }
 export const STEP_STOPPED = `The search for the websites stopped before it was done. ${STAYS}`;
 

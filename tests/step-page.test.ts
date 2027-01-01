@@ -51,7 +51,7 @@ for (const width of WIDTHS) test(`SP1 at ${width} px the advice stands first, th
   assert.equal(await page.js(`document.getElementById("go").disabled`), false, "another check may start at once");
   await until(`document.getElementById("step-said").textContent !== ""`);
   await pause(100);
-  assert.deepEqual(await page.js("said"), ["We searched chatlist.example, softbarn.example and teamtools.example for Velmora and found no page with exactly this name. That does not mean that nobody uses it there. The advice stays as it is."]);
+  assert.deepEqual(await page.js("said"), ["We searched the websites found for “team chat software” too, and that changed nothing. That does not mean that nobody uses Velmora there. The advice stays as it is."]);
   assert.deepEqual(await page.js("moved"), []);
   assert.deepEqual(await page.js(`[document.documentElement.scrollWidth <= innerWidth, document.querySelectorAll("#place-tiles .tile").length, document.getElementById("kind").value, sessionStorage.getItem("kinds")]`), [true, 3, "", null], "no kind is put into the visitor's mouth");
   assert.equal(new Set(await page.js(`heads.filter((h) => !/^Checking/.test(h) && !/Still/.test(h))`)).size >= 1, true);

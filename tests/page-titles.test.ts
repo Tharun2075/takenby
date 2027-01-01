@@ -23,7 +23,7 @@ const siteOf = (s: Sent): string | undefined => (s.body?.includeDomains ?? s.bod
 const KINDS: [string, string, string][] = [["font", "Font", "Fonts"], ["board game", "Board Game", "Board Games"], ["podcast", "Podcast", "Podcasts"], ["cocktail", "Cocktail", "Cocktails"], ["movies", "Movie", "Movies"], ["glass", "Glass", "Glasses"], ["story", "Story", "Stories"]];
 /** Name, kind, and the title of a page that lists many things. */
 const LISTS: [string, string, string][] = [
-  ["Paris", "hotel", "Paris Hotels - Book Online"], ["Vintage", "font", "Vintage Fonts - Free Download"], ["Broadway", "musical", "Broadway Musicals - Buy Tickets"], ["Weather", "app", "Weather Apps - Download"],
+  ["Paris", "hotel", "Paris Hotels - Book Online"], ["Vintage", "font", "Vintage Fonts - Free Download"], ["Broadway", "musical", "Broadway Musicals - Buy Tickets"], ["Weather", "planner", "Weather Planners - Download"],
   ["Garden", "lamp", "Garden Lamps - Buy Online"], ["Summer", "cocktail", "Summer Cocktails: Prices"], ["Family", "board game", "Family Board Games - Shop"], ["Winter", "story", "Winter Stories - Read Online"],
 ];
 /**
@@ -33,7 +33,7 @@ const LISTS: [string, string, string][] = [
 const ONES: [string, string, string][] = [
   ["Zuvaqen", "lens", "Zuvaqen Lens"], ["Zuvaqen", "lens", "Zuvaqen Lens - Buy"], ["Zuvaqen", "canvas", "ZUVAQEN CANVAS | Prices"], ["Zuvaqen", "Glasses", "Zuvaqen Glasses on Shelf"],
   ["Zuvaqen", "news", "Zuvaqen News"], ["Zuvaqen", "contact lens", "Zuvaqen Contact Lens - Buy"], ["Garden", "lamps", "Garden Lamps | Buy Online"],
-  ["Green", "tea", "Green Tea - Buy Online"], ["Quicksand", "font", "Quicksand Font"], ["Paris", "hotel", "Paris Hotel | Book Now"], ["Weather", "app", "Weather App - Free Download"],
+  ["Green", "tea", "Green Tea - Buy Online"], ["Quicksand", "font", "Quicksand Font"], ["Paris", "hotel", "Paris Hotel | Book Now"], ["Weather", "planner", "Weather Planner - Free Download"],
   ["Garden", "lamps", "Garden Lamp"], ["Family", "board game", "Family Board Game on Shelf"], ["Winter", "story", "WINTER STORY: Read Online"],
 ];
 
@@ -189,7 +189,7 @@ test("O38 among pages that are not exact, the one with the kind behind the name 
 /** Behind a separator several of the kind may be the part of a shop where the page stands. */
 const SHELVES: [string, string, string][] = [
   ["Lisbon", "hotel", "Lisbon | Hotels"], ["History", "podcast", "History - Podcasts"], ["Lisbon", "hotels", "Lisbon | Hotels"], ["Vintage", "font", "Vintage (Fonts)"],
-  ["Weather", "app", "Weather | Apps for Shelf"], ["Family", "board game", "Family: Board Games - Shelf"], ["Winter", "story", "Winter (2018) | Stories"],
+  ["Weather", "planner", "Weather | Planners for Shelf"], ["Family", "board game", "Family: Board Games - Shelf"], ["Winter", "story", "Winter (2018) | Stories"],
 ];
 
 test("O80 a kind behind a separator, in the form for several, may be a shop's category: the title is quoted, not read as one of the kind", async () => {

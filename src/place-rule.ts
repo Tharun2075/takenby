@@ -8,6 +8,7 @@
  * Setting PLACES_COUNT=off turns the rule off: then no page is read again, so none counts.
  */
 import type { PlaceResult, ReadBackFacts } from "./facts.ts";
+import { withoutStore } from "./app-stores.ts";
 import { partsOf } from "./kind.ts";
 import { domainLabel, isOwnHost, mentions, type Name, sameName } from "./names.ts";
 import { CODE_HOSTS } from "./needs.ts";
@@ -72,7 +73,7 @@ export const mayHold = (url: URL, kind = ""): boolean =>
   !isSearchPage(url) && !url.pathname.split("/").some((part) => NOT_A_HOLDER.test(part) && !mentions(kind, part) && !mentions(`${kind}s`, part));
 
 export function isExactPage(title: string, url: URL, name: Name, place: string, kind?: string): boolean {
-  return titleIs(title, name.display) && mentions(readableAddress(url, place), name.display) && mayHold(url, kind);
+  return titleIs(withoutStore(title, place), name.display) && mentions(readableAddress(url, place), name.display) && mayHold(url, kind);
 }
 
 /** What a site shows in place of a page, as a whole part of its title or heading, and what we say of it. */
@@ -210,7 +211,7 @@ export function judgeReadBack(page: { status: number; url: string; title: string
   if (!page.url) throw new CallError("unreadable", "the service did not say where the link ends, so the page could not be confirmed", { layer: "inner" });
   if (isSignIn(page.url, name.display) && !isSignIn(asked, name.display)) return { works: false, why: "the site asked us to sign in", unread: true };
   if (!isOnPlace(URL.parse(page.url)?.hostname ?? "", place)) return { works: false, why: "the link now leads to another site" };
-  const carries = (text: string) => titleIs(text, name.display) || (named && mentions(text, name.display));
+  const carries = (text: string) => titleIs(withoutStore(text, place), name.display) || (named && mentions(text, name.display));
   if (!carries(page.whole ?? page.title) && !carries(page.heading)) {
     const why = onlyOfSite(page, name.display, place);
     return why ? { works: false, why, unread: true } : { works: false, why: "we did not find exactly this name in the page's title or first heading" };

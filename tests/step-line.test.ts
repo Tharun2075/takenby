@@ -9,7 +9,7 @@ import { invented } from "./holders.ts";
 const skip = found ? false : "no Chromium is installed here";
 const NAME = "Quillhaven";
 const STAYS = " The advice stays as it is.";
-const NONE = `We searched boardbarn.example and gameshelf.example for ${NAME} and found no page with exactly this name. That does not mean that nobody uses it there.`;
+const NONE = `We searched the websites found for “board game” too, and that changed nothing. That does not mean that nobody uses ${NAME} there.`;
 const FAILED = "We could not look for the websites: the service had an error (500).";
 const STOPPED = "The search for the websites stopped before it was done.";
 const CHANGED = "This changed the advice from “Look closer” to “Avoid”.";

@@ -4,6 +4,7 @@
  * about one of them comes up once. A site that lists such things comes up again and again.
  */
 import type { FoundSite } from "./facts.ts";
+import { isStorePlace } from "./app-stores.ts";
 import { parsePlaces } from "./places.ts";
 
 /** Ordinary words. They say nothing about any kind of thing. */
@@ -63,6 +64,23 @@ export function commonSites(answers: string[][], leftOut: (site: string) => bool
   const kept = often.filter(([site]) => isMeant(site) && !(wholeSite(site) !== site && size(wholeSite(site)) > 0 && isMeant(wholeSite(site))));
   const height = (at: Map<number, number>) => [...at.values()].reduce((a, b) => a + b, 0) / at.size;
   return kept.sort(([, a], [, b]) => b.size - a.size || height(a) - height(b)).map(([site, at]) => ({ site, times: at.size }));
+}
+/** People write about everything there, so such a site lists nothing of one kind. A visitor may still name it. */
+const TALK = ["reddit.com", "quora.com", "facebook.com", "x.com", "twitter.com"];
+const isTalk = ({ site }: FoundSite) => TALK.includes(wholeSite(site));
+/**
+ * The places that are searched. `often` are the sites that came up, the best first, as they are kept for a day. The `stores`
+ * come first and take the place of as many. Talk sites are dropped only after the first ones are taken, and no other moves up, so this never
+ * costs more than it would with them.
+ */
+export function pickSites(often: FoundSite[], most: number, stores: string[] = []): { sites: FoundSite[]; more: number; talk?: string[]; stores?: string[] } {
+  const others = stores.length > 0 ? often.filter(({ site }) => !isStorePlace(site)) : often;
+  const taken = others.slice(0, most - stores.length);
+  const talk = [...new Set(taken.filter(isTalk).map(({ site }) => wholeSite(site)))];
+  return {
+    sites: [...stores.map((site) => ({ site, times: often.find((s) => s.site === site)?.times ?? 0 })), ...taken.filter((s) => !isTalk(s))],
+    more: others.length - taken.length, ...(talk.length > 0 && { talk }), ...(stores.length > 0 && { stores }),
+  };
 }
 /** What stands in the place of a title that a page does not have. These are our words, so they are never quoted. */
 export const untitled = (url: URL): string => `A page on ${url.hostname.replace(/^www\./, "")}`;

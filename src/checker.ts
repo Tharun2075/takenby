@@ -8,7 +8,8 @@ import { WIKI } from "./entry-search.ts";
 import { askedByCode, KIND_SEARCH_MS, MOST_ON_KIND, pagesSaid, toldBefore, unasked } from "./kind-question.ts";
 import { saysItIs, titleKinds, whatPageSays } from "./kind.ts";
 import { inTitleCase, longerOf, lostInDomain, mentions, type Name, sameName, spellingsOf, titleKey } from "./names.ts";
-import { anyWords, commonSites, EXAMPLE_WORDS, MOST_FOUND, wholeSite, WORDS_ASKED } from "./sites.ts";
+import { storesFor } from "./app-stores.ts";
+import { anyWords, commonSites, EXAMPLE_WORDS, MOST_FOUND, pickSites, wholeSite, WORDS_ASKED } from "./sites.ts";
 import { argsFor, CODE_PLACE, kindNeed, missingFact, type Need, NEED_IDS, needOf, type NeedId } from "./needs.ts";
 import { type Anew, NONE_FITS, type Plan, type Planned, type PlannedRoute, type Planner, type Plans } from "./planner.ts";
 import type { Purse } from "./purse.ts";
@@ -168,7 +169,7 @@ interface Settled { by: string | null; turn: Promise<unknown> }
 interface SitesSoFar { words: string[]; answers: (Omit<KeptSites, "words" | "sites"> & { hosts: string[] } | null)[] }
 /** Searches enough to say which sites came up more than once. */
 const ENOUGH = 2;
-interface SitesOptions { most: number; plans?: Plans; /** Of the check it belongs to. */ limit?: Limit; finishing?: boolean | undefined; purse?: Purse | undefined; /** Names that must not be asked as example words. */ not: Name[]; pick?: (pool: string[]) => string[] }
+interface SitesOptions { most: number; /** A source told the kind, so the visitor did not say that an app is being named. */ told?: true; plans?: Plans; /** Of the check it belongs to. */ limit?: Limit; finishing?: boolean | undefined; purse?: Purse | undefined; /** Names that must not be asked as example words. */ not: Name[]; pick?: (pool: string[]) => string[] }
 interface KeptSites { words: string[]; service: string; routeId: string; sites: FoundSite[] }
 /** The calls of one check that are made or under way, so the same question is not sent twice. */
 type Asked = Map<string, Promise<RouteAnswer>>;
@@ -430,7 +431,7 @@ export class Checker {
       if (event.type === "ran") ran.push(event.row);
       listen(event);
     }, { asked: new Map() as Asked, plans, purse, limit: this.#limit() });
-    const sites = await this.sites(kind, { most: MOST_FOUND, not: [name], purse, plans, limit: report.limit }, report);
+    const sites = await this.sites(kind, { most: MOST_FOUND, told: true, not: [name], purse, plans, limit: report.limit }, report);
     return { sites, places: await this.#onFound(name, sites, report), ran };
   }
 
@@ -572,7 +573,7 @@ export class Checker {
   /** The most paid calls that `onSites` may make, second tries included. It asks nobody and waits for nothing: what is not known counts as paid. */
   mostOnSites(name: Name, kind: string): number {
     const kept = this.#cache.get<KeptSites>(sitesKey(kind))?.sites;
-    const toAsk: [NeedId, string?][] = [...(kept ? [] : Array.from({ length: WORDS_ASKED }, (): [NeedId] => ["sites"])), ...this.#placesToAsk(name, kept?.slice(0, MOST_FOUND).map((s) => s.site), kind, MOST_FOUND)];
+    const toAsk: [NeedId, string?][] = [...(kept ? [] : Array.from({ length: WORDS_ASKED }, (): [NeedId] => ["sites"])), ...this.#placesToAsk(name, kept && pickSites(kept, MOST_FOUND).sites.map((s) => s.site), kind, MOST_FOUND)];
     const paid = toAsk.filter(([need, place]) => {
       const planned = this.#planner.look(need, place);
       return !planned || this.#next(planned.plan.routes).paid;
@@ -584,14 +585,15 @@ export class Checker {
    * The sites where things of this kind are listed, found by three example searches side by side. Kept for a day,
    * unless a search failed or nothing was found. Never rejects.
    */
-  async sites(kind: string, { most, not, purse, finishing, plans = this.plans(), limit, pick = anyWords }: SitesOptions, listen: Listen = () => {}): Promise<SitesResult> {
+  async sites(kind: string, { most, told, not, purse, finishing, plans = this.plans(), limit, pick = anyWords }: SitesOptions, listen: Listen = () => {}): Promise<SitesResult> {
     const started = performance.now();
+    const stores = told ? [] : storesFor(kind);
     const earlier = finishing ? await this.#soFar(kind, not) : undefined;
     const report: Report = Object.assign((event: CheckEvent) => listen(event), { asked: new Map() as Asked, plans, purse, limit: limit ?? this.#limit() });
     const done = (words: string[], service: string, cached: boolean, rest: { all: FoundSite[]; of: number; down?: true } | Failed): SitesResult => {
       const savedAt = cached ? this.#cache.savedAt(earlier?.sites ? soFarKey(kind, not) : sitesKey(kind)) : undefined;
       const result: SitesResult = { kind, words, service, ms: Math.round(performance.now() - started), cached, ...(savedAt && { savedAt }),
-        ...("all" in rest ? { state: "answered", of: rest.of, sites: rest.all.slice(0, most), more: Math.max(0, rest.all.length - most), ...(rest.down && { down: true as const }) } : rest) };
+        ...("all" in rest ? { state: "answered", of: rest.of, ...pickSites(rest.all, most, stores), ...(rest.down && { down: true as const }) } : rest) };
       report({ type: "sites", result });
       return result;
     };
@@ -630,7 +632,7 @@ export class Checker {
       // What two answers share is found already, so its service is looked for while the third is on its way.
       if (soFar.length === 2) {
         const own = await ownSites;
-        for (const { site } of commonSites(soFar.slice(0, 2), (s) => own.includes(wholeSite(s))).slice(0, most)) this.#planEarly(site);
+        for (const { site } of pickSites(commonSites(soFar.slice(0, 2), (s) => own.includes(wholeSite(s))), most, stores).sites) this.#planEarly(site);
       }
       return outcome;
     }));
@@ -693,7 +695,7 @@ export class Checker {
       .map((id) => (id === "code" ? [id, CODE_PLACE] : [id]));
     const kind = chosen.length === 0 ? naming?.kind : undefined;
     const kept = kind ? (naming!.finishing && (await this.#soFar(kind, naming!.finishing))?.sites) || this.#cache.get<KeptSites>(sitesKey(kind))?.sites : undefined;
-    const known = kind ? kept?.slice(0, naming!.most).map((s) => s.site) : chosen;
+    const known = kind ? kept && pickSites(kept, naming!.most, storesFor(kind)).sites.map((s) => s.site) : chosen;
     return [...toAsk, ...this.#placesToAsk(name, known, kind, naming?.most ?? 0)];
   }
   #isSaved(need: NeedId, key: string): boolean {

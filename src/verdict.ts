@@ -634,7 +634,7 @@ function weigh(given: Answer, { compared = false }: JudgeOptions = {}): { verdic
   const unread = places.filter((p) => p.state === "failed").map((p) => p.place);
   const unproven = places.filter((p) => p.state === "answered" && p.readBack?.state === "failed").map((p) => p.place);
   const later = foundLater(places, followUps);
-  const without = places.filter((p) => p.kind !== undefined && hasNoPage(p) && !later.includes(p.place)).map((p) => p.place);
+  const noneOn = places.filter((p) => p.kind !== undefined && hasNoPage(p) && !later.includes(p.place)).map((p) => p.place);
   const unsought = answer.sites?.state === "failed" ? answer.sites.kind : "";
   // One of the searches that find the websites was lost: another website may have come up.
   const lostSearches = answer.sites?.state === "answered" && answer.sites.of < answer.sites.words.length ? `${answer.sites.words.length - answer.sites.of} of the ${answer.sites.words.length} searches for websites got no answer` : "";
@@ -682,6 +682,8 @@ function weigh(given: Answer, { compared = false }: JudgeOptions = {}): { verdic
     : "no page with exactly this name was found in the checks that answered";
   const noPage = denied && !offerText && uses.length === 0 && !onlyDomains && (label === null || label === NO_MATCH);
   const shown: Verdict["shown"] = label === "Avoid" ? "Avoid" : noPage ? NO_PAGE : "Look closer";
+  // Told beside the result only when nothing at all was found. Next to a finding it would read like one.
+  const without = noPage ? noneOn : [];
   const canGet = noPage && !but && freeComs.length > 0 ? `, and ${spoken(freeComs)} can be registered` : "";
   const reason = capital(
     label === "Avoid" ? reasons[0]!.text
