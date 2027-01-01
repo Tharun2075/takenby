@@ -749,6 +749,7 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
 - RP1 Our step from html to text gives rows as the recorded services gave them. RP2 Found, RP3 ended and RP4 none at UK Companies House.
 - RP5 Found, none and ended at GLEIF. RP6 Found and none at the .com registry. RP7 Free and held at the registrar.
 - RP8 A whole check of a free name says that both registers have none. RP9 Liquidation is no end, dissolved is one, and no .com is called free by the registry.
+- RP10 The page "No results found" as firecrawl really gave it on 1 January 2027 is read and told as none, and our own step writes it just so. From tavily and exa that page was not seen.
 
 ## 6 API and page
 - A1 `/api/check?name=` gives the whole answer as JSON.

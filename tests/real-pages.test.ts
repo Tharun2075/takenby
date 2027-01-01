@@ -145,3 +145,14 @@ test("RP9 whole checks on the real pages: a company in liquidation is a holder, 
     assert.doesNotMatch(JSON.stringify(answer.verdict), /zuvaqen\.com (?:can be registered|is free)/);
   }
 });
+test("RP10 UK Companies House, none, as firecrawl really gave it: read as none, told as none, and our own step writes that page just so", async () => {
+  const given = real("uk-none-firecrawl");
+  assert.deepEqual(readUk(() => given, "Zuvaqenix"), { read: 0, companies: [] });
+  assert.deepEqual(saidUk(() => given, "Zuvaqenix"), ["The register's search gave no results for this name.", "Source: UK Companies House."]);
+  // It is the answer about that name and no other.
+  assert.throws(() => readUk(() => given, "Zuvaqen"), unread);
+  assert.equal(NONE["firecrawl, the main part"]!.text, given.data.markdown);
+  const answer = await check("Zuvaqenix", { uk: () => given });
+  assert.match(JSON.stringify(answer.followUps.uk), /The register's search gave no results for this name\./);
+  assert.deepEqual([answer.verdict.cells.legal.word, answer.sources!.legal.map((s) => s.state)], ["No holder found", ["answered", "answered"]]);
+});
