@@ -39,6 +39,8 @@ export interface FactsOf {
     /** Records whose name contains the word, and how many of them we read. */
     total: number;
     read: number;
+    /** GLEIF did not answer, and this is why. The check then rests on UK Companies House alone, and nothing is known from GLEIF. */
+    unread?: string;
   };
   encyclopedia: {
     entry: (Link & {
@@ -151,10 +153,17 @@ export interface UkCompany { name: string; number: string; state: string; on: st
 export interface UkFacts { read: number; companies: UkCompany[] }
 /** The second source for the company register. `said` is all that is claimed. */
 export type UkAsked = { said: Piece[][] } & (({ state: "answered"; service: string; cached: boolean; savedAt?: string } & UkFacts) | Failed);
-/** Since when the .com registry has the domain, and the registrar. */
-export interface RegistryFacts { since: string; registrar: string }
-/** The second source for the .com. It never changes the advice. */
+/** GLEIF once more, as a page, after its own service had failed. */
+export type LeiAsked = { state: "answered"; service: string; cached: boolean; savedAt?: string; facts: FactsOf["legal"] } | Failed;
+/** Since when the .com registry has the domain, and the registrar. `none`: it says itself that it has no entry, which never means that the domain is free. */
+export type RegistryFacts = { since: string; registrar: string; none?: undefined } | { none: true };
+/** The second source for the .com. It changes the advice only where the registrar gave no answer. */
 export type RegistryAsked = { domain: string; said: string } & (({ state: "answered"; service: string; cached: boolean; savedAt?: string; url: string } & RegistryFacts) | Failed);
+
+/** One source of a check in this run. `place`: of its service in the order of Produck's search, `offered`: that order. Both only for a source that is read as a page. */
+export interface SourceRead { source: string; state: "answered" | "failed"; /** Empty when it did not answer. */ service: string; place?: number; offered?: string[]; insteadOf?: string; /** Read in an earlier check. */ saved?: true; /** All this in words. */ said: string }
+/** Of the two checks that have two sources each. */
+export type Sources = Record<"legal" | "domains", SourceRead[]>;
 
 /** A new question for a fact that a check could not get. It never completes the check. */
 export type AskedAgain = { question: string; /** Asked beside the spare, because there was no sure time left for one after the other. */ beside?: true; /** No service was asked, so there was no answer to wait for. */ notAsked?: true } & ({ state: "answered"; service: string; page: Found | null } & SeenAt | { state: "failed"; why: string });
@@ -189,7 +198,7 @@ export type SitesResult = { kind: string; words: string[]; service: string; ms: 
   ({ state: "answered"; of: number; sites: FoundSite[]; /** They came up as well, but are not searched. */ more: number; /** One of the searches got no answer, because the router itself did not answer. */ down?: true } | Failed);
 
 /** What a step was for. "variants" uses the domains need a second time, and "com", the page at the name's own .com, that of reading a page. "kind" is the question about the kind of thing, with a need made of its words. */
-export type Part = NeedId | "variants" | "com" | "kind" | "registry";
+export type Part = NeedId | "variants" | "com" | "kind" | "registry" | "lei";
 
 /** How the routes for a need were found. */
 export interface SearchRow {
@@ -272,7 +281,7 @@ export interface Answer {
   /** Only there when the visitor said what is being named, and chose no places, or when a source told a kind. */
   sites?: SitesResult;
   checks: { [Id in CheckId]: CheckResult<Id> };
-  followUps: { meanings: MeaningsFollowUp | null; repo: RepoFollowUp | null; variants: VariantsFollowUp | null; /** Only there when a kind was typed and the page was asked for. */ sameKind?: SameKindFollowUp; /** Only for a single name whose .com cannot be registered. */ com?: ComPage; /** Only for a single name of which the kind is known. */ kindAsked?: KindAsked; /** Only for a single name. */ uk?: UkAsked; /** Only for a single name whose .com cannot be registered. */ registry?: RegistryAsked; again?: Partial<Record<CheckId, AskedAgain>> };
+  followUps: { meanings: MeaningsFollowUp | null; repo: RepoFollowUp | null; variants: VariantsFollowUp | null; /** Only there when a kind was typed and the page was asked for. */ sameKind?: SameKindFollowUp; /** Only for a single name whose .com cannot be registered. */ com?: ComPage; /** Only for a single name of which the kind is known. */ kindAsked?: KindAsked; /** Only for a single name. */ uk?: UkAsked; /** Only when GLEIF's own service had failed. */ lei?: LeiAsked; /** Only for a single name whose .com the registrar does not call free. */ registry?: RegistryAsked; again?: Partial<Record<CheckId, AskedAgain>> };
   ran: RanRow[];
 }
 

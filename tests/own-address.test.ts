@@ -274,6 +274,9 @@ function atEnd(lines: StreamLine[]): FullAnswer {
         followUps: { ...answer.followUps, variants: variants?.state === "answered" ? { ...variants, free: line.longer } : variants }, ...(line.verdict && { verdict: line.verdict }) };
     }
     if (line.type === "com") answer = { ...answer, verdict: line.verdict, followUps: { ...answer.followUps, com: line.result } };
+    if (line.type === "uk" || line.type === "lei" || line.type === "registry") {
+      answer = { ...answer, ...(line.verdict && { verdict: line.verdict }), ...(line.check && { checks: { ...answer.checks, legal: line.check } }), followUps: { ...answer.followUps, [line.type]: line.result } };
+    }
     if (line.type === "kind") answer = { ...answer, verdict: line.verdict, followUps: { ...answer.followUps, kindAsked: line.result } };
   }
   return answer;

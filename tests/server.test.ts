@@ -33,8 +33,9 @@ test("A1 the JSON address gives the whole answer", async () => {
 test("A1 a failing service is named in the JSON", async () => {
   const { base } = await start({ fail: "gleif:500" });
   const body = await (await fetch(`${base}/api/check?name=Zuvaqen`)).json() as any;
-  assert.equal(body.verdict.label, null);
-  assert.deepEqual(body.verdict.missing.map((m: any) => [m.check, m.why]), [["legal", "the service had an error (500)"]]);
+  // The other register answered, so the check is answered, and the record says which one did not and why.
+  assert.deepEqual([body.verdict.missing, body.checks.legal.facts.unread], [[], "the service had an error (500)"]);
+  assert.deepEqual(body.sources.legal.map((s: any) => [s.source, s.state, s.service]), [["GLEIF", "failed", ""], ["UK Companies House", "answered", "firecrawl"]]);
 });
 
 test("A2 bad names get 400 with a plain sentence", async () => {

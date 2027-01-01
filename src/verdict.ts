@@ -9,7 +9,7 @@ import { isSameKind, isWhere, kindRead, type Known, type Leading, startOf } from
 import { ENDS_PHRASE, isGame, kindOf } from "./meanings.ts";
 import { domainLabel, projectName, sameName, spellingsOf } from "./names.ts";
 import { CODE_PLACE } from "./needs.ts";
-import { besideChecks, codeCut, companiesCut, foundLater, hostOf, newQuestion, type Gap, LEFT_OUT, NO_LEI, NO_LEI_ABROAD, NOT_CONFIRMED, type Piece, SPOKEN, starsSaid, UNSURE, type Weights } from "./page-lines.ts";
+import { besideChecks, codeCut, companiesCut, foundLater, hostOf, newQuestion, type Gap, LEFT_OUT, NO_GLEIF, NO_LEI, NO_LEI_ABROAD, NOT_CONFIRMED, type Piece, SPOKEN, starsSaid, UNSURE, type Weights } from "./page-lines.ts";
 import { countsForVerdict, projectAt, titleIs } from "./place-rule.ts";
 import { isOnPlace } from "./places.ts";
 import { stateSaid } from "./register.ts";
@@ -598,6 +598,12 @@ function weigh(given: Answer, { compared = false }: JudgeOptions = {}): { verdic
   const seenAt = ownHostSeen(answer);
   if (seenAt && !web?.site && !onOwnName && notShown.size === 0 && !found.some((r) => URL.parse(r.source)?.hostname.replace(/^www\./, "") === seenAt)) add("note", "web", `A page was seen on ${seenAt}, an address of this name`, `https://${seenAt}/`, { holder: false });
 
+  // The registrar failed, and the registry tells of the .com. Whatever else was found at that address says more. The check still counts as
+  // missing, as nothing is known of the other endings.
+  const registered = followUps.registry?.state === "answered" && !followUps.registry.none ? followUps.registry : null;
+  const isRegistered = registered !== null && !domains;
+  if (isRegistered && !found.some((r) => r.text.includes(registered.domain))) add("clash", "domains", `${registered.domain} is registered, says the .com registry`, registered.url, { word: DOMAIN });
+
   // The company on the name's own .com is never put below another holder. The verdict is "Avoid" already. For a name typed
   // alone the same goes for the encyclopedia's own article about something that is still there.
   if (found.some((r) => r.level === "strong")) {
@@ -632,7 +638,7 @@ function weigh(given: Answer, { compared = false }: JudgeOptions = {}): { verdic
   // A domain that is gone, and nobody known who uses the name, is no crowd. An entry in the encyclopedia and a website
   // of this name are findings too, even where they are only remarks. A failed check may hide a holder.
   const ownWebsite = web?.site || web?.entry || web?.mentions.some((m) => sameName(domainLabel(new URL(m.url).hostname), answer.name));
-  const onlyDomains = missing.length === 0 && clashes.length > 0 && clashes.every((r) => r.check === "domains") && !entry && companies.length === 0 && !ownWebsite;
+  const onlyDomains = missing.every((m) => isRegistered && m.check === "domains") && clashes.length > 0 && clashes.every((r) => r.check === "domains") && !entry && companies.length === 0 && !ownWebsite;
 
   // Many weak holders make a name crowded. Only a strong one makes it one to avoid.
   // A failed check may hide a holder, so the best verdict needs every one of them.
@@ -675,7 +681,7 @@ function weigh(given: Answer, { compared = false }: JudgeOptions = {}): { verdic
   const [offerText] = offersSaid.keys();
   // Everything that could have shown an exact page and did not answer. It stands in the same sentence as "no page".
   const unseen = gapsSaid([
-    ...missing.map((m): Gap => ({ what: SPOKEN[m.check], how: m.notRun ? "unasked" : checks[m.check].state === "failed" ? "failed" : "partly" })),
+    ...missing.map((m): Gap => ({ what: SPOKEN[m.check], how: m.notRun ? "unasked" : checks[m.check].state === "failed" && !(isRegistered && m.check === "domains") ? "failed" : "partly" })),
     ...places.flatMap((p): Gap[] => (p.state === "failed" ? [{ what: p.place, how: p.notRun ? "unasked" : "failed" }] : [])),
     ...(answer.sites?.state === "failed" ? [{ what: `websites for “${unsought}”`, how: answer.sites.notRun ? "unasked" as const : "failed" as const }] : []),
   ]);
@@ -737,6 +743,7 @@ function weigh(given: Answer, { compared = false }: JudgeOptions = {}): { verdic
       ...(unread.length > 0 ? [`${spoken(unread)} could not be checked.`] : []),
       ...(unsought ? [`Websites for “${unsought}” could not be looked for.`] : []),
       ...(lostSearches ? [`${lostSearches}.`] : []),
+      ...(legal?.unread !== undefined ? ["GLEIF, the register of companies with an LEI, was not read."] : []),
       ...unopenedSaid(places), CAUTION,
     ].join(" "),
     next: advice === "Avoid" ? "Look for another name. If you want to keep this one, search trademarks yourself first:"
@@ -759,7 +766,7 @@ function weigh(given: Answer, { compared = false }: JudgeOptions = {}): { verdic
   const doubtful = domains?.some((d) => d.state === "held" && !taken.includes(d.domain) && !offered[d.domain]);
   const verdict: Verdict = {
     label, advice, shown, notRun, reason: `${reason}.`, line: noPage && (but || apart) ? `${NO_PAGE}${apart && `, apart from ${apart}`}${but && `, but ${but}`}${canGet}.` : `${shown}. ${reason}.`, rest, lines, taken: [...new Set([...taken, ...withSite])], ...(offerText && { offered }), uses, look, caution: CAUTION, trademarks: TRADEMARK_SEARCHES, restsOn, of: CHECK_IDS.length, reasons, missing, settled, cells, tiles,
-    notChecked: [...(followUps.uk?.state === "answered" ? NOT_CHECKED.map((text) => (text === NO_LEI[1] ? NO_LEI_ABROAD[1] : text)) : NOT_CHECKED), ...(doubtful ? [NOT_CONFIRMED] : [])],
+    notChecked: [...(followUps.uk?.state === "answered" ? NOT_CHECKED.map((text) => (text === NO_LEI[1] ? (legal?.unread === undefined ? NO_LEI_ABROAD : NO_GLEIF)[1] : text)) : NOT_CHECKED), ...(doubtful ? [NOT_CONFIRMED] : [])],
   };
   const whys = unansweredWhys(answer);
   if (whys) {
@@ -866,5 +873,5 @@ function cellOf(id: CheckId, { checks, followUps }: Answer, reasons: Reason[], m
   if (!top) return { state: "none", word: id === "web" && besideChecks(followUps).apart || besideChecks(followUps).inDoubt ? "No holder found here" : "No holder found", text: "", source: null };
   const more = own.filter((r) => r.level !== "note").length - 1;
   const text = `${top.text}${more > 0 ? `, and this check found ${more} more ${more === 1 ? "use" : "uses"}` : ""}${failed ? `; ${failed}` : ""}`;
-  return { state: top.level, word: top.word, text, source: top.source };
+  return { state: top.level, word: top.source === (followUps.registry?.state === "answered" && followUps.registry.url) ? "Registered" : top.word, text, source: top.source };
 }

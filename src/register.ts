@@ -1,36 +1,39 @@
 /**
- * Two official registers that are read as a page, through whichever service the router's search ranks first: the public search of UK
- * Companies House, and the answer of the .com registry. Each way to load a page gives its text in a shape of its own. What is not plainly
+ * Official registers that are read as a page, through whichever service the router's search ranks first: the public search of UK
+ * Companies House, the answer of the .com registry, and that of GLEIF when its own service has failed. Each way to load a page gives its text in a shape of its own. What is not plainly
  * one of these pages could not be read, and is never "none". The address line of a company is never kept: it can be a private home.
  */
 import { z } from "zod";
 import { quotable } from "./com-page.ts";
-import type { Failed, RegistryAsked, RegistryFacts, UkAsked, UkCompany, UkFacts } from "./facts.ts";
+import type { FactsOf, Failed, RegistryAsked, RegistryFacts, UkAsked, UkCompany, UkFacts } from "./facts.ts";
 import { type Name, sameLegalName, withoutLegalEnding } from "./names.ts";
 import type { Said } from "./needs.ts";
 import type { Piece } from "./page-lines.ts";
-import type { Reader } from "./readers.ts";
+import { legalRegister, type Reader } from "./readers.ts";
 import { CallError } from "./reliability.ts";
 
 /** The most paid tries for each, a second try and another service included. */
 export const MOST_ON_UK = 2;
 export const MOST_ON_REGISTRY = 1;
+export const MOST_ON_LEI = 1;
 /** The register's search shows so many on its first page, and no second page is read. */
 const PAGE_ROWS = 20;
 const SHOWN = 3;
 const UK_HOST = "https://find-and-update.company-information.service.gov.uk";
 
 export const ukUrl = (name: string): string => `${UK_HOST}/search/companies?q=${encodeURIComponent(name)}`;
+export const leiUrl = (name: string): string => `https://api.gleif.org/api/v1/lei-records?filter%5Bentity.legalName%5D=${encodeURIComponent(name)}`;
 export const registryUrl = (domain: string): string => `https://rdap.verisign.com/com/v1/domain/${domain}`;
 
 const unreadable = (why: string) => new CallError("unreadable", why, { layer: "inner" });
 const onePage = z.object({ data: z.object({ markdown: z.string().nullish(), metadata: z.object({ statusCode: z.number(), title: z.union([z.string(), z.array(z.string())]).nullish(), url: z.string().nullish() }) }) });
 const listOfPages = z.object({ results: z.array(z.object({ url: z.string(), title: z.string().nullish(), raw_content: z.string().nullish(), text: z.string().nullish() })) });
 
-const samePage = (a: string, b: string): boolean => {
-  const [one, other] = [URL.parse(a), URL.parse(b)];
-  const q = (url: URL) => url.searchParams.get("q")?.toLowerCase();
-  return one !== null && other !== null && one.hostname === other.hostname && one.pathname.toLowerCase() === other.pathname.toLowerCase() && q(one) === q(other);
+/** Whether a service tells of the address that was asked for, with all that was asked there. */
+const samePage = (given: string, asked: string): boolean => {
+  const [one, other] = [URL.parse(given), URL.parse(asked)];
+  return one !== null && other !== null && one.hostname === other.hostname && one.pathname.toLowerCase() === other.pathname.toLowerCase()
+    && [...other.searchParams].every(([key, value]) => one.searchParams.get(key)?.toLowerCase() === value.toLowerCase());
 };
 /** The text of the page that was asked for, whichever kind of service loaded it. */
 function textOf(body: unknown, url: string): { title: string; text: string } {
@@ -120,6 +123,8 @@ export const ukUnread = (failed: Failed): UkAsked => ({ ...failed, said: [[`UK C
 
 // ---- The .com registry ----------------------------------------------------
 
+/** What a registry says itself of a domain that it does not have (RFC 9083). A page that merely could not be loaded is none of it. */
+const rdapNone = z.object({ errorCode: z.literal(404) });
 const rdapBody = z.object({
   ldhName: z.string(),
   events: z.array(z.object({ eventAction: z.string(), eventDate: z.string() })),
@@ -135,12 +140,14 @@ function jsonIn(text: string): unknown {
       // the other writing, or none
     }
   }
-  throw unreadable("the page holds no answer of the registry");
+  throw unreadable("the page holds no answer of the register");
 }
 export const comRegistry: Reader<{ domain: string; url: string }, RegistryFacts> = {
   say,
   read: (body, { domain, url }) => {
-    const parsed = rdapBody.safeParse(jsonIn(textOf(body, url).text));
+    const json = jsonIn(textOf(body, url).text);
+    if (rdapNone.safeParse(json).success) return { none: true };
+    const parsed = rdapBody.safeParse(json);
     if (!parsed.success || parsed.data.ldhName.toLowerCase() !== domain.toLowerCase()) throw unreadable("the page is no answer about this domain");
     const since = new Date(parsed.data.events.find((e) => e.eventAction === "registration")?.eventDate ?? "");
     if (Number.isNaN(since.getTime())) throw unreadable("the registry's answer has no date of registration");
@@ -150,8 +157,24 @@ export const comRegistry: Reader<{ domain: string; url: string }, RegistryFacts>
   },
 };
 const dayOf = (iso: string): string => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-export const registryAsked = (domain: string, { since, registrar }: RegistryFacts, by: By): RegistryAsked =>
-  ({ domain, state: "answered", ...byOf(by), since, registrar, url: registryUrl(domain), said: `Second source for .com: the registry has ${domain} registered since ${dayOf(since)}${registrar && `, at ${registrar.replace(/\.$/, "")}`}.` });
+/** What the registry says beside the registrar. `registrar` is the service through which that one called the .com held, or null when it gave no answer about it. A difference never makes the .com look free. */
+export function registryAsked(domain: string, facts: RegistryFacts, by: By, registrar: string | null): RegistryAsked {
+  const has = facts.none ? "" : `since ${dayOf(facts.since)}${facts.registrar && `, at ${facts.registrar.replace(/\.$/, "")}`}`;
+  const said = facts.none
+    ? registrar !== null ? `The two differ: the registrar says that ${domain} cannot be registered, and the .com registry says that it has no entry for it. Look again before you count on either. We do not call it free.`
+      : `The .com registry says that it has no entry for ${domain}, and the registrar gave no answer about it. That does not prove that it can be registered.`
+    : registrar !== null ? `Both say ${domain} is registered: the registrar, and the .com registry ${has}.`
+      : `The .com registry says ${domain} is registered ${has}. The registrar gave no answer about it, and the registry says nothing about other endings.`;
+  return { domain, state: "answered", ...byOf(by), ...facts, url: registryUrl(domain), said };
+}
 /** An answer that we cannot read proves nothing, and neither does a 404: we have seen none through a service that loads pages. */
 export const registryUnread = (domain: string, failed: Failed): RegistryAsked =>
   ({ domain, ...failed, said: failed.notRun ? `Second source for .com: the registry was not read, because ${failed.why}.` : "Second source for .com. The registry gave us no answer we can read." });
+
+// ---- GLEIF as a page --------------------------------------------------------
+
+/** The same answer that its own service gives, on a page, read by the same reader. */
+export const leiPage: Reader<{ name: Name; url: string }, FactsOf["legal"]> = {
+  say,
+  read: (body, { name, url }, way) => legalRegister.read(jsonIn(textOf(body, url).text), name, way),
+};

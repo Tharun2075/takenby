@@ -75,7 +75,7 @@ test("R9 the line of the registry, from the recording", () => {
   const input = { domain: "ghostty.com", url: registryUrl("ghostty.com") };
   const facts = comRegistry.read(bodyOf("rdap-firecrawl"), input, way);
   assert.deepEqual(facts, { since: "2019-08-14", registrar: "Atom.com Domains LLC" });
-  assert.equal(registryAsked("ghostty.com", facts, BY).said, "Second source for .com: the registry has ghostty.com registered since 14 August 2019, at Atom.com Domains LLC.");
+  assert.equal(registryAsked("ghostty.com", facts, BY, "vercel").said, "Both say ghostty.com is registered: the registrar, and the .com registry since 14 August 2019, at Atom.com Domains LLC.");
   const plain = { results: [{ url: input.url, raw_content: bodyOf("rdap-firecrawl").data.markdown.replace(/\\(.)/g, "$1").replace(/\\(.)/g, "$1") }] };
   assert.deepEqual(comRegistry.read(plain, input, way), facts);
   assert.throws(() => comRegistry.read(bodyOf("rdap-firecrawl"), { domain: "other.com", url: input.url }, way), { kind: "unreadable" });
@@ -213,7 +213,7 @@ test("R11 the tile in a real browser: both second sources, who loaded them, the 
     await until(`document.readyState === "complete" && !document.getElementById("hero").hidden`);
     await page.js(`(() => { document.getElementById("name").value = "Zuvaqen"; document.getElementById("kind").value = ""; document.getElementById("form").requestSubmit(); })()`);
     await until(`/We are still to read UK Companies House/.test(document.querySelector('[data-check="legal"]')?.innerText ?? "")`);
-    await until(`/13976585/.test(document.querySelector('[data-check="legal"]').innerText) && /Second source for \\.com: the registry has/.test(document.querySelector('[data-check="domains"]').innerText)`);
+    await until(`/13976585/.test(document.querySelector('[data-check="legal"]').innerText) && /Both say zuvaqen\\.com is registered/.test(document.querySelector('[data-check="domains"]').innerText)`);
     const legal = await tile("legal");
     assert.match(legal, /UK companies\s+ZUVAQEN LTD, company 13976585, registered 15 March 2022\s+ZUVAQEN LTD, company 08277524, dissolved 15 January 2019\s+Source: UK Companies House\.\s+Produck's search offered 5 services, we took firecrawl, the first one that fits/);
     assert.doesNotMatch(await page.js("document.body.innerText"), ADDRESS);

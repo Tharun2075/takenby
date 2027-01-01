@@ -4,7 +4,7 @@
  * that only one of them has.
  */
 import { cameBack, noRouteSaid, notAsked } from "./place-said.ts";
-import type { AskedAgain, Answer, CallRow, CheckId, FactsOf, KindPage, Part, PlaceResult, RanRow, SearchRow, SitesResult } from "./facts.ts";
+import type { AskedAgain, Answer, CallRow, CheckId, FactsOf, KindPage, LeiAsked, Part, PlaceResult, RanRow, SearchRow, SitesResult, SourceRead } from "./facts.ts";
 import { hasNoPage, isTitledWithKind, isUnsure, oneKind } from "./kind.ts";
 import type { Known, Next } from "./known.ts";
 import { isOnPlace } from "./places.ts";
@@ -87,15 +87,15 @@ export function unansweredIn(rans: RanRow[][], parts?: Part[]): Gap[] {
   return rans.flatMap((ran) => {
     const calls = callsIn(ran, parts);
     return calls.filter((row) => row.outcome !== "ok" && !answeredAfter(row, calls)).map(({ part, place, outcome }): Gap => ({
-      what: part === "sites" ? SEEKING : part === "places" ? place! : part === "readback" || (part === "kind" && place) ? `the page on ${place}` : part === "com" ? `the page at ${place}` : part === "kind" || part === "register" || part === "registry" ? PART_SAID[part] : part === "variants" ? "longer .com names" : SPOKEN[part === "meanings" ? "encyclopedia" : part === "repo" ? "code" : (part as CheckId)],
-      how: UNSENT.has(outcome) || outcome === "out_of_credits" ? "unasked" : part === "meanings" || part === "repo" || part === "readback" || part === "sites" || part === "com" || part === "kind" || part === "register" || part === "registry" ? "partly" : "failed",
+      what: part === "sites" ? SEEKING : part === "places" ? place! : part === "readback" || (part === "kind" && place) ? `the page on ${place}` : part === "com" ? `the page at ${place}` : part === "kind" || part === "register" || part === "registry" || part === "lei" ? PART_SAID[part] : part === "variants" ? "longer .com names" : SPOKEN[part === "meanings" ? "encyclopedia" : part === "repo" ? "code" : (part as CheckId)],
+      how: UNSENT.has(outcome) || outcome === "out_of_credits" ? "unasked" : part === "meanings" || part === "repo" || part === "readback" || part === "sites" || part === "com" || part === "kind" || part === "register" || part === "registry" || part === "lei" ? "partly" : "failed",
     }));
   });
 }
 
 const DOING: Record<Part, string> = {
   domains: "looking up domains", variants: "looking up longer .com names", legal: "asking the company register", encyclopedia: "reading the encyclopedia", meanings: "reading the encyclopedia's list of meanings",
-  companies: "looking up companies", code: "looking for code projects", repo: "reading a code project's details", web: "looking for web pages", places: "searching a site", readback: "reading a page", sites: "looking for websites", com: "reading the page at the .com", kind: "asking about the kind of thing", register: "reading the UK company register", registry: "reading the .com registry",
+  companies: "looking up companies", code: "looking for code projects", repo: "reading a code project's details", web: "looking for web pages", places: "searching a site", readback: "reading a page", sites: "looking for websites", com: "reading the page at the .com", kind: "asking about the kind of thing", register: "reading the UK company register", registry: "reading the .com registry", lei: "reading GLEIF as a page",
 };
 /** ["One call failed.", "firecrawl timed out reading the page on a.example. Its second try answered."] */
 export function failedSaid({ service, part, place, how, caused, search, then, of }: Failure): [string, string] {
@@ -161,14 +161,21 @@ export function basicLine({ verdict, checks, followUps, ran }: Pick<Answer, "che
     return partly.has(id) ? [{ what: SPOKEN[id], how: "partly" }] : [];
   });
   if (variants?.state === "failed") gaps.push({ what: "longer .com names", how: "failed" });
-  return `Six basic checks: ${whatFailed([...gaps, ...unansweredIn([ran], BASIC)], failuresIn([ran], BASIC), "none failed")}`;
+  // A second source has answered the check after its own service failed. Then only the register that is missing is named, or how it answered.
+  const { legal } = checks;
+  const asPage = followUps.lei?.state === "answered";
+  const isMissing = legal.state === "answered" && legal.facts.unread !== undefined;
+  if (isMissing) gaps.push({ what: "GLEIF", how: "failed" });
+  const unanswered = unansweredIn([ran], BASIC).filter((gap) => gap.what !== SPOKEN.legal || !(isMissing || asPage));
+  const failed = whatFailed([...gaps, ...unanswered], failuresIn([ran], BASIC), asPage ? "" : "none failed");
+  return `Six basic checks: ${[failed, ...(asPage ? ["GLEIF answered only as a page"] : [])].filter(Boolean).join(", ")}`;
 }
 const BASIC: Part[] = ["domains", "variants", "legal", "encyclopedia", "meanings", "companies", "code", "repo", "web"];
 /** With the searches that found the websites. */
 const ON_SITES: Part[] = ["places", "readback", "sites"];
 
 /** What comes after the checks: the page at the .com, and the question about the kind of thing. */
-export type Late = Pick<Answer["followUps"], "com" | "kindAsked" | "uk" | "registry">;
+export type Late = Pick<Answer["followUps"], "com" | "kindAsked" | "uk" | "lei" | "registry">;
 /** The pages of exactly this name among it, by their hosts. The one at the .com has the name in its title, those to `look` at do not count, for a reason. */
 function lateHosts({ com, kindAsked }: Late): { com: string[]; look: string[]; counts: string[] } {
   const own = com?.state === "answered" && com.from !== "companies" && com.holder ? [com.domain, hostOf(com.url)] : [];
@@ -397,7 +404,7 @@ export function passedBefore({ pinnedBecause, picked: [chosen], servicesFound, p
 
 const PART_SAID: Record<Exclude<Part, "places" | "readback" | "com">, string> = {
   domains: "domains", variants: "longer .com names", legal: "the company register", encyclopedia: "the encyclopedia", meanings: "other meanings of the name",
-  companies: "companies", code: "code projects", repo: "project details", web: "web mentions", sites: "finding websites", kind: "the question about the kind of thing", register: "the UK company register", registry: "the .com registry",
+  companies: "companies", code: "code projects", repo: "project details", web: "web mentions", sites: "finding websites", kind: "the question about the kind of thing", register: "the UK company register", registry: "the .com registry", lei: "GLEIF as a page",
 };
 const askedFor = ({ part, place }: RanRow): string => (part === "places" ? place! : part === "readback" || (part === "kind" && place) ? `the page on ${place}` : part === "com" ? `the page at ${place}` : PART_SAID[part]);
 const once = (all: string[]) => [...new Set(all)];
@@ -473,6 +480,8 @@ export const offeredSaid = ({ servicesFound }: Pick<SearchRow, "servicesFound">)
 /** One of these two, by whether the UK register was read. */
 export const NO_LEI: [short: string, text: string] = ["companies without an LEI", "The company register covers only companies with an LEI, a number mostly held by those that trade on financial markets."];
 export const NO_LEI_ABROAD: [short: string, text: string] = ["companies outside the UK without an LEI", "Outside the UK, companies without an LEI are not checked. An LEI is a number mostly held by those that trade on financial markets. For the UK we searched Companies House."];
+/** When the check rests on UK Companies House alone. */
+export const NO_GLEIF: [short: string, text: string] = ["companies outside the UK", "GLEIF, the register of companies with an LEI, was not read, so companies outside the UK are not checked."];
 /** What is never checked: the short name for the closed line, and the sentence inside. */
 export const LEFT_OUT: [short: string, text: string][] = [
   ["trademarks", "Trademark registers are not searched."],
@@ -487,7 +496,7 @@ export const NOT_CONFIRMED = "\"Cannot be registered\" is the registrar's answer
 /** Said only where websites were searched. */
 export const INDEX_ONLY = "Most places are looked up in a web search index, not in the site's own list. \"No page found\" does not mean that nobody uses the name there.";
 export function notCheckedLine(texts: string[]): string {
-  const short = new Map([...LEFT_OUT, NO_LEI_ABROAD, ["doubtful domain answers", NOT_CONFIRMED], ["websites' own lists", INDEX_ONLY]].map(([s, t]) => [t, s]));
+  const short = new Map([...LEFT_OUT, NO_LEI_ABROAD, NO_GLEIF, ["doubtful domain answers", NOT_CONFIRMED], ["websites' own lists", INDEX_ONLY]].map(([s, t]) => [t, s]));
   return `Not checked: ${texts.map((text) => {
     const name = short.get(text);
     if (!name) throw new Error(`no short name for "${text}"`);
@@ -596,6 +605,24 @@ export const ukStopped = "UK Companies House was not read, because the check end
 /** The question about the kind was left out for the same reason, and that is on the page in full. */
 export const ukSameReason = "UK Companies House was not read either, for the same reason as the question about the kind. That says nothing about the name.";
 export const registryStopped = "The .com registry was not read, because the check ended before that.";
+/** The first register by its name, which is also that of a service, so the page's own script does not write it. */
+export const NO_FIRM = "We found no registered company with exactly this name in GLEIF, the register of companies with an LEI.";
+export const leiUnread = (why: string): string => `GLEIF, the register of companies with an LEI, was not read: ${why}. So nothing is said of it.`;
+export const LEI_PAGE = "GLEIF's answer as a page";
+export const LEI_AGAIN = "GLEIF once more, because its own service failed: which service can load the same answer as a page?";
+/** GLEIF once more, after its own service has failed. */
+export const leiNext = "GLEIF did not answer. We are still to ask it once more, as a page. The advice does not wait for it.";
+export const leiStopped = "GLEIF was not asked once more, because the check ended before that.";
+export const leiSaid = (lei: LeiAsked): string => (lei.state === "answered" ? "" : lei.notRun ? `GLEIF was not asked once more as a page, because ${lei.why}.` : `We asked GLEIF once more, as a page, and that gave no answer we can read: ${lei.why}.`);
+/** Which sources a check rests on, in the tile itself. */
+export function sourcesSaid(sources: SourceRead[]): string {
+  const [read, not] = [sources.filter((s) => s.state === "answered"), sources.filter((s) => s.state === "failed")];
+  return [...(read.length > 0 ? [`Answered: ${read.map((s) => s.said).join("; ")}.`] : []), ...(not.length > 0 ? [`Not read: ${spoken(not.map((s) => s.said))}.`] : [])].join(" ");
+}
+/** The company register had no answer, and now one of its two registers gives it. */
+export const answeredLate = (by: string): string => `The company register is answered after all, by ${by}.`;
+export const registryChangedSaid = (changed: NonNullable<StepResult["changed"]>): string => `The .com registry says that the .com is registered. ${changedSaid(changed)}`;
+export const leiChangedSaid = (changed: NonNullable<StepResult["changed"]>): string => `GLEIF, asked once more as a page, has a company with exactly this name. ${changedSaid(changed)}`;
 /** Said where a late finding has changed the advice. */
 export const ukChangedSaid = (changed: NonNullable<StepResult["changed"]>): string => `UK Companies House has a company with exactly this name. ${changedSaid(changed)}`;
 /** While the question about the kind of thing is still under way. The advice does not wait for it. */

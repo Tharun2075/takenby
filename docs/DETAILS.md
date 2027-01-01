@@ -59,7 +59,7 @@ A few known routes are kept in the code as a last resort, by the name of their s
 | code projects, web mentions, the chosen websites, the search for websites | Exa, Tavily |
 | details of a project | GitHub |
 | second reading of a page | Firecrawl, Exa |
-| pages of the UK register and the .com registry | Firecrawl |
+| pages of the UK register, the .com registry and GLEIF | Firecrawl |
 
 Such a route is called only when the search gives no route that fits, or when every found one fails or rests, and the page labels it when it is
 used. The new question, asked when a check has no answer, has no such route.
@@ -67,7 +67,7 @@ used. The new question, asked when a check has no answer, has no such route.
 For a website, a service that belongs to it by its address comes first. Otherwise the router's ranking decides
 ([src/planner.ts:221](../src/planner.ts#L221)). The routes kept in the code come last ([src/planner.ts:433](../src/planner.ts#L433)).
 The searches run when the server starts
-([src/checker.ts:764](../src/checker.ts#L764)) and are kept for 10 minutes. After a quiet
+([src/checker.ts:769](../src/checker.ts#L769)) and are kept for 10 minutes. After a quiet
 time an older plan, of up to 6 hours, is used at once, and a new search runs for the next visitor. The page then names the
 day and time of the old one. A plan for a website comes from two searches, and each is shown with its own time. Once a
 route of a plan has failed or refused us, no later check uses that plan when it is older than 10 minutes.
@@ -104,11 +104,10 @@ Without one the check counts as read only in part, and the web is asked for a co
 On that day seven plain wordings were tried, and one of them, "find a company by its name", offers both services:
 CompanyEnrich first and Exa fifth. We search with that one and one more. The order between the two is ours, not a choice of the search.
 
-**No second service for domains and for the company register: we found none.** We looked on 31 December 2026 from 01:34 to 01:37 UTC. 55 services were listed, 27 of them
+**No second service of the same kind for domains and for the company register: we found none.** We looked on 31 December 2026 from 01:34 to 01:37 UTC. 55 services were listed, 27 of them
 with a route that is open to a Produck key alone. We put 11 wordings to each of the 27, and 30 wordings to all. A search
-shows at most 5 results, and 14 open routes were never seen (GitHub 2, OpenRouter 3, Vercel 9). A service that loads pages
-could open one fixed public address for either check, but that would be our choice and not the search's. A missing name server does not prove
-that a domain is unregistered, and the register would be the same one. So we did not add it.
+shows at most 5 results, and 14 open routes were never seen (GitHub 2, OpenRouter 3, Vercel 9). So the sure route stays first for its own source, and each of the two checks
+got a second source that a page service reads, chosen by the search ("Two checks with two sources each" below).
 
 ### The websites you choose
 
@@ -126,12 +125,12 @@ domains, company register, encyclopedia, companies, code projects, web mentions.
 | --- | --- |
 | .com cannot be registered | prices for four variants, such as get- and -hq ([src/checker.ts:351](../src/checker.ts#L351)) |
 | the .com of a single name cannot be registered, and neither the companies check nor the web check has anything at that address | the page there is read, after the advice and after the step that may follow ([src/checker.ts:444](../src/checker.ts#L444)) |
-| the kind of thing is known, for a single name | the name and the kind, as one question to the web, after the advice and after the websites ([src/checker.ts:514](../src/checker.ts#L514)) |
+| the kind of thing is known, for a single name | the name and the kind, as one question to the web, after the advice and after the websites ([src/checker.ts:519](../src/checker.ts#L519)) |
 | the encyclopedia has an entry | the page that lists all meanings of the word ([src/checker.ts:371](../src/checker.ts#L371)) |
-| the encyclopedia's entry of that name is about something else, and there is no such list | entries titled with the name and a kind: the kind you typed, "Name (kind)", and "Name (software)", "(company)", "(app)", until one is found ([src/checker.ts:870](../src/checker.ts#L870)) |
-| the encyclopedia answered, and you said what you are naming | the page titled with the name and your own words, "Name (your words)"; it counts only if its own text says that it is one ([src/checker.ts:885](../src/checker.ts#L885)) |
+| the encyclopedia's entry of that name is about something else, and there is no such list | entries titled with the name and a kind: the kind you typed, "Name (kind)", and "Name (software)", "(company)", "(app)", until one is found ([src/checker.ts:875](../src/checker.ts#L875)) |
+| the encyclopedia answered, and you said what you are naming | the page titled with the name and your own words, "Name (your words)"; it counts only if its own text says that it is one ([src/checker.ts:890](../src/checker.ts#L890)) |
 | a code project has exactly the name | its stars, last change and archived state ([src/checker.ts:385](../src/checker.ts#L385)) |
-| a page for exactly the name on a chosen website | that page is read again, to see that the link works ([src/checker.ts:808](../src/checker.ts#L808)) |
+| a page for exactly the name on a chosen website | that page is read again, to see that the link works ([src/checker.ts:813](../src/checker.ts#L813)) |
 
 Only a page on a chosen or found website that passes the last step may move the verdict ([src/place-rule.ts:17](../src/place-rule.ts#L17)), and a page that the question about the kind found, by the same rule.
 
@@ -156,18 +155,22 @@ by hand without a kind, and not in a comparison.
 - **It has time of its own:** at least 10 seconds from its start, shared with the page at the .com; see "A time limit for each part" below. When the search or the service did not answer in time, one line says that, and that it says nothing about the name.
 - **A saved answer** to the same question, at most a day old, is used as it is. Then nothing is searched for it, and nothing is paid.
 
-### Two second sources
+### Two checks with two sources each
 
-For a single name, two official registers are read after the advice, each as a page ([src/register.ts](../src/register.ts)): the public search of UK Companies House,
-and, when the .com cannot be registered, the answer of the .com registry at Verisign. A comparison has neither.
+The company register and the domains ask one sure source first, always through the same free service: GLEIF, and the registrar. For a single name, a second source is read for each after the advice,
+as a page ([src/register.ts](../src/register.ts)), and [src/sources.ts](../src/sources.ts) puts both together. A comparison has the first sources only.
 
-- **One need for both:** "load one page by url". A service that takes one address fits, and so does one that takes a list of addresses. When the first one fails, the next one steps in.
-- **UK companies:** one page of at most 20 results is read, never a second one. Only a name that is exactly this one counts, without Ltd and the like; a previous name does not.
-  An active company counts like an active firm of the LEI register and never more. An ended one is only a note. The address of a company is never kept or shown, as it can be a private home.
-- **The registry:** since when the .com is registered, and at which registrar. It never changes the advice.
-- **Not read is not "none".** A page that shows neither companies nor the register's own sentence that there are none could not be read, and the page says so.
-- **They are the first to be left out.** The register makes at most 2 paid calls and the registry 1, only when these are left beside the most that the question about the kind and the page at the .com may cost.
-  They start a moment after those two, leave more places and more failures to others, and the registry goes before the register.
+- **One need for all pages:** "load one page by url". A service that takes one address fits, and so does one that takes a list of addresses. The first one in the order of the search that can do it is asked.
+- **The company register** is answered when GLEIF or UK Companies House is. Both count the same. What is missing is named, and "no company" is said only of a register that was read.
+  Of UK Companies House one page of at most 20 results is read. Only a name that is exactly this one counts, without Ltd and the like; a previous name does not.
+  An ended company is only a note. The address of a company is never kept or shown, as it can be a private home.
+- **GLEIF once more:** only when its own service fails, the same question goes to GLEIF's public address through a page service, and the same reader reads it. This was not seen live yet. What cannot be read is a failure.
+- **The domains:** when the registrar says that the .com cannot be registered, the .com registry at Verisign is asked too. The tile says that both agree, or what each says when they differ.
+  A difference never makes a .com look free. When the registrar fails, the registry alone may say that the .com is registered, and nothing about other endings, so the check stays missing.
+  A 404 or an answer that cannot be read is told as just that. When the registrar says that the .com can be registered, the registry is not asked.
+- **In the record:** the answer has `sources`, for both checks: each source, whether it answered, the service, its place in the order of the search and that whole order.
+- **They are the first to be left out.** UK Companies House makes at most 2 paid calls, GLEIF as a page 1 and the registry 1, only when these are left beside the most that the question about the kind and the page at the .com may cost.
+  They start a moment after those two and leave more places and more failures to others. The registry goes first, then GLEIF as a page, then UK Companies House.
 
 ### Who is at the .com
 
@@ -212,17 +215,17 @@ them. A failure that **we caused ourselves** is in a second run, labelled so; se
   ([src/reliability.ts:88](../src/reliability.ts#L88), [src/reliability.ts:145](../src/reliability.ts#L145)). Retry-After is
   respected; if it asks for more than 3 seconds we stop ([src/reliability.ts:220](../src/reliability.ts#L220)).
 - **Next service.** After a timeout of a paid call there is no second try when it would leave no time for the next service. When a service still fails, the next one the search returned is used
-  ([src/checker.ts:1046](../src/checker.ts#L1046)). Web, code and website searches have two or three, the
+  ([src/checker.ts:1051](../src/checker.ts#L1051)). Web, code and website searches have two or three, the
   encyclopedia has three, its list of meanings and the second reading of a page have two, companies have one and a spare, and the other needs have one.
 - **A new question.** When a check still has no answer, the app asks the router's search for the missing fact in new
   words, and puts a new question to a service that has not just failed
-  ([src/checker.ts:914](../src/checker.ts#L914)). Today that is a web search. What it finds narrows the gap and never
+  ([src/checker.ts:919](../src/checker.ts#L919)). Today that is a web search. What it finds narrows the gap and never
   closes it: the check still counts as missing, and the advice names it.
 - **A time limit for each part.** The six checks, the websites and the places have 18.5 seconds. What has no answer by then is named as not checked. The time counts
   from the moment the routes are known. When the router gives no answer at all, waiting for the routes is part of it. A check of three names can take up to about 37 seconds
   when a service hangs: two names are checked at a time, and the third waits for its turn. The page itself stops waiting when no line has come for 60 seconds, says so, and keeps what was found.
   The step for websites, which the app begins by itself after the advice, has 18.5 seconds of its own. What comes last, the question about the kind and the page at the .com, has what is left of
-  that time, and at least 10 seconds from its start, both together ([src/server.ts:509](../src/server.ts#L509)). So a single name takes about 28.5 seconds at most once the routes are known, and about 47 with the step. The advice stands before that and does not
+  that time, and at least 10 seconds from its start, both together ([src/server.ts:523](../src/server.ts#L523)). So a single name takes about 28.5 seconds at most once the routes are known, and about 47 with the step. The advice stands before that and does not
   wait for it; only the JSON answer, which comes as one piece, does. No time is added while paid calls are paused, or when the router or a service behind it let its whole time pass in this check without an answer.
 - **When nothing at all answers,** nothing was looked at, so nothing is said about the name: "NAME could not be checked now.
   This says nothing about the name." Then the reason, once. There is no advice, no kind to choose and no count, and the saved
@@ -230,7 +233,7 @@ them. A failure that **we caused ourselves** is in a second run, labelled so; se
   `unchecked` holds both sentences while `label`, `advice` and `restsOn` are null ([src/unchecked.ts:16](../src/unchecked.ts#L16)). As soon
   as one check of a name has answered, the result reads as usual.
 - **A pause when we are asked for one.** After a 429 a service is left alone for as long as it says, or for one
-  minute, and the names that follow go to the next service at once ([src/checker.ts:1160](../src/checker.ts#L1160)). The page
+  minute, and the names that follow go to the next service at once ([src/checker.ts:1165](../src/checker.ts#L1165)). The page
   says so. Calls to the encyclopedia start a quarter of a second apart, and no question is sent twice in one check,
   unless its answer arrived cut short.
 - **An answer cut short.** The encyclopedia is asked once more. If the page of meanings is cut again, only the part that
@@ -373,7 +376,7 @@ server starts no more paid calls for it. A call that is on its way ends and is c
 3 searches for websites, 1 or 2 for each website, and 1 for the question about the kind, or 2 when a page that it found is opened. The search for websites never makes
 more than 13, second tries included: 3 searches, 2 for each of 3 websites, and 4 more tries. The question adds 2 at most, the page at the .com 2, the UK register 2 and the .com registry 1.
 So when only these fail, a name makes at most 2 + 15 + 2 + 3 = 22. The six checks can need more than 2 when their services fail, as before: with every paid call failing, a
-stand-in counted 10 for them, and 26 in all before the two second sources came, which add 3 at most. What is saved is not paid again. The step starts only when the 15 of the websites and the question are left beside the part that is
+stand-in counted 10 for them, and 26 in all before the second sources came. These add 3 at most, which makes 29. When GLEIF's own service fails as well, a stand-in counted 34, with the limit of failures lifted: 33 before, and GLEIF as a page. What is saved is not paid again. The step starts only when the 15 of the websites and the question are left beside the part that is
 kept for plain names, for the day, the event and the visitor. It uses at most 3 of the 5 places, and never the last 4 of the 8 failures that fit
 ([src/purse.ts:71](../src/purse.ts#L71)). Otherwise the page says that these websites were not looked at, and why.
 
@@ -415,7 +418,7 @@ Open http://localhost:3000. All settings are explained in `.env.example`.
   it is made ([src/router.ts:154](../src/router.ts#L154)). 440 is the most: a lower credit balance at the router lowers it, as without credits no paid call
   goes through. At the stop the free checks still run, and the page says
   which ones rest and why.
-- **A part is kept for plain names:** comparisons, website searches, the question about the kind, the page at the .com and the two second sources stop 30 calls before the end of the day and of the
+- **A part is kept for plain names:** comparisons, website searches, the question about the kind, the page at the .com and the second sources stop 30 calls before the end of the day and of the
   event, and 10 before the end of a visitor's share (`PLAIN_CREDITS`, `VISITOR_PLAIN_CREDITS`). A plain name may use all of it.
 - **A comparison that does not fit** runs its free checks for every name alike, and says what is missing.
 - **At the same moment:** 5 paid calls for the whole app (`PAID_AT_ONCE`). More wait their turn within the time of
