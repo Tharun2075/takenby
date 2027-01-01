@@ -48,6 +48,10 @@ In the same run, one answer changed the advice. For github.com, search offered n
 
 The whole check made 4 paid calls. All six checks answered: domains, company register, encyclopedia, companies, code projects and web mentions.
 
+**Trace and reuse.** Each saved run in [runs/](runs/) lists its `search` and `execute` calls. A search is saved with its goal, the services found, the one picked and those passed over, with the reason. A call is saved with its service, its route, its status and the paid calls it made.
+
+Search results are kept for 10 minutes. An older one, of up to 6 hours, is still used while a new search runs for the next visitor. Good answers are kept for up to 24 hours and shown with their time. "Everdell" as a board game needed [11 paid calls](runs/one-kind.json). Five minutes later, as a python package, 8 of its [14 calls](runs/other-kind.json) used kept answers, and 6 paid calls were made.
+
 Routes are chosen by what they take and what they return, not by the name of the service. A few known routes are kept in the code as a last resort, and they are labelled when used. Some checks have only one usable service today. [The details](docs/DETAILS.md) say which.
 
 ## What happens when something fails
