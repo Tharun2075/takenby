@@ -139,7 +139,8 @@ export function setup(options: { override?: (sent: Sent) => unknown; /** Another
 /** Runs the timers one after the other, each at its own moment, and gives the time at which the work ended. */
 export async function onClock<T>(t: TestContext, work: () => Promise<T>): Promise<{ done: T; ms: number }> {
   t.mock.timers.enable({ apis: ["setTimeout"] });
-  const from = performance.now();
+  // A whole number: with a fraction a rest of time can come out a hair too long, and its timer then runs one step late.
+  const from = Math.ceil(performance.now());
   let now = from;
   const watch = t.mock.method(performance, "now", () => now);
   try {
