@@ -1311,7 +1311,9 @@ function drawSavedComparison(run: ShownComparison): void {
     el("a", { href: "/saved-run" }, "See a run in full"));
 }
 
-const savedRecords = async () => (await (await fetch("/saved.json")).json()) as SavedRecords;
+let heldRecords: Promise<SavedRecords> | null = null;
+/** Asked for once. A failed answer is not kept. */
+const savedRecords = (): Promise<SavedRecords> => (heldRecords ??= fetch("/saved.json").then(async (r) => (await r.json()) as SavedRecords).catch((error: unknown) => { heldRecords = null; throw error; }));
 /** The services behind the checks, as they answered in the saved records. */
 async function showWho(): Promise<void> {
   const { who } = await savedRecords();
@@ -1738,7 +1740,7 @@ form.addEventListener("submit", (event) => {
   if (!places || kind === null || !names) return;
   const wish = { places, kind };
   // Nothing in the form was touched, so the result that stands beside it is opened. That asks nobody.
-  if (form.dataset.saved && !touched && input.value === input.defaultValue && kindInput.value === kindInput.defaultValue && places.length === 0) return location.assign(form.dataset.saved);
+  if (form.dataset.saved && !touched && input.value === input.defaultValue && kindInput.value === kindInput.defaultValue && places.length === 0) return void openSaved(form.dataset.saved);
   touched = true;
   newTurn();
   const [only] = names;
@@ -1784,22 +1786,95 @@ addEventListener("hashchange", () => {
   setFolds(true, "basic-fold");
   get(location.hash.slice(1)).scrollIntoView();
 });
-document.querySelector('.sample[href="/#compared"]')?.addEventListener("click", () => setFolds(true, "compared", "side-fold"));
+
+// ---- Saved runs -----------------------------------------------------------
+
+const SAVED_RUNS = ["/saved-run", "/caused-failure", "/saved-one-kind", "/saved-other-kind"];
+/** The saved runs that the page has already, so that they open also when the server is away. */
+const heldRuns = new Map<string, SavedRun>();
+async function savedRun(path: string): Promise<SavedRun> {
+  const run = heldRuns.get(path) ?? (await (await fetch(`${path}.json`, { priority: "low" })).json()) as SavedRun;
+  heldRuns.set(path, run);
+  return run;
+}
+/** In the quiet time after the start. One that fails is asked for again at a press. */
+const holdRuns = (): void => SAVED_RUNS.forEach((path) => void savedRun(path).catch(() => {}));
+
+const [title, hero, savedLine] = [document.title, get("hero"), get("saved")];
+/** Where these stood at the start. */
+const [heroPlace, samplesPlace, savedPlace] = [hero, get("samples"), savedLine].map((node) => { const mark = document.createComment(""); node.before(mark); return mark; });
+/** Opens a saved run in this page, from what it holds. Only a run that it has not loaded yet needs the server, and then the page says so. */
+async function openSaved(path: string, isBack = false): Promise<void> {
+  newTurn();
+  const mine = turn;
+  const run = await savedRun(path).catch(() => null);
+  if (turn !== mine) return;
+  if (!run) {
+    get("notice").textContent = "This saved result needs the server, as this page had not loaded it yet, and it could not be loaded now. Nothing was checked.";
+    return get("notice").focus();
+  }
+  if (!isBack) history.pushState(null, "", path);
+  for (const id of ["below", "not-fold"]) get(id).hidden = true;
+  await showSavedRun(path);
+  scrollTo(0, 0);
+  savedLine.focus({ preventScroll: true });
+}
+/** The first screen once more, from what the page holds. */
+function openFirst(): void {
+  newTurn();
+  clear();
+  document.title = title;
+  savedPlace!.after(savedLine);
+  heroPlace!.after(hero);
+  samplesPlace!.after(get("samples"));
+  get("saved-link").hidden = false;
+  for (const node of [form, get("below"), hero, get("samples")]) node.hidden = false;
+  button.disabled = false;
+  fit(get("hero-found"));
+  if (heldComparison) drawSavedComparison(heldComparison);
+  setFolds(false, "compared", "side-fold");
+  openCompared();
+  scrollTo(0, 0);
+}
+/** The first screen is in this page only when it began there, and not with a saved run. */
+const beganAtRun = SAVED_RUNS.includes(location.pathname);
+document.addEventListener("click", (event) => {
+  const to = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("main a[href]") : null;
+  if (!to || to.target || to.origin !== location.origin || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.defaultPrevented) return;
+  const isRun = SAVED_RUNS.includes(to.pathname);
+  const isFirst = to.pathname === "/" && to.search === "" && !beganAtRun && SAVED_RUNS.includes(location.pathname);
+  const isCompared = to.pathname === "/" && to.hash === "#compared" && !beganAtRun && heldComparison !== null;
+  if (!isRun && !isFirst && !isCompared) return;
+  event.preventDefault();
+  if (isRun) return void openSaved(to.pathname);
+  if (location.pathname + location.search + location.hash !== to.pathname + to.search + to.hash) history.pushState(null, "", to.href);
+  if (isFirst) return openFirst();
+  openCompared();
+  get("compared").scrollIntoView();
+});
+/** Back and forward between the first screen and a saved run that was opened in it. */
+addEventListener("popstate", () => {
+  if (SAVED_RUNS.includes(location.pathname)) return void openSaved(location.pathname, true);
+  if (get("saved-about").hidden) return openCompared(); // no saved run stands here
+  if (beganAtRun) return location.reload();
+  openFirst();
+  if (location.search !== "" && input.value) form.requestSubmit(); // the same check once more, as after a reload
+});
 
 /** Shows a run from a file, through the same code as a live one, and always says so. */
-async function showSavedRun(): Promise<void> {
+async function showSavedRun(path: string): Promise<void> {
   form.hidden = true;
   document.title = "Saved run, not live: TakenBy";
-  const saved = get("saved");
+  const saved = savedLine;
   get("compared").before(saved); // always in view, so not in the folded part
   saved.hidden = false;
   saved.textContent = "Saved run, not live.";
   try {
-    const run = (await (await fetch(`${location.pathname}.json`)).json()) as SavedRun;
-    get("saved-link").hidden = true;
+    const run = await savedRun(path);
     const others = run.kind ? (await savedRecords()).kinds.filter((k) => k.kind !== run.kind) : [];
     reset({ places: run.places, kind: run.kind ?? "" });
     setFolds(false, "chosen-fold", "basic-fold");
+    get("saved-link").hidden = true;
     saved.hidden = false;
     saved.replaceChildren(el("strong", {}, "Saved run, not live."), ` ${dated(run.recordedAt)}. `, el("a", { href: "/" }, "Check another name"));
     get("saved-about").hidden = false;
@@ -1814,7 +1889,7 @@ async function showSavedRun(): Promise<void> {
 }
 
 void showWho().catch(() => {}); // without them the sentences stand without names
-if (["/saved-run", "/caused-failure", "/saved-one-kind", "/saved-other-kind"].includes(location.pathname)) void showSavedRun();
+if (beganAtRun) void showSavedRun(location.pathname);
 else {
   const asked = new URLSearchParams(location.search);
   if (["name", "names", "kind", "places"].some((key) => asked.has(key))) {
@@ -1828,3 +1903,5 @@ else {
   // Without it the form still works.
   else void showSavedComparison().then(openCompared).catch(() => { get("compared").hidden = true; });
 }
+if (document.readyState === "complete") setTimeout(holdRuns, 500);
+else addEventListener("load", () => setTimeout(holdRuns, 500));

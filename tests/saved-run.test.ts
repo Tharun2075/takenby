@@ -85,8 +85,8 @@ test("G2 a visitor opens it without any call, and the page says that it is saved
 
 test("G3 a saved answer is never shown as a live one: the example only fills in the form", () => {
   const page = read("web/app.ts");
-  assert.match(page, /if \(\["\/saved-run", "\/caused-failure", "\/saved-one-kind", "\/saved-other-kind"\]\.includes\(location\.pathname\)\) void showSavedRun\(\);/);
-  assert.equal(page.match(/showSavedRun\(/g)?.length, 2, "only their own addresses show the saved runs");
+  assert.match(page, /const SAVED_RUNS = \["\/saved-run", "\/caused-failure", "\/saved-one-kind", "\/saved-other-kind"\];[^]*if \(beganAtRun\) void showSavedRun\(location\.pathname\);/);
+  assert.equal(page.match(/showSavedRun\(/g)?.length, 3, "only their own addresses and a press on a link to one show the saved runs");
   assert.match(page, /input\.value = example\.name;\s*kindInput\.value = example\.kind;\s*placesInput\.value = "";\s*form\.requestSubmit\(\);/);
 });
 
