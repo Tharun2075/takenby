@@ -6,7 +6,7 @@ import { closeNames, closeness, closeOnly, MOST_TRIED, NONE_SEEN, NOT_ADVICE, NO
 import type { Answer, CloseRow } from "../src/facts.ts";
 import { parseName } from "../src/names.ts";
 import { CLOSE_ALONE, NOT_ALL_CLOSE } from "../src/page-lines.ts";
-import { presentRules, type SavedRun, type StreamLine, withClose } from "../src/server.ts";
+import { type FullAnswer, presentRules, type SavedRun, type StreamLine, withClose } from "../src/server.ts";
 import { CAUTION, CAUTION_CLOSE, judge } from "../src/verdict.ts";
 import { browser, found, pause } from "./browser.ts";
 import { answers, isSecond, reply, type Sent, setup } from "./helpers.ts";
@@ -248,4 +248,23 @@ test("E10 a UK company with a close name is told, one that has ended is not, and
   assert.ok(result.state === "answered");
   assert.deepEqual(result.names, [{ name: "ZUVAQENN LTD", source: "UK Companies House", link: "https://find-and-update.company-information.service.gov.uk/company/13976585" }]);
   assert.doesNotMatch(JSON.stringify(result), /Invented Street/);
+});
+test("E12 a short name typed with its legal ending says the same as without it, and then nothing was looked up; a longer one is looked for as before", async () => {
+  const w = await world();
+  const asked = async (typed: string) => {
+    const from = w.sent.length;
+    const { close } = await w.check(`name=${encodeURIComponent(typed)}`);
+    const { result } = close.at(-1) as Extract<StreamLine, { type: "close" }>;
+    const json = await (await fetch(`${w.base}/api/check?name=${encodeURIComponent(typed)}`, { headers: { "x-visitor": "203.0.113.7" } })).json() as FullAnswer;
+    assert.deepEqual(json.followUps.close, result, typed);
+    return { result, looked: w.sent.slice(from).filter((s) => isProjects(s) || (isAddresses(s) && s.body.domains.length > 1)).length, told: json.ran.filter((r) => r.part === "close").length };
+  };
+  const kik = await asked("Kik");
+  assert.deepEqual([kik.result.said, kik.looked, kik.told], [["We did not look for close names, because a name of fewer than 4 letters is close to too many others."], 0, 0]);
+  for (const typed of ["Kik Ltd", "Kik Limited", "Kik Inc"]) assert.deepEqual(await asked(typed), kik, typed);
+  for (const [typed, tried] of [["Cascadia Ltd", ["cascaddialtd", "kascadialtd", "cascadyaltd", "cazcadialtd"]], ["Limited", ["limitted", "limmited", "limyted", "limiteed"]]] as const) {
+    const { result, looked, told } = await asked(typed);
+    assert.ok(result.state === "answered", typed);
+    assert.deepEqual([result.tried, result.said, looked, told], [tried, [NONE_SEEN, NOT_EVERY], 2, 2], typed);
+  }
 });

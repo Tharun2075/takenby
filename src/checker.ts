@@ -3,7 +3,7 @@ import {
   type Answer, type AskedAgain, type CallRow, CHECK_IDS, type ComPage, type PageAt, type CheckEvent, type CheckId, type CheckResult, type CloseRow, type DomainFact, type FactsOf,
   type Failed, type Found, type FoundSite, type KindAsked, type KindPage, type MeaningsFacts, type MeaningsFollowUp, type Part, type PlaceFact, type PlaceResult, type RanRow, type ReadBack, type ReadBackFacts, type RepoFacts, type RepoFollowUp, type SameKindFacts, type SameKindFollowUp, type SearchRow, type SitesResult, type UkAsked, type LeiAsked, type RegistryAsked, type VariantsFollowUp,
 } from "./facts.ts";
-import { spellingsNear, type Tried } from "./close-names.ts";
+import { isTooShort, spellingsNear, type Tried } from "./close-names.ts";
 import { quotable, readCom, unreadCom } from "./com-page.ts";
 import { WIKI } from "./entry-search.ts";
 import { askedByCode, KIND_SEARCH_MS, MOST_ON_KIND, NOT_NEEDED, pagesSaid, toldBefore, unasked } from "./kind-question.ts";
@@ -502,7 +502,7 @@ export class Checker {
    * paid for them, and no service that has asked us to wait is asked. `until` is a time of performance.now(). Never rejects.
    */
   async closeSpellings(name: Name, plans: Plans, until: number, listen: Listen = () => {}): Promise<{ tried: Tried; ran: RanRow[] }> {
-    const spellings = spellingsNear(spellingsOf(name.display)[0] ?? "");
+    const spellings = isTooShort(name.display) ? [] : spellingsNear(spellingsOf(name.display)[0] ?? "");
     const ran: RanRow[] = [];
     if (spellings.length === 0) return { tried: { spellings, rows: [] }, ran };
     const now = performance.now();

@@ -162,10 +162,12 @@ export const NONE_SEEN = "We saw no close name in the sources that this check re
 const NONE_ANSWERED = "We saw no close name in the sources that answered in this check.";
 export const NOT_EVERY = "We tried one changed letter and sound-alikes, not every close name.";
 export const TOO_SHORT = `a name of fewer than ${LEAST_LETTERS} letters is close to too many others`;
+/** Without its legal ending. Then no spelling is looked up either, as the page says that we did not look. */
+export const isTooShort = (name: string): boolean => fold(withoutLegalEnding(name)).length < LEAST_LETTERS;
 /** All that the page says of close names. With a gap and nothing found it is a failure, and never "none". */
 export function closeNames(answer: Answer, { spellings, rows, missing, notRun }: Tried): CloseNames {
   const failed = (why: string): CloseNames & { state: "failed" } => ({ state: "failed", why, ...(notRun && { notRun }), said: [`${notRun ? "We did not look for close names" : "We could not look for close names"}, because ${why}. ${NOTHING_KNOWN}`] });
-  if (fold(answer.name).length < LEAST_LETTERS) return { state: "failed", why: TOO_SHORT, notRun: true, said: [`We did not look for close names, because ${TOO_SHORT}.`] };
+  if (isTooShort(answer.name)) return { state: "failed", why: TOO_SHORT, notRun: true, said: [`We did not look for close names, because ${TOO_SHORT}.`] };
   const names = pickClose(answer.name, [...heldRows(answer), ...rows], answer.kind ?? answer.known?.kind);
   if (names.length === 0 && missing !== undefined) return failed(missing);
   const isWhole = [answer.checks.companies, answer.checks.code, answer.checks.web, answer.checks.legal].every((c) => c.state === "answered") && answer.followUps.uk?.state !== "failed";

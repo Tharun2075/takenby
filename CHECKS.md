@@ -730,6 +730,7 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
 - E4 Nothing found, failed and not run are three different texts. E5 The advice never changes.
 - E7 Saved runs keep their words. E8 No paid call, and at most two free ones. E9 The page at 1280 and 375 px.
 - E11 A legal ending on the typed name makes no difference to its close names. A taken address goes by the spelling that was asked. A name that is hardly more than an ending finds no odd one.
+- E12 A name of fewer than 4 letters without its legal ending ("Kik Ltd") says that we did not look for close names, and then nothing was looked up.
 
 ## The parts of step 13 together (`tests/joined.test.ts`)
 - D1 With the server away a saved example opens with its date from what the page holds, and so does the way back. One that was not loaded yet says so, and no live check starts.
