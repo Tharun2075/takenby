@@ -277,6 +277,8 @@ const CHANGED: Record<string, string> = {
   "Domains (vercel) and the company register (gleif) always use the same service. If it fails, that check is missing and the result says so. Companies (companyenrich) have a spare that is asked only when the usual service fails. It may miss companies, and then the result says so.":
     "Domains (vercel) and the company register (gleif) ask one sure source first, always through the same service. For a single name each has a second source: the .com registry, when the .com is not free, and UK Companies House. Both are read by the first page service in the order of Produck’s search that can do it; when it fails for UK Companies House, the next one takes over. Each of these two checks names its sources. Companies (companyenrich) have a spare that is asked only when the usual service fails. It may miss companies, and then the result says so.",
   "We found no registered company with exactly this name.": "We found no registered company with exactly this name in GLEIF, the register of companies with an LEI.",
+  // The websites without a page stand under "Sites found for" and in their tiles only.
+  "All 6 checks answered. Not found on pypi.org, piwheels.org and pypistats.org.": "All 6 checks answered.",
   "Six basic checks: none failed": "Six basic checks: none failed, 3 found holders",
   "Six basic checks: 1 failure we caused on purpose, exa took over": "Six basic checks: 1 failure we caused on purpose, exa took over, 2 checks found holders",
 };
