@@ -300,17 +300,19 @@ const later = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 const isFor = (id: "web" | "companies" | "legal", script: string) => script === searchScript(needOf(id));
 
 test("S20 with no plan ready one line says at once what is waited for, and each free check begins when its own plan is there", async () => {
-  const c = await cold((script) => later(isFor("web", script) ? 900 : 100));
+  // Long enough that a busy computer does not blur what comes before the first plan, after it and after the last.
+  const [FIRST, LAST] = [500, 2500];
+  const c = await cold((script) => later(isFor("web", script) ? LAST : FIRST));
   const lines = await c.lines("/api/check?name=Zuvaqen");
   assert.deepEqual([lines[0]!.line.type, lines[0]!.line.part, lines[0]!.line.service], ["asking", "plans", null]);
-  assert.ok(lines[0]!.at < 90, `after ${lines[0]!.at} ms`);
+  assert.ok(lines[0]!.at < FIRST - 10, `after ${lines[0]!.at} ms`);
   const at = (is: (line: any) => boolean) => lines.find(({ line }) => is(line))!.at;
   const checked = (id: string) => at((l) => l.type === "check" && l.result.id === id);
-  for (const id of ["domains", "legal", "encyclopedia", "code"]) assert.ok(checked(id) < 700, `${id} after ${checked(id)} ms`);
+  for (const id of ["domains", "legal", "encyclopedia", "code"]) assert.ok(checked(id) < LAST - 200, `${id} after ${checked(id)} ms`);
   // The paid ones wait until all is priced. Then the line goes.
   const over = at((l) => l.type === "over" && l.id === lines[0]!.line.id);
-  assert.ok(over >= 890, `the line went after ${over} ms`);
-  for (const id of ["companies", "web"]) assert.ok(checked(id) >= 890, `${id} after ${checked(id)} ms`);
+  assert.ok(over >= LAST - 10, `the line went after ${over} ms`);
+  for (const id of ["companies", "web"]) assert.ok(checked(id) >= LAST - 10, `${id} after ${checked(id)} ms`);
   assert.equal(lines.filter(({ line }) => line.type === "asking" && line.service === null && line.part !== "plans" && line.part !== "variants" && line.part !== "register" && line.part !== "close").length, 0, "one line for all of them");
   const { answer } = lines.findLast(({ line }) => line.type === "done")!.line;
   assert.ok(Object.values(answer.checks).every((r: any) => r.state === "answered"));

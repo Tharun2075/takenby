@@ -38,6 +38,8 @@ async function onPage(width: number, work: (page: Page, on: { base: string; does
     await page.send("Page.addScriptToEvaluateOnNewDocument", { source: "window.asked = []; window.fetch = ((real) => (...a) => { asked.push(String(a[0]).split('?')[0]); return real(...a); })(window.fetch.bind(window));" });
     await page.open(`${base}/`, width);
     await until(page, `document.readyState === "complete" && document.getElementById("saved").textContent !== ""`);
+    // In its quiet time the page loads the saved examples. That is no request of a press, so it comes first here.
+    await until(page, `["/saved-run", "/caused-failure", "/saved-one-kind", "/saved-other-kind"].every((path) => asked.includes(path + ".json"))`);
     await work(page, { base, does: (next) => { now = next; }, stop, start, lines: async (query) => (await w.check(query)).lines });
   } finally {
     await page.close();
