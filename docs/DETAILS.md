@@ -305,7 +305,7 @@ everything there; the page names them, and no other site moves up. One that you 
 them. Their own search pages are never loaded.
 
 - **"board game"**, with the name Everdell ([runs/one-kind.json](../runs/one-kind.json), 11 paid calls): it found
-  boardgameguys.com, board-game-rules.com and boardgame.tips. It missed the largest site for board games,
+  boardgameguys.com, board-game-rules.com and boardgame.tips. It missed a well-known site for board games,
   boardgamegeek.com, which came up for two words and lost its place because only three are kept
   ([NOTES.md](../NOTES.md), eighth session). Firecrawl ran into a timeout of 12 seconds in this run and answered on the
   second try. We did not cause it.
@@ -477,8 +477,7 @@ Open http://localhost:3000. All settings are explained in `.env.example`.
 
 ## Host it
 
-`render.yaml` holds the settings for a free Node service and a free Key Value store on Render. Nothing
-deploys by itself, and we have not deployed it.
+`render.yaml` holds the settings for a free Node service and a free Key Value store on Render.
 
 1. Create a Blueprint from this repository. When asked, type in `PRODUCK_API_KEY`.
    The start command is `node` itself and not `npm start`. When a host stops the app, npm ends before the paid calls on their

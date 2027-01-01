@@ -1,5 +1,4 @@
 # Settings for a free Node web service and a free Key Value store on Render.
-# Nothing here deploys by itself, and we have not deployed it.
 services:
   # Holds the counts of paid calls and of visitors, because the web service loses its disk at every
   # restart. It is a service of its own, so it outlasts the web service falling asleep. The free one is

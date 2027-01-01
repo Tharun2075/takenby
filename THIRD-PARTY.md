@@ -9,9 +9,16 @@ TakenBy itself is under the MIT licence, see `LICENSE`.
 
 ## Texts
 
-- `tests/fixtures/meanings.json` and some lines in `tests/fixtures/answers.json` and
-  `runs/saved-run.json` hold text from Wikipedia, by its authors, CC BY-SA 4.0:
+- Wikipedia, https://en.wikipedia.org/, by the authors of its articles, CC BY-SA 4.0:
   https://creativecommons.org/licenses/by-sa/4.0/
+  These files hold text from it, cut to what we use, and name the articles:
+  - in `tests/fixtures`: `answers.json`, `entry-search.json`, `font-visit.json`, `kinds.json`,
+    `known-holders.json`, `meanings.json` and `other-titles.json`
+  - in `runs`, only the short descriptions of articles: `caused-failure.json`, `one-kind.json`, `other-kind.json`,
+    `saved-comparison.json` and `saved-run.json`
+- UK Companies House, https://find-and-update.company-information.service.gov.uk/, is the source of the register pages in
+  `tests/fixtures/register.json` and of the files in `tests/fixtures/real` whose names begin with `uk-`. The pages say
+  "Crown copyright". In `cascadia-both-registers.json` beside them stands what we read from one such page.
 
 ## Packages the server uses
 

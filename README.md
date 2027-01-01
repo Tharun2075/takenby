@@ -81,7 +81,7 @@ Each line says "recorded", with the date, or "made up".
 
 You can add up to 5 websites of your own. Most websites are looked up through a web search, so "no page found" does not prove that nobody uses the name there.
 
-**It does not find every website that matters.** For "board game" it did not search the largest one, boardgamegeek.com: it came up, but fourth, and three are kept. Add the websites that matter to you.
+**It does not find every website that matters.** For "board game" it did not search a well-known one, boardgamegeek.com: it came up, but fourth, and three are kept. Add the websites that matter to you.
 
 "Take it" means that we found nobody in the places we checked. It is not legal advice.
 
