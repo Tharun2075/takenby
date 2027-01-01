@@ -5,6 +5,8 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, test } from "node:test";
 import { browser, found, type Page, pause } from "./browser.ts";
+import { secondSaid } from "../src/page-first.ts";
+import { answers, reply, type Sent } from "./helpers.ts";
 import { invented } from "./holders.ts";
 
 const skip = found ? false : "no Chromium is installed here";
@@ -114,4 +116,65 @@ test("D2 the line for agents stands near the foot, with the address at which the
   // Before the script runs it holds no address of its own, and no placeholder.
   assert.match(await (await fetch(`${w.base}/`)).text(), /<code id="agents-call">\/api\/check\?name=Marrow&amp;places=github\.com<\/code>/);
   assert.ok(readFileSync(new URL("../README.md", import.meta.url), "utf8").includes("An agent can ask too, and gets JSON:"));
+});
+
+// ---- D3 the second sources of this run, in view ------------------------------
+
+const target = (s: Sent): string => s.body?.url ?? s.body?.urls?.[0] ?? "";
+const isUk = (s: Sent) => target(s).includes("company-information.service.gov.uk");
+const isRegistry = (s: Sent) => target(s).startsWith("https://rdap.verisign.com/");
+const refused = (s: Sent, is: (s: Sent) => boolean, by = "") => (is(s) && s.route_id.startsWith(by) ? reply(403, null) : undefined);
+const held = (s: Sent) => (s.route_id.startsWith("vercel") && s.body.domains.some((d: string) => d.endsWith(".com")) ? reply(200, { results: s.body.domains.map((domain: string) => ({ ...answers.zuvaqen.domains.result.body.results[0], domain, ...(domain.endsWith(".com") && { available: false }) })) }) : undefined);
+const ukList = (s: Sent) => (isUk(s) && s.route_id.startsWith("tavily") ? reply(200, { results: [{ url: target(s), title: "", raw_content: "### [GHOST TYRES LTD](/company/14176881)\n\n14176881 - Incorporated on 16 June 2022\n\n1 Invented Street\n" }] }) : undefined);
+const START = "had a second source, read by a service that Produck's search picked: ";
+const CASES: { what: string; over: (s: Sent) => unknown; line: string; stepped?: string }[] = [
+  { what: "two", over: () => undefined, line: `In this run the company register and the domains each ${START}firecrawl for the UK company register and the .com registry.` },
+  { what: "two, one after another service stepped in", over: (s) => refused(s, isUk, "firecrawl") ?? ukList(s), line: `In this run the company register and the domains each ${START}tavily, in place of firecrawl, for the UK company register; firecrawl for the .com registry.`, stepped: "firecrawl refused us, so tavily stepped in for UK Companies House." },
+  { what: "the registry alone", over: (s) => refused(s, isUk), line: `In this run the domains ${START}firecrawl for the .com registry.` },
+  { what: "the register alone", over: (s) => refused(s, isRegistry), line: `In this run the company register ${START}firecrawl for the UK company register.` },
+  { what: "none", over: (s) => refused(s, isUk) ?? refused(s, isRegistry), line: "" },
+];
+test("D3 above the folded tiles stands which service the search picked for each second source that answered in this run, and nothing for one that did not", { skip }, async () => {
+  const page = await browser();
+  try {
+    for (const [i, { what, over, line, stepped = "" }] of CASES.entries()) {
+      const w = await invented({ limits: { daily: 1000, event: 1000, visitor: 1000 }, override: (s) => over(s) ?? held(s) });
+      open.push(w);
+      await page.open(`${w.base}/?name=Zuvaqen`, i % 2 ? 375 : 1280);
+      await until(page, `/You|We (?:saw|tried|did|could)|legal advice/.test(${text("close")})`);
+      assert.deepEqual(await page.js(`[${text("second")}, document.getElementById("basic-fold").open, document.getElementById("stepped").textContent, ${isWide}]`), [line, false, stepped, true], what);
+      assert.match(await page.js(text("answered")), /^\d different services answered in this check: .*Produck's search offered and ranked them\.$/);
+      const names = (await page.js(text("answered")) as string).split(": ")[1]!;
+      for (const service of what === "two" || stepped ? ["firecrawl"] : []) assert.ok(names.includes(service), "the count holds the services of the second sources too");
+      if (stepped) assert.ok(names.includes("tavily"));
+      const tops = await page.js(`["answered", "second", "basic-fold"].map((id) => document.getElementById(id).getBoundingClientRect().top)`) as number[];
+      if (line) assert.deepEqual([...tops].sort((a, b) => a - b), tops, "one block above the fold");
+      // The tile says it again.
+      if (line.includes("for the UK")) assert.match(await page.js(`document.querySelector('[data-check="legal"] .sources').textContent`), /UK Companies House, read by (?:firecrawl|tavily), number [24] in the order of Produck's search/);
+      // A second visitor on the same day is told nothing of this run that did not happen in it.
+      if (what === "two") {
+        await page.open(`${w.base}/?name=Zuvaqen`, 1280);
+        await until(page, `/We (?:saw|tried|did|could)|legal advice/.test(${text("close")})`);
+        assert.equal(await page.js(text("second")), "");
+      }
+    }
+    for (const path of PATHS) {
+      await page.open(`${open.length ? (open[0] as { base?: string }).base : ""}${path}`, 375);
+      await until(page, `/^Saved run, not live\\. \\d/.test(${text("saved")})`);
+      assert.equal(await page.js(text("second")), "", `${path}, saved before this was done`);
+    }
+  } finally {
+    await page.close();
+  }
+});
+test("D3 two services are told each with what it read", () => {
+  const second = (service: string) => [{ source: "", state: "answered" as const, service: "", said: "" }, { source: "", state: "answered" as const, service, place: 2, said: "" }];
+  assert.equal(secondSaid({ legal: second("firecrawl"), domains: second("tavily") }), `In this run the company register and the domains each ${START}firecrawl for the UK company register, tavily for the .com registry.`);
+});
+test("D3 a service from our own code is not told as one that the search picked", () => {
+  const source = (over: object) => ({ source: "x", state: "answered" as const, service: "firecrawl", said: "", ...over });
+  const own = source({ service: "gleif" });
+  assert.equal(secondSaid({ legal: [own, source({ ours: true })], domains: [own] }), "");
+  assert.equal(secondSaid({ legal: [own, source({ saved: true })], domains: [own, source({ place: 2 })] }), `In this run the domains ${START}firecrawl for the .com registry.`);
+  assert.equal(secondSaid(undefined), "");
 });

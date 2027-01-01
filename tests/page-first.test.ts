@@ -289,6 +289,6 @@ test("C8 no sentence of the old saved pages is lost: three short lines have othe
     const gone = before.filter((s) => !now.includes(s));
     for (const s of gone) assert.ok(CHANGED[s] && now.includes(CHANGED[s]), `${path} lost: ${s}`);
     const fresh = now.filter((s) => !before.includes(s) && !gone.some((old) => CHANGED[old] === s));
-    assert.ok(fresh.every((s) => /^\d different services answered in this check: |stepped in\.$/.test(s)), `${path} new: ${fresh.join(" / ")}`);
+    assert.ok(fresh.every((s) => /^\d different services answered in this check: |stepped in\.$|^An agent can ask too, and gets JSON: /.test(s)), `${path} new: ${fresh.join(" / ")}`);
   }
 }));

@@ -170,7 +170,7 @@ export type RegistryFacts = { since: string; registrar: string; none?: undefined
 export type RegistryAsked = { domain: string; said: string } & (({ state: "answered"; service: string; cached: boolean; savedAt?: string; url: string } & RegistryFacts) | Failed);
 
 /** One source of a check in this run. `place`: of its service in the order of Produck's search, `offered`: that order. Both only for a source that is read as a page. */
-export interface SourceRead { source: string; state: "answered" | "failed"; /** Empty when it did not answer. */ service: string; place?: number; offered?: string[]; insteadOf?: string; /** Read in an earlier check. */ saved?: true; /** All this in words. */ said: string }
+export interface SourceRead { source: string; state: "answered" | "failed"; /** Empty when it did not answer. */ service: string; place?: number; offered?: string[]; insteadOf?: string; /** Read in an earlier check. */ saved?: true; /** By a service that stands in our code, and that the search did not give. */ ours?: true; /** All this in words. */ said: string }
 /** Of the two checks that have two sources each. */
 export type Sources = Record<"legal" | "domains", SourceRead[]>;
 

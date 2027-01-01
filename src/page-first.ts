@@ -2,7 +2,7 @@
  * What a result says first, and in plain words: what the six checks came to, who answered, who stepped in for whom, and what can be
  * done next. All of it is read from the record of the run. The page and the server both run this file.
  */
-import type { CallRow, CheckId, Part, PlaceResult, RanRow, VariantsFollowUp } from "./facts.ts";
+import type { CallRow, CheckId, Part, PlaceResult, RanRow, Sources, VariantsFollowUp } from "./facts.ts";
 import { oneKind } from "./kind.ts";
 import { BASIC, count, failuresIn, LEI_PAGE } from "./page-lines.ts";
 import type { Cell } from "./verdict.ts";
@@ -34,6 +34,22 @@ export function answeredSaid(ran: RanRow[]): string {
       : `Produck's search offered and ranked ${they}${ours.length > 0 ? `, except for ${spoken(ours)}, which we took from our own code` : ""}.`,
     ...(hasSaved ? ["Other answers were saved earlier."] : [])].join(" ");
 }
+
+const READ_FOR = [["legal", "the company register", "the UK company register"], ["domains", "the domains", "the .com registry"]] as const;
+/**
+ * The services that read the second sources of the company register and of the domains in this run, picked by the router's search. One
+ * that did not answer, was read in an earlier check, or was taken from our own code is not in it. Empty when none is left.
+ */
+export function secondSaid(sources: Sources | undefined): string {
+  const read = READ_FOR.flatMap(([id, check, what]) => {
+    const second = sources?.[id][1];
+    return second?.state === "answered" && !second.saved && !second.ours ? [{ check, what, by: `${second.service}${second.insteadOf ? `, in place of ${second.insteadOf},` : ""}` }] : [];
+  });
+  if (read.length === 0) return "";
+  return `In this run ${read.length === 2 ? `${spoken(read.map((r) => r.check))} each` : read[0]!.check} had a second source, read by a service that Produck's search picked: ${[...Map.groupBy(read, (r) => r.by)].map(([by, of]) => `${by} for ${spoken(of.map((r) => r.what))}`).join(read.some((r) => r.by.includes(",")) ? "; " : ", ")}.`;
+}
+/** While they are still to come. */
+export const SECOND_NEXT = "Second sources are still being read.";
 
 const ENDED = { "timed out": "did not answer in time", refused: "refused us", "not run": "could not be asked", "gave no usable answer": "gave no usable answer", failed: "did not answer" } as const;
 /** The second sources of two of the six checks. */

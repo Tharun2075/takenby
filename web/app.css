@@ -175,6 +175,9 @@ details { margin-top: 32px; }
 .answered { margin-top: 24px; }
 .answered.open { min-height: 3em; }
 @media (max-width: 700px) { .answered.open { min-height: 7.5em; } }
+.second { margin-top: 4px; }
+.second.open { min-height: 3em; }
+@media (max-width: 700px) { .second.open { min-height: 7.5em; } }
 .stepped { margin-top: 12px; }
 #compared, #not-fold, #ways, #chosen-fold, #basic-fold { margin-top: 16px; }
 .agents { margin-top: 24px; font-size: 0.8125rem; overflow-wrap: anywhere; }

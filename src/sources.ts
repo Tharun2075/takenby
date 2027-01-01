@@ -25,7 +25,7 @@ export function comToAsk(answer: Pick<Answer, "name" | "checks">): string | null
   return label === undefined ? null : `${label}.com`;
 }
 
-type By = Pick<SourceRead, "service" | "place" | "offered" | "insteadOf" | "saved">;
+type By = Pick<SourceRead, "service" | "place" | "offered" | "insteadOf" | "saved" | "ours">;
 /** How a service came to read the page of a source, from the rows of the run. */
 function pageBy(part: Part, service: string, ran: RanRow[]): { by: By; how: string } {
   const rows = ran.filter((r) => r.part === part);
@@ -34,11 +34,12 @@ function pageBy(part: Part, service: string, ran: RanRow[]): { by: By; how: stri
   if (!search || call?.source === "saved") return { by: { service, saved: true }, how: "in an earlier check, at most a day ago" };
   const place = search.servicesFound.indexOf(service) + 1;
   const before = call?.switchedFrom;
-  const how = search.pinnedBecause || place === 0 ? "the one written in our code, as Produck's search gave none that fits" : place === 1 ? "which Produck's search put first"
+  const isOurs = search.pinnedBecause !== null || call?.pinned === true || place === 0;
+  const how = isOurs ? "the one written in our code, as Produck's search gave none that fits" : place === 1 ? "which Produck's search put first"
     : `number ${place} in the order of Produck's search${before || call?.leftAlone ? "" : " and the first that can do it"}`;
   const instead = before ? `, after ${before} had failed` : call?.leftAlone ? `, as ${call.leftAlone.service} had asked us to wait` : "";
   const insteadOf = before ?? call?.leftAlone?.service;
-  return { by: { service, offered: search.servicesFound, ...(place > 0 && { place }), ...(insteadOf && { insteadOf }) }, how: `${how}${instead}` };
+  return { by: { service, offered: search.servicesFound, ...(place > 0 && { place }), ...(insteadOf && { insteadOf }), ...(isOurs && { ours: true as const }) }, how: `${how}${instead}` };
 }
 const asPage = (source: string, part: Part, service: string, ran: RanRow[], what = "read"): SourceRead => {
   const { by, how } = pageBy(part, service, ran);

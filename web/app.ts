@@ -5,7 +5,7 @@ import { finishOnce, joined, joinedList, type MayFinish } from "../src/finish.ts
 import { articleSaid, comparedSaid, isTitledWithKind, KindError, oneKind, parseKind, sitesSaid } from "../src/kind.ts";
 import { NameError, parseNames, projectName } from "../src/names.ts";
 import { AGAIN_NOW, againFrom, besideChecks, foundLater, type Late, hostOf, starsSaid, MEANING, type Piece, onePerSite, searchedOn, SILENT_MS, silentSaid, SITES_FOR_IT, containSaid, ASKING_AGAIN, outageOfNames, outageParts, outageSaid, tooEarly, KINDS_TO_PRESS, knownSaid, LAST_RESORT, STEP_STOPPED, stepSaid, withoutStays, comNext, comStopped, changedSaid, foundTooSaid, kindHow, kindNext, kindStopped, LEI_AGAIN, LEI_PAGE, leiChangedSaid, leiNext, leiUnread, NO_FIRM, leiSaid, leiStopped, answeredLate, registryChangedSaid, registryNext, registryStopped, sourcesSaid, ukChangedSaid, ukNext, ukSameReason, ukStopped, TITLES, addressParts, anewSaid, basicLine, byWeight, chosenLine, comparedLine, newQuestion, savedFrom, savedSaid, whySwitched, INDEX_ONLY, noCompany, noPage, noProject, notCheckedLine, offeredSaid, passedBefore, passedSaid, sayKind, searchedSaid, servicesSaid, sideLine, UNSURE, webRead, type Weights, seekingSaid, quoted, CLOSE_NEXT, CLOSE_STOPPED } from "../src/page-lines.ts";
-import { answeredSaid, outcomeSaid, pageFoundWord, steppedSaid } from "../src/page-first.ts";
+import { answeredSaid, outcomeSaid, pageFoundWord, SECOND_NEXT, secondSaid, steppedSaid } from "../src/page-first.ts";
 import { parsePlaces, PlacesError } from "../src/places.ts";
 import { chosenSaid, noRouteSaid } from "../src/place-said.ts";
 import type { Attempt } from "../src/reliability.ts";
@@ -500,8 +500,12 @@ function showRegisterAnew(check: CheckResult<"legal">, isLeiOpen: boolean, isUkO
   const lei = answerNow?.followUps.lei;
   showLei(isLeiOpen ? leiNext : lei ? leiSaid(lei) : "");
 }
-/** In the tile itself: which sources answered, and through which service each was read. */
-function showSources(sources: Sources | undefined): void {
+/** In the tile itself: which sources answered, and through which service each was read. Above the tiles, in view, which service the search picked for the second ones. */
+function showSources(sources: Sources | undefined, isOpen: boolean): void {
+  const line = get("second");
+  if (isOpen) line.classList.add("open"); // its room stays, so that nothing below moves
+  line.textContent = secondSaid(sources) || (isOpen ? SECOND_NEXT : "");
+  line.hidden = line.textContent === "" && !line.classList.contains("open");
   for (const id of ["legal", "domains"] as const) {
     tile(id).querySelector(".sources")?.remove();
     const text = sources ? sourcesSaid(sources[id]) : "";
@@ -874,7 +878,8 @@ function showAnswer(answer: FullAnswer): void {
   else if (answer.looking?.registry) showSecond("domains", el("p", {}, registryNext(answer.looking.registry)));
   const { lei } = answer.followUps;
   showLei(lei ? leiSaid(lei) : answer.looking?.lei ? leiNext : "");
-  showSources(answer.sources);
+  get("second").classList.remove("open");
+  showSources(answer.sources, answer.looking?.uk === true || answer.looking?.registry !== undefined);
   get("answered").classList.toggle("open", Boolean(next?.starts || answer.reading || answer.asking));
   const { close } = answer.followUps;
   showClose(close?.said ?? (answer.closing ? [CLOSE_NEXT] : []), close?.state === "answered" ? close.names : []);
@@ -1050,7 +1055,7 @@ function clear(): void {
   placesNow = [];
   ranNow = [];
   get("limits").textContent = LIMITS;
-  for (const id of ["samples", "rest", "outage", "saved", "hero", "saved-about", "cost", "compared", "shortlist", "side-fold", "outcome", "lines", "meaning", "known", "step", "one-more", "close", "say-kind", "kinds", "list-say-kind", "sites", "sites-before", "chosen-fold", "answered", "stepped", "basic-fold", "missing", "not-fold", "ran"]) get(id).hidden = true;
+  for (const id of ["samples", "rest", "outage", "saved", "hero", "saved-about", "cost", "compared", "shortlist", "side-fold", "outcome", "lines", "meaning", "known", "step", "one-more", "close", "say-kind", "kinds", "list-say-kind", "sites", "sites-before", "chosen-fold", "answered", "second", "stepped", "basic-fold", "missing", "not-fold", "ran"]) get(id).hidden = true;
   for (const node of [tiles, placeTiles, ...["known", "order", "side-head", "side-rows", "reasons", "list-caution", "ran-said", "ran-rows"].map((id) => get(id))]) node.replaceChildren();
 }
 
@@ -1506,6 +1511,7 @@ function followStep(answer: FullAnswer, step: Step, mine: number, own: AbortCont
     if (open.has("lei")) showLei(leiStopped);
     if (open.has("registry")) showSecond("domains", el("p", {}, registryStopped));
     open.clear();
+    showSources(answerNow?.sources, false);
     if (!closed) showClose([CLOSE_STOPPED]);
     [read, asked, closed] = [true, true, true];
     isDone();
@@ -1527,8 +1533,9 @@ function followStep(answer: FullAnswer, step: Step, mine: number, own: AbortCont
       stayingPut(() => {
         if (check) showRegisterAnew(check, open.has("lei"), open.has("uk"));
         showLine(line, name);
-        showSources(line.sources);
+        showSources(line.sources, open.has("uk") || open.has("registry"));
       });
+      if (answerNow) answerNow = { ...answerNow, sources: line.sources };
       const late: Late = { [line.type]: line.result };
       if (changed && verdict) {
         showNewAdvice(shown, verdict);
