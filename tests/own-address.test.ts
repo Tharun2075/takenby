@@ -417,7 +417,7 @@ test("OA12 what is read of a title at the .com changes nothing in the number of 
   for (const [title, paid] of [["Zuvaqen: lamps", 2], ["Zuvaqen | Login", 2], ["zuvaqen.com is for sale", 2], ["Zuvaqen - Make an offer", 2], ["Zuvaqen is for sale", 2], ["zuvaqen.com | 1020: Access denied", 2], ["Zuvaqen.com - Buy Now", 2], ["Zuvaqen.com - Price", 2], ["Zuvaqen Login", 2], ["Zuvaqen - Buy & Sell", 2], ["zuvaqen.com 域名出售", 2], ["zuvaqen.com | Atom", 2], ["Zuvaqen Client Portal Login", 2], ["Customer Login | Zuvaqen", 2], ["Zuvaqen – Unsupported region", 2], ["Sorry, Zuvaqen is not available in your region", 2], ["Password Protected Store – Zuvaqen", 2], ["Zuvaqen is not available in your country", 2], ["Zuvaqen | Error 403", 3], ["Access denied", 3], ["Log in", 3]] as const) {
     const w = await world({ results: [{ title, url: COM }], state: "held", com: loaded("Garden tools") });
     await w.check("name=Zuvaqen");
-    assert.equal(w.paid().length, paid, title);
+    assert.equal(w.paid().length, paid + 2, `${title}: with the two second sources`);
   }
 });
 

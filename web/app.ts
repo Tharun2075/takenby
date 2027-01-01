@@ -1,10 +1,10 @@
 import type {
-  AskedAgain, Asking, CallRow, CheckId, CheckResult, ComPage, DomainFact, FactsOf, Link, KindAsked, MeaningsFollowUp, Outage, Part, PlaceResult, RanRow, RepoFollowUp, SameKindFollowUp, SearchRow, SitesResult, VariantsFollowUp,
+  AskedAgain, Asking, CallRow, CheckId, CheckResult, ComPage, DomainFact, FactsOf, Link, KindAsked, MeaningsFollowUp, Outage, Part, PlaceResult, RanRow, RegistryAsked, RepoFollowUp, SameKindFollowUp, SearchRow, SitesResult, UkAsked, VariantsFollowUp,
 } from "../src/facts.ts";
 import { finishOnce, joined, joinedList, type MayFinish } from "../src/finish.ts";
 import { articleSaid, comparedSaid, isTitledWithKind, KindError, oneKind, parseKind, sitesSaid } from "../src/kind.ts";
 import { NameError, parseNames, projectName } from "../src/names.ts";
-import { AGAIN_NOW, againFrom, besideChecks, foundLater, type Late, hostOf, starsSaid, MEANING, type Piece, onePerSite, searchedOn, SILENT_MS, silentSaid, SITES_FOR_IT, containSaid, ASKING_AGAIN, outageOfNames, outageParts, outageSaid, tooEarly, KINDS_TO_PRESS, knownSaid, LAST_RESORT, STEP_STOPPED, stepSaid, withoutStays, comNext, comStopped, changedSaid, foundTooSaid, kindHow, kindNext, kindStopped, TITLES, addressParts, anewSaid, basicLine, byWeight, chosenLine, comparedLine, newQuestion, savedFrom, savedSaid, whySwitched, INDEX_ONLY, noCompany, noPage, noProject, notCheckedLine, offeredSaid, passedBefore, passedSaid, sayKind, searchedSaid, servicesSaid, sideLine, UNSURE, webRead, type Weights } from "../src/page-lines.ts";
+import { AGAIN_NOW, againFrom, besideChecks, foundLater, type Late, hostOf, starsSaid, MEANING, type Piece, onePerSite, searchedOn, SILENT_MS, silentSaid, SITES_FOR_IT, containSaid, ASKING_AGAIN, outageOfNames, outageParts, outageSaid, tooEarly, KINDS_TO_PRESS, knownSaid, LAST_RESORT, STEP_STOPPED, stepSaid, withoutStays, comNext, comStopped, changedSaid, foundTooSaid, kindHow, kindNext, kindStopped, registryNext, registryStopped, ukChangedSaid, ukNext, ukSameReason, ukStopped, TITLES, addressParts, anewSaid, basicLine, byWeight, chosenLine, comparedLine, newQuestion, savedFrom, savedSaid, whySwitched, INDEX_ONLY, noCompany, noPage, noProject, notCheckedLine, offeredSaid, passedBefore, passedSaid, sayKind, searchedSaid, servicesSaid, sideLine, UNSURE, webRead, type Weights } from "../src/page-lines.ts";
 import { parsePlaces, PlacesError } from "../src/places.ts";
 import { chosenSaid, noRouteSaid } from "../src/place-said.ts";
 import type { Attempt } from "../src/reliability.ts";
@@ -422,7 +422,12 @@ function showOneMore(said: Piece[][], how = ""): void {
   get("one-more-said").replaceChildren(...said.map((pieces) => el("p", {}, ...piecesOf(pieces))));
   get("one-more-how").textContent = how;
 }
+/** What the question about the kind says on the page, and what the UK register said, so that one reason for both is told once. */
+let kindSaidNow = "";
+let ukNow: UkAsked | null = null;
 function showKindAsked(asked: KindAsked): void {
+  kindSaidNow = asked.said.flat().map((piece) => (typeof piece === "string" ? piece : piece.text)).join(" ");
+  if (ukNow?.state === "failed") showUk(ukNow);
   showOneMore(asked.said, kindHow(ranNow, asked.question, clock));
   for (const node of document.querySelectorAll(".found-too")) node.remove();
   for (const page of asked.state === "answered" ? asked.pages : []) {
@@ -432,13 +437,31 @@ function showKindAsked(asked: KindAsked): void {
     else ("place" in page.by ? placeTile(page.by.place) : tile(page.by.check)).querySelector(".body")!.append(said);
   }
 }
+/** The second source of a check, in a part of its own in the tile. */
+function showSecond(id: "legal" | "domains", ...nodes: (Node | string)[]): void {
+  const body = tile(id).querySelector(".body")!;
+  body.querySelector(".second-source")?.remove();
+  if (nodes.length > 0) body.append(el("div", { class: "second-source" }, ...nodes));
+}
+const inUk = (...said: (Node | string)[][]): void => showSecond("legal", el("h4", {}, "UK companies"), ...said.map((nodes) => el("p", {}, ...nodes)));
+function showUk(asked: UkAsked): void {
+  const how = chosenSaid(ranNow.filter((r) => r.part === "register"));
+  ukNow = asked;
+  const isSame = asked.state === "failed" && kindSaidNow.includes(asked.why);
+  inUk(...(isSame ? [[ukSameReason]] : asked.said.map(piecesOf)), ...(how ? [[quiet(how)]] : []));
+}
+function showRegistry(asked: RegistryAsked): void {
+  showSecond("domains", el("p", {}, asked.said, ...(asked.state === "answered" ? [" ", link("Source", asked.url)] : [])));
+}
 /** The tile that tells the story of a part. Places have tiles of their own. */
 const TILE_OF: Record<Exclude<Part, "places" | "readback" | "sites" | "kind">, CheckId> = {
-  domains: "domains", variants: "domains", com: "domains", legal: "legal", encyclopedia: "encyclopedia", meanings: "encyclopedia", companies: "companies", code: "code", repo: "code", web: "web",
+  domains: "domains", variants: "domains", com: "domains", registry: "domains", register: "legal", legal: "legal", encyclopedia: "encyclopedia", meanings: "encyclopedia", companies: "companies", code: "code", repo: "code", web: "web",
 };
 const FOLLOW_UPS: Partial<Record<Part, string>> = {
   variants: "Follow-up, because .com cannot be registered",
   com: "Follow-up, because .com cannot be registered: what does the page there call itself?",
+  register: "Second source: the page of UK Companies House for this name. Which service can load it?",
+  registry: "Second source, because .com cannot be registered: what does the .com registry say?",
   meanings: "Follow-up, the page that lists what the name means",
   repo: "Follow-up, details of the top project",
   readback: "Follow-up, because the page has exactly this name: is the link alive?",
@@ -480,6 +503,7 @@ function callLines(row: CallRow): Node[] {
   if (row.source === "shared") return [item(`The same question was already on its way to${row.service ? "" : " a service"}${row.service && ` ${row.service}`}; ${row.outcome === "ok" || row.outcome === "not_found" ? "its answer is used here" : "it got no answer"}`)];
   const what = row.part === "places" ? ` to look for the name on ${row.place}` : row.part === "readback" ? (row.routeId.endsWith("/search") ? " to search for the page's address and read a fresh copy" : " to read the page again")
     : row.part === "com" ? (row.routeId.endsWith("/search") ? ` to search for ${row.place} and read a fresh copy` : ` to open ${row.place}`)
+    : row.part === "register" ? " to load the page of UK Companies House" : row.part === "registry" ? ` to load the registry's answer about ${row.place}`
     : row.part === "meanings" && row.routeId.includes("/summary/") ? ` to look for an entry titled ${row.about ? `“${row.about}”` : "with the name and its kind, such as “Name (company)”"}`
     : (row.part !== "encyclopedia" && row.part !== "meanings") || row.routeId.includes("{title}") ? ""
     : row.routeId.endsWith("/search") ? " to search the encyclopedia's website for the name" : " to load the encyclopedia's ordinary page";
@@ -523,7 +547,7 @@ function showChosen(part: RanRow["part"]): void {
 function whatFor(row: RanRow): string {
   if (row.part === "sites") return `looking for sites${row.step === "call" && row.about ? `: “${row.about}”` : ""}`;
   if (row.part === "kind") return row.place ? `reading the page on ${row.place} again` : `the question about the kind of thing${row.step === "call" && row.about ? `: ${row.about}` : ""}`;
-  return row.part === "readback" ? `reading the page on ${row.place} again` : row.part === "com" ? `reading the page at ${row.place}` : row.place ?? row.part;
+  return row.part === "readback" ? `reading the page on ${row.place} again` : row.part === "com" ? `reading the page at ${row.place}` : row.part === "register" ? "reading UK Companies House" : row.part === "registry" ? `asking the .com registry about ${row.place}` : row.place ?? row.part;
 }
 
 /** All that ran so far in the check on the page. */
@@ -774,8 +798,15 @@ function showAnswer(answer: FullAnswer): void {
   const { com } = answer.followUps;
   showCom(...(com ? comSaid(com) : answer.reading ? [comNext(answer.reading)] : []));
   const { kindAsked } = answer.followUps;
+  [kindSaidNow, ukNow] = ["", null];
   if (kindAsked) showKindAsked(kindAsked);
   else showOneMore(answer.asking ? [[kindNext(answer.name, answer.asking)]] : []);
+  get("uk-changed").hidden = true;
+  const { uk, registry } = answer.followUps;
+  if (uk) showUk(uk);
+  else if (answer.looking?.uk) inUk([ukNext]);
+  if (registry) showRegistry(registry);
+  else if (answer.looking?.registry) showSecond("domains", el("p", {}, registryNext(answer.looking.registry)));
   get("step").hidden = !next?.starts; // so its place is there before it begins
   showSayKind("say-kind", { kind: kindNow, places: answer.places?.length ?? 0, saved: form.hidden !== false, resting: resting.length > 0, known: next !== undefined && !next.level });
   get("kinds").hidden = get("say-kind").hidden;
@@ -820,7 +851,7 @@ function tellOnce(whys: string[]): void {
 /** What is being waited for at this moment, by its number, and since when. */
 const waits = new Map<number, { text: string; since: number }>();
 let ticking: ReturnType<typeof setInterval> | undefined;
-const STEPS: Partial<Record<Part, string>> = { variants: "similar .com names", meanings: "other meanings of the name", repo: "details of the code project", sites: "finding websites", com: "what the page at the .com calls itself", kind: "the question about the kind of thing" };
+const STEPS: Partial<Record<Part, string>> = { variants: "similar .com names", meanings: "other meanings of the name", repo: "details of the code project", sites: "finding websites", com: "what the page at the .com calls itself", kind: "the question about the kind of thing", register: "the page of UK Companies House", registry: "the answer of the .com registry" };
 function stepText({ part, place, about, service, name }: Asking & { name?: string }): string {
   if (part === "plans") return "Asking Produck's search which services can do this";
   const of = name ? ` for ${name}` : "";
@@ -891,6 +922,8 @@ function showLine(line: StreamLine, name: string, others?: KindSeen[]): void {
     case "step": return; // `followStep` shows it
     case "com": return showCom(...comSaid(line.result)); // `followStep` shows the sentences that change with it
     case "kind": return showKindAsked(line.result);
+    case "uk": return showUk(line.result); // the same
+    case "registry": return showRegistry(line.result);
     case "error": throw new Error(line.error);
   }
 }
@@ -1352,12 +1385,13 @@ async function readAdvice(address: string, show: (line: StreamLine) => void, own
  * being read. Behind it come one more question about the kind and the page at the name's own .com, which have their places already.
  */
 function followStep(answer: FullAnswer, step: Step, mine: number, own: AbortController): void {
-  const { next, name, reading, asking } = answer;
-  if (!next?.starts && !reading && !asking) return;
+  const { next, name, reading, asking, looking } = answer;
+  if (!next?.starts && !reading && !asking && !looking) return;
   stepping = own;
   let over = !next?.starts;
   let read = !reading;
   let asked = !asking;
+  let [ukRead, registryRead] = [!looking?.uk, !looking?.registry];
   let shown = answer.verdict;
   let stepped: StepResult | undefined;
   /** What the line of the step says, and whether something else has changed the advice since the check. */
@@ -1368,7 +1402,7 @@ function followStep(answer: FullAnswer, step: Step, mine: number, own: AbortCont
     shown = verdict;
   };
   const stepLine = () => (isMoved ? withoutStays(said) : said);
-  const isWhole = () => over && read && asked;
+  const isWhole = () => over && read && asked && ukRead && registryRead;
   const isDone = () => { if (isWhole()) [stepping, endStep] = [null, null]; };
   const end = (text: string) => {
     over = true;
@@ -1388,7 +1422,9 @@ function followStep(answer: FullAnswer, step: Step, mine: number, own: AbortCont
     if (!over) end(STEP_STOPPED);
     if (!read) showCom(comStopped(reading!));
     if (!asked) showOneMore([[kindStopped]]);
-    [read, asked] = [true, true];
+    if (!ukRead) inUk([ukStopped]);
+    if (!registryRead) showSecond("domains", el("p", {}, registryStopped));
+    [read, asked, ukRead, registryRead] = [true, true, true, true];
     isDone();
   };
   if (!over) startClock("step-said");
@@ -1399,6 +1435,26 @@ function followStep(answer: FullAnswer, step: Step, mine: number, own: AbortCont
       read = true;
       stayingPut(() => showLine(line, name));
       stand(showInWords(shown, line.verdict, { com: line.result }));
+      sayStepAgain();
+      return isDone();
+    }
+    if (line.type === "registry") {
+      registryRead = true;
+      stayingPut(() => showLine(line, name));
+      return isDone();
+    }
+    if (line.type === "uk") {
+      ukRead = true;
+      stayingPut(() => showLine(line, name));
+      if (line.changed) {
+        showNewAdvice(shown, line.verdict);
+        stand(line.verdict);
+        showBeside({ uk: line.result }, line.verdict);
+        get("uk-changed").textContent = ukChangedSaid(line.changed);
+        get("uk-changed").hidden = false;
+      } else stand(showInWords(shown, line.verdict, { uk: line.result }));
+      tile("legal").querySelector(".state")!.replaceChildren(word(...cellWord(line.verdict.cells.legal)));
+      showNotChecked(line.verdict.notChecked);
       sayStepAgain();
       return isDone();
     }

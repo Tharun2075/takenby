@@ -9,9 +9,10 @@ import { isSameKind, isWhere, kindRead, type Known, type Leading, startOf } from
 import { ENDS_PHRASE, isGame, kindOf } from "./meanings.ts";
 import { domainLabel, projectName, sameName, spellingsOf } from "./names.ts";
 import { CODE_PLACE } from "./needs.ts";
-import { besideChecks, codeCut, companiesCut, foundLater, hostOf, newQuestion, type Gap, LEFT_OUT, NOT_CONFIRMED, type Piece, SPOKEN, starsSaid, UNSURE, type Weights } from "./page-lines.ts";
+import { besideChecks, codeCut, companiesCut, foundLater, hostOf, newQuestion, type Gap, LEFT_OUT, NO_LEI, NO_LEI_ABROAD, NOT_CONFIRMED, type Piece, SPOKEN, starsSaid, UNSURE, type Weights } from "./page-lines.ts";
 import { countsForVerdict, projectAt, titleIs } from "./place-rule.ts";
 import { isOnPlace } from "./places.ts";
+import { stateSaid } from "./register.ts";
 import { untitled, wholeSite } from "./sites.ts";
 import { type Unchecked, uncheckedSaid, unansweredWhys } from "./unchecked.ts";
 
@@ -298,6 +299,15 @@ function weigh(given: Answer, { compared = false }: JudgeOptions = {}): { verdic
       add("note", "legal", firstRead(legal).replace(/^./, (c) => c.toUpperCase()), "https://search.gleif.org/", { holder: false, tileOnly: true });
     }
   }
+
+  // The second source for companies counts like the first and never more, so it has no part in `together` below. One company in both is told once.
+  const ukFirms = followUps.uk?.state === "answered" ? followUps.uk.companies : [];
+  const isTold = (c: { name: string }) => legal?.entities.some((e) => e.active && e.country === "GB" && e.name.toLowerCase() === c.name.toLowerCase());
+  const ukActive = ukFirms.filter((c) => c.active && !isTold(c));
+  if (ukActive[0]) {
+    const [{ name, number, url }, { length: more }] = [ukActive[0], ukActive.slice(1)];
+    add("clash", "legal", `${name} is a registered company in the UK, number ${number}${more ? `, and so ${more === 1 ? "is 1 more" : `are ${more} more`} with this name` : ""}`, url, { aside: "We did not read what the company does.", who: name });
+  } else if (ukFirms[0] && !ukFirms[0].active) add("note", "legal", `${ukFirms[0].name}, a UK company, is no longer registered: ${stateSaid(ukFirms[0])}`, ukFirms[0].url, { holder: false, tileOnly: true });
 
   // A full list without the name says nothing about what comes after it.
   const cut = { code: checks.code.state === "answered" && codeCut(checks.code.facts), companies: checks.companies.state === "answered" && companiesCut(checks.companies.facts) };
@@ -749,7 +759,7 @@ function weigh(given: Answer, { compared = false }: JudgeOptions = {}): { verdic
   const doubtful = domains?.some((d) => d.state === "held" && !taken.includes(d.domain) && !offered[d.domain]);
   const verdict: Verdict = {
     label, advice, shown, notRun, reason: `${reason}.`, line: noPage && (but || apart) ? `${NO_PAGE}${apart && `, apart from ${apart}`}${but && `, but ${but}`}${canGet}.` : `${shown}. ${reason}.`, rest, lines, taken: [...new Set([...taken, ...withSite])], ...(offerText && { offered }), uses, look, caution: CAUTION, trademarks: TRADEMARK_SEARCHES, restsOn, of: CHECK_IDS.length, reasons, missing, settled, cells, tiles,
-    notChecked: doubtful ? [...NOT_CHECKED, NOT_CONFIRMED] : NOT_CHECKED,
+    notChecked: [...(followUps.uk?.state === "answered" ? NOT_CHECKED.map((text) => (text === NO_LEI[1] ? NO_LEI_ABROAD[1] : text)) : NOT_CHECKED), ...(doubtful ? [NOT_CONFIRMED] : [])],
   };
   const whys = unansweredWhys(answer);
   if (whys) {

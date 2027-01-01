@@ -87,15 +87,15 @@ export function unansweredIn(rans: RanRow[][], parts?: Part[]): Gap[] {
   return rans.flatMap((ran) => {
     const calls = callsIn(ran, parts);
     return calls.filter((row) => row.outcome !== "ok" && !answeredAfter(row, calls)).map(({ part, place, outcome }): Gap => ({
-      what: part === "sites" ? SEEKING : part === "places" ? place! : part === "readback" || (part === "kind" && place) ? `the page on ${place}` : part === "com" ? `the page at ${place}` : part === "kind" ? PART_SAID.kind : part === "variants" ? "longer .com names" : SPOKEN[part === "meanings" ? "encyclopedia" : part === "repo" ? "code" : (part as CheckId)],
-      how: UNSENT.has(outcome) || outcome === "out_of_credits" ? "unasked" : part === "meanings" || part === "repo" || part === "readback" || part === "sites" || part === "com" || part === "kind" ? "partly" : "failed",
+      what: part === "sites" ? SEEKING : part === "places" ? place! : part === "readback" || (part === "kind" && place) ? `the page on ${place}` : part === "com" ? `the page at ${place}` : part === "kind" || part === "register" || part === "registry" ? PART_SAID[part] : part === "variants" ? "longer .com names" : SPOKEN[part === "meanings" ? "encyclopedia" : part === "repo" ? "code" : (part as CheckId)],
+      how: UNSENT.has(outcome) || outcome === "out_of_credits" ? "unasked" : part === "meanings" || part === "repo" || part === "readback" || part === "sites" || part === "com" || part === "kind" || part === "register" || part === "registry" ? "partly" : "failed",
     }));
   });
 }
 
 const DOING: Record<Part, string> = {
   domains: "looking up domains", variants: "looking up longer .com names", legal: "asking the company register", encyclopedia: "reading the encyclopedia", meanings: "reading the encyclopedia's list of meanings",
-  companies: "looking up companies", code: "looking for code projects", repo: "reading a code project's details", web: "looking for web pages", places: "searching a site", readback: "reading a page", sites: "looking for websites", com: "reading the page at the .com", kind: "asking about the kind of thing",
+  companies: "looking up companies", code: "looking for code projects", repo: "reading a code project's details", web: "looking for web pages", places: "searching a site", readback: "reading a page", sites: "looking for websites", com: "reading the page at the .com", kind: "asking about the kind of thing", register: "reading the UK company register", registry: "reading the .com registry",
 };
 /** ["One call failed.", "firecrawl timed out reading the page on a.example. Its second try answered."] */
 export function failedSaid({ service, part, place, how, caused, search, then, of }: Failure): [string, string] {
@@ -168,7 +168,7 @@ const BASIC: Part[] = ["domains", "variants", "legal", "encyclopedia", "meanings
 const ON_SITES: Part[] = ["places", "readback", "sites"];
 
 /** What comes after the checks: the page at the .com, and the question about the kind of thing. */
-export type Late = Pick<Answer["followUps"], "com" | "kindAsked">;
+export type Late = Pick<Answer["followUps"], "com" | "kindAsked" | "uk" | "registry">;
 /** The pages of exactly this name among it, by their hosts. The one at the .com has the name in its title, those to `look` at do not count, for a reason. */
 function lateHosts({ com, kindAsked }: Late): { com: string[]; look: string[]; counts: string[] } {
   const own = com?.state === "answered" && com.from !== "companies" && com.holder ? [com.domain, hostOf(com.url)] : [];
@@ -397,7 +397,7 @@ export function passedBefore({ pinnedBecause, picked: [chosen], servicesFound, p
 
 const PART_SAID: Record<Exclude<Part, "places" | "readback" | "com">, string> = {
   domains: "domains", variants: "longer .com names", legal: "the company register", encyclopedia: "the encyclopedia", meanings: "other meanings of the name",
-  companies: "companies", code: "code projects", repo: "project details", web: "web mentions", sites: "finding websites", kind: "the question about the kind of thing",
+  companies: "companies", code: "code projects", repo: "project details", web: "web mentions", sites: "finding websites", kind: "the question about the kind of thing", register: "the UK company register", registry: "the .com registry",
 };
 const askedFor = ({ part, place }: RanRow): string => (part === "places" ? place! : part === "readback" || (part === "kind" && place) ? `the page on ${place}` : part === "com" ? `the page at ${place}` : PART_SAID[part]);
 const once = (all: string[]) => [...new Set(all)];
@@ -470,6 +470,9 @@ export function servicesSaid(ran: RanRow[]): string[] {
 export const offeredSaid = ({ servicesFound }: Pick<SearchRow, "servicesFound">): string =>
   `${count(servicesFound.length, "service")} offered${servicesFound.length > 0 ? `, best first: ${servicesFound.map((service, i) => `${service} (${i + 1})`).join(", ")}` : ""}.`;
 
+/** One of these two, by whether the UK register was read. */
+export const NO_LEI: [short: string, text: string] = ["companies without an LEI", "The company register covers only companies with an LEI, a number mostly held by those that trade on financial markets."];
+export const NO_LEI_ABROAD: [short: string, text: string] = ["companies outside the UK without an LEI", "Outside the UK, companies without an LEI are not checked. An LEI is a number mostly held by those that trade on financial markets. For the UK we searched Companies House."];
 /** What is never checked: the short name for the closed line, and the sentence inside. */
 export const LEFT_OUT: [short: string, text: string][] = [
   ["trademarks", "Trademark registers are not searched."],
@@ -477,14 +480,14 @@ export const LEFT_OUT: [short: string, text: string][] = [
   ["social media", "Social media handles are not checked."],
   ["app stores", "App stores' own lists are not checked."],
   [".in domains", ".in domains are not checked, because the registrar's answer about them says nothing: even invented names come back as not available."],
-  ["companies without an LEI", "The company register covers only companies with an LEI, a number mostly held by those that trade on financial markets."],
+  NO_LEI,
 ];
 /** Said only while a domain is on the page of which no website is known. */
 export const NOT_CONFIRMED = "\"Cannot be registered\" is the registrar's answer about a domain. It can also mean that the registrar could not confirm the domain just then.";
 /** Said only where websites were searched. */
 export const INDEX_ONLY = "Most places are looked up in a web search index, not in the site's own list. \"No page found\" does not mean that nobody uses the name there.";
 export function notCheckedLine(texts: string[]): string {
-  const short = new Map([...LEFT_OUT, ["doubtful domain answers", NOT_CONFIRMED], ["websites' own lists", INDEX_ONLY]].map(([s, t]) => [t, s]));
+  const short = new Map([...LEFT_OUT, NO_LEI_ABROAD, ["doubtful domain answers", NOT_CONFIRMED], ["websites' own lists", INDEX_ONLY]].map(([s, t]) => [t, s]));
   return `Not checked: ${texts.map((text) => {
     const name = short.get(text);
     if (!name) throw new Error(`no short name for "${text}"`);
@@ -586,6 +589,15 @@ export const tooEarly = (seconds: number): string => `Not yet: it can work in ${
 /** While the page at the name's own .com is still to be read. The advice does not wait for it. */
 export const comNext = (domain: string): string => `We quote here what the page at ${domain} calls itself, as soon as it is read. The advice does not wait for it.`;
 export const comStopped = (domain: string): string => `The page at ${domain} was not read, because the check ended before that. That tells nothing about the name.`;
+/** While the two registers are still to be read. The advice does not wait for them. */
+export const ukNext = "We are still to read UK Companies House for this name. The advice does not wait for it.";
+export const registryNext = (domain: string): string => `We are still to ask the .com registry about ${domain}. The advice does not wait for it.`;
+export const ukStopped = "UK Companies House was not read, because the check ended before that. That says nothing about the name.";
+/** The question about the kind was left out for the same reason, and that is on the page in full. */
+export const ukSameReason = "UK Companies House was not read either, for the same reason as the question about the kind. That says nothing about the name.";
+export const registryStopped = "The .com registry was not read, because the check ended before that.";
+/** Said where a late finding has changed the advice. */
+export const ukChangedSaid = (changed: NonNullable<StepResult["changed"]>): string => `UK Companies House has a company with exactly this name. ${changedSaid(changed)}`;
 /** While the question about the kind of thing is still under way. The advice does not wait for it. */
 export const kindNext = (name: string, kind: string): string => `We put one more question to the web: is there ${oneKind(kind)} called ${name}? The advice does not wait for it.`;
 export const kindStopped = "It stopped before it was done. That says nothing about the name.";

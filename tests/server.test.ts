@@ -3,7 +3,7 @@ import { request } from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, test } from "node:test";
 import { createApp } from "../src/server.ts";
-import { setup } from "./helpers.ts";
+import { setup, lastBeforeSecond } from "./helpers.ts";
 
 const open: { close(): void }[] = [];
 after(() => open.forEach((s) => s.close()));
@@ -53,8 +53,8 @@ test("A3 the stream sends each result as a line, then the full answer, and last 
   const lines = (await response.text()).trim().split("\n").map((l) => JSON.parse(l));
   assert.equal(lines.filter((l) => l.type === "check").length, 6);
   const done = lines.findIndex((l) => l.type === "done");
-  assert.equal(lines.at(-1).type, "com");
-  assert.ok(lines.slice(done + 1).every((l) => ["asking", "over", "ran", "com"].includes(l.type)));
+  assert.equal(lastBeforeSecond(lines).type, "com");
+  assert.ok(lines.slice(done + 1).every((l) => ["asking", "over", "ran", "com", "uk", "registry"].includes(l.type)));
   assert.equal(lines[done].answer.verdict.label, "Avoid");
 });
 
@@ -79,7 +79,7 @@ test("A6 the verdict comes with the first strong holder, once, before the end, a
 test("simultaneous checks of one name ask each service once", async () => {
   const { base, sent } = await start();
   await Promise.all([1, 2, 3].map(async () => (await fetch(`${base}/api/check?name=Zuvaqen`)).text()));
-  assert.equal(sent.length, 6);
+  assert.equal(sent.length, 7, "the six checks and the UK register");
 });
 
 test("A4 the page and its files hold no key, and nothing else is served", async () => {

@@ -16,7 +16,7 @@ import { ROUTER_DOWN } from "../src/reliability.ts";
 import type { FullAnswer, StreamLine } from "../src/server.ts";
 import { judge } from "../src/verdict.ts";
 import { browser, found } from "./browser.ts";
-import { onClock, opened, reply, type Sent, setup } from "./helpers.ts";
+import { onClock, opened, reply, type Sent, setup, isSecond, lastBeforeSecond } from "./helpers.ts";
 import { answerOf, DEFAULTS, invented, pause, usual, USUAL, type WorldOptions } from "./holders.ts";
 
 const open: { close(): void }[] = [];
@@ -47,19 +47,19 @@ test("CP1 a single name whose .com is held: after the advice one paid call reads
   const w = await world();
   const { lines, answer } = await w.check("name=Zuvaqen");
   const at = types(lines).indexOf("done");
-  assert.ok(lines.slice(at + 1).every((l) => ["asking", "over", "ran", "com"].includes(l.type)));
-  assert.deepEqual([answer.reading, lines.at(-1)!.type, w.onCom().length, w.paid().length], ["zuvaqen.com", "com", 1, 3]);
+  assert.ok(lines.slice(at + 1).every((l) => ["asking", "over", "ran", "com", "uk", "registry"].includes(l.type)));
+  assert.deepEqual([answer.reading, lastBeforeSecond(lines).type, w.onCom().length, w.paid().length], ["zuvaqen.com", "com", 1, 5]);
   assert.equal(comIn(lines)!.result.said, "zuvaqen.com opens a page titled “Zuvaqen: garden tools”.");
-  assert.equal(DEFAULTS.daily - (await w.credits.left()).left, 3, "and all three are counted");
+  assert.equal(DEFAULTS.daily - (await w.credits.left()).left, 5, "and all five are counted: two checks, this page and the two second sources");
   // Both checks that may know it have ended before anybody is asked.
-  assert.ok(w.sent.findIndex(isCom) === w.sent.length - 1);
+  assert.ok(w.sent.findIndex(isCom) === w.sent.length - 3);
 });
 
 test("CP2 no page is read when the .com can be registered or nobody said, and never for several names", async () => {
   const free = await invented();
   open.push(free);
   const { lines, answer } = await free.check("name=Zuvaqen");
-  assert.deepEqual([lines.at(-1)!.type, answer.reading, answer.followUps.com, free.paid().length], ["done", undefined, undefined, 2]);
+  assert.deepEqual([lastBeforeSecond(lines).type, answer.reading, answer.followUps.com, free.paid().length], ["done", undefined, undefined, 3]);
   const w = await world({ override: (s) => (s.route_id.startsWith("vercel") ? reply(500, null) : undefined), limits: ROOMY });
   assert.equal((await w.json("check?name=Zuvaqen")).followUps.com, undefined, "the registrar did not answer");
   const many = await world({ limits: ROOMY });
@@ -87,7 +87,7 @@ test("CP3 what a check has found at exactly this address is used and named, and 
     const { lines, answer } = await w.check("name=Zuvaqen");
     const com = answer.followUps.com ?? comIn(lines)!.result;
     assert.deepEqual([com.said, w.onCom().length], [said, asked]);
-    if (asked === 0) assert.deepEqual([lines.at(-1)!.type, answer.reading, w.paid().length], ["done", undefined, 2], "it is there with the advice");
+    if (asked === 0) assert.deepEqual([lastBeforeSecond(lines).type, answer.reading, w.paid().filter((s) => !isSecond(s)).length], ["done", undefined, 2], "it is there with the advice");
   }
 });
 
@@ -234,7 +234,7 @@ test("CP7 only a title with exactly this name stands under who holds it, and the
 test("CP8 the record shows the search, the service, why, the time and the paid tries, and the JSON answer holds it all", async () => {
   const w = await world();
   const { lines } = await w.check("name=Zuvaqen");
-  const rows = lines.slice(types(lines).indexOf("done")).flatMap((l) => (l.type === "ran" ? [l.row] : []));
+  const rows = lines.slice(types(lines).indexOf("done")).flatMap((l) => (l.type === "ran" && l.row.part === "com" ? [l.row] : []));
   const [search, call] = rows as [SearchRow, CallRow];
   assert.deepEqual([rows.length, search.step, search.part, search.place, call.step, call.part, call.place, call.service, call.paid, call.attempts.length, call.outcome], [2, "search", "com", "zuvaqen.com", "call", "com", "zuvaqen.com", "firecrawl", 1, 1, "ok"]);
   assert.ok(search.servicesFound.length > 0 && search.picked[0]!.service === call.service && search.picked[0]!.why !== "" && call.ms >= 0);
@@ -271,12 +271,12 @@ test("CP9 text of the page is one line of text, cut, and cannot end its own quot
 
 // ---- Money and limits --------------------------------------------------------
 
-test("CP10 paid calls: 3 for a name alone, 2 when a check knows it, 12 with the usual step, and never more than 2 for this page", async () => {
+test("CP10 paid calls: 5 for a name alone, 4 when a check knows it, 14 with the usual step, and never more than 2 for this page", async () => {
   const [name] = Object.keys(USUAL);
   const answers = usual();
   const step = await world({ limits: ROOMY, override: (s) => answers(s) });
   const { lines } = await step.check(`name=${name}&step=1`);
-  assert.deepEqual([types(lines).includes("step"), lines.at(-1)!.type, step.paid().length, step.onCom().length], [true, "com", 12, 1]);
+  assert.deepEqual([types(lines).includes("step"), lastBeforeSecond(lines).type, step.paid().length, step.onCom().length], [true, "com", 14, 1]);
   assert.ok(types(lines).indexOf("step") < types(lines).indexOf("com"));
   const roomy = { limits: ROOMY, gate: { atOnce: 5, balance: 100_000 } };
   for (const [what, answer] of [["500", () => reply(500, null)], ["429", () => reply(429, null)], ["401", () => reply(401, null)], ["nothing that can be read", () => reply(200, {})], ["an empty answer", () => reply(200, null)]] as const) {
@@ -305,12 +305,12 @@ test("CP11 the highest of all: every call of the step and of the page fails, and
   await w.check("name=Velmora&step=1");
   assert.equal(w.onCom().length, 2);
   assert.ok(w.paid().filter(isStep).length <= 13);
-  assert.ok(w.paid().length <= 2 + 15 + 2);
+  assert.ok(w.paid().length <= 2 + 15 + 2 + 2 + 1);
 });
 
 test("CP12 it never takes a try that the six checks or the step could need: the step comes first and goes on as without it", async () => {
   const order: string[] = [];
-  const w = await world({ override: (s) => { order.push(isCom(s) ? "com" : "other"); return undefined; } });
+  const w = await world({ override: (s) => { if (!isSecond(s)) order.push(isCom(s) ? "com" : "other"); return undefined; } });
   const alone = await invented({ override: (s) => (s.route_id.startsWith("vercel") ? held()(s) : undefined) });
   open.push(alone);
   const [one, two] = [await w.check("name=Velmora&step=1"), await alone.check("name=Velmora&step=1")];
@@ -427,7 +427,7 @@ test("CP18 the .com is that of the domains check, also for a name with two spell
 });
 
 test("CP20 how often, when the page is opened each time: the numbers in the details are those of the limits", async () => {
-  const [each, six, highest] = [12, 2, 15];
+  const [each, six, highest] = [14, 2, 15];
   const names = (room: number) => Math.floor((room - six - highest) / each) + 1;
   const [visitor, day, event] = [names(DEFAULTS.visitor - DEFAULTS.visitorPlain), names(DEFAULTS.daily - DEFAULTS.plain), names(DEFAULTS.event - DEFAULTS.plain)];
   const details = readFileSync(new URL("../docs/DETAILS.md", import.meta.url), "utf8").replace(/\s+/g, " ");

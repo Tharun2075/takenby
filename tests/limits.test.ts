@@ -39,7 +39,7 @@ const from = (address: string) => ({ "cf-connecting-ip": address });
 const restingIn = (body: any): string[] => [...Object.entries<any>(body.checks), ...(body.places ?? []).map((p: any) => [p.place, p])].filter(([, r]) => r.resting).map(([id]) => id);
 
 test("H1 the eleventh check from one visitor still gets its free checks, and another visitor gets all", async () => {
-  const { get, sent } = await start({ visitor: 20 }); // companies and web are paid, the rest is free
+  const { get, sent } = await start({ visitor: 20, visitorPlain: 20 }); // companies and web are paid, the rest is free, and the second sources never use the part for plain names
   for (let i = 1; i <= 10; i++) assert.deepEqual(restingIn((await get(`/api/check?name=Made${i}`, from("203.0.113.7"))).body), [], `check ${i}`);
   const eleventh = await get("/api/check?name=Made11", from("203.0.113.7"));
   assert.equal(eleventh.status, 200);
@@ -65,8 +65,8 @@ test("H1 the free checks are shared by all, so one visitor may have only so many
 test("H2 each paid call is counted when it is made, so eight checks at once cannot pass a visitor's limit", async () => {
   const one = await start({ visitor: 14 });
   assert.equal((await one.get("/api/check?name=Made&places=a.com,b.com,c.com,d.com,e.com")).status, 200);
-  assert.equal(one.sent.filter(isPaid).length, 7, "nothing was found, so no page was read again");
-  assert.deepEqual(restingIn((await one.get("/api/check?name=Four&places=a.com")).body), [], "7 of 14 are used, not 12");
+  assert.equal(one.sent.filter(isPaid).length, 8, "nothing was found, so no page was read again; the last one is the UK register");
+  assert.deepEqual(restingIn((await one.get("/api/check?name=Four&places=a.com")).body), [], "8 of 14 are used, not 12");
 
   const { get, sent } = await start({ visitor: 30 });
   const places = "&places=a.com,b.com,c.com,d.com,e.com";
@@ -76,7 +76,7 @@ test("H2 each paid call is counted when it is made, so eight checks at once cann
 });
 
 test("H2 a paid call that is tried again, or moves to a second service, counts too", async () => {
-  const { get, sent } = await start({ visitor: 9, override: (s) => (s.route_id.startsWith("tavily") ? reply(500, null) : undefined) });
+  const { get, sent } = await start({ visitor: 9, visitorPlain: 9, override: (s) => (s.route_id.startsWith("tavily") ? reply(500, null) : undefined) });
   // companies 1, web 2 tries and 1 at the second service: 4, while 2 were expected.
   assert.deepEqual(restingIn((await get("/api/check?name=One")).body), []);
   assert.equal(sent.filter(isPaid).length, 4);

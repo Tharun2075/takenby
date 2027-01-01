@@ -1,0 +1,243 @@
+{
+ "ch-firecrawl": {
+  "result": {
+   "route_id": "firecrawl:post:/scrape",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json"
+   },
+   "body": {
+    "data": {
+     "markdown": "- ### [NOTION LIMITED](https://find-and-update.company-information.service.gov.uk/company/04422370 \"View company\")\n\n\nMatching previous names:\n\nNOTION 2XL LIMITED\n\n04422370 - Incorporated on 23 April 2002\n\n1 Invented Street, Testtown, ZZ1 1ZZ\n\n- ### [NOTION ACCOUNTANCY LTD](https://find-and-update.company-information.service.gov.uk/company/08480860 \"View company\")\n\n\n08480860 - Incorporated on 9 April 2013\n\n1 Invented Street, Testtown, ZZ1 1ZZ\n\n- ### [NOTION AERIALS LTD](https://find-and-update.company-information.service.gov.uk/company/SC778846 \"View company\")\n\n\nSC778846 - Incorporated on 11 August 2023\n\n1 Invented Street, Testtown, ZZ1 1ZZ\n\n- ### [NOTION AMBER I LP](https://find-and-update.company-information.service.gov.uk/company/SL025863 \"View company\")\n\n\nSL025863 - Registered on 5 April 2016\n\n1 Invented Street, Testtown, ZZ1 1ZZ\n\n- ### [NOTION AMBER I CARRIED INTEREST LP](https://find-and-update.company-information.service.gov.uk/company/SL025859 \"View company\")\n\n\nSL025859 - Registered on 4 April 2016\n\n1 Invented Street, Testtown, ZZ1 1ZZ\n\n- ### [NOTION AMBER I GENERAL PARTNER LLP](https://find-and-update.company-information.service.gov.uk/company/SO305615 \"View company\")\n\n\nSO305615 - Incorporated on 24 February 2016\n\n1 Invented Street, Testtown, ZZ1 1ZZ\n\n- ### [NOTION ARCHITECTS LTD](https://find-and-update.company-information.service.gov.uk/company/14028708 \"View company\")\n\n\n14028708 - Incorporated on 6 April 2022\n\n1 Invented Street, Testtown, ZZ1 1ZZ\n\n- ### [NOTION B LIMITED](https://find-and-update.company-information.service.gov.uk/company/09097658 \"View company\")\n\n\n09097658 - Incorporated on 23 June 2014\n\n1 Invented Street, Testtown, ZZ1 1ZZ\n\n- ### [NOTION BARS LTD](https://find-and-update.company-information.service.gov.uk/company/12931904 \"View company\")\n\n\n12931904 - Incorporated on 6 October 2020\n\n1 Invented Street, Testtown, ZZ1 1ZZ\n\n- ### [NOTION CAPITAL LIMITED](https://find-and-update.company-information.service.gov.uk/company/06877570 \"View company\")\n\n\n06877570 - Incorporated on 15 April 2009\n\n1 Invented Street, Testtown, ZZ1 1ZZ\n\n- ### [NOTION CAPITAL ADVISORS LLP](https://find-and-update.company-information.service.gov.uk/company/OC345114 \"View company\")\n\n\nOC345114 - Incorporated on 22 April 2009\n\n1 Invented Street, Testtown, ZZ1 1ZZ\n\n- ### [NOTION CAPITAL CARRIED INTEREST GP LLP](https://find-and-update.company-information.service.gov.uk/company/SO305290 \"View company\")\n\n\nSO305290 - Incorporated on 25 March 2015\n\n1 Invented Street, Testtown, ZZ1 1ZZ\n\n- ### [NOTION CAPITAL CO-INVESTMENT PARTNER LLP](https://find-and-update.company-information.service.gov.uk/company/OC371867 \"View company\")\n\n\nOC371867 - Incorporated on 27 January 2012\n\n1 Invented Street, Testtown, ZZ1 1ZZ\n\n- ### [NOTION CAPITAL III LP](https://find-and-update.company-information.service.gov.uk/company/LP016666 \"View company\")\n\n\nLP016666 - Registered on 26 May 2015\n\n1 Invented Street, Testtown, ZZ1 1ZZ\n\n- ### [NOTION CAPITAL III CARRIED INTEREST LP](https://find-and-update.company-information.service.gov.uk/company/SL020760 \"View company\")\n\n\nSL020760 - Registered on 21 May 2015\n\n1 Invented Street, Testtown, ZZ1 1ZZ\n\n- ### [NOTION CAPITAL III CARRIED INTEREST GP LLP](https://find-and-update.company-information.service.gov.uk/company/SO305357 \"View company\")\n\n\nSO305357 - Incorporated on 19 May 2015\n\n1 Invented Street, Testtown, ZZ1 1ZZ\n\n- ### [NOTION CAPITAL III CO-INVESTMENT LLP](https://find-and-update.company-information.service.gov.uk/company/OC399966 \"View company\")\n\n\nOC399966 - Incorporated on 18 May 2015\n\n1 Invented Street, Testtown, ZZ1 1ZZ\n\n- ### [NOTION CAPITAL III GP LLP](https://find-and-update.company-information.service.gov.uk/company/OC399964 \"View company\")\n\n\nOC399964 - Incorporated on 18 May 2015\n\n1 Invented Street, Testtown, ZZ1 1ZZ\n\n- ### [NOTION CAPITAL IV LP](https://find-and-update.company-information.service.gov.uk/company/LP020208 \"View company\")\n\n\nLP020208 - Registered on 1 May 2019\n\n1 Invented Street, Testtown, ZZ1 1ZZ\n\n- ### [NOTION CAPITAL IV CARRIED INTEREST LP](https://find-and-update.company-information.service.gov.uk/company/SL033780 \"View company\")\n\n\nSL033780 - Registered on 22 May 2019\n\n1 Invented Street, Testtown, ZZ1 1ZZ",
+     "metadata": {
+      "cacheState": "miss",
+      "concurrencyLimited": false,
+      "contentType": "text/html;charset=UTF-8",
+      "description": "Free company information from Companies House including registered office address, filing history, accounts, annual return, officers, charges, business activity",
+      "favicon": "https://d1ath8a41bkzd4.cloudfront.net/images/govuk-frontend/v5.11.0/rebrand/favicon.ico",
+      "format-detection": "telephone=no",
+      "headings": [
+       {
+        "level": 2,
+        "text": "Cookies on Companies House services"
+       },
+       {
+        "level": 1,
+        "text": "Search results"
+       },
+       {
+        "level": 2,
+        "text": "Company results"
+       },
+       {
+        "level": 3,
+        "text": "NOTION LIMITED"
+       },
+       {
+        "level": 3,
+        "text": "NOTION ACCOUNTANCY LTD"
+       },
+       {
+        "level": 3,
+        "text": "NOTION AERIALS LTD"
+       },
+       {
+        "level": 3,
+        "text": "NOTION AMBER I LP"
+       },
+       {
+        "level": 3,
+        "text": "NOTION AMBER I CARRIED INTEREST LP"
+       },
+       {
+        "level": 3,
+        "text": "NOTION AMBER I GENERAL PARTNER LLP"
+       },
+       {
+        "level": 3,
+        "text": "NOTION ARCHITECTS LTD"
+       },
+       {
+        "level": 3,
+        "text": "NOTION B LIMITED"
+       },
+       {
+        "level": 3,
+        "text": "NOTION BARS LTD"
+       },
+       {
+        "level": 3,
+        "text": "NOTION CAPITAL LIMITED"
+       },
+       {
+        "level": 3,
+        "text": "NOTION CAPITAL ADVISORS LLP"
+       },
+       {
+        "level": 3,
+        "text": "NOTION CAPITAL CARRIED INTEREST GP LLP"
+       },
+       {
+        "level": 3,
+        "text": "NOTION CAPITAL CO-INVESTMENT PARTNER LLP"
+       },
+       {
+        "level": 3,
+        "text": "NOTION CAPITAL III LP"
+       },
+       {
+        "level": 3,
+        "text": "NOTION CAPITAL III CARRIED INTEREST LP"
+       },
+       {
+        "level": 3,
+        "text": "NOTION CAPITAL III CARRIED INTEREST GP LLP"
+       },
+       {
+        "level": 3,
+        "text": "NOTION CAPITAL III CO-INVESTMENT LLP"
+       },
+       {
+        "level": 3,
+        "text": "NOTION CAPITAL III GP LLP"
+       },
+       {
+        "level": 3,
+        "text": "NOTION CAPITAL IV LP"
+       },
+       {
+        "level": 3,
+        "text": "NOTION CAPITAL IV CARRIED INTEREST LP"
+       },
+       {
+        "level": 2,
+        "text": "Support links"
+       }
+      ],
+      "indexId": "ee21dee1-a051-4b74-9d66-38d7cd14cd18",
+      "language": "en",
+      "markdownSource": "html-conversion",
+      "og:image": "//d1ath8a41bkzd4.cloudfront.net/images/govuk-frontend/v5.11.0/rebrand/govuk-opengraph-image.png",
+      "ogImage": "//d1ath8a41bkzd4.cloudfront.net/images/govuk-frontend/v5.11.0/rebrand/govuk-opengraph-image.png",
+      "proxyUsed": "basic",
+      "robots": "noindex",
+      "scrapeId": "01a2cf31-b017-719b-af29-7ed98a8e6600",
+      "sourceURL": "https://find-and-update.company-information.service.gov.uk/search/companies?q=notion",
+      "statusCode": 200,
+      "theme-color": "#1d70b8",
+      "timezone": "America/New_York",
+      "title": "Company search results - Find and update company information - GOV.UK",
+      "url": "https://find-and-update.company-information.service.gov.uk/search/companies?q=notion",
+      "viewport": "width=device-width, initial-scale=1"
+     }
+    },
+    "success": true
+   },
+   "body_truncated": false,
+   "validation_warnings": [],
+   "latency_ms": 2321
+  },
+  "error": null,
+  "logs": [],
+  "latency_ms": 3417
+ },
+ "ch-tavily": {
+  "result": {
+   "route_id": "tavily:post:/extract",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json"
+   },
+   "body": {
+    "failed_results": [],
+    "request_id": "030ff19b-47b2-40f5-9e74-df5b98a3c18c",
+    "response_time": 1.02,
+    "results": [
+     {
+      "images": [],
+      "raw_content": "## Cookies on Companies House services\n\nWe use some essential cookies to make our services work.\n\nWe'd also like to use analytics cookies so we can understand how you use our services and to make improvements.\n\nYou've accepted analytics cookies. You can [change your cookie settings](/help/cookies) at any time.\n\nYou've rejected analytics cookies. You can [change your cookie settings](/help/cookies) at any time.\n\n## Cookies on Companies House services\n\nWe use cookies to make our services work and collect analytics information. To accept or reject analytics cookies, turn on JavaScript in your browser settings and reload this page.\n\nPlease press ENTER to search\n\n# Search results\n\n## Company results\n\n### [GHOST TYRES LTD](/company/14176881 \"View company\")\n\n14176881 - Incorporated on 16 June 2022\n\n1 Invented Street, Testtown, ZZ1 1ZZ\n\n## Support links\n\n![](https://livechgci.matomo.cloud/piwik.php?idsite=2)\n\n![](https://livechgci.matomo.cloud/piwik.php?idsite=2)",
+      "title": "Company search results - Find and update company information - GOV.UK",
+      "url": "https://find-and-update.company-information.service.gov.uk/search/companies?q=ghostty"
+     }
+    ]
+   },
+   "body_truncated": false,
+   "validation_warnings": [],
+   "latency_ms": 1694
+  },
+  "error": null,
+  "logs": [],
+  "latency_ms": 2949
+ },
+ "ch-exa": {
+  "result": {
+   "route_id": "exa:post:/contents",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json"
+   },
+   "body": {
+    "request_id": "bfcede38c33031b5fc96641b199e3968",
+    "results": [
+     {
+      "author": null,
+      "favicon": "https://d1ath8a41bkzd4.cloudfront.net/images/govuk-frontend/v5.11.0/rebrand/favicon.ico",
+      "id": "https://find-and-update.company-information.service.gov.uk/search/companies?q=ghostty",
+      "image": "https://d1ath8a41bkzd4.cloudfront.net/images/govuk-frontend/v5.11.0/rebrand/govuk-opengraph-image.png",
+      "text": "Company search results - Find and update company information - GOV.UK\n\n# Search results \n\n## Company results\n\n- ### GHOST TYRES LTD \n\n 14176881 - Incorporated on 16 June 2022 \n\n1 Invented Street, Testtown, ZZ1 1ZZ\n\n© Crown copyright",
+      "title": "Company search results - Find and update company information - GOV.UK",
+      "url": "https://find-and-update.company-information.service.gov.uk/search/companies?q=ghostty"
+     }
+    ],
+    "searchTime": 958.890359,
+    "statuses": [
+     {
+      "id": "https://find-and-update.company-information.service.gov.uk/search/companies?q=ghostty",
+      "source": "crawled",
+      "status": "success"
+     }
+    ]
+   },
+   "body_truncated": false,
+   "validation_warnings": [],
+   "latency_ms": 1888
+  },
+  "error": null,
+  "logs": [],
+  "latency_ms": 3051
+ },
+ "rdap-firecrawl": {
+  "result": {
+   "route_id": "firecrawl:post:/scrape",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json"
+   },
+   "body": {
+    "data": {
+     "markdown": "{\"objectClassName\":\"domain\",\"handle\":\"2423433449\\_DOMAIN\\_COM-VRSN\",\"ldhName\":\"GHOSTTY.COM\",\"links\":\\[{\"value\":\"https:\\\\/\\\\/rdap.verisign.com\\\\/com\\\\/v1\\\\/domain\\\\/ghostty.com\",\"rel\":\"self\",\"href\":\"https:\\\\/\\\\/rdap.verisign.com\\\\/com\\\\/v1\\\\/domain\\\\/ghostty.com\",\"type\":\"application\\\\/rdap+json\"},{\"value\":\"https:\\\\/\\\\/rdap.verisign.com\\\\/com\\\\/v1\\\\/domain\\\\/ghostty.com\",\"rel\":\"related\",\"href\":\"https:\\\\/\\\\/rdap.atom.com\\\\/domain\\\\/GHOSTTY.COM\",\"type\":\"application\\\\/rdap+json\"}\\],\"status\":\\[\"client transfer prohibited\"\\],\"entities\":\\[{\"objectClassName\":\"entity\",\"handle\":\"4547\",\"roles\":\\[\"registrar\"\\],\"links\":\\[{\"href\":\"http:\\\\/\\\\/Atom.com\",\"type\":\"text\\\\/html\",\"value\":\"https:\\\\/\\\\/rdap.atom.com\\\\/\",\"rel\":\"about\"}\\],\"publicIds\":\\[{\"type\":\"IANA Registrar ID\",\"identifier\":\"4547\"}\\],\"vcardArray\":\\[\"vcard\",\\[\\[\"version\",{},\"text\",\"4.0\"\\],\\[\"fn\",{},\"text\",\"Atom.com Domains LLC\"\\]\\]\\],\"entities\":\\[{\"objectClassName\":\"entity\",\"roles\":\\[\"abuse\"\\],\"vcardArray\":\\[\"vcard\",\\[\\[\"version\",{},\"text\",\"4.0\"\\],\\[\"fn\",{},\"text\",\"\"\\],\\[\"tel\",{\"type\":\"voice\"},\"uri\",\"tel:+1.5550100\"\\],\\[\"email\",{},\"text\",\"abuse@registrar.example\"\\]\\]\\]}\\]}\\],\"events\":\\[{\"eventAction\":\"registration\",\"eventDate\":\"2019-08-14T20:27:44Z\"},{\"eventAction\":\"expiration\",\"eventDate\":\"2027-08-14T20:27:44Z\"},{\"eventAction\":\"last changed\",\"eventDate\":\"2026-03-27T22:10:28Z\"},{\"eventAction\":\"last update of RDAP database\",\"eventDate\":\"2027-01-01T03:01:08Z\"}\\],\"secureDNS\":{\"delegationSigned\":false},\"nameservers\":\\[{\"objectClassName\":\"nameserver\",\"ldhName\":\"NS1.ATOM.COM\"},{\"objectClassName\":\"nameserver\",\"ldhName\":\"NS2.ATOM.COM\"}\\],\"rdapConformance\":\\[\"rdap\\_level\\_0\",\"icann\\_rdap\\_technical\\_implementation\\_guide\\_1\",\"icann\\_rdap\\_response\\_profile\\_1\"\\],\"notices\":\\[{\"title\":\"Terms of Service\",\"description\":\\[\"Service subject to Terms of Use.\"\\],\"links\":\\[{\"href\":\"https:\\\\/\\\\/www.verisign.com\\\\/domain-names\\\\/registration-data-access-protocol\\\\/terms-service\\\\/index.xhtml\",\"type\":\"text\\\\/html\",\"value\":\"https:\\\\/\\\\/rdap.verisign.com\\\\/com\\\\/v1\\\\/domain\\\\/ghostty.com\",\"rel\":\"terms-of-service\"}\\]},{\"title\":\"Status Codes\",\"description\":\\[\"For more information on domain status codes, please visit https:\\\\/\\\\/icann.org\\\\/epp\"\\],\"links\":\\[{\"href\":\"https:\\\\/\\\\/icann.org\\\\/epp\",\"type\":\"text\\\\/html\",\"value\":\"https:\\\\/\\\\/rdap.verisign.com\\\\/com\\\\/v1\\\\/domain\\\\/ghostty.com\",\"rel\":\"glossary\"}\\]},{\"title\":\"RDDS Inaccuracy Complaint Form\",\"description\":\\[\"URL of the ICANN RDDS Inaccuracy Complaint Form: https:\\\\/\\\\/icann.org\\\\/wicf\"\\],\"links\":\\[{\"href\":\"https:\\\\/\\\\/icann.org\\\\/wicf\",\"type\":\"text\\\\/html\",\"value\":\"https:\\\\/\\\\/rdap.verisign.com\\\\/com\\\\/v1\\\\/domain\\\\/ghostty.com\",\"rel\":\"help\"}\\]}\\]}",
+     "metadata": {
+      "cacheState": "miss",
+      "concurrencyLimited": false,
+      "contentType": "application/rdap+json",
+      "indexId": "d6182d70-3109-4f0a-925e-7081231d3cca",
+      "markdownSource": "html-conversion",
+      "proxyUsed": "basic",
+      "scrapeId": "01a2cf31-e5d5-7578-a6de-402832f9967d",
+      "sourceURL": "https://rdap.verisign.com/com/v1/domain/ghostty.com",
+      "statusCode": 200,
+      "timezone": "America/New_York",
+      "url": "https://rdap.verisign.com/com/v1/domain/ghostty.com"
+     }
+    },
+    "success": true
+   },
+   "body_truncated": false,
+   "validation_warnings": [],
+   "latency_ms": 980
+  },
+  "error": null,
+  "logs": [],
+  "latency_ms": 3244
+ }
+}

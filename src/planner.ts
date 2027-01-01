@@ -147,8 +147,8 @@ export function searchScript(need: Need): string {
 const pathWords = (path: string) => path.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().split(/[^a-z]+/);
 const WRITE_WORDS = ["delete", "remove", "create", "update", "send"];
 /** We only read. A GET may still change something, and a POST is used only where its address says that it is a question. */
-const isReading = (method: string, path: string) => !pathWords(path).some((word) => WRITE_WORDS.includes(word))
-  && (method === "GET" || (method === "POST" && /\/(?:search|scrape|query|lookup|autocomplete)$/.test(path)));
+const isReading = (method: string, path: string, also?: RegExp) => !pathWords(path).some((word) => WRITE_WORDS.includes(word))
+  && (method === "GET" || (method === "POST" && /\/(?:search|scrape|query|lookup|autocomplete)$/.test(path)) || (method === "POST" && also?.test(path) === true));
 
 type Route = SearchFacts["routes"][number];
 /** How a found route can answer the need, or why it cannot. */
@@ -156,7 +156,7 @@ function fit(need: Need, route: Route, place: string | undefined): { way: Way; i
   const { auth, schema, method, path, host } = route;
   if (!CALLABLE.includes(auth)) return "this route of theirs needs an account; others of the same service may not";
   if (!schema || !method || !path) return "its description could not be read";
-  if (!isReading(method, path)) return "it may change something, and we only read";
+  if (!isReading(method, path, need.alsoReads)) return "it may change something, and we only read";
   const address = URL.parse(`https://${host}`);
   if (address?.username || address?.password) return "its address holds a login";
   let misfit = "";

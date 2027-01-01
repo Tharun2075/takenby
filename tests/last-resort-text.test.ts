@@ -9,7 +9,7 @@ const DETAILS = read("docs/DETAILS.md");
 
 test("LR1 the details name every written-down route, for each need, and no other", () => {
   const FOR = {
-    domains: "domains and longer .com names", legal: "company register", encyclopedia: "encyclopedia", meanings: "its list of meanings", companies: "companies", repo: "details of a project", readback: "second reading of a page",
+    domains: "domains and longer .com names", legal: "company register", encyclopedia: "encyclopedia", meanings: "its list of meanings", companies: "companies", repo: "details of a project", readback: "second reading of a page", register: "pages of the UK register and the .com registry",
     code: "code projects, web mentions, the chosen websites, the search for websites", web: "code projects, web mentions, the chosen websites, the search for websites",
     places: "code projects, web mentions, the chosen websites, the search for websites", sites: "code projects, web mentions, the chosen websites, the search for websites",
   };

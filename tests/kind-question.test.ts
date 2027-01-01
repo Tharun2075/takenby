@@ -15,7 +15,7 @@ import type { Spender } from "../src/purse.ts";
 import { ROUTER_DOWN } from "../src/reliability.ts";
 import type { FullAnswer, StreamLine } from "../src/server.ts";
 import { browser, found } from "./browser.ts";
-import { KIND_SEARCH, kindFound, onClock, opened, plans, reply, type Sent, setup } from "./helpers.ts";
+import { KIND_SEARCH, kindFound, onClock, opened, plans, reply, type Sent, setup, isSecond } from "./helpers.ts";
 import { answerOf, DEFAULTS, HOLDERS, invented, pause, usual, USUAL, type WorldOptions } from "./holders.ts";
 
 const open: { close(): void }[] = [];
@@ -91,7 +91,7 @@ test("KQ3 the search is new for every check, it is free, and it stands in the re
   const paid = w.paid().length;
   await w.json("check?name=Marlowe&kind=board%20game");
   assert.equal(w.searches(), 2, "the same kind for another name is searched anew");
-  assert.equal(paid, 2 + 3 + first.places!.length + 1, "and only the question is paid");
+  assert.equal(paid, 2 + 3 + first.places!.length + 1 + 1, "and only the question is paid, beside the UK register");
   const search = first.ran.find((r): r is SearchRow => r.step === "search" && r.part === "kind")!;
   assert.deepEqual([search.source, search.asked, search.servicesFound], ["live", ["find a board game by its name", "board game database"], kindFound.result.services]);
   assert.deepEqual(search.picked.map((p) => p.service), ["tavily", "exa"]);
@@ -166,7 +166,7 @@ test("KQ8 told by the first answers it belongs to the step: after the websites, 
   const { lines, answer, next } = await w.check("name=Velmora&step=1");
   assert.deepEqual([next!.starts, answer.asking, kindLine(lines).result.kind], [true, "team chat software", "team chat software"]);
   assert.ok(types(lines).indexOf("done") < types(lines).indexOf("step") && types(lines).indexOf("step") < types(lines).indexOf("kind"));
-  const paid = w.paid().map(isKind);
+  const paid = w.paid().filter((s) => !isSecond(s)).map(isKind);
   assert.equal(paid.lastIndexOf(true), paid.length - 1, "no website waits for it");
   assert.equal(w.asked()[0]!.body.query, '"Velmora" team chat software');
   // One call too few: neither the step nor the question.
@@ -180,7 +180,7 @@ test("KQ8 told by the first answers it belongs to the step: after the websites, 
   }
 });
 
-test("KQ9 the usual full check makes 12 paid calls with the page at the .com and 11 without it; 14 is the most when nothing fails", async () => {
+test("KQ9 the usual full check makes 14 paid calls when the .com is held and 12 when it is not; 16 is the most when nothing fails", async () => {
   const taken = (s: Sent) => (s.route_id.startsWith("vercel") ? reply(200, { results: s.body.domains.map((domain: string) => ({ domain, available: false })) }) : undefined);
   /** Each of three websites has a page of this name, and none of them opens. So the advice is not “Avoid” yet, and the page that this question finds is opened too. */
   const name = "Quillhaven";
@@ -193,8 +193,8 @@ test("KQ9 the usual full check makes 12 paid calls with the page at the .com and
   };
   const own: Item = { title: name, url: `https://${HOST}/x`, content: `${name} is a board game.` };
   for (const [what, asked, override, paid] of [
-    ["the .com is free", Object.keys(USUAL)[0], () => undefined, 11], ["the .com is held", Object.keys(USUAL)[0], taken, 12],
-    ["every page is opened", name, async (s: Sent) => taken(s) ?? dead(s) ?? (await finds([own])(s)), 14],
+    ["the .com is free", Object.keys(USUAL)[0], () => undefined, 12], ["the .com is held", Object.keys(USUAL)[0], taken, 14],
+    ["every page is opened", name, async (s: Sent) => taken(s) ?? dead(s) ?? (await finds([own])(s)), 16],
   ] as const) {
     const answers = usual();
     const w = await world({ override: async (s) => (await override(s)) ?? answers(s) });
@@ -204,7 +204,7 @@ test("KQ9 the usual full check makes 12 paid calls with the page at the .com and
   }
 });
 
-test("KQ10 the highest of all: with every call of the step, the question and the .com failing it is 2 + 15 + 2", async () => {
+test("KQ10 the highest of all: with every call of the step, the question and the .com failing it is 2 + 15 + 2, and 3 for the second sources", async () => {
   const seen = new Set<string>();
   const w = await world({ gate: GATE_OPEN, override: (s) => {
     if (s.route_id.startsWith("vercel")) return reply(200, { results: s.body.domains.map((domain: string) => ({ domain, available: false })) });
@@ -215,7 +215,7 @@ test("KQ10 the highest of all: with every call of the step, the question and the
   } });
   await w.check("name=Velmora&step=1");
   assert.equal(w.asked().length, MOST_ON_KIND);
-  assert.ok(w.paid().length <= 2 + 15 + 2, `${w.paid().length}`);
+  assert.ok(w.paid().length <= 2 + 15 + 2 + 2 + 1, `${w.paid().length}`);
 });
 
 test("KQ11 a limit that is reached: the search is made, nothing paid is sent, the reason stands in one line, and what is kept for plain names is not touched", async () => {

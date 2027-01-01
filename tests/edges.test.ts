@@ -7,7 +7,7 @@ import { Credits, dayCount, EVENT } from "../src/credits.ts";
 import { knownSaid } from "../src/page-lines.ts";
 import type { CallError } from "../src/reliability.ts";
 import { LIMITS } from "../src/settings.ts";
-import { opened, reply, type Sent } from "./helpers.ts";
+import { opened, reply, type Sent, isSecond } from "./helpers.ts";
 import { invented, USUAL, usual, type WorldOptions } from "./holders.ts";
 
 const open: { close(): void }[] = [];
@@ -18,7 +18,7 @@ const world = async (options: WorldOptions = {}) => {
   return w;
 };
 /** The most that a step may cost, and what the six checks and a whole check with its step usually make. */
-const [HIGHEST, SIX, USUALLY] = [15, 2, 11];
+const [HIGHEST, SIX, USUALLY] = [15, 2, 12];
 const NAMES = Object.keys(USUAL);
 const [DAY, IN_EVENT] = ["the limited lookups today are used up; they start again at midnight UTC", "the limited lookups in this event are used up"];
 
@@ -107,13 +107,13 @@ test("LE4 the step at each edge: it starts when 15 are left beside the 30, not w
       const { next, step, answer } = await w.check("name=Qorvane&step=1");
       assert.deepEqual([next?.starts, step], [false, undefined], `${what}, ${left} left`);
       assert.match(next!.why!, why, `${what}, ${left} left`);
-      assert.equal(w.paid().length, SIX);
+      assert.equal(w.paid().filter((s) => !isSecond(s)).length, SIX);
       assert.ok(answer.checks.web.state === "answered" && answer.checks.companies.state === "answered", "the six checks are whole");
     }
   }));
 });
 
-test("LE5 one visitor with 45: names typed alone at the usual cost of 11 get the step twice, the third gets none, and the page says why", async () => {
+test("LE5 one visitor with 45: names typed alone at the usual cost of 12 get the step twice, the third gets none, and the page says why", async () => {
   const w = await world();
   for (const [i, name] of NAMES.slice(0, 2).entries()) {
     const { next, step } = await w.check(`name=${name}&step=1`);
@@ -123,16 +123,16 @@ test("LE5 one visitor with 45: names typed alone at the usual cost of 11 get the
   }
   const { next, step, answer } = await w.check(`name=${NAMES[2]}&step=1`);
   assert.deepEqual([next?.starts, step], [false, undefined]);
-  const why = "that and one more question about the kind of thing can take up to 15 limited lookups, and of your share of today only 11 are left for searches of websites";
+  const why = "that and one more question about the kind of thing can take up to 15 limited lookups, and of your share of today only 9 are left for searches of websites";
   assert.equal(next!.why, why);
   assert.ok(knownSaid(answer.name, next!).map((p) => (typeof p === "string" ? p : p.text)).join("").endsWith(`We did not look at the websites where such things are listed, because ${why}.`));
   assert.ok(Object.values(answer.checks).every((c) => c.state === "answered"), "its six checks are whole");
   assert.equal((await w.check(`name=${NAMES[4]}&step=1`, { from: "203.0.113.2" })).next?.starts, true, "another visitor has a share of their own");
 
-  // With 4 more in the share the third has 15 left behind its six checks, which is just enough. When the first two made one call more, it gets none.
+  // With 6 more in the share the third has 15 left behind its six checks, which is just enough. When the first two made one call more, it gets none.
   let more = 1;
   const dearer = usual();
-  const extra = await world({ limits: { visitor: LIMITS.visitor + 4 }, override: (s: Sent) => (/ called /.test(s.body?.query ?? "") && more-- > 0 ? reply(500, null) : dearer(s)) });
+  const extra = await world({ limits: { visitor: LIMITS.visitor + 6 }, override: (s: Sent) => (/ called /.test(s.body?.query ?? "") && more-- > 0 ? reply(500, null) : dearer(s)) });
   for (const name of NAMES.slice(0, 2)) assert.equal((await extra.check(`name=${name}&step=1`)).next?.starts, true);
   assert.equal(extra.paid().length, 2 * USUALLY + 1);
   const third = await extra.check(`name=${NAMES[2]}&step=1`);
@@ -162,7 +162,7 @@ test("LE7 all visitors together get the step 6 times a day, and the details say 
   /** How many checks of the usual cost begin while the highest cost is still left. */
   const times = (room: number) => Math.floor((room - SIX - HIGHEST) / USUALLY) + 1;
   const [visitor, day, event] = [times(LIMITS.visitor - LIMITS.visitorPlain), times(LIMITS.daily - LIMITS.plain), times(LIMITS.event - LIMITS.plain)];
-  assert.deepEqual([visitor, day, event], [2, 6, 36]);
+  assert.deepEqual([visitor, day, event], [2, 6, 33]);
   const details = readFileSync(new URL("../docs/DETAILS.md", import.meta.url), "utf8").replace(/\s+/g, " ");
   assert.ok(details.includes(`usually makes ${USUALLY} paid calls. With the limits below, one visitor then gets the step for ${visitor} new names a day, and all visitors together for ${day} a day and ${event} in the whole event.`));
 });

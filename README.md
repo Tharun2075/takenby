@@ -36,6 +36,8 @@ TakenBy speaks to the router with the official MCP SDK. It uses both tools:
 
 **Who is at the .com?** When the name's own .com cannot be registered, TakenBy says what it finds there. If the companies check or the web check has it already, that is quoted. If not, one more call opens the page after the advice, and its title is quoted: 'example.com opens a page titled "…"'. A title proves no owner, so the advice never changes by it. Only a single name gets this, not a comparison.
 
+**Two second sources.** For a single name TakenBy also reads the public search page of UK Companies House, and for a .com that cannot be registered the answer of the Verisign registry. Neither has a service of its own at the router, so the search is asked who can load a page, and the service it ranks first reads both. An active UK company with exactly this name counts as "in use". The registry's answer changes no advice.
+
 **When the first choice refuses.** This chain is from [another saved run](runs/saved-run.json). We checked the name Marrow and asked for replicate.com, a site for machine learning models.
 
 1. **The goal, in words.** "find a machine learning model by name on a model hub", and "web search limited to chosen websites".
@@ -74,6 +76,7 @@ Each line says "recorded", with the date, or "made up".
 - **Trademark registers.** The page links the official searches of [India](https://tmrsearch.ipindia.gov.in/tmrpublicsearch/), the [United States](https://tmsearch.uspto.gov/search/search-information) and the [European Union](https://euipo.europa.eu/eSearch/).
 - **Social media handles.**
 - **The app stores' own lists.**
+- **Companies without an LEI outside the UK.** The company register lists only firms with an LEI number. For a single name we also read the public search of UK Companies House.
 - **Who owns a domain.** For a single name we quote the title of the page at its .com. That names no owner.
 
 You can add up to 5 websites of your own. Most websites are looked up through a web search, so "no page found" does not prove that nobody uses the name there.

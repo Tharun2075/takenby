@@ -311,8 +311,8 @@ test("S20 with no plan ready one line says at once what is waited for, and each 
   const over = at((l) => l.type === "over" && l.id === lines[0]!.line.id);
   assert.ok(over >= 890, `the line went after ${over} ms`);
   for (const id of ["companies", "web"]) assert.ok(checked(id) >= 890, `${id} after ${checked(id)} ms`);
-  assert.equal(lines.filter(({ line }) => line.type === "asking" && line.service === null && line.part !== "plans" && line.part !== "variants").length, 0, "one line for all of them");
-  const { answer } = lines.at(-1)!.line;
+  assert.equal(lines.filter(({ line }) => line.type === "asking" && line.service === null && line.part !== "plans" && line.part !== "variants" && line.part !== "register").length, 0, "one line for all of them");
+  const { answer } = lines.find(({ line }) => line.type === "done")!.line;
   assert.ok(Object.values(answer.checks).every((r: any) => r.state === "answered"));
   assert.equal(100 - (await c.credits.left()).left, c.log.filter((r) => PAID.test(r)).length);
 });
