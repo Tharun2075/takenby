@@ -91,7 +91,7 @@ test("W5 the saved test output holds exactly the tests there are, so the number 
   const saved = [...read("docs/test-output.txt").matchAll(/^(?:not )?ok \d+ - (.+)$/gm)].map(([, name]) => name!.replaceAll("\\#", "#").replaceAll("\\\\", "\\"));
   const files = readdirSync(new URL(".", import.meta.url)).filter((f) => f.endsWith(".test.ts"));
   /** A name with something filled in stands for every name of that form. */
-  const written = files.flatMap((file) => [...read(`tests/${file}`).matchAll(/^(?:.*[){] ?)?test\((["'`])((?:\\.|(?!\1).)+)\1,/gm)].map(([, quote, name]) => {
+  const written = files.flatMap((file) => [...read(`tests/${file}`).matchAll(/^(?:\s*|.*[){] ?)test\((["'`])((?:\\.|(?!\1).)+)\1,/gm)].map(([, quote, name]) => {
     const parts = quote === "`" ? name!.split(/\$\{[^}]*\}/) : [name!];
     return { name: name!, form: new RegExp(`^${parts.map((p) => p.replace(/\\(.)/g, "$1").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(".+")}$`), many: parts.length > 1 };
   }));
