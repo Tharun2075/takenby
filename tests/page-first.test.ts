@@ -13,7 +13,8 @@ import { kindHow } from "../src/page-lines.ts";
 import type { FullAnswer, SavedRun } from "../src/server.ts";
 import { judge } from "../src/verdict.ts";
 import { browser, found, type Page, pause } from "./browser.ts";
-import { answers, reply, type Sent, setup } from "./helpers.ts";
+import { ghostty } from "./ghostty.ts";
+import { reply, type Sent, setup } from "./helpers.ts";
 import { invented, type WorldOptions } from "./holders.ts";
 
 const skip = found ? false : "no Chromium is installed here";
@@ -37,22 +38,6 @@ async function everdell(): Promise<World> {
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
   return { base: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, close: () => { server.closeAllConnections(); server.close(); w.close(); } };
 }
-/** What a live check of Ghostty showed on 31 December 2026 (A-live.png). Which longer names were free did not stand there, so none is. */
-const PROJECT = { name: "ghostty", full_name: "ghostty-org/ghostty", html_url: "https://github.com/ghostty-org/ghostty", stargazers_count: 65_627, pushed_at: "2026-12-31T00:00:00Z", archived: false, description: "👻 Ghostty is a fast, feature-rich, and cross-platform terminal emulator that uses platform-native UI and GPU acceleration." };
-const PAGES = [["Ghostty: Terminal con GPU para Founders Tech | 2026 – El Ecosistema Startup", "https://ecosistemastartup.com/ghostty"], ["Warp vs Ghostty in 2026: an AI development environment vs a pure terminal", "https://crystl.dev/warp-vs-ghostty"], ["ghostty | The Open Source Drop", "https://opensourcedrop.com/ghostty"], ["Ghostty Review 2026: Pricing, Alternatives | Mindber", "https://mindber.com/ghostty"]];
-let asked = 0;
-const ghostty = async ({ route_id: route, body }: Sent): Promise<unknown> => {
-  if (route.startsWith("companyenrich")) await pause(900); // as in life, the page has brought the result up before it is there
-  if (route.includes("/page/")) return reply(404, {});
-  if (route.startsWith("firecrawl")) return reply(500, null); // what stands at ghostty.com was not recorded
-  if (route.startsWith("vercel")) return reply(200, { results: body.domains.map((domain: string) => (domain === "ghostty.ai" ? { ...answers.zuvaqen.domains.result.body.results[0], domain, purchasePrice: 160, renewalPrice: 160, years: 2 } : { domain, available: false })) });
-  if (route.startsWith("companyenrich")) return reply(200, { companies: [{ name: "Ghostty", domain: "ghostty.org" }] });
-  if (route === "github:get:/search/repositories") return reply(200, { total_count: 1, items: [PROJECT] });
-  if (route.startsWith("github")) return reply(200, PROJECT);
-  if (/ called /.test(body?.query ?? "")) return reply(200, { results: asked++ % 3 < 2 ? [{ title: "r/terminals", url: "https://www.reddit.com/r/terminals" }] : [] });
-  if (/^(tavily|exa):/.test(route)) return reply(200, { results: body.include_domains || body.includeDomains || /terminal emulator/.test(body.query) ? [] : PAGES.map(([title, url]) => ({ title, url })) });
-  return undefined;
-};
 const world = (options: WorldOptions) => () => invented({ limits: ROOMY, ...options }) as Promise<World>;
 
 const DONE = `document.getElementById("lines")?.getClientRects().length > 0 && (document.getElementById("step").hidden || document.getElementById("step-said").textContent !== "")`;

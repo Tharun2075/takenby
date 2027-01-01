@@ -231,7 +231,7 @@ One name, typed on the page with no kind and no websites. When its six checks ar
 
 | Case | `finish-9` | Now |
 | --- | --- | --- |
-| One name on the page, leading holder with clear words | six checks | the same, then the step: 4 to 11 more paid calls when nothing fails, with the question about the kind, 15 at most |
+| One name on the page, leading holder with clear words | six checks | the same, then the step: 4 to 11 more paid calls when nothing fails, with the question about the kind, 15 at most. Since step 13 also the second sources, 3 at most when GLEIF answers |
 | The same, and too few lookups are left for it | six checks | also says that the websites were not looked at, and why |
 | Two leading holders of different kinds | one is named | also names both kinds |
 | The step finds a page with exactly this name (Everdell) | Look closer | Avoid, and the page says what changed it |
@@ -301,8 +301,8 @@ The verdict below is a grade by which names are compared (`label` in the JSON an
 from it, one reason, and everything else under it in normal size (`advice`, `reason` and `rest`):
 
 - **Avoid** for the grade Avoid. The reason is the strongest holder.
-- **Take it** for "No exact match found", when no chosen or found website failed either. Beside it stands that similar
-  names and trademark registers were not checked.
+- **Take it** for "No exact match found", when no chosen or found website failed either. Beside it stands that trademark
+  registers and some similar names were not checked.
 - **Look closer** for all else. The reason is the leading holder, the one use found, the domain that is gone, or the
   check that could not be done.
 

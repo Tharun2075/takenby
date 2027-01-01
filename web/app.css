@@ -172,12 +172,10 @@ details.more ul { margin-top: 8px; }
 
 details { margin-top: 32px; }
 /* Its room is kept, as one more service may still answer. */
-.answered { margin-top: 24px; }
-.answered.open { min-height: 3em; }
-@media (max-width: 700px) { .answered.open { min-height: 7.5em; } }
-.second { margin-top: 4px; }
-.second.open { min-height: 3em; }
-@media (max-width: 700px) { .second.open { min-height: 7.5em; } }
+.services:has(> p:not([hidden])) { margin-top: 24px; }
+.services p + p { margin-top: 4px; }
+.services.open { min-height: 4.5em; }
+@media (max-width: 700px) { .services.open { min-height: 11em; } }
 .stepped { margin-top: 12px; }
 #compared, #not-fold, #ways, #chosen-fold, #basic-fold { margin-top: 16px; }
 .agents { margin-top: 24px; font-size: 0.8125rem; overflow-wrap: anywhere; }

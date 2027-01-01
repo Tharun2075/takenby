@@ -9,9 +9,13 @@ import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { leftIn, leftInFolder } from "../scripts/ready-to-publish.ts";
 import { browser, found, type Page, pause } from "./browser.ts";
+import { MOST_ON_COM } from "../src/com-page.ts";
 import { secondSaid } from "../src/page-first.ts";
+import { MOST_ON_LEI, MOST_ON_REGISTRY, MOST_ON_UK } from "../src/register.ts";
+import { LIMITS } from "../src/settings.ts";
 import { answers, reply, type Sent } from "./helpers.ts";
-import { invented } from "./holders.ts";
+import { withCom } from "./ghostty.ts";
+import { invented, PAID, USUAL, usual } from "./holders.ts";
 import { ownFolder } from "./temp.ts";
 
 const skip = found ? false : "no Chromium is installed here";
@@ -203,4 +207,118 @@ test("D4 the script for the day of publishing names file and line of each place 
   // Of this repository only the three that wait for the day are open, and they are found.
   const left = leftInFolder(fileURLToPath(new URL("..", import.meta.url)));
   assert.ok(left.every(({ file, what }) => file === "README.md" && ["LIVE_ADDRESS", "VIDEO", "PRODUCK_PROOF"].some((word) => what === filled(word))), JSON.stringify(left));
+});
+
+// ---- D5 the most paid calls of one press -------------------------------------
+
+/** Counted in the same way on commit 960f964, before step 13. */
+const CALLS_BEFORE: Record<string, number> = { "a name alone": 2, "a name alone, its .com held": 3, "with the step": 11, "with the step, the .com held": 12, "every page is opened, the .com held": 14, "every paid call fails, the .com held": 26, "every paid call and GLEIF fail, the .com held": 30 };
+test("D5 the most paid calls of one press, before step 13 and now, inside the limits of the code", async (t) => {
+  const name = "Quillhaven";
+  const allHeld = (s: Sent) => (s.route_id.startsWith("vercel") ? reply(200, { results: s.body.domains.map((domain: string) => ({ domain, available: false })) }) : undefined);
+  const results = (...items: object[]) => reply(200, { results: items });
+  /** Three websites have a page of this name, and none of them opens. Then the page that the question about the kind finds is opened too. */
+  const dead = (s: Sent) => {
+    const [, word] = / called (.+)$/.exec(s.body?.query ?? "") ?? [];
+    if (word) return results(...["one", "two", "three"].map((n) => ({ title: word, url: `https://shelf0${n}.example/${word}` })));
+    const [site] = s.body?.include_domains ?? s.body?.includeDomains ?? [];
+    if (/^shelf/.test(site ?? "")) return results({ title: name, url: `https://${site}/${name.toLowerCase()}` });
+    if (s.route_id.startsWith("firecrawl") && /shelf\d/.test(s.body.url)) return reply(200, { success: true, data: { markdown: "", metadata: { statusCode: 404, title: "Not found", url: s.body.url } } });
+    return /^(tavily|exa)/.test(s.route_id) && /Quillhaven.*board game/.test(JSON.stringify(s.body)) ? results({ title: name, url: "https://own.example/x", content: `${name} is a board game.` }) : undefined;
+  };
+  const fails = (s: Sent) => (PAID.test(s.route_id) ? reply(500, null) : undefined);
+  const gleif = (s: Sent) => (s.route_id.startsWith("gleif") ? reply(500, null) : undefined);
+  const first = `name=${Object.keys(USUAL)[0]}&step=1`;
+  const [one, two] = [usual(), usual()];
+  const cases: [string, string, (s: Sent) => unknown, most: number][] = [
+    ["a name alone", "name=Zuvaqen", () => undefined, 3], ["a name alone, its .com held", "name=Zuvaqen", allHeld, 5],
+    ["with the step", first, one, 12], ["with the step, the .com held", first, (s) => allHeld(s) ?? two(s), 14],
+    ["every page is opened, the .com held", `name=${name}&step=1`, (s) => allHeld(s) ?? dead(s), 16],
+    // 10 for the six checks and their new questions, 14 with GLEIF, and then what each later step may make.
+    ["every paid call fails, the .com held", "name=Velmora&step=1", (s) => allHeld(s) ?? fails(s), 10 + 15 + MOST_ON_COM + MOST_ON_UK + MOST_ON_REGISTRY],
+    ["every paid call and GLEIF fail, the .com held", "name=Velmora&step=1", (s) => allHeld(s) ?? gleif(s) ?? fails(s), 14 + 15 + MOST_ON_COM + MOST_ON_UK + MOST_ON_REGISTRY + MOST_ON_LEI],
+  ];
+  assert.deepEqual(Object.keys(CALLS_BEFORE), cases.map(([what]) => what));
+  await Promise.all(cases.map(async ([what, query, override, most]) => {
+    // The rest after 8 failures is lifted, or the last two would end long before.
+    const w = await invented({ limits: { daily: 1000, event: 1000, visitor: 1000 }, gate: { atOnce: 5, balance: 100_000 }, override });
+    open.push(w);
+    await w.check(query);
+    const now = w.paid().length;
+    t.diagnostic(`${what}: before ${CALLS_BEFORE[what]}, now ${now}`);
+    assert.ok(now <= most && now <= LIMITS.visitor, `${what}: ${now}`);
+    assert.equal(1000 - (await w.credits.left()).left, now, "each is counted");
+  }));
+  // With the limits as they are, no press makes more than 8 that fail, and none goes over what one visitor has.
+  const w = await invented({ override: (s) => allHeld(s) ?? gleif(s) ?? fails(s) });
+  open.push(w);
+  await w.check("name=Velmora&step=1");
+  t.diagnostic(`everything fails, with the limits as they are: ${w.paid().length}`);
+  assert.ok(w.paid().length <= 8, `${w.paid().length}`);
+});
+
+// ---- D6 one whole press --------------------------------------------------------
+
+for (const width of [1280, 375]) test(`D6 at ${width} px one whole press for Ghostty: the first screen, the services that the search picked, six tiles, UK companies, the .com registry, and no tile for a talk site`, { skip }, async () => {
+  const [w, page] = [await invented({ limits: { daily: 1000, event: 1000, visitor: 1000 }, override: withCom }), await browser()];
+  open.push(w);
+  try {
+    await page.send("Page.addScriptToEvaluateOnNewDocument", { source: `window.wrong = []; addEventListener("error", (e) => wrong.push(e.message)); addEventListener("unhandledrejection", (e) => wrong.push(String(e.reason)));` });
+    await page.open(`${w.base}/`, width);
+    await until(page, `document.readyState === "complete" && !document.getElementById("go").disabled`);
+    await page.js(`(() => { document.getElementById("name").value = "Ghostty"; document.getElementById("kind").value = ""; for (const id of ["name", "kind"]) document.getElementById(id).dispatchEvent(new Event("input", { bubbles: true })); document.getElementById("form").requestSubmit(); })()`);
+    await until(page, `/We (?:saw|tried|did|could)|legal advice/.test(${text("close")}) && /^In this run/.test(${text("second")}) && !/are looking|Looking/.test(${text("step")})`);
+    // The first screen.
+    assert.match(await page.js(text("verdict")), /^(?:Avoid|Look closer)\. /);
+    assert.match(await page.js(text("who")), /ghostty/i);
+    const tops = await page.js(`["verdict", "who", "next", "lacks", "close", "answered", "second", "basic-fold", "ways", "agents"].map((id) => document.getElementById(id).getBoundingClientRect().top)`) as number[];
+    assert.deepEqual(tops, [...tops].sort((a, b) => a - b));
+    assert.match(await page.js(text("lacks")), /Trademark registers and some similar names were not checked\.$/);
+    // Several services, picked by search: in view, no fold opened.
+    assert.equal(await page.js(`document.getElementById("basic-fold").open`), false);
+    assert.match(await page.js(text("answered")), /^\d different services answered in this check: .*firecrawl.*Produck's search offered and ranked them/);
+    assert.equal(await page.js(text("second")), `In this run the company register and the domains each ${START}firecrawl for the UK company register and the .com registry.`);
+    const gap = await page.js(`document.getElementById("second").getBoundingClientRect().top - document.getElementById("answered").getBoundingClientRect().bottom`) as number;
+    assert.ok(gap >= 0 && gap <= 8, `one block: ${gap}`);
+    assert.equal(await page.js(`document.getElementById("go").getBoundingClientRect().top - document.getElementById("empty").getBoundingClientRect().top`), 0, "the two buttons stand in one line");
+    // The tiles, one press away.
+    await page.js(`document.querySelector("#basic-fold > summary").click()`);
+    assert.equal(await page.js(`[...document.querySelectorAll("#tiles > .tile")].filter((n) => n.checkVisibility()).length`), 6);
+    const tile = (id: string) => page.js(`document.querySelector('[data-check="${id}"] .body').innerText`) as Promise<string>;
+    assert.match(await tile("legal"), /UK companies\s+No company with exactly this name among the 1 result we read\.\s+Source: UK Companies House/);
+    assert.match(await tile("domains"), /Both say ghostty\.com is registered: the registrar, and the \.com registry since 14 August 2019, at Atom\.com Domains LLC\./);
+    const whole = await page.js("document.querySelector('main').innerText") as string;
+    assert.ok(whole.includes("reddit.com came up, but people write about everything there, so we did not search it.") || await page.js(`document.getElementById("ran-said").textContent.includes("reddit.com came up")`));
+    assert.deepEqual(await page.js(`[[...document.querySelectorAll("#place-tiles .tile")].filter((n) => /reddit/.test(n.textContent)).length, ${isWide}, wrong]`), [0, true, []]);
+    assert.ok(w.sent.every((s) => !JSON.stringify(s.body?.include_domains ?? s.body?.includeDomains ?? []).includes("reddit")));
+    await page.js(`document.querySelectorAll("details").forEach((d) => { d.open = true; })`);
+    for (const sentence of OLD) assert.doesNotMatch(await page.js("document.querySelector('main').innerText"), sentence);
+  } finally {
+    await page.close();
+  }
+});
+
+// ---- D7 what is no longer true ---------------------------------------------------
+
+/** What was true before step 13. */
+const OLD = [/(?<!some )similar names (?:and trademark registers )?(?:are|were) not (?:checked|searched)/i, /only (?:exactly the same name counts\.|this exact one)/i, /always use the same (?:one|service)/i,
+  /no service of (?:the|its) own.*always the same/i, /in the sources above/i, /There are eleven needs/];
+test("D7 no sentence of the texts, of the page or of a new answer says what is no longer true of close names and of the second sources", async () => {
+  const at = (file: string) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+  for (const file of ["README.md", "docs/DETAILS.md", "PLAN.md", "CHECKS.md", "web/index.html", "web/app.ts"]) {
+    // Of a comparison and of the older saved runs it is still true, and said as that.
+    const sentences = at(file).replace(/\s+/g, " ").split(/(?<=[.!?]) /).filter((s) => !/older saved runs|comparison/i.test(s));
+    for (const old of OLD) for (const s of sentences) assert.doesNotMatch(s, old, file);
+  }
+  const w = await invented({ limits: { daily: 1000, event: 1000, visitor: 1000 }, override: withCom });
+  open.push(w);
+  const json = await (await fetch(`${w.base}/api/check?name=Ghostty`)).text();
+  for (const old of OLD) assert.doesNotMatch(json, old);
+  const { verdict, sources, followUps } = JSON.parse(json);
+  assert.equal(verdict.caution, "Trademark registers and some similar names were not checked.");
+  assert.deepEqual([sources.legal.length, sources.domains.length, followUps.close.state], [2, 2, "answered"]);
+  // A comparison did neither, and the older saved runs keep their words.
+  const list = await (await fetch(`${w.base}/api/shortlist?names=Ghostty,Marl`)).json() as { caution: string };
+  assert.match(list.caution, /^Similar names and trademark registers were not checked\./);
+  assert.match(await (await fetch(`${w.base}/saved-run.json`)).text(), /Similar names and trademark registers were not checked/);
 });

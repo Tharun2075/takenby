@@ -165,7 +165,8 @@ by hand without a kind, and not in a comparison.
 The company register and the domains ask one sure source first, always through the same free service: GLEIF, and the registrar. For a single name, a second source is read for each after the advice,
 as a page ([src/register.ts](../src/register.ts)), and [src/sources.ts](../src/sources.ts) puts both together. A comparison has the first sources only.
 
-- **One need for all pages:** "load one page by url". A service that takes one address fits, and so does one that takes a list of addresses. The first one in the order of the search that can do it is asked.
+- **One need for all pages:** "load one page by url". A service that takes one address fits, and so does one that takes a list of addresses. The first one in the order of the search that can do it is asked. The question holds no name, so the order is the same for every name.
+  On 1 January 2027 at 03:40 UTC the search gave notion, firecrawl, parallel, tavily, exa, spotify and jina; of these firecrawl, then tavily, then exa are open to us and can load a page ([the answer](../tests/fixtures/register-search.json)).
 - **The company register** is answered when GLEIF or UK Companies House is. Both count the same. What is missing is named, and "no company" is said only of a register that was read.
   Of UK Companies House one page of at most 20 results is read. Only a name that is exactly this one counts, without Ltd and the like; a previous name does not.
   An ended company is only a note. The address of a company is never kept or shown, as it can be a private home.

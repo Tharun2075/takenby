@@ -503,9 +503,8 @@ function showRegisterAnew(check: CheckResult<"legal">, isLeiOpen: boolean, isUkO
 /** In the tile itself: which sources answered, and through which service each was read. Above the tiles, in view, which service the search picked for the second ones. */
 function showSources(sources: Sources | undefined, isOpen: boolean): void {
   const line = get("second");
-  if (isOpen) line.classList.add("open"); // its room stays, so that nothing below moves
   line.textContent = secondSaid(sources) || (isOpen ? SECOND_NEXT : "");
-  line.hidden = line.textContent === "" && !line.classList.contains("open");
+  line.hidden = line.textContent === "";
   for (const id of ["legal", "domains"] as const) {
     tile(id).querySelector(".sources")?.remove();
     const text = sources ? sourcesSaid(sources[id]) : "";
@@ -878,9 +877,8 @@ function showAnswer(answer: FullAnswer): void {
   else if (answer.looking?.registry) showSecond("domains", el("p", {}, registryNext(answer.looking.registry)));
   const { lei } = answer.followUps;
   showLei(lei ? leiSaid(lei) : answer.looking?.lei ? leiNext : "");
-  get("second").classList.remove("open");
   showSources(answer.sources, answer.looking?.uk === true || answer.looking?.registry !== undefined);
-  get("answered").classList.toggle("open", Boolean(next?.starts || answer.reading || answer.asking));
+  get("services").classList.toggle("open", Boolean(next?.starts || answer.reading || answer.asking || answer.looking)); // room for what is still to come, so that nothing below moves
   const { close } = answer.followUps;
   showClose(close?.said ?? (answer.closing ? [CLOSE_NEXT] : []), close?.state === "answered" ? close.names : []);
   get("step").hidden = !next?.starts; // so its place is there before it begins
