@@ -9,7 +9,7 @@ import { isSameKind, isWhere, kindRead, type Known, type Leading, startOf } from
 import { ENDS_PHRASE, isGame, kindOf } from "./meanings.ts";
 import { domainLabel, projectName, sameName, spellingsOf } from "./names.ts";
 import { CODE_PLACE } from "./needs.ts";
-import { besideChecks, codeCut, companiesCut, foundLater, hostOf, newQuestion, type Gap, LEFT_OUT, NOT_CONFIRMED, type Piece, SPOKEN, starsSaid, UNSURE, type Weights } from "./page-lines.ts";
+import { besideChecks, codeCut, companiesCut, foundLater, hostOf, newQuestion, type Gap, LEFT_OUT, NOT_ALL_CLOSE, NOT_CONFIRMED, type Piece, SPOKEN, starsSaid, UNSURE, type Weights } from "./page-lines.ts";
 import { countsForVerdict, projectAt, titleIs } from "./place-rule.ts";
 import { isOnPlace } from "./places.ts";
 import { untitled, wholeSite } from "./sites.ts";
@@ -113,6 +113,9 @@ export interface Lines {
   found: string;
 }
 export const CAUTION = "Similar names and trademark registers were not checked.";
+/** For a check that has looked for close names. A run without that step keeps the sentence above. */
+export const CAUTION_CLOSE = "Trademark registers and some similar names were not checked.";
+const LOOK_FIRST = "Look at the close names below first.";
 /** Each one was opened in a browser on 30 December 2026. */
 export const TRADEMARK_SEARCHES: (Link & { note?: string })[] = [
   { title: "India", url: "https://tmrsearch.ipindia.gov.in/tmrpublicsearch/", note: "India's search asks for a one-time code, so we did not check it." },
@@ -120,6 +123,7 @@ export const TRADEMARK_SEARCHES: (Link & { note?: string })[] = [
   { title: "European Union", url: "https://euipo.europa.eu/eSearch/" },
 ];
 export const NOT_CHECKED = LEFT_OUT.map(([, text]) => text);
+const SIMILAR = LEFT_OUT.find(([short]) => short === "similar names")![1];
 export { NOT_CONFIRMED };
 
 const STRONG_STARS = 1000;
@@ -734,6 +738,12 @@ function weigh(given: Answer, { compared = false }: JudgeOptions = {}): { verdic
       : gaps.length + missing.length > 0 ? "Check again later for what is missing, and search trademarks yourself:" : "Search trademarks yourself before you decide:",
     found: kept.join(" "),
   };
+  const close = followUps.close?.state === "answered" ? followUps.close : null;
+  const caution = close ? CAUTION_CLOSE : CAUTION;
+  const left = close ? NOT_CHECKED.map((text) => (text === SIMILAR ? NOT_ALL_CLOSE : text)) : NOT_CHECKED;
+  // It only adds what to look at. The advice was made without it.
+  if (advice === "Take it" && close && close.names.length > 0) lines.next = `${LOOK_FIRST} ${lines.next}`;
+  lines.lacks = lines.lacks.replace(CAUTION, caution);
   const look = places.flatMap((p) => (p.state === "answered" && p.page && (isUnopened(p) || isUnsure(p)) ? [p.page] : []));
   const cells = Object.fromEntries(CHECK_IDS.map((id) => [id, { ...cellOf(id, answer, sorted.map(plain), missing, taken, offered, withSite), ...answeredBy(id, answer) }])) as Verdict["cells"];
   // Remarks that name nobody have the last place, and so have projects that are only made for the name.
@@ -748,8 +758,8 @@ function weigh(given: Answer, { compared = false }: JudgeOptions = {}): { verdic
   })) as Verdict["tiles"];
   const doubtful = domains?.some((d) => d.state === "held" && !taken.includes(d.domain) && !offered[d.domain]);
   const verdict: Verdict = {
-    label, advice, shown, notRun, reason: `${reason}.`, line: noPage && (but || apart) ? `${NO_PAGE}${apart && `, apart from ${apart}`}${but && `, but ${but}`}${canGet}.` : `${shown}. ${reason}.`, rest, lines, taken: [...new Set([...taken, ...withSite])], ...(offerText && { offered }), uses, look, caution: CAUTION, trademarks: TRADEMARK_SEARCHES, restsOn, of: CHECK_IDS.length, reasons, missing, settled, cells, tiles,
-    notChecked: doubtful ? [...NOT_CHECKED, NOT_CONFIRMED] : NOT_CHECKED,
+    label, advice, shown, notRun, reason: `${reason}.`, line: noPage && (but || apart) ? `${NO_PAGE}${apart && `, apart from ${apart}`}${but && `, but ${but}`}${canGet}.` : `${shown}. ${reason}.`, rest, lines, taken: [...new Set([...taken, ...withSite])], ...(offerText && { offered }), uses, look, caution, trademarks: TRADEMARK_SEARCHES, restsOn, of: CHECK_IDS.length, reasons, missing, settled, cells, tiles,
+    notChecked: doubtful ? [...left, NOT_CONFIRMED] : left,
   };
   const whys = unansweredWhys(answer);
   if (whys) {

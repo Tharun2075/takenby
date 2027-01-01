@@ -168,7 +168,7 @@ test("FS5 a result: three lines first, one word for an address, a title as a tit
     await pause(100);
     assert.deepEqual(await page.js("words"), [], "from the first line to the last card");
     assert.match(await page.js(text("who")), /^Who holds it: velmora\.com \(company(?:, website)?\)/);
-    assert.match(await page.js(text("lacks")), /^What we could not check: .*Similar names and trademark registers were not checked\.$/);
+    assert.match(await page.js(text("lacks")), /^What we could not check: .*Trademark registers and some similar names were not checked\.$/);
     assert.match(await page.js(text("next")), /^What to do next: .*trademarks yourself.*: India, United States and European Union\./);
     assert.deepEqual(await page.js(`(() => { const t = (id) => document.getElementById(id).getBoundingClientRect().top; const all = ["verdict", "who", "lacks", "next", "verdict-rest", "reasons"].map(t); return all.every((y, i) => i === 0 || y > all[i - 1]); })()`), true);
     assert.doesNotMatch(await page.js(`${text("who")} + ${text("reasons")}`), /Unit of length/i);

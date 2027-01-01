@@ -126,7 +126,7 @@ export function isSameWriting(a: string, b: string): boolean {
   return sameName(a, b) || ways(a).some((way) => way !== "" && ways(b).includes(way));
 }
 /** How many letters must be added, left out, changed or swapped with the next one to make `b` of `a`. */
-function lettersApart(a: string, b: string): number {
+export function lettersApart(a: string, b: string): number {
   const rows = [Array.from({ length: b.length + 1 }, (_, j) => j)];
   for (let i = 1; i <= a.length; i++) {
     const row = [i];
@@ -146,6 +146,8 @@ const signsOf = (name: string): string => {
   const words = name.toLowerCase().split(/[\s-]+/).filter(Boolean);
   return words.length > 1 ? words.filter((word) => NUMERAL.test(word) || /^x*[sml]$/.test(word)).join(" ") : "";
 };
+/** The same numbers, numerals and sizes in both. */
+export const isSameSigns = (a: string, b: string): boolean => numbersIn(fold(a)) === numbersIn(fold(b)) && signsOf(a) === signsOf(b);
 /** Another spelling of nearly the same letters: "calibre" and "caliber". One letter in four may differ, and one in a short name. */
 export function isNearSpelling(a: string, b: string): boolean {
   const [one, other] = [fold(a), fold(b)];

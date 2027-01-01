@@ -458,7 +458,7 @@ for (const width of [1280, 320]) test(`CP19 at ${width} px the place is there wi
     const quoted = `Zuvaqen<script>window.hit=1</script>`;
     assert.equal(await text("com"), `At the .com: zuvaqen.com opens a page titled “<img src=x onerror="window.hit=1">${quoted}”. Source`);
     assert.match(await text("who"), /^Who holds it: zuvaqen\.com: the page there has this name in its title\.$/);
-    assert.deepEqual(await Promise.all(["verdict", "verdict-rest", "lacks", "next", "reasons"].map(text)), [before[0]!.replace("found in the checks that answered", "found, apart from the one at the .com"), ...before.slice(1)]);
+    assert.deepEqual(await Promise.all(["verdict", "verdict-rest", "lacks", "next", "reasons"].map(text)), [before[0]!.replace("found in the checks that answered", "found, apart from the one at the .com"), before[1], before[2]!.replace("Similar names and trademark registers", "Trademark registers and some similar names"), ...before.slice(3)]);
     assert.deepEqual(await p.js(`[window.hit ?? null, document.querySelectorAll("main script, #com img").length, document.documentElement.scrollWidth <= innerWidth]`), [null, 0, true]);
     assert.match(await p.js(`document.querySelector('[data-check="domains"] .trail').textContent`), /what does the page there call itself\?.*Called firecrawl to open zuvaqen\.com: answered after/);
     assert.match(await p.js(`document.getElementById("ran-said").textContent`), /the page at zuvaqen\.com/);

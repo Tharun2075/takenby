@@ -95,7 +95,7 @@ export function unansweredIn(rans: RanRow[][], parts?: Part[]): Gap[] {
 
 const DOING: Record<Part, string> = {
   domains: "looking up domains", variants: "looking up longer .com names", legal: "asking the company register", encyclopedia: "reading the encyclopedia", meanings: "reading the encyclopedia's list of meanings",
-  companies: "looking up companies", code: "looking for code projects", repo: "reading a code project's details", web: "looking for web pages", places: "searching a site", readback: "reading a page", sites: "looking for websites", com: "reading the page at the .com", kind: "asking about the kind of thing",
+  companies: "looking up companies", code: "looking for code projects", repo: "reading a code project's details", web: "looking for web pages", places: "searching a site", readback: "reading a page", sites: "looking for websites", com: "reading the page at the .com", kind: "asking about the kind of thing", close: "looking up close spellings",
 };
 /** ["One call failed.", "firecrawl timed out reading the page on a.example. Its second try answered."] */
 export function failedSaid({ service, part, place, how, caused, search, then, of }: Failure): [string, string] {
@@ -167,8 +167,8 @@ const BASIC: Part[] = ["domains", "variants", "legal", "encyclopedia", "meanings
 /** With the searches that found the websites. */
 const ON_SITES: Part[] = ["places", "readback", "sites"];
 
-/** What comes after the checks: the page at the .com, and the question about the kind of thing. */
-export type Late = Pick<Answer["followUps"], "com" | "kindAsked">;
+/** What comes after the checks: the page at the .com, the question about the kind of thing, and the close names. */
+export type Late = Pick<Answer["followUps"], "com" | "kindAsked" | "close">;
 /** The pages of exactly this name among it, by their hosts. The one at the .com has the name in its title, those to `look` at do not count, for a reason. */
 function lateHosts({ com, kindAsked }: Late): { com: string[]; look: string[]; counts: string[] } {
   const own = com?.state === "answered" && com.from !== "companies" && com.holder ? [com.domain, hostOf(com.url)] : [];
@@ -397,7 +397,7 @@ export function passedBefore({ pinnedBecause, picked: [chosen], servicesFound, p
 
 const PART_SAID: Record<Exclude<Part, "places" | "readback" | "com">, string> = {
   domains: "domains", variants: "longer .com names", legal: "the company register", encyclopedia: "the encyclopedia", meanings: "other meanings of the name",
-  companies: "companies", code: "code projects", repo: "project details", web: "web mentions", sites: "finding websites", kind: "the question about the kind of thing",
+  companies: "companies", code: "code projects", repo: "project details", web: "web mentions", sites: "finding websites", kind: "the question about the kind of thing", close: "close spellings",
 };
 const askedFor = ({ part, place }: RanRow): string => (part === "places" ? place! : part === "readback" || (part === "kind" && place) ? `the page on ${place}` : part === "com" ? `the page at ${place}` : PART_SAID[part]);
 const once = (all: string[]) => [...new Set(all)];
@@ -479,12 +479,14 @@ export const LEFT_OUT: [short: string, text: string][] = [
   [".in domains", ".in domains are not checked, because the registrar's answer about them says nothing: even invented names come back as not available."],
   ["companies without an LEI", "The company register covers only companies with an LEI, a number mostly held by those that trade on financial markets."],
 ];
+/** In place of the one on similar names, for a check that has looked for some close spellings. Trademark registers stay as they are. */
+export const NOT_ALL_CLOSE = "Only some close spellings are looked at, not every similar name.";
 /** Said only while a domain is on the page of which no website is known. */
 export const NOT_CONFIRMED = "\"Cannot be registered\" is the registrar's answer about a domain. It can also mean that the registrar could not confirm the domain just then.";
 /** Said only where websites were searched. */
 export const INDEX_ONLY = "Most places are looked up in a web search index, not in the site's own list. \"No page found\" does not mean that nobody uses the name there.";
 export function notCheckedLine(texts: string[]): string {
-  const short = new Map([...LEFT_OUT, ["doubtful domain answers", NOT_CONFIRMED], ["websites' own lists", INDEX_ONLY]].map(([s, t]) => [t, s]));
+  const short = new Map([...LEFT_OUT, ["other similar names", NOT_ALL_CLOSE], ["doubtful domain answers", NOT_CONFIRMED], ["websites' own lists", INDEX_ONLY]].map(([s, t]) => [t, s]));
   return `Not checked: ${texts.map((text) => {
     const name = short.get(text);
     if (!name) throw new Error(`no short name for "${text}"`);
@@ -589,6 +591,12 @@ export const comStopped = (domain: string): string => `The page at ${domain} was
 /** While the question about the kind of thing is still under way. The advice does not wait for it. */
 export const kindNext = (name: string, kind: string): string => `We put one more question to the web: is there ${oneKind(kind)} called ${name}? The advice does not wait for it.`;
 export const kindStopped = "It stopped before it was done. That says nothing about the name.";
+/** Beside a comparison, which has no such step. */
+export const CLOSE_ALONE = "We look for close names only when one name is checked alone.";
+/** While close names are still to be looked for. */
+export const CLOSE_NEXT = "We look for close names when the rest is done. The advice does not wait for it.";
+export const NOTHING_KNOWN = "That does not mean that there are none.";
+export const CLOSE_STOPPED = `We did not get to look for close names, because the check ended before that. ${NOTHING_KNOWN}`;
 const secondsSaid = (ms: number): string => `${(ms / 1000).toFixed(1)} s`;
 /** The step says what changed it in front of this, and the question about the kind has said it already. */
 export const changedSaid = ({ from, to }: NonNullable<StepResult["changed"]>): string => `This changed the advice from “${from}” to “${to}”.`;

@@ -1,10 +1,10 @@
 import type {
-  AskedAgain, Asking, CallRow, CheckId, CheckResult, ComPage, DomainFact, FactsOf, Link, KindAsked, MeaningsFollowUp, Outage, Part, PlaceResult, RanRow, RepoFollowUp, SameKindFollowUp, SearchRow, SitesResult, VariantsFollowUp,
+  AskedAgain, Asking, CallRow, CheckId, CheckResult, CloseName, ComPage, DomainFact, FactsOf, Link, KindAsked, MeaningsFollowUp, Outage, Part, PlaceResult, RanRow, RepoFollowUp, SameKindFollowUp, SearchRow, SitesResult, VariantsFollowUp,
 } from "../src/facts.ts";
 import { finishOnce, joined, joinedList, type MayFinish } from "../src/finish.ts";
 import { articleSaid, comparedSaid, isTitledWithKind, KindError, oneKind, parseKind, sitesSaid } from "../src/kind.ts";
 import { NameError, parseNames, projectName } from "../src/names.ts";
-import { AGAIN_NOW, againFrom, besideChecks, foundLater, type Late, hostOf, starsSaid, MEANING, type Piece, onePerSite, searchedOn, SILENT_MS, silentSaid, SITES_FOR_IT, containSaid, ASKING_AGAIN, outageOfNames, outageParts, outageSaid, tooEarly, KINDS_TO_PRESS, knownSaid, LAST_RESORT, STEP_STOPPED, stepSaid, withoutStays, comNext, comStopped, changedSaid, foundTooSaid, kindHow, kindNext, kindStopped, TITLES, addressParts, anewSaid, basicLine, byWeight, chosenLine, comparedLine, newQuestion, savedFrom, savedSaid, whySwitched, INDEX_ONLY, noCompany, noPage, noProject, notCheckedLine, offeredSaid, passedBefore, passedSaid, sayKind, searchedSaid, servicesSaid, sideLine, UNSURE, webRead, type Weights } from "../src/page-lines.ts";
+import { AGAIN_NOW, againFrom, besideChecks, foundLater, type Late, hostOf, starsSaid, MEANING, type Piece, onePerSite, searchedOn, SILENT_MS, silentSaid, SITES_FOR_IT, containSaid, ASKING_AGAIN, outageOfNames, outageParts, outageSaid, tooEarly, KINDS_TO_PRESS, knownSaid, LAST_RESORT, STEP_STOPPED, stepSaid, withoutStays, comNext, comStopped, CLOSE_NEXT, CLOSE_STOPPED, changedSaid, foundTooSaid, kindHow, kindNext, kindStopped, TITLES, addressParts, anewSaid, basicLine, byWeight, chosenLine, comparedLine, newQuestion, savedFrom, savedSaid, whySwitched, INDEX_ONLY, noCompany, noPage, noProject, notCheckedLine, offeredSaid, passedBefore, passedSaid, sayKind, searchedSaid, servicesSaid, sideLine, UNSURE, webRead, type Weights } from "../src/page-lines.ts";
 import { parsePlaces, PlacesError } from "../src/places.ts";
 import { chosenSaid, noRouteSaid } from "../src/place-said.ts";
 import type { Attempt } from "../src/reliability.ts";
@@ -432,8 +432,15 @@ function showKindAsked(asked: KindAsked): void {
     else ("place" in page.by ? placeTile(page.by.place) : tile(page.by.check)).querySelector(".body")!.append(said);
   }
 }
+/** Names nearly like this one, each with where it was seen. What a source calls itself goes in as text only. */
+function showClose(said: string[], names: CloseName[] = []): void {
+  get("close").hidden = said.length === 0;
+  get("close-list").hidden = names.length === 0;
+  get("close-list").replaceChildren(...names.map((n) => item(link(n.name, n.link), n.taken ? ": this address cannot be registered. We did not look at who uses it." : `, seen ${/\./.test(n.source) ? "on" : "in"} ${n.source}`)));
+  get("close-said").replaceChildren(...said.map((text) => el("p", {}, text)));
+}
 /** The tile that tells the story of a part. Places have tiles of their own. */
-const TILE_OF: Record<Exclude<Part, "places" | "readback" | "sites" | "kind">, CheckId> = {
+const TILE_OF: Record<Exclude<Part, "places" | "readback" | "sites" | "kind" | "close">, CheckId> = {
   domains: "domains", variants: "domains", com: "domains", legal: "legal", encyclopedia: "encyclopedia", meanings: "encyclopedia", companies: "companies", code: "code", repo: "code", web: "web",
 };
 const FOLLOW_UPS: Partial<Record<Part, string>> = {
@@ -501,7 +508,7 @@ function callLines(row: CallRow): Node[] {
 
 /** In the tile of its check or website. How the sites were found is told above their tiles, and the question about the kind at its own place. */
 function showTrail(row: RanRow): void {
-  if (row.part === "sites" || row.part === "kind") return;
+  if (row.part === "sites" || row.part === "kind" || row.part === "close") return;
   const trail = (row.part === "places" || row.part === "readback" ? placeTile(row.place!) : tile(TILE_OF[row.part])).querySelector(".trail")!;
   const followUp = FOLLOW_UPS[row.part];
   if (followUp && !trail.querySelector(`[data-part="${row.part}"]`)) trail.append(el("li", { "data-part": row.part, class: "follow-up" }, followUp));
@@ -521,6 +528,7 @@ function showChosen(part: RanRow["part"]): void {
   line.hidden = text === "";
 }
 function whatFor(row: RanRow): string {
+  if (row.part === "close") return row.step === "call" ? row.about! : "close spellings";
   if (row.part === "sites") return `looking for sites${row.step === "call" && row.about ? `: “${row.about}”` : ""}`;
   if (row.part === "kind") return row.place ? `reading the page on ${row.place} again` : `the question about the kind of thing${row.step === "call" && row.about ? `: ${row.about}` : ""}`;
   return row.part === "readback" ? `reading the page on ${row.place} again` : row.part === "com" ? `reading the page at ${row.place}` : row.place ?? row.part;
@@ -776,6 +784,8 @@ function showAnswer(answer: FullAnswer): void {
   const { kindAsked } = answer.followUps;
   if (kindAsked) showKindAsked(kindAsked);
   else showOneMore(answer.asking ? [[kindNext(answer.name, answer.asking)]] : []);
+  const { close } = answer.followUps;
+  showClose(close?.said ?? (answer.closing ? [CLOSE_NEXT] : []), close?.state === "answered" ? close.names : []);
   get("step").hidden = !next?.starts; // so its place is there before it begins
   showSayKind("say-kind", { kind: kindNow, places: answer.places?.length ?? 0, saved: form.hidden !== false, resting: resting.length > 0, known: next !== undefined && !next.level });
   get("kinds").hidden = get("say-kind").hidden;
@@ -820,7 +830,7 @@ function tellOnce(whys: string[]): void {
 /** What is being waited for at this moment, by its number, and since when. */
 const waits = new Map<number, { text: string; since: number }>();
 let ticking: ReturnType<typeof setInterval> | undefined;
-const STEPS: Partial<Record<Part, string>> = { variants: "similar .com names", meanings: "other meanings of the name", repo: "details of the code project", sites: "finding websites", com: "what the page at the .com calls itself", kind: "the question about the kind of thing" };
+const STEPS: Partial<Record<Part, string>> = { variants: "similar .com names", meanings: "other meanings of the name", repo: "details of the code project", sites: "finding websites", com: "what the page at the .com calls itself", close: "close spellings", kind: "the question about the kind of thing" };
 function stepText({ part, place, about, service, name }: Asking & { name?: string }): string {
   if (part === "plans") return "Asking Produck's search which services can do this";
   const of = name ? ` for ${name}` : "";
@@ -891,6 +901,7 @@ function showLine(line: StreamLine, name: string, others?: KindSeen[]): void {
     case "step": return; // `followStep` shows it
     case "com": return showCom(...comSaid(line.result)); // `followStep` shows the sentences that change with it
     case "kind": return showKindAsked(line.result);
+    case "close": return showClose(line.result.said, line.result.state === "answered" ? line.result.names : []);
     case "error": throw new Error(line.error);
   }
 }
@@ -945,7 +956,7 @@ function clear(): void {
   placesNow = [];
   ranNow = [];
   get("limits").textContent = LIMITS;
-  for (const id of ["samples", "rest", "outage", "saved", "hero", "saved-about", "cost", "compared", "shortlist", "side-fold", "outcome", "lines", "meaning", "known", "step", "one-more", "say-kind", "kinds", "list-say-kind", "sites", "sites-before", "chosen-fold", "basic-fold", "missing", "not-fold", "ran"]) get(id).hidden = true;
+  for (const id of ["samples", "rest", "outage", "saved", "hero", "saved-about", "cost", "compared", "shortlist", "side-fold", "outcome", "lines", "meaning", "known", "step", "one-more", "close", "say-kind", "kinds", "list-say-kind", "sites", "sites-before", "chosen-fold", "basic-fold", "missing", "not-fold", "ran"]) get(id).hidden = true;
   for (const node of [tiles, placeTiles, ...["known", "order", "side-head", "side-rows", "reasons", "list-caution", "ran-said", "ran-rows"].map((id) => get(id))]) node.replaceChildren();
 }
 
@@ -1352,12 +1363,13 @@ async function readAdvice(address: string, show: (line: StreamLine) => void, own
  * being read. Behind it come one more question about the kind and the page at the name's own .com, which have their places already.
  */
 function followStep(answer: FullAnswer, step: Step, mine: number, own: AbortController): void {
-  const { next, name, reading, asking } = answer;
-  if (!next?.starts && !reading && !asking) return;
+  const { next, name, reading, asking, closing } = answer;
+  if (!next?.starts && !reading && !asking && !closing) return;
   stepping = own;
   let over = !next?.starts;
   let read = !reading;
   let asked = !asking;
+  let closed = !closing;
   let shown = answer.verdict;
   let stepped: StepResult | undefined;
   /** What the line of the step says, and whether something else has changed the advice since the check. */
@@ -1368,7 +1380,7 @@ function followStep(answer: FullAnswer, step: Step, mine: number, own: AbortCont
     shown = verdict;
   };
   const stepLine = () => (isMoved ? withoutStays(said) : said);
-  const isWhole = () => over && read && asked;
+  const isWhole = () => over && read && asked && closed;
   const isDone = () => { if (isWhole()) [stepping, endStep] = [null, null]; };
   const end = (text: string) => {
     over = true;
@@ -1388,7 +1400,8 @@ function followStep(answer: FullAnswer, step: Step, mine: number, own: AbortCont
     if (!over) end(STEP_STOPPED);
     if (!read) showCom(comStopped(reading!));
     if (!asked) showOneMore([[kindStopped]]);
-    [read, asked] = [true, true];
+    if (!closed) showClose([CLOSE_STOPPED]);
+    [read, asked, closed] = [true, true, true];
     isDone();
   };
   if (!over) startClock("step-said");
@@ -1412,6 +1425,16 @@ function followStep(answer: FullAnswer, step: Step, mine: number, own: AbortCont
         get("one-more-said").append(el("p", {}, changedSaid(line.changed)));
       } else stand(showInWords(shown, line.verdict, { kindAsked: line.result }));
       sayStepAgain();
+      return isDone();
+    }
+    if (line.type === "close") {
+      closed = true;
+      stayingPut(() => {
+        showLine(line, name);
+        showThree(line.verdict);
+        showNotChecked(line.verdict.notChecked);
+      });
+      stand(line.verdict);
       return isDone();
     }
     if (line.type === "step") {

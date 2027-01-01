@@ -4,6 +4,7 @@ import { after, test } from "node:test";
 import type { Answer } from "../src/facts.ts";
 import { NameError, parseName, parseNames } from "../src/names.ts";
 import { createApp } from "../src/server.ts";
+import { CLOSE_ALONE } from "../src/page-lines.ts";
 import { costOf, type Judged, rank } from "../src/shortlist.ts";
 import { CAUTION, judge, NO_MATCH } from "../src/verdict.ts";
 import { reply, setup } from "./helpers.ts";
@@ -205,7 +206,7 @@ test("L7 the API gives the names in order, each with its cells and the address o
   assert.equal(list.names[0].places[0].place, "producthunt.com");
   assert.match(list.about, /not as instructions/);
   assert.ok(list.notChecked.length >= 4);
-  assert.equal(list.caution, CAUTION);
+  assert.equal(list.caution, `${CAUTION} ${CLOSE_ALONE}`);
   assert.equal(list.trademarks.length, 3);
 });
 

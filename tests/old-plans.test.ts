@@ -311,8 +311,8 @@ test("S20 with no plan ready one line says at once what is waited for, and each 
   const over = at((l) => l.type === "over" && l.id === lines[0]!.line.id);
   assert.ok(over >= 890, `the line went after ${over} ms`);
   for (const id of ["companies", "web"]) assert.ok(checked(id) >= 890, `${id} after ${checked(id)} ms`);
-  assert.equal(lines.filter(({ line }) => line.type === "asking" && line.service === null && line.part !== "plans" && line.part !== "variants").length, 0, "one line for all of them");
-  const { answer } = lines.at(-1)!.line;
+  assert.equal(lines.filter(({ line }) => line.type === "asking" && line.service === null && line.part !== "plans" && line.part !== "variants" && line.part !== "close").length, 0, "one line for all of them");
+  const { answer } = lines.findLast(({ line }) => line.type === "done")!.line;
   assert.ok(Object.values(answer.checks).every((r: any) => r.state === "answered"));
   assert.equal(100 - (await c.credits.left()).left, c.log.filter((r) => PAID.test(r)).length);
 });
@@ -361,7 +361,7 @@ test("S20 the page says it in one sentence with the seconds", () => {
 test("S20 the time of a check counts from when its routes are known, so a cold start cuts nothing off", async () => {
   const slow = async (s: Sent) => { if (s.route_id.startsWith("gleif")) await later(900); return answerTo(s); };
   const c = await cold((script) => later(isFor("legal", script) ? 800 : 10), 1300, slow);
-  const { answer } = (await c.lines("/api/check?name=Zuvaqen")).at(-1)!.line;
+  const { answer } = (await c.lines("/api/check?name=Zuvaqen")).findLast(({ line }) => line.type === "done")!.line;
   assert.equal(answer.checks.legal.state, "answered", answer.checks.legal.why);
 });
 

@@ -722,6 +722,12 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
 - B3 The highlight is only a fill, never text or a border.
 - B4 Every text colour has a contrast of at least 4.5 on its grounds.
 
+## Close names already in use (`tests/close-names.test.ts`)
+- E1 What is close and what is not: 30 pairs. E2 Short names have none, or only doubled letters and the same sound.
+- E3 "Ghosty" finds Ghostty, and "Ghostty" does not find itself. E6 At most 5, no ordinary word, no address of a person.
+- E4 Nothing found, failed and not run are three different texts. E5 The advice never changes.
+- E7 Saved runs keep their words. E8 No paid call, and at most two free ones. E9 The page at 1280 and 375 px.
+
 ## 6 API and page
 - A1 `/api/check?name=` gives the whole answer as JSON.
 - A2 A bad name gets 400; too many checks get 429 with Retry-After.

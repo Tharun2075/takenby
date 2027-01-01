@@ -101,7 +101,7 @@ test("N3 at the stop a name checked before gets its saved answer, with the time 
   const again = setup({ cache, credits });
   const { status, body } = await json(`${await start(again, credits)}/api/check?name=Linear`);
   assert.equal(status, 200);
-  assert.equal(again.sent.length, 0);
+  assert.ok(again.sent.every((s) => /^(?:vercel|github):/.test(s.route_id)) && again.sent.length <= 2, "only the free lookups of close names");
   assert.equal(body.verdict.restsOn, 6);
   for (const check of Object.values(body.checks) as any[]) assert.ok(check.cached && Math.abs(Date.now() - Date.parse(check.savedAt)) < 60_000, check.id);
 });

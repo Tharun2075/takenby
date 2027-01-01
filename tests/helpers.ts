@@ -52,6 +52,13 @@ export const repoBody = (over: object = {}) => ({
   pushed_at: "2026-12-01T00:00:00Z", archived: false, ...over,
 });
 
+/** The lines of a check in two parts: what belongs to its last step, the close names, and all before it. */
+export function withoutClose<Line extends { type: string }>(lines: Line[]): { lines: Line[]; close: Line[] } {
+  const ids = new Set(lines.flatMap((l) => { const a = l as unknown as { id: number; part: string }; return l.type === "asking" && a.part === "close" ? [a.id] : []; }));
+  const isClose = (l: Line) => { const a = l as unknown as { id: number; part: string; row: { part: string } }; return l.type === "close" || (l.type === "ran" && a.row.part === "close") || ((l.type === "asking" || l.type === "over") && ids.has(a.id)); };
+  return { lines: lines.filter((l) => !isClose(l)), close: lines.filter(isClose) };
+}
+
 /** Which recorded answer belongs to a call. */
 function recordedFor(sent: Sent): unknown {
   const name = JSON.stringify(sent).toLowerCase().includes("linear") ? "linear" : "zuvaqen";
@@ -64,6 +71,10 @@ function recordedFor(sent: Sent): unknown {
   // The encyclopedia's second way is down too, unless a test gives it an answer.
   if (sent.route_id.startsWith("firecrawl") && sent.body.url.startsWith("https://en.wikipedia.org/")) return reply(500, null);
   if (sent.route_id.startsWith("firecrawl")) return sent.body.url.includes("raycast") ? readBacks.works : readBacks.dead;
+  // The lookups of close spellings: nobody has any of them.
+  if (sent.route_id.startsWith("vercel") && !answers.linear.domains.result.body.results.concat(answers.zuvaqen.domains.result.body.results, answers.linear.variants.result.body.results, answers.zuvaqen.variants?.result.body.results ?? []).some((r: { domain: string }) => sent.body.domains.includes(r.domain)) && sent.body.domains.every((d: string) => d.endsWith(".com")))
+    return reply(200, { results: sent.body.domains.map((domain: string) => ({ domain, available: true, price: 12, renewalPrice: 12, years: 1, premium: false })) });
+  if (/ OR .* in:name$/.test(String(sent.query?.q))) return reply(200, { total_count: 0, items: [] });
   if (sent.route_id.startsWith("vercel")) return sent.body.domains[0].startsWith("get") ? from.variants : from.domains;
   if (sent.route_id.startsWith("gleif")) return from.legal;
   if (sent.route_id.includes("/page/html/")) {

@@ -4,8 +4,9 @@
  * use; a shape we do not know is a failure, never "nothing found".
  */
 import { z } from "zod";
-import type { CheckId, DomainFact, FactsOf, Found, Link, MeaningsFacts, PageAt, PlaceFact, ReadBackFacts, RepoFacts, SameKindFacts } from "./facts.ts";
+import type { CheckId, CloseRow, DomainFact, FactsOf, Found, Link, MeaningsFacts, PageAt, PlaceFact, ReadBackFacts, RepoFacts, SameKindFacts } from "./facts.ts";
 import { type Item, itemsOf } from "./items.ts";
+import { closeOnly, rowsOfPage, rowsOnPlace } from "./close-names.ts";
 import { LISTS_MEANINGS, PAGE_START, readEntries, type Searched, WIKI } from "./entry-search.ts";
 import { byWeight, ENTRY_TAGS, isEncyclopediaPage, isGame, kindOfPage, type Meaning, movedTo, namesHolder, type OrdinaryPage, phraseOf, readItem, readMeanings, readOrdinaryPage, readStart } from "./meanings.ts";
 import { timeOf, withTime } from "./former.ts";
@@ -105,6 +106,7 @@ export const legalRegister: Reader<Name, FactsOf["legal"]> = {
       })),
       total: meta.pagination.total,
       read: data.length,
+      ...closeOnly(data.filter((d) => d.attributes.entity.status === "ACTIVE").map(({ id, attributes: { entity } }) => ({ name: entity.legalName.name, source: "the company register", link: `https://search.gleif.org/#/record/${id}` })), name.display),
     };
   },
 };
@@ -321,6 +323,7 @@ function ownSite(url: string): { domain: string; url: string } | null {
 }
 /** It answered. Read next to what became of the usual service. */
 export const NAMES_NONE = "we picked out no company from the answer, which does not prove that there is none";
+const COMPANY_RECORDS = "company records";
 /** The spare's answer. Only a record that says itself that it is a company of this name is one. */
 function searchedCompanies(body: unknown, name: Name): FactsOf["companies"] {
   const all = parse(z.object({ results: z.array(foundCompany) }), body).results.flatMap(({ url, entities }) => {
@@ -337,6 +340,7 @@ function searchedCompanies(body: unknown, name: Name): FactsOf["companies"] {
     companies: sites.size > 0 ? [...sites.values()] : same.slice(0, 1).map((c) => ({ name: c.called, domain: "", url: "" })),
     nearNames: all.length - same.length, spare: true,
     similar: [...new Set(all.map((c) => c.called).filter((called) => !isNamed(called) && isNearSpelling(called, name.display)))],
+    ...closeOnly(all.flatMap(({ called, site }) => (site && !isNamed(called) ? [{ name: called, source: COMPANY_RECORDS, link: site.url }] : [])), name.display),
   };
 }
 
@@ -354,6 +358,7 @@ export const companiesByName: Reader<Name, FactsOf["companies"]> = {
     return {
       companies: same.map((c) => ({ name: c.name ?? c.domain, domain: c.domain, url: `https://${c.domain}` })),
       nearNames: all.length - same.length,
+      ...closeOnly(all.filter((c) => !same.includes(c)).map((c) => ({ name: c.name || domainLabel(c.domain), source: COMPANY_RECORDS, link: `https://${c.domain}` })), name.display),
     };
   },
 };
@@ -407,6 +412,27 @@ function repoFacts(repo: z.infer<typeof repoBody>, now: number): RepoFacts {
  */
 const asOneName = (display: string) => `${/[^\p{L}\p{N}\s]|(?<!\S)(?:AND|OR|NOT)(?!\S)/u.test(display) ? `"${display.replaceAll('"', "")}"` : display} in:name`;
 
+/** A project under another name. The account it belongs to is not told. */
+function projectRow(name: string, url: URL, from: unknown, now: number): CloseRow {
+  const told = repoBody.safeParse(from);
+  const facts = told.success ? repoFacts(told.data, now) : undefined;
+  return { name, source: CODE_PLACE, link: url.href, ...(facts && { stars: facts.stars, ...(facts.about && { about: facts.about }) }) };
+}
+/** The same search for a few close spellings at once: it reads OR between them, and up to five of them. */
+export const closeProjects: Reader<{ spellings: string[]; name: Name; now: number }, CloseRow[]> = {
+  say: ({ spellings }) => ({ text: `${spellings.join(" OR ")} in:name`, count: MOST_ASKED }),
+  read: (body, { name, now }) => closeOnly(onlyOn(CODE_PLACE, listOf(body)).flatMap(({ url, from }) => { const repo = accountAndRepo(url)?.repo; return repo ? [projectRow(repo, url, from, now)] : []; }), name.display).close ?? [],
+};
+/** Addresses of close spellings. That one is held says only that it is taken. */
+export const closeDomains: Reader<string[], CloseRow[]> = {
+  say: domainPrices.say,
+  read: (body, domains, way) => {
+    const all = domainPrices.read(body, domains, way);
+    if (all.every((d) => d.state === "unknown")) throw somethingElse();
+    return all.filter((d) => d.state === "held").map((d) => ({ name: d.domain, source: "the registrar", link: d.url, taken: true }));
+  },
+};
+
 export const codeProjects: Reader<{ name: Name; now: number }, FactsOf["code"]> = {
   // A project search wants the name alone; a web search needs to be told what kind of thing it is.
   say: ({ name }, way) => ({ text: way.own ? asOneName(name.display) : `${name.display} code repository`, sites: [CODE_PLACE], count: MOST_ASKED }),
@@ -416,6 +442,7 @@ export const codeProjects: Reader<{ name: Name; now: number }, FactsOf["code"]> 
     const repos = new Map<string, FactsOf["code"]["repos"][number]>();
     let account: Link | null = null;
     let nearNames = 0;
+    const others: CloseRow[] = [];
     for (const { url, from } of onlyOn(CODE_PLACE, listOf(body))) {
       const at = accountAndRepo(url);
       if (!at) continue;
@@ -424,6 +451,7 @@ export const codeProjects: Reader<{ name: Name; now: number }, FactsOf["code"]> 
       const sameRepoName = at.repo !== undefined && sameName(at.repo, name.display);
       if (!sameOwner && !sameRepoName) {
         nearNames++;
+        if (at.repo) others.push(projectRow(at.repo, url, from, now));
         continue;
       }
       if (sameOwner) account = { title: at.owner, url: `https://${CODE_PLACE}/${at.owner}` };
@@ -437,7 +465,7 @@ export const codeProjects: Reader<{ name: Name; now: number }, FactsOf["code"]> 
     const stars = (r: { details?: RepoFacts }) => r.details?.stars ?? 0;
     // A full list without the name does not say that there is no such project.
     const cut = read >= MOST_ASKED && ![...repos.values()].some((r) => r.sameRepoName);
-    return { repos: [...repos.values()].sort((a, b) => Number(b.sameRepoName) - Number(a.sameRepoName) || stars(b) - stars(a)), account, nearNames, ...(cut && { noneOf: read }),
+    return { repos: [...repos.values()].sort((a, b) => Number(b.sameRepoName) - Number(a.sameRepoName) || stars(b) - stars(a)), account, nearNames, ...closeOnly(others, name.display), ...(cut && { noneOf: read }),
       ...((body as { incomplete_results?: unknown }).incomplete_results === true && ![...repos.values()].some((r) => r.sameRepoName) && { timedOut: true as const }) };
   },
 };
@@ -495,7 +523,7 @@ export const webMentions: Reader<Name, FactsOf["web"]> = {
       }
     }
     const { seen } = besides(items.map((i) => ({ title: i.title, url: new URL(i.url) })), name, left);
-    return { ...facts, ...(seen && { seen }) };
+    return { ...facts, ...(seen && { seen }), ...closeOnly(items.flatMap((i) => rowsOfPage({ title: i.title, url: new URL(i.url) })), name.display) };
   },
 };
 
@@ -560,7 +588,7 @@ export const placePages: Reader<PlaceInput, PlaceFact> = {
     // What the site adds to the titles of its other pages says nothing about this one.
     const usual = kind === undefined ? [] : items.map((i) => partsOf(i.title)).filter(([first = ""]) => !sameName(first, name.display)).flatMap((parts) => parts.slice(1));
     const { seen, offers } = besides(items, name);
-    const met = offers && { offers };
+    const met = { ...(offers && { offers }), ...closeOnly(items.flatMap(({ title, url }) => rowsOnPlace({ title, url, place, kind })), name.display) };
     let exact: PlaceFact | null = null;
     let mentioned: PlaceFact | null = null;
     /** "Name Kind" tells more than any other page that only mentions the name. */
@@ -599,7 +627,7 @@ export interface KindFound extends Link { site: string; exact: boolean; past?: t
 export const kindQuestion = ({ name, kind }: KindQuestion): string => `"${name.display.replaceAll('"', "")}" ${kind}`;
 
 /** Only a page whose title is exactly this name, and that says itself that it is one of the kind. A list, a search or an article is no holder. */
-export const kindPages: Reader<KindQuestion, { found: KindFound[]; results: number; seen?: string[]; offers?: Found[] }> = {
+export const kindPages: Reader<KindQuestion, { found: KindFound[]; results: number; seen?: string[]; offers?: Found[]; close?: CloseRow[] }> = {
   say: (input) => ({ text: kindQuestion(input), count: MOST_ASKED }),
   read: (body, { name, kind }) => {
     const items = listOf(body).map((item) => ({ ...item, url: new URL(item.url), site: wholeSite(new URL(item.url).hostname) }));
@@ -614,7 +642,7 @@ export const kindPages: Reader<KindQuestion, { found: KindFound[]; results: numb
     });
     // One website is told once, by the page that says it most plainly.
     const best = [...found].sort((a, b) => Number(a.past ?? false) - Number(b.past ?? false) || Number(b.exact) - Number(a.exact));
-    return { found: best.filter((page, i) => best.findIndex((other) => other.site === page.site) === i), results: items.length, ...besides(items, name) };
+    return { found: best.filter((page, i) => best.findIndex((other) => other.site === page.site) === i), results: items.length, ...besides(items, name), ...closeOnly(items.flatMap(({ title, url, from }) => rowsOfPage({ title, url, about: `${title} ${textOf(from).slice(0, 300)}` })), name.display) };
   },
 };
 

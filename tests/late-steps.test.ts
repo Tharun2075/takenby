@@ -166,7 +166,8 @@ test("LT5 no time is added while the router or a service behind it is silent, or
   const paused = await world({ ...REAL, free: 4000 });
   await paused.credits.outage.begin("made by the test");
   const rest = await paused.run(t);
-  assert.deepEqual([late(rest), rest.ms, paused.paid().length], [[], rest.done!.at, 0]);
+  assert.deepEqual([late(rest), paused.paid().length], [[], 0]);
+  assert.ok(rest.ms <= CHECK_MS, `the free lookups of close names stay inside the time of the check: ${rest.ms}`);
   assert.equal(comOf(rest), `The page at zuvaqen.com was not read: ${ROUTER_DOWN}. That tells nothing about the name.`);
 });
 
