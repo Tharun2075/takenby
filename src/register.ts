@@ -16,6 +16,11 @@ import { isFoot, isKnownLine, isOfRow } from "./results-page.ts";
 
 /** The most paid tries for each, a second try and another service included. */
 export const MOST_ON_UK = 2;
+/**
+ * How long one try of UK Companies House may take. Its page without a result took 4.0 s in all, and one with results was cut off at 4.5 s twice (1 January 2027).
+ * It has LATE_MS (10 s) for all, begins 0.3 s after the steps before it, and keeps the rest for its turn. After a whole try no second one fits, as that needs LEAST_PAID_MS.
+ */
+export const UK_MS = 9000;
 export const MOST_ON_REGISTRY = 1;
 export const MOST_ON_LEI = 1;
 /** The register's search shows so many on its first page, and no second page is read. */

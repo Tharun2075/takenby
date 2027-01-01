@@ -544,6 +544,8 @@ export function createApp(options: AppOptions): Server {
   const thenRest = async ({ checker, name, visitor, plans, since, until: before, response, line = () => {}, answer: { looking, ...answer }, shown, from, reading, kind, search = null, priced = false }: After): Promise<FullAnswer> => {
     if (answer.verdict.unchecked) return answer;
     const until = await lateEnd(checker, since, before);
+    /** UK Companies House ends within LATE_MS, also when more is left, so nobody waits longer for a slow one. */
+    const ukEnd = Math.min(until, performance.now() + LATE_MS);
     let [now, stands, basis] = [answer, shown, from];
     /** What came late, beside the advice that stands on the page. */
     const beside = (late: Late): Verdict => {
@@ -608,7 +610,7 @@ export function createApp(options: AppOptions): Server {
       return { sources: now.sources!, verdict: stands, ...(check && { check }), ...(changed && { changed }) };
     };
     const readUk = async (why: string | null) => {
-      const { uk, ran } = why !== null ? { uk: ukUnread(unread(why)), ran: [] } : await checker.readUk(name, ownPurse(MOST_ON_UK, { keep: NOT_FOR_STEP + 1, free: LEFT_FREE }), plans, until, line).catch(() => ({ uk: ukUnread(wrong), ran: [] }));
+      const { uk, ran } = why !== null ? { uk: ukUnread(unread(why)), ran: [] } : await checker.readUk(name, ownPurse(MOST_ON_UK, { keep: NOT_FOR_STEP + 1, free: LEFT_FREE }), plans, ukEnd, line).catch(() => ({ uk: ukUnread(wrong), ran: [] }));
       line({ type: "uk", result: uk, ...add({ uk }, ran, (r) => uk.state === "answered" && uk.companies.some((c) => c.active && c.url === r.source)) });
     };
     const readLei = async (why: string | null) => {

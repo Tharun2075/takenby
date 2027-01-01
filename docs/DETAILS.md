@@ -5,7 +5,7 @@ For developers. The [README](../README.md) says what TakenBy does and shows one 
 Three numbers. The first is from the saved test output, [test-output.txt](test-output.txt), the others from
 [the saved run](../runs/saved-run.json):
 
-- **1154** automatic tests, and none fails
+- **1164** automatic tests, and none fails
 - **1 of 1** failed searches in the saved run was answered by another service (a refusal that we did
   not cause)
 - **4** paid calls for that whole check, three chosen websites included
@@ -72,7 +72,7 @@ used. The new question, asked when a check has no answer, has no such route.
 For a website, a service that belongs to it by its address comes first. Otherwise the router's ranking decides
 ([src/planner.ts:221](../src/planner.ts#L221)). The routes kept in the code come last ([src/planner.ts:433](../src/planner.ts#L433)).
 The searches run when the server starts
-([src/checker.ts:795](../src/checker.ts#L795)) and are kept for 10 minutes. After a quiet
+([src/checker.ts:797](../src/checker.ts#L797)) and are kept for 10 minutes. After a quiet
 time an older plan, of up to 6 hours, is used at once, and a new search runs for the next visitor. The page then names the
 day and time of the old one. A plan for a website comes from two searches, and each is shown with its own time. Once a
 route of a plan has failed or refused us, no later check uses that plan when it is older than 10 minutes.
@@ -123,19 +123,19 @@ you are naming is used for a free lookup in the encyclopedia, "Name (kind)".
 
 ### Execute: which answer starts which next call
 
-Six checks and the chosen websites start at the same time ([src/checker.ts:351](../src/checker.ts#L351)):
+Six checks and the chosen websites start at the same time ([src/checker.ts:353](../src/checker.ts#L353)):
 domains, company register, encyclopedia, companies, code projects, web mentions. Then:
 
 | This answer | starts this call |
 | --- | --- |
-| .com cannot be registered | prices for four variants, such as get- and -hq ([src/checker.ts:355](../src/checker.ts#L355)) |
-| the .com of a single name cannot be registered, and neither the companies check nor the web check has anything at that address | the page there is read, after the advice and after the step that may follow ([src/checker.ts:448](../src/checker.ts#L448)) |
-| the kind of thing is known, for a single name | the name and the kind, as one question to the web, after the advice and after the websites ([src/checker.ts:544](../src/checker.ts#L544)) |
-| the encyclopedia has an entry | the page that lists all meanings of the word ([src/checker.ts:375](../src/checker.ts#L375)) |
-| the encyclopedia's entry of that name is about something else, and there is no such list | entries titled with the name and a kind: the kind you typed, "Name (kind)", and "Name (software)", "(company)", "(app)", until one is found ([src/checker.ts:901](../src/checker.ts#L901)) |
-| the encyclopedia answered, and you said what you are naming | the page titled with the name and your own words, "Name (your words)"; it counts only if its own text says that it is one ([src/checker.ts:916](../src/checker.ts#L916)) |
-| a code project has exactly the name | its stars, last change and archived state ([src/checker.ts:389](../src/checker.ts#L389)) |
-| a page for exactly the name on a chosen website | that page is read again, to see that the link works ([src/checker.ts:839](../src/checker.ts#L839)) |
+| .com cannot be registered | prices for four variants, such as get- and -hq ([src/checker.ts:357](../src/checker.ts#L357)) |
+| the .com of a single name cannot be registered, and neither the companies check nor the web check has anything at that address | the page there is read, after the advice and after the step that may follow ([src/checker.ts:450](../src/checker.ts#L450)) |
+| the kind of thing is known, for a single name | the name and the kind, as one question to the web, after the advice and after the websites ([src/checker.ts:546](../src/checker.ts#L546)) |
+| the encyclopedia has an entry | the page that lists all meanings of the word ([src/checker.ts:377](../src/checker.ts#L377)) |
+| the encyclopedia's entry of that name is about something else, and there is no such list | entries titled with the name and a kind: the kind you typed, "Name (kind)", and "Name (software)", "(company)", "(app)", until one is found ([src/checker.ts:903](../src/checker.ts#L903)) |
+| the encyclopedia answered, and you said what you are naming | the page titled with the name and your own words, "Name (your words)"; it counts only if its own text says that it is one ([src/checker.ts:918](../src/checker.ts#L918)) |
+| a code project has exactly the name | its stars, last change and archived state ([src/checker.ts:391](../src/checker.ts#L391)) |
+| a page for exactly the name on a chosen website | that page is read again, to see that the link works ([src/checker.ts:841](../src/checker.ts#L841)) |
 
 Only a page on a chosen or found website that passes the last step may move the verdict ([src/place-rule.ts:18](../src/place-rule.ts#L18)), and a page that the question about the kind found, by the same rule.
 
@@ -179,6 +179,8 @@ as a page ([src/register.ts](../src/register.ts)), and [src/sources.ts](../src/s
 - **In the record:** the answer has `sources`, for both checks: each source, whether it answered, the service, its place in the order of the search and that whole order.
 - **They are the first to be left out.** UK Companies House makes at most 2 paid calls, GLEIF as a page 1 and the registry 1, only when these are left beside the most that the question about the kind and the page at the .com may cost.
   They start a moment after those two and leave more places and more failures to others. The registry goes first, then GLEIF as a page, then UK Companies House.
+- **One try of UK Companies House may take 9 seconds,** as its page is slow: one without a result took 4.0 seconds, and one with results was cut off at 4.5 seconds twice. It ends within 10 seconds of the start of the last steps, also when more is left.
+  A second call is made only while 5.5 seconds are left for it. So a slow register costs one paid call, and one that fails early still gets a second. One try of the .com registry, or of GLEIF as a page, may take 4.5 seconds.
 
 ### Who is at the .com
 
@@ -223,11 +225,11 @@ them. A failure that **we caused ourselves** is in a second run, labelled so; se
   ([src/reliability.ts:88](../src/reliability.ts#L88), [src/reliability.ts:145](../src/reliability.ts#L145)). Retry-After is
   respected; if it asks for more than 3 seconds we stop ([src/reliability.ts:220](../src/reliability.ts#L220)).
 - **Next service.** After a timeout of a paid call there is no second try when it would leave no time for the next service. When a service still fails, the next one the search returned is used
-  ([src/checker.ts:1078](../src/checker.ts#L1078)). Web, code and website searches have two or three, the
+  ([src/checker.ts:1080](../src/checker.ts#L1080)). Web, code and website searches have two or three, the
   encyclopedia has three, its list of meanings and the second reading of a page have two, companies have one and a spare, and the other needs have one.
 - **A new question.** When a check still has no answer, the app asks the router's search for the missing fact in new
   words, and puts a new question to a service that has not just failed
-  ([src/checker.ts:945](../src/checker.ts#L945)). Today that is a web search. What it finds narrows the gap and never
+  ([src/checker.ts:947](../src/checker.ts#L947)). Today that is a web search. What it finds narrows the gap and never
   closes it: the check still counts as missing, and the advice names it.
 - **A time limit for each part.** The six checks, the websites and the places have 18.5 seconds. What has no answer by then is named as not checked. The time counts
   from the moment the routes are known. When the router gives no answer at all, waiting for the routes is part of it. A check of three names can take up to about 37 seconds
@@ -241,7 +243,7 @@ them. A failure that **we caused ourselves** is in a second run, labelled so; se
   `unchecked` holds both sentences while `label`, `advice` and `restsOn` are null ([src/unchecked.ts:16](../src/unchecked.ts#L16)). As soon
   as one check of a name has answered, the result reads as usual.
 - **A pause when we are asked for one.** After a 429 a service is left alone for as long as it says, or for one
-  minute, and the names that follow go to the next service at once ([src/checker.ts:1192](../src/checker.ts#L1192)). The page
+  minute, and the names that follow go to the next service at once ([src/checker.ts:1194](../src/checker.ts#L1194)). The page
   says so. Calls to the encyclopedia start a quarter of a second apart, and no question is sent twice in one check,
   unless its answer arrived cut short.
 - **An answer cut short.** The encyclopedia is asked once more. If the page of meanings is cut again, only the part that

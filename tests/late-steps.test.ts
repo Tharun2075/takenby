@@ -44,10 +44,10 @@ async function world(slow: Slow, options: WorldOptions = {}) {
     },
   });
   open.push(w);
-  const sentAt: { at: number; what: string }[] = [];
+  const sentAt: { at: number; what: string; s: Sent }[] = [];
   const push = w.sent.push.bind(w.sent);
   let began = 0;
-  w.sent.push = (...all) => { for (const s of all) sentAt.push({ at: Math.round(performance.now() - began), what: isCom(s) ? "com" : isKind(s) ? "kind" : isRead(s) ? "read" : "" }); return push(...all); };
+  w.sent.push = (...all) => { for (const s of all) sentAt.push({ at: Math.round(performance.now() - began), what: isCom(s) ? "com" : isKind(s) ? "kind" : isRead(s) ? "read" : "", s }); return push(...all); };
   /** One check from its request to its end, on our clock, with the time of each line. `leaveAt` is when the visitor goes. */
   const run = async (t: TestContext, query = KIND, { leaveAt, streamed = true }: { leaveAt?: number; streamed?: boolean } = {}) => {
     const { left } = await w.credits.left();
@@ -74,7 +74,7 @@ const saidOf = (r: { kind?: { line: Extract<StreamLine, { type: "kind" }> } | un
 
 const comOf = (r: { com?: { line: Extract<StreamLine, { type: "com" }> } | undefined }) => r.com?.line.result.said;
 type Ran = Awaited<ReturnType<Awaited<ReturnType<typeof world>>["run"]>>;
-const late = (r: Ran) => r.sentAt.filter((s) => s.what);
+const late = (r: Ran) => r.sentAt.flatMap(({ at, what }) => (what ? [{ at, what }] : []));
 const NO_TIME = "there was no time left for it in this check";
 /** Each call that was sent is counted once, and none was sent once the page had its end or without time for an answer. */
 function isClean(r: Ran, paid: number, what: string) {
@@ -195,3 +195,80 @@ test("LT7 the advice comes at the same moment whatever the late steps do, says t
   assert.deepEqual([kind!.line.changed!.from, kind!.line.changed!.to, kind!.line.verdict.advice], ["Look closer", "Avoid", "Avoid"]);
   assert.equal(kind!.line.changed!.by.text, "ludobase.example has a page titled Zuvaqen that says it is a board game");
 });
+
+// ---- UK Companies House, a slow register -----------------------------------------
+
+const target = (s: Sent): string => s.body?.url ?? s.body?.urls?.[0] ?? "";
+const isUk = (s: Sent) => target(s).includes("company-information.service.gov.uk");
+const isRegistry = (s: Sent) => target(s).startsWith("https://rdap.verisign.com/");
+/** A page as the service that was asked gives it: one page, or a list of pages. */
+const pageOf = (s: Sent, text: string) => reply(200, s.body.url ? { success: true, data: { markdown: text, metadata: { statusCode: 200, title: "", url: s.body.url } } } : { results: [{ url: target(s), title: "", raw_content: text }] });
+const COMPANY = "### [ZUVAQEN LIMITED](/company/01234567)\n\n01234567 - Incorporated on 1 May 2001\n\n1 Invented Street, Testtown, ZZ1 1ZZ";
+const ENTRY = JSON.stringify({ ldhName: "ZUVAQEN.COM", events: [{ eventAction: "registration", eventDate: "2001-05-01T00:00:00Z" }] });
+/** `uk` answers call after call; the last one goes on. What gives nothing is the page with the company. */
+async function withUk(slow: Slow, ...uk: ((s: Sent) => unknown)[]) {
+  let n = 0;
+  return world(slow, { override: async (s) => (isUk(s) ? (await uk[Math.min(n++, uk.length - 1)]!(s)) ?? pageOf(s, COMPANY) : isRegistry(s) ? pause(2800).then(() => pageOf(s, ENTRY)) : undefined) });
+}
+/** After a quick check more than 10 s are left, and on a slow day just these. */
+const DAYS: [string, Slow, string][] = [["a quick check", { com: 2000 }, "name=Zuvaqen"], ["a slow day", REAL, KIND]];
+const askedUk = (r: Ran) => r.sentAt.filter(({ s }) => isUk(s)).map(({ s }) => s.route_id.split(":")[0]);
+const line = <T extends StreamLine["type"]>(r: Ran, type: T) => r.lines.find((l) => l.line.type === type)!.line as Extract<StreamLine, { type: T }>;
+const ukSaid = (r: Ran) => line(r, "uk").result.said.map((ps) => ps.map((p) => (typeof p === "string" ? p : p.text)).join("")).join(" ");
+const READ = /^ZUVAQEN LIMITED, company 01234567, registered 1 May 2001/;
+
+for (const [day, slow, query] of DAYS) {
+  for (const ms of [6000, 8000]) test(`LT8 ${day}, and the UK register answers after ${ms / 1000} s: it is read with one paid call, within the 10 s`, async (t) => {
+    const w = await withUk(slow, () => pause(ms));
+    const r = await w.run(t, query);
+    assert.deepEqual(askedUk(r), ["firecrawl"]);
+    assert.match(ukSaid(r), READ);
+    assert.ok(r.ms <= r.done!.at + LATE_MS, `${r.ms - r.done!.at} ms after the advice`);
+    isClean(r, w.paid().length, day);
+  });
+  test(`LT9 ${day}, and the UK register never answers: one paid call, the page says that it was not read and why, within the 10 s`, async (t) => {
+    const w = await withUk(slow, never);
+    const r = await w.run(t, query);
+    assert.deepEqual(askedUk(r), ["firecrawl"]);
+    assert.equal(ukSaid(r), "UK Companies House was not read: no answer within 9 s. That says nothing about the name.");
+    const at = r.lines.find((l) => l.line.type === "uk")!.at - r.done!.at;
+    console.log(`${day}: the UK register was given up ${at} ms after the advice, the end at ${r.ms - r.done!.at}`);
+    assert.ok(at <= LATE_MS && r.ms <= r.done!.at + LATE_MS, `${at}, ${r.ms - r.done!.at}`);
+    isClean(r, w.paid().length, day);
+  });
+  test(`LT10 ${day}, and the first service fails: early, a second call is made and read, also one that takes 5 s; late, nobody is paid for nothing`, async (t) => {
+    const slowly = () => pause(5000);
+    for (const [what, first, want] of [
+      ["500 at once", () => reply(500, null), ["firecrawl", "firecrawl"]], ["400 at once", () => reply(400, null), ["firecrawl", "tavily"]], ["another shape at once", () => reply(200, { hello: 1 }), ["firecrawl", "tavily"]],
+      ["400 after 3.5 s", () => pause(3500).then(() => reply(400, null)), ["firecrawl", "tavily"]],
+    ] as [string, () => unknown, string[]][]) {
+      const w = await withUk(slow, first, slowly);
+      const r = await w.run(t, query);
+      assert.deepEqual(askedUk(r), want, what);
+      assert.match(ukSaid(r), READ, what);
+      assert.ok(r.ms <= r.done!.at + LATE_MS, what);
+      isClean(r, w.paid().length, what);
+    }
+    for (const status of [400, 500]) {
+      const w = await withUk(slow, () => pause(5000).then(() => reply(status, null)), slowly);
+      const r = await w.run(t, query);
+      assert.deepEqual(askedUk(r), ["firecrawl"], `${status} after 5 s`);
+      assert.match(ukSaid(r), /^UK Companies House was not read: .+\. That says nothing about the name\.$/);
+      assert.ok(r.ms <= r.done!.at + LATE_MS);
+      isClean(r, w.paid().length, `${status} after 5 s`);
+    }
+  });
+  test(`LT11 ${day}: whatever the UK register does, the other late steps are sent at the same moment and answered, and the .com registry is read`, async (t) => {
+    const seen = [];
+    // With the page read again still under way when 5.5 s are left, the registry has no place. That was so before, with any register that takes more than 4 s.
+    const others = { ...slow, ...(slow === REAL && { com: 3400, read: 500 }) };
+    for (const uk of [() => undefined, () => pause(8000), never]) {
+      const r = await (await withUk(others, uk)).run(t, query);
+      assert.equal(line(r, "registry").result.state, "answered");
+      const sent = late(r).map(({ at, what }) => [what, at - r.done!.at]);
+      seen.push([sent, r.com!.at - r.done!.at, r.com!.line.result.state, r.kind && [r.kind.at - r.done!.at, r.kind.line.result.state]]);
+    }
+    console.log(`${day}: ${JSON.stringify(seen[0])}`);
+    assert.deepEqual(seen.slice(1), [seen[0], seen[0]]);
+  });
+}

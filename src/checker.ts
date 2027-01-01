@@ -12,7 +12,7 @@ import { inTitleCase, longerOf, lostInDomain, mentions, type Name, sameName, spe
 import { storesFor } from "./app-stores.ts";
 import { anyWords, commonSites, EXAMPLE_WORDS, MOST_FOUND, pickSites, wholeSite, WORDS_ASKED } from "./sites.ts";
 import { argsFor, CODE_PLACE, kindNeed, missingFact, type Need, NEED_IDS, needOf, type NeedId } from "./needs.ts";
-import { comRegistry, leiPage, leiUrl, registryAsked, registryUnread, registryUrl, ukAsked, ukRegister, ukUnread, ukUrl } from "./register.ts";
+import { comRegistry, leiPage, leiUrl, registryAsked, registryUnread, registryUrl, ukAsked, ukRegister, ukUnread, ukUrl, UK_MS } from "./register.ts";
 import { type Anew, NONE_FITS, type Plan, type Planned, type PlannedRoute, type Planner, type Plans } from "./planner.ts";
 import type { Purse } from "./purse.ts";
 import {
@@ -54,6 +54,8 @@ interface Job<Input, Facts> {
   missing?: { id: CheckId; not: string[]; ended: CallRow[]; lately: string[]; plan?: Promise<Planned> | undefined };
   /** A need of its own, with the plan of a search that was made for this check alone. */
   own?: { need: Need; plan: Plan } | undefined;
+  /** How long one try may take, when that is not the time of the need. */
+  timeoutMs?: number;
   /** Told just before the spare is asked, with the longest that one try of it takes. */
   onSpare?: (service: string, waitMs: number) => void;
   /** A cut answer is not asked for again at once: a CutShort is thrown, and given back here when the time has come. */
@@ -468,7 +470,7 @@ export class Checker {
   }
   /** After a check: the companies of the UK register with exactly this name, from one page of its public search. Never rejects. */
   async readUk(name: Name, purse: Purse, plans: Plans, until: number, listen: Listen = () => {}): Promise<{ uk: UkAsked; ran: RanRow[] }> {
-    const { got, ran } = await this.#readPage({ need: "register", cacheKey: ukKey(name), cacheHours: 24, input: { name, url: ukUrl(name.display) }, reader: ukRegister }, purse, plans, until, listen);
+    const { got, ran } = await this.#readPage({ need: "register", cacheKey: ukKey(name), cacheHours: 24, timeoutMs: UK_MS, input: { name, url: ukUrl(name.display) }, reader: ukRegister }, purse, plans, until, listen);
     return { uk: "facts" in got ? ukAsked(name, got.facts, got) : ukUnread(got), ran };
   }
   /** After a check in which GLEIF's own service failed: the same question once more, as a page. Never rejects. */
@@ -1127,7 +1129,7 @@ export class Checker {
         started = performance.now();
         earlier = undefined;
         first = asked.get(sameCall);
-        const call = first ?? this.#router.call({ service, routeId, paid: route.paid, timeoutMs: route.way.timeoutMs ?? need.timeoutMs, args, isUseless, hasNext: left.some((r) => !r.way.spare), until: () => report.limit.until, spender: report.purse?.[ON_WEBSITES.includes(part) ? "sites" : "checks"], ...(need.id === "companies" && !job.missing && { keep: NOT_FOR_COMPANIES }) });
+        const call = first ?? this.#router.call({ service, routeId, paid: route.paid, timeoutMs: job.timeoutMs ?? route.way.timeoutMs ?? need.timeoutMs, args, isUseless, hasNext: left.some((r) => !r.way.spare), until: () => report.limit.until, spender: report.purse?.[ON_WEBSITES.includes(part) ? "sites" : "checks"], ...(need.id === "companies" && !job.missing && { keep: NOT_FOR_COMPANIES }) });
         asked.set(sameCall, call);
         return wait(service, call);
       };

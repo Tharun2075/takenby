@@ -707,6 +707,8 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
   stands. `node scripts/rejudge-runs.ts` writes them again from the recorded answers, and no answer, time, date or number of calls changes.
 - LT1 to LT7 (`tests/late-steps.test.ts`) The question about the kind and the page at the .com on a clock of ours: sent and answered on a slow day, and when the 18.5 s are used up, also after the step; at most 10 s more, all together, when they
   hang or are slow, side by side or one after the other; no more time while the router or a service is silent or paid calls are paused; a visitor who leaves; the advice at the same moment; each call counted once, none sent after the end.
+- LT8 to LT11 UK Companies House on the same clock: an answer after 6 or 8 s is read with one paid call; one that never comes costs one, is said as not read, and ends within the 10 s; after an early failure a second call is made and read, after a late one none is sent;
+  the question about the kind, the page at the .com and the .com registry are sent and answered all the same.
 - WT1 (`tests/waiting.test.ts`) Three names before services that never answer take about 37 seconds, the number in DETAILS.md.
 - TW1 to TW5 (`tests/title-words.test.ts`) A page of a company's own website is quoted by its title, and no text says from it what the
   company makes: line, table row, details, what is said early, saved runs, README and details. The saved runs are judged as by tag

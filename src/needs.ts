@@ -237,7 +237,7 @@ const NEEDS: Record<Exclude<NeedId, "places">, Need> = {
     id: "register",
     words: [LOAD_WORDS, "open a web page by its address and return its text"],
     routeWords: [LOAD_WORDS],
-    timeoutMs: 4500, // it took 2.9 to 3.4 s, and the next service needs 5.5 of the 10 s
+    timeoutMs: 4500, // the .com registry took 2.8 to 3.4 s. UK Companies House has more: UK_MS in register.ts
     alsoReads: /\/(?:extract|contents)$/,
     ways: [LOAD, LOAD_LIST],
     known: [LOAD_ROUTE],

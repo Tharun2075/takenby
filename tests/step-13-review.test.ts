@@ -444,7 +444,7 @@ test("V5 the tile says why the service in our code read the page: the search fai
 
 // ---- 6 when the next service is asked --------------------------------------------
 
-test("V6 for the UK register the same service is asked once more after a server error, too many requests or no answer in time, and the next one after a long wait or any other failure; README and page say just that", async () => {
+test("V6 for the UK register the same service is asked once more after a server error or too many requests, and the next one after a long wait or any other failure; README and page say just that", async () => {
   const by = async (first: (s: Sent) => unknown) => {
     const w = await world({ uk: (s) => (s.route_id.startsWith("firecrawl:") ? first(s) : undefined) });
     const answer = await w.json();
@@ -463,7 +463,7 @@ test("V6 for the UK register the same service is asked once more after a server 
   assert.deepEqual(await by((s) => page(s, "busy")), ["firecrawl tavily", "answered"]);
   assert.deepEqual(await by(waits(429, "60")), next);
   const [readme, html] = ["../README.md", "../web/index.html"].map((file) => readFileSync(new URL(file, import.meta.url), "utf8")) as [string, string];
-  const RULE = /For UK Companies House there are two calls at most\. After a server error, too many requests or no answer in time, that service is asked once more, unless it asks for a wait of more than 3 seconds\. Then, and after any other failure of that service, the next one is asked at once\. If the second call fails too, the page says that this register was not read\./;
+  const RULE = /For UK Companies House there are two calls at most, within 10 seconds\. After a server error or too many requests, that service is asked once more, unless the wait it asks for is longer than 3 seconds or leaves too little time\. Then, and after any other failure of that service, the next one is asked at once\. A second call is made only while 5\.5 seconds are left for it, so nobody else is asked when the first service gives no answer in time\. If no call brings an answer we can read, the page says that this register was not read\./;
   for (const text of [readme, html]) {
     assert.match(text, RULE);
     assert.doesNotMatch(text, /for UK Companies House, the next one (?:steps in|takes over)/);
