@@ -64,6 +64,7 @@ for (const width of WIDTHS) test(`SP2 at ${width} px a page of exactly this name
   assert.match(await page.js(text("verdict")), /^Look closer\./);
   // Somebody has gone on to the tiles meanwhile. The page brings a new result up by itself, so first it must stand still.
   for (let still = 0, was = -1; still < 3; await pause(30)) { const y = await page.js("scrollY"); still = y === was ? still + 1 : 0; was = y; }
+  await page.js(`document.getElementById("basic-fold").open = true`);
   await page.js(`document.getElementById("tiles").scrollIntoView({ block: "start", behavior: "instant" })`);
   const top = await page.js(`document.getElementById("tiles").getBoundingClientRect().top`);
   await until(`document.getElementById("step-said").textContent !== ""`);
@@ -157,13 +158,17 @@ for (const width of [375, 320]) for (const reads of ["verdict", "say-kind"]) tes
   for (let still = 0, was = -1; still < 5; await pause(30)) { const y = await page.js("scrollY"); still = y === was ? still + 1 : 0; was = y; }
   await page.js(`document.getElementById("${reads}").scrollIntoView({ block: "start", behavior: "instant" })`);
   const tops = `["known", "say-kind", "step", "reasons"].map((id) => document.getElementById(id).getBoundingClientRect().top)`;
-  const was = await page.js(tops);
+  const long = `document.getElementById("reasons").getBoundingClientRect().height`;
+  const [was, had] = [await page.js(tops), await page.js(long)];
   assert.match(await page.js(text("verdict")), /^Look closer/, "the step still runs");
   await until(`document.getElementById("step-said").textContent !== ""`);
   await pause(100);
   assert.match(await page.js(text("verdict")), /^Avoid/);
   const line = await page.js(`parseFloat(getComputedStyle(document.getElementById("known")).lineHeight)`);
-  (await page.js(tops)).forEach((top: number, i: number) => assert.ok(Math.abs(top - was[i]) <= line, `part ${i} went from ${was[i]} to ${top}`));
+  // The findings stand above the other three, and one more of them makes them longer. While they are in view they stay, and what is below them goes down by the new one.
+  const more = (await page.js(long)) - had;
+  const isInView = was[3] >= 0;
+  (await page.js(tops)).forEach((top: number, i: number) => assert.ok(!isInView && i === 3 || Math.abs(top - was[i]) <= line + (isInView && i < 3 ? more : 0), `part ${i} went from ${was[i]} to ${top}`));
   assert.equal((await page.js("told")).length, 1, "the kind is said once, also when the advice changes");
   assert.match(await page.js(`document.querySelector("#reasons > li").innerText`), /2018 board game/, "what was read first stays first");
 }));

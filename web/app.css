@@ -105,11 +105,11 @@ section > h2 + * { margin-top: 8px; }
 @media (max-width: 480px) { .step { min-height: 9em; } }
 /* The room of its usual answer is kept from the start, so that nothing moves when it comes. */
 .one-more { margin-top: 12px; font-size: 0.875rem; min-height: 8em; overflow-wrap: anywhere; }
-@media (max-width: 800px) { .one-more { min-height: 11em; } }
-@media (max-width: 480px) { .one-more { min-height: 19em; } }
-@media (max-width: 340px) { .one-more { min-height: 26em; } }
+@media (max-width: 800px) { .one-more { min-height: 10em; } }
+@media (max-width: 480px) { .one-more { min-height: 15em; } }
+@media (max-width: 340px) { .one-more { min-height: 18em; } }
 .one-more h3 { font-size: 0.875rem; }
-.one-more p { margin-top: 4px; }
+.one-more p, .one-more details { margin-top: 4px; }
 .now p { font-weight: 600; font-variant-numeric: tabular-nums; }
 .now ul { margin-top: 4px; padding-left: 20px; }
 
@@ -158,13 +158,19 @@ details.more ul { margin-top: 8px; }
 .tile li + li { margin-top: 4px; }
 .found { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); }
 .found summary { font-size: 0.875rem; }
-.chosen + details { margin-top: 4px; }
+.found details { margin-top: 0; }
+.chosen { margin-top: 4px; }
 .trail { margin-top: 4px; font-size: 0.875rem; color: var(--muted); }
 .trail > li + li { margin-top: 4px; }
 .trail code { display: block; font-size: 0.75rem; color: var(--muted); }
 .trail .follow-up { margin-top: 12px; font-weight: 600; }
 
 details { margin-top: 32px; }
+/* Its room is kept, as one more service may still answer. */
+.answered { margin-top: 24px; }
+.answered.open { min-height: 3em; }
+@media (max-width: 700px) { .answered.open { min-height: 7.5em; } }
+.stepped { margin-top: 12px; }
 #compared, #not-fold, #ways, #chosen-fold, #basic-fold { margin-top: 16px; }
 summary { cursor: pointer; font-weight: 600; }
 #offered { margin-top: 16px; }

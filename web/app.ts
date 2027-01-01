@@ -4,7 +4,8 @@ import type {
 import { finishOnce, joined, joinedList, type MayFinish } from "../src/finish.ts";
 import { articleSaid, comparedSaid, isTitledWithKind, KindError, oneKind, parseKind, sitesSaid } from "../src/kind.ts";
 import { NameError, parseNames, projectName } from "../src/names.ts";
-import { AGAIN_NOW, againFrom, besideChecks, foundLater, type Late, hostOf, starsSaid, MEANING, type Piece, onePerSite, searchedOn, SILENT_MS, silentSaid, SITES_FOR_IT, containSaid, ASKING_AGAIN, outageOfNames, outageParts, outageSaid, tooEarly, KINDS_TO_PRESS, knownSaid, LAST_RESORT, STEP_STOPPED, stepSaid, withoutStays, comNext, comStopped, changedSaid, foundTooSaid, kindHow, kindNext, kindStopped, TITLES, addressParts, anewSaid, basicLine, byWeight, chosenLine, comparedLine, newQuestion, savedFrom, savedSaid, whySwitched, INDEX_ONLY, noCompany, noPage, noProject, notCheckedLine, offeredSaid, passedBefore, passedSaid, sayKind, searchedSaid, servicesSaid, sideLine, UNSURE, webRead, type Weights } from "../src/page-lines.ts";
+import { answeredSaid, outcomeSaid, pageFoundWord, steppedSaid } from "../src/page-first.ts";
+import { AGAIN_NOW, againFrom, besideChecks, foundLater, type Late, hostOf, starsSaid, MEANING, type Piece, onePerSite, searchedOn, SILENT_MS, silentSaid, SITES_FOR_IT, containSaid, ASKING_AGAIN, outageOfNames, outageParts, outageSaid, tooEarly, KINDS_TO_PRESS, knownSaid, LAST_RESORT, STEP_STOPPED, stepSaid, withoutStays, comNext, comStopped, changedSaid, foundTooSaid, kindHow, kindNext, kindStopped, TITLES, addressParts, anewSaid, basicLine, byWeight, chosenLine, comparedLine, newQuestion, savedFrom, savedSaid, whySwitched, INDEX_ONLY, noCompany, noPage, noProject, notCheckedLine, offeredSaid, quoted, passedBefore, passedSaid, sayKind, searchedSaid, servicesSaid, sideLine, UNSURE, webRead, type Weights } from "../src/page-lines.ts";
 import { parsePlaces, PlacesError } from "../src/places.ts";
 import { chosenSaid, noRouteSaid } from "../src/place-said.ts";
 import type { Attempt } from "../src/reliability.ts";
@@ -17,7 +18,7 @@ import type { Cell, Reason, Verdict } from "../src/verdict.ts";
 
 /** A state is always a word; its colour only repeats the word. */
 type State = "strong" | "weak" | "free" | "unknown" | "plain";
-const COLOURS: Record<Cell["state"], State> = { strong: "strong", clash: "weak", note: "plain", free: "free", none: "free", unknown: "unknown" };
+const COLOURS: Record<Cell["state"], State> = { strong: "strong", clash: "weak", note: "plain", free: "free", none: "plain", unknown: "unknown" };
 /** The words come with the verdict, so the page and the JSON answer say the same. */
 const cellWord = (c: Cell): [string, State] => [c.word, COLOURS[c.state]];
 const UNKNOWN: [string, State] = ["Could not check", "unknown"];
@@ -179,12 +180,12 @@ function newTile(title: string, attributes: Record<string, string>): HTMLElement
     el("header", {}, el("h3", {}, title), el("span", { class: "time quiet" })),
     el("p", { class: "state" }, word("Waiting", "plain")),
     el("div", { class: "body" }),
-    el("div", { class: "found" }, el("p", { class: "quiet chosen", hidden: "" }), el("details", {}, el("summary", {}, "How it was found"), el("ol", { class: "trail" }))));
+    el("div", { class: "found" }, el("details", {}, el("summary", {}, "How it was found"), el("p", { class: "quiet chosen", hidden: "" }), el("ol", { class: "trail" }))));
 }
 
 type Looked = Extract<PlaceResult, { state: "answered" }>;
 const counts = (p: Looked) => p.readBack?.state === "answered" && p.readBack.works;
-const placeState = (p: Looked, name: string): [string, State] => (isTitledWithKind(p, name, kindOfSites) ? ["Look yourself", "plain"] : p.page && p.kind && p.titled ? (counts(p) && p.titled.exact ? ["Exact name found", "strong"] : ["Page found, does not count", "plain"]) : !p.page ? ["No page found", "plain"] : counts(p) ? ["Exact name found", "weak"] : ["Page found", "plain"]);
+const placeState = (p: Looked, name: string): [string, State] => (isTitledWithKind(p, name, kindOfSites) ? ["Look yourself", "plain"] : p.page && p.kind && p.titled ? (counts(p) && p.titled.exact ? ["Exact name found", "strong"] : [pageFoundWord(p), "plain"]) : !p.page ? ["No page found", "plain"] : counts(p) ? ["Exact name found", "weak"] : ["Page found", "plain"]);
 /** Whether the page moves the verdict, and why. */
 function placeWeight(place: Looked, name: string): string {
   const { exact, readBack, kind, titled } = place;
@@ -247,10 +248,26 @@ function showBeside(late: Late, verdict: Verdict): void {
     const none = tile("web").querySelector(".no-page");
     if (none) none.textContent = noPage(web.facts, besideChecks(followUps).apart !== "" || besideChecks(followUps).inDoubt !== undefined);
   }
+  showOutcome(answerNow);
   const later = foundLater(placesNow, followUps);
   if (later.length === 0) return;
   if (places.length > 0) get("chosen-line").textContent = chosenLine(answerNow);
   if (sitesNow) get("sites-said").replaceChildren(...sitesSaid(sitesNow, name, placesNow, later).map((text) => el("p", {}, text)));
+}
+
+/** The closed line of the six checks, who answered, and who stepped in for whom. */
+function showOutcome(answer: FullAnswer): void {
+  get("basic-line").textContent = outcomeSaid(basicLine(answer), answer.verdict.cells);
+  for (const [id, said] of [["answered", answeredSaid(ranNow)], ["stepped", steppedSaid(ranNow)]] as const) {
+    get(id).textContent = said;
+    get(id).hidden = said === "";
+  }
+}
+const isTileAsked = () => document.getElementById(location.hash.slice(1))?.matches("#tiles > .tile") === true;
+/** When all six have answered, the advice stands and the tiles are one press away. They stay open for somebody who is reading them already. */
+function foldTiles({ verdict }: FullAnswer): void {
+  const isRead = tiles.getBoundingClientRect().top < innerHeight / 5 || tiles.contains(document.activeElement) || tiles.querySelector("details[open]") !== null;
+  if (verdict.missing.length === 0 && !verdict.unchecked && !isRead && !isTileAsked()) setFolds(false, "basic-fold");
 }
 
 /** What is known so far of the sites that were found, and of the name on them. */
@@ -398,7 +415,7 @@ function showRepo(repo: RepoFollowUp): void {
   tile("code").querySelector(".body")!.append(quiet(text));
 }
 
-/** Free domains are offered only at the end, and never beside a strong holder of the name. */
+/** Free domains are offered only at the end. Beside a strong holder only the next step names them. */
 const free = new Map<string, DomainFact>();
 function keepFree(domains: DomainFact[]): void {
   for (const d of domains) if (d.state === "free") free.set(d.domain, d);
@@ -410,7 +427,7 @@ function showVariants(result: VariantsFollowUp): void {
   else keepFree(result.free);
 }
 
-/** The page at the name's own .com, under who holds the name. What a page says of itself goes in as text only. */
+/** The page at the name's own .com, under the three lines and before what was found. What a page says of itself goes in as text only. */
 function showCom(...said: (Node | string)[]): void {
   get("com").hidden = said.length === 0;
   get("com").replaceChildren(el("strong", {}, "At the .com:"), " ", ...said);
@@ -421,6 +438,7 @@ function showOneMore(said: Piece[][], how = ""): void {
   get("one-more").hidden = said.length === 0;
   get("one-more-said").replaceChildren(...said.map((pieces) => el("p", {}, ...piecesOf(pieces))));
   get("one-more-how").textContent = how;
+  get("one-more-fold").hidden = how === "";
 }
 function showKindAsked(asked: KindAsked): void {
   showOneMore(asked.said, kindHow(ranNow, asked.question, clock));
@@ -531,6 +549,7 @@ let ranNow: RanRow[] = [];
 function showRan(row: RanRow): void {
   showTrail(row);
   ranNow.push(row);
+  if (answerNow) showOutcome(answerNow);
   get("ran-said").replaceChildren(...servicesSaid(ranNow).map((text) => item(text)));
   showChosen(row.part);
 
@@ -597,8 +616,9 @@ function showThree({ lines, trademarks }: Verdict): void {
   get("listed").hidden = !lines.listed;
   line("listed", "Listed with several meanings", ...piecesOf(lines.listed ?? []));
   line("lacks", "What we could not check", lines.lacks);
-  line("next", "What to do next", `${lines.next} `, ...trademarkLinks(trademarks));
+  line("next", ...nextSaid({ lines, trademarks }));
 }
+const nextSaid = ({ lines, trademarks }: Pick<Verdict, "lines" | "trademarks">): [string, ...(Node | string)[]] => ["What to do next", `${lines.next} `, ...trademarkLinks(trademarks)];
 const trademarkLinks = (trademarks: Verdict["trademarks"]): (Node | string)[] =>
   [...trademarks.flatMap((t, i) => [i === 0 ? "" : i === trademarks.length - 1 ? " and " : ", ", link(t.title, t.url)]), ".", ...trademarks.flatMap((t) => (t.note ? [` ${t.note}`] : []))];
 /** Stands beside every comparison. */
@@ -776,6 +796,7 @@ function showAnswer(answer: FullAnswer): void {
   const { kindAsked } = answer.followUps;
   if (kindAsked) showKindAsked(kindAsked);
   else showOneMore(answer.asking ? [[kindNext(answer.name, answer.asking)]] : []);
+  get("answered").classList.toggle("open", Boolean(next?.starts || answer.reading || answer.asking));
   get("step").hidden = !next?.starts; // so its place is there before it begins
   showSayKind("say-kind", { kind: kindNow, places: answer.places?.length ?? 0, saved: form.hidden !== false, resting: resting.length > 0, known: next !== undefined && !next.level });
   get("kinds").hidden = get("say-kind").hidden;
@@ -783,7 +804,6 @@ function showAnswer(answer: FullAnswer): void {
     const [rests] = asked.filter((r) => r.state === "failed" && r.resting);
     void restNodes((rests?.state === "failed" && rests.startsAgain) || null).then((nodes) => missing.append(...nodes));
   }
-  get("basic-line").textContent = basicLine(answer);
   if (answer.places?.length) get("chosen-line").textContent = chosenLine(answer);
   answerNow = answer;
   showBeside(answer.followUps, verdict);
@@ -825,7 +845,7 @@ function stepText({ part, place, about, service, name }: Asking & { name?: strin
   if (part === "plans") return "Asking Produck's search which services can do this";
   const of = name ? ` for ${name}` : "";
   const what = part === "places" ? `searching ${place}${of}` : part === "readback" || (part === "kind" && place) ? `opening the page found on ${place}${of}` : `${STEPS[part] ?? TITLES[TILE_OF[part as keyof typeof TILE_OF]].toLowerCase()}${of}`;
-  return service === null ? `Asking Produck's search for a service: ${what}` : `Asking ${service}: ${about ? `“${about}”` : what}`;
+  return service === null ? `Asking Produck's search for a service: ${what}` : `Asking ${service}: ${about ? quoted(about) : what}`;
 }
 /** Starts the clock under the first line of the result. */
 function startClock(under: string): void {
@@ -945,7 +965,7 @@ function clear(): void {
   placesNow = [];
   ranNow = [];
   get("limits").textContent = LIMITS;
-  for (const id of ["samples", "rest", "outage", "saved", "hero", "saved-about", "cost", "compared", "shortlist", "side-fold", "outcome", "lines", "meaning", "known", "step", "one-more", "say-kind", "kinds", "list-say-kind", "sites", "sites-before", "chosen-fold", "basic-fold", "missing", "not-fold", "ran"]) get(id).hidden = true;
+  for (const id of ["samples", "rest", "outage", "saved", "hero", "saved-about", "cost", "compared", "shortlist", "side-fold", "outcome", "lines", "meaning", "known", "step", "one-more", "say-kind", "kinds", "list-say-kind", "sites", "sites-before", "chosen-fold", "answered", "stepped", "basic-fold", "missing", "not-fold", "ran"]) get(id).hidden = true;
   for (const node of [tiles, placeTiles, ...["known", "order", "side-head", "side-rows", "reasons", "list-caution", "ran-said", "ran-rows"].map((id) => get(id))]) node.replaceChildren();
 }
 
@@ -962,7 +982,7 @@ function reset({ places, kind }: Wish): void {
   get("verdict").className = "verdict";
   get("verdict-rest").textContent = "";
   get("verdict").style.minHeight = "";
-  tiles.replaceChildren(...(Object.keys(TITLES) as CheckId[]).map((id) => newTile(TITLES[id], { "data-check": id })));
+  tiles.replaceChildren(...(Object.keys(TITLES) as CheckId[]).map((id) => newTile(TITLES[id], { "data-check": id, id: `check-${id}` })));
   get("outcome").after(get("sites"), get("chosen-fold"));
   if (kind) showLines(sitesTitle(kind), [places.length > 0 ? "You chose the sites yourself, so none were looked for." : "We know no such sites beforehand. We are looking for them now."]);
   get("chosen-title").textContent = "Places that matter to you";
@@ -1117,7 +1137,7 @@ function finish<Line extends { type: string }>(first: MayFinish, mine: number, i
   });
 }
 /** Every part of the result that is still the same one after it is drawn anew, from top to bottom. */
-const partsShown = () => [...document.querySelectorAll<HTMLElement>("main [id], .tile")].filter((part) => part.getClientRects().length > 0)
+const partsShown = () => [...document.querySelectorAll<HTMLElement>("main [id], .tile")].filter((part) => part.checkVisibility() && part.getClientRects().length > 0)
   .map((part) => ({ name: part.id || (part.dataset.check ?? part.dataset.place)!, top: part.getBoundingClientRect().top }));
 /** Draws a result anew while somebody reads it: what they opened stays open, and what they read stays where it is on the screen. The part `asOne` stays with its top. */
 function stayingPut(draw: () => void, asOne?: string): void {
@@ -1441,16 +1461,20 @@ function showInWords(shown: Verdict, verdict: Verdict, late: Late): Verdict {
     if (verdict.line !== shown.line) get("verdict").style.minHeight = `${get("verdict").offsetHeight}px`; // what is under it stays where it is
     if (verdict.line !== shown.line || verdict.lines.found !== shown.lines.found) showVerdict(verdict.shown, verdict.line, VERDICTS[verdict.label ?? ""] ?? "unknown", ...foundSaid(verdict));
     get("who").replaceChildren(el("strong", {}, "Who holds it:"), " ", ...piecesOf(verdict.lines.who));
+    const [title, ...next] = nextSaid(verdict);
+    get("next").replaceChildren(el("strong", {}, `${title}:`), " ", ...next);
     showBeside(late, verdict);
   });
   return verdict;
 }
 function showNewAdvice(shown: Verdict, verdict: Verdict): void {
   get("verdict").setAttribute("aria-live", "off");
-  // The text under the advice is being read, so it moves by one line at most. The room of a longer advice is kept, what the
+  // What is read under the advice moves by one line at most: the findings while they are in view, and else the text below them. A new
+  // finding stands between the two, so the text goes down by no more than that. The room of a longer advice is kept, what the
   // websites said stands in their own line, and a new finding comes under those that are there.
-  const [advice, below] = [get("verdict"), get("known")];
-  const was = below.getBoundingClientRect().top;
+  const [advice, below, findings] = [get("verdict"), get("known"), get("reasons")];
+  const [was, had] = [below, findings].map((part) => part.getBoundingClientRect().top) as [number, number];
+  const isRead = findings.getBoundingClientRect().bottom > 0 && had < innerHeight;
   advice.style.minHeight = `${advice.offsetHeight}px`;
   const before = shown.reasons.filter((old) => verdict.reasons.some((r) => r.text === old.text));
   const fresh = verdict.reasons.filter((r) => !before.some((old) => old.text === r.text));
@@ -1462,8 +1486,12 @@ function showNewAdvice(shown: Verdict, verdict: Verdict): void {
     if (verdict.reasons.some((r) => r.level === "strong")) showLonger(true);
   });
   const { top, bottom } = below.getBoundingClientRect();
-  const more = Math.abs(top - was) - parseFloat(getComputedStyle(below).lineHeight);
-  if (bottom > 0 && top < innerHeight && more > 0) scrollBy({ top: Math.sign(top - was) * more, behavior: "instant" });
+  const line = parseFloat(getComputedStyle(below).lineHeight);
+  const beyond = (by: number) => Math.sign(by) * Math.max(0, Math.abs(by) - line);
+  const moved = findings.getBoundingClientRect().top - had;
+  const by = bottom > 0 && top < innerHeight ? beyond(top - was) : 0;
+  const most = isRead ? Math.trunc(Math.min(Math.max(by, moved - line), moved + line)) : by; // a part of a pixel would be rounded up
+  if (most !== 0) scrollBy({ top: most, behavior: "instant" });
 }
 
 async function check(name: string, wish: Wish): Promise<void> {
@@ -1482,7 +1510,10 @@ async function check(name: string, wish: Wish): Promise<void> {
   try {
     step = await readAdvice(address, (line) => {
       lines.push(line);
-      if (line.type === "done") return letGo(() => showLine(line, name));
+      if (line.type === "done") {
+        letGo(() => showLine(line, name));
+        return foldTiles(line.answer);
+      }
       showLine(line, name);
       if (held) holdKinds();
     }, own);
@@ -1614,6 +1645,12 @@ get("empty").addEventListener("click", () => {
 /** The saved comparison stands folded on the first screen. */
 const openCompared = () => { if (location.hash === "#compared" && !get("compared").hidden) setFolds(true, "compared", "side-fold"); };
 addEventListener("hashchange", openCompared);
+/** A link to one of the six tiles opens the part that they are folded in. */
+addEventListener("hashchange", () => {
+  if (!isTileAsked()) return;
+  setFolds(true, "basic-fold");
+  get(location.hash.slice(1)).scrollIntoView();
+});
 document.querySelector('.sample[href="/#compared"]')?.addEventListener("click", () => setFolds(true, "compared", "side-fold"));
 
 /** Shows a run from a file, through the same code as a live one, and always says so. */

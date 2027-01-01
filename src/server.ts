@@ -216,7 +216,7 @@ export const savedRecords = (comparison: SavedComparison, run: SavedRun, caused:
   kinds: kinds.map(([path, saved]) => {
     const { recordedAt, name, kind = "" } = saved;
     const answer = answerIn(saved);
-    const { advice, shown, reason, reasons } = judge(answer);
+    const { advice, shown, reason, reasons } = judge(answer, { saved: true });
     const found = answer.sites?.state === "answered" ? answer.sites : null;
     // The best page on a found site, also when the encyclopedia says something stronger still.
     const best = reasons.find((r) => r.check === "places" && r.level === "strong");
@@ -236,7 +236,7 @@ export function presentRules(run: SavedRun): SavedRun {
   const told = <P extends PlaceResult>(place: P): P => ({ ...place, how: howFound(place.place, ran) || place.how });
   const last = run.lines.at(-1);
   const now = last?.type === "done" ? agreed(last.answer) : null;
-  const strong = last?.type === "done" ? judge(last.answer).reasons.filter((r) => r.level === "strong") : [];
+  const strong = last?.type === "done" ? judge(last.answer, { saved: true }).reasons.filter((r) => r.level === "strong") : [];
   /** What was said early too: the same finding, when the present rules still say it so. */
   const saidEarly = (line: Extract<StreamLine, { type: "early" }>): StreamLine => {
     const said = strong.find((r) => line.reason === `${r.text}.`) ?? strong[0];
@@ -246,7 +246,7 @@ export function presentRules(run: SavedRun): SavedRun {
     : line.type === "place" ? { ...line, result: told(line.result) }
     : line.type === "check" && line.result.id === "domains" && now ? { ...line, result: now.checks.domains }
     : line.type === "variants" && now?.followUps.variants ? { ...line, result: now.followUps.variants }
-    : line.type === "done" ? { ...line, answer: { ...line.answer, ...now, ran: line.answer.ran.map((row) => withAges(row, at)), ...(line.answer.places && { places: line.answer.places.map(told) }), verdict: judge(line.answer) } } : line)) };
+    : line.type === "done" ? { ...line, answer: { ...line.answer, ...now, ran: line.answer.ran.map((row) => withAges(row, at)), ...(line.answer.places && { places: line.answer.places.map(told) }), verdict: judge(line.answer, { saved: true }) } } : line)) };
 }
 
 /** Where the page for a link with a name in it is kept: no address of its own. */
@@ -282,6 +282,7 @@ function loadPage(): Map<string, { type: string; body: string | Buffer }> {
     ["/src/names.ts", script("../src/names.ts")],
     ["/src/told.ts", script("../src/told.ts")],
     ["/src/kind.ts", script("../src/kind.ts")],
+    ["/src/page-first.ts", script("../src/page-first.ts")],
     ["/src/page-lines.ts", script("../src/page-lines.ts")],
     ["/src/places.ts", script("../src/places.ts")],
     ["/src/sites.ts", script("../src/sites.ts")],

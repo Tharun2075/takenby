@@ -73,9 +73,9 @@ test("CH4 in a saved run the age counts up to that day, and the old wording is g
   }
 });
 
-test("CH5 the line is seen without a click, and each step is in the fold under it", () => {
+test("CH5 the line and each step stand in the fold, one click away", () => {
   const script = read("web/app.ts");
-  assert.match(script, /class: "quiet chosen", hidden: "" \}\), el\("details", \{\}, el\("summary", \{\}, "How it was found"\), el\("ol", \{ class: "trail" \}\)/);
+  assert.match(script, /el\("details", \{\}, el\("summary", \{\}, "How it was found"\), el\("p", \{ class: "quiet chosen", hidden: "" \}\), el\("ol", \{ class: "trail" \}\)/);
   assert.match(script, /chosenSaid\(ranNow\.filter/);
   assert.match(script, /Next in line if it fails: /, "the others that are open to us are still named");
 });

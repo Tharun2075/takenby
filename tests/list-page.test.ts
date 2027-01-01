@@ -111,7 +111,7 @@ test("LM8 on the page the list has a line of its own below the holders with its 
           await page.open(`${w.base}/?name=${NAME}`, width);
           for (let i = 0; i < 400 && !(await page.js(`document.getElementById("lines")?.getClientRects().length > 0 && location.origin === "${w.base}"`)); i++) await pause(25);
           const seen = await page.js(`[...document.querySelectorAll("#lines li")].filter((n) => n.checkVisibility()).map((n) => ({ id: n.id, text: n.innerText, links: [...n.querySelectorAll("a")].map((a) => decodeURIComponent(a.href)) }))`) as { id: string; text: string; links: string[] }[];
-          assert.deepEqual(seen.map((l) => l.id), listed ? ["who", "listed", "lacks", "next"] : ["who", "lacks", "next"]);
+          assert.deepEqual(seen.map((l) => l.id), listed ? ["who", "listed", "next", "lacks"] : ["who", "next", "lacks"]);
           assert.equal(seen[0]!.text, who);
           if (listed) assert.deepEqual([seen[1]!.text, seen[1]!.links], [listed, [wiki(world.list!.title)]]);
           else if (listed === "" && world.list) assert.deepEqual(seen[0]!.links, [wiki(world.list.title)]);

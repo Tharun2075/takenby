@@ -407,7 +407,7 @@ test("KQ20 the page can say the goal, when, how many services, who was asked and
   const w = await world({ override: finds([PAGE]) });
   const { lines } = await w.check(GAME);
   const how = kindHow(rowsOf(lines), kindLine(lines).result.question, () => "10:00:00");
-  assert.match(how, /^We asked Produck's search during this check, at 10:00:00, for “find a board game by its name” and “board game database”\. It took \d\.\d s and offered 9 services\. We asked tavily for “"Zuvaqen" board game”, because .+\. It answered after \d\.\d s\. firecrawl read the page on ludobase\.example in \d\.\d s\.$/);
+  assert.match(how, /^We asked Produck's search during this check, at 10:00:00, for “find a board game by its name” and “board game database”\. It took \d\.\d s and offered 9 services\. We asked tavily for "Zuvaqen" board game, because .+\. It answered after \d\.\d s\. firecrawl read the page on ludobase\.example in \d\.\d s\.$/);
   assert.doesNotMatch(how + servicesSaid(rowsOf(lines)).join(" "), /board game (?:service|search service)|service for (?:a )?board game|special/i);
   // The search for websites is another one, with rows of its own.
   const sites = lines.flatMap((l) => (l.type === "done" ? l.answer.ran.filter((r) => r.part === "sites") : []));
@@ -442,7 +442,7 @@ test("KQ22 two visitors at once share one question, each with a search of their 
   const asked = third.answer.followUps.kindAsked!;
   assert.deepEqual([w.paid().length, w.searches(), third.lines.at(-1)!.type, asked.state === "answered" && asked.cached], [paid, 2, "done", true]);
   assert.equal(third.answer.verdict.advice, "Avoid", "the advice has it at once");
-  assert.match(kindHow(third.answer.ran, asked.question, () => ""), /^The question was “"Zuvaqen" board game”\. tavily answered it at most a day ago, and that answer is used here\. Nothing was searched or asked for it now\./);
+  assert.match(kindHow(third.answer.ran, asked.question, () => ""), /^The question was "Zuvaqen" board game\. tavily answered it at most a day ago, and that answer is used here\. Nothing was searched or asked for it now\./);
 });
 
 test("KQ23 the page asks a second time by itself: the question waits for it, and there is one search, one question and one row of each", async () => {
@@ -494,7 +494,8 @@ for (const width of [1280, 320]) test(`KQ25 at ${width} px it has its own place 
     assert.equal(await text("one-more-said"), "We put one more question to the web: is there a board game called Zuvaqen? The advice does not wait for it.");
     assert.doesNotMatch(await text("verdict"), /^Avoid|^Checking/);
     assert.equal(await p.js(`document.getElementById("go").disabled`), false, "another check may start at once");
-    await until(`/^We asked/.test(document.getElementById("one-more-how").innerText)`);
+    await until(`/^We asked/.test(document.getElementById("one-more-how").textContent)`);
+    await p.js(`document.getElementById("one-more-fold").open = true`);
     assert.match(await text("one-more-said"), /(It found|Worth a look: ) ?ludobase\.example, a page titled “Zuvaqen \(board game\) \| <img src=x onerror=window\.hit=1>” that says it is a board game\./);
     assert.match(await text("one-more-how"), /for “find a board game by its name” and “board game database”\. .+ offered 9 services\. We asked tavily for/s);
     assert.deepEqual(await p.js(`[window.hit ?? null, document.querySelectorAll("#one-more img").length, document.documentElement.scrollWidth <= innerWidth]`), [null, 0, true]);
@@ -506,7 +507,8 @@ for (const width of [1280, 320]) test(`KQ25 at ${width} px it has its own place 
     await go("Marlowe", "board game");
     await until(`/called Marlowe\\?/.test(document.getElementById("one-more-said").innerText)`);
     await go("Marlowe", "font");
-    await until(`/^We asked/.test(document.getElementById("one-more-how").innerText)`);
+    await until(`/^We asked/.test(document.getElementById("one-more-how").textContent)`);
+    await p.js(`document.getElementById("one-more-fold").open = true`);
     assert.doesNotMatch(await text("one-more"), /board game/);
   } finally {
     await p.close();
