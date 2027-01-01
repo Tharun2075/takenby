@@ -21,7 +21,7 @@ test("T1 pages that use the name are not said to be by others, and the holder's 
     ? reply(200, { results: hosts.map((host, i) => ({ title: `Zuvaqen: part ${i}`, url: `https://${host}/${i}` })) }) : undefined) }).checker.check(MADE_UP);
   const others = judge(await web(["a.example", "b.example", "c.example", "d.example", "e.example"])).reasons.find((r) => r.check === "web")!;
   assert.equal(others.text, '5 websites have a page with exactly this name, for example "Zuvaqen: part 0"');
-  assert.equal(others.aside, "The source does not say who runs these pages.");
+  assert.equal(others.aside, "We did not look for who runs these pages.");
   const own = judge(await web(["help.zuvaqen.com", "www.zuvaqen.com", "learn.zuvaqen.com", "zuvaqen.com", "docs.zuvaqen.com", "a.example"]));
   assert.ok(!own.reasons.some((r) => /websites? (?:have|write)/.test(r.text)), "one holder counts once");
 });

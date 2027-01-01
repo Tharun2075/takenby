@@ -63,7 +63,7 @@ test("P9 a dead link, one that leads away, a page under another name, or one tha
   const cases: [unknown, RegExp][] = [
     [again({ statusCode: 404 }), /the link answers 404/],
     [again({ url: "https://evil.example/Zuvaqen" }), /leads to another site/],
-    [again({ title: "Lamps - Etsy" }, "# Lamps"), /does not carry exactly this name/],
+    [again({ title: "Lamps - Etsy" }, "# Lamps"), /did not find exactly this name/],
     // The second way finds nothing either, and its reason is the last one.
     [reply(500, null), /could not be read again.*does not prove that the link is dead/],
     [reply(200, {}), /could not be read again/],

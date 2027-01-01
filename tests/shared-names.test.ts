@@ -53,7 +53,7 @@ test("U1 a listed holder in any trade, the exact active firm and the held .com a
     assert.equal(strong(got).length, 1, item);
     assert.equal(strong(got)[0]!.text, `${item}. ZUVAQEN LTD is a registered company, and zuvaqen.com cannot be registered`);
     assert.equal(got.verdict.line, `Avoid. ${strong(got)[0]!.text}.`, item);
-    assert.match(strong(got)[0]!.aside!, /do not say whether .* belong to the same owner/);
+    assert.match(strong(got)[0]!.aside!, /did not check whether .* belong to the same owner/);
   }
 });
 

@@ -145,7 +145,7 @@ const UNWEIGHED: Weights = { first: [], last: [] };
 const BODIES: { [Id in CheckId]: (facts: FactsOf[Id], weights: Weights) => Node[] } = {
   domains: ({ domains, spelled }) => [...(spelled ? [quiet(spelled)] : []), el("div", { class: "domain-list" }, ...domainNodes(domains))],
   legal: ({ entities, total, read }, weights) => [
-    ...(entities.length ? list(byWeight(entities, (e) => e.url, weights), (e) => item(link(e.name, e.url), e.country && `, ${country(e.country)}`, e.active ? "" : ", no longer active")) : [el("p", {}, "No registered company with exactly this name.")]),
+    ...(entities.length ? list(byWeight(entities, (e) => e.url, weights), (e) => item(link(e.name, e.url), e.country && `, ${country(e.country)}`, e.active ? "" : ", no longer active")) : [el("p", {}, "We found no registered company with exactly this name.")]),
     ...(total > entities.length ? [quiet(containSaid(total, read))] : []),
   ],
   encyclopedia: ({ entry, meanings }) => meanings && !entry ? [el("p", {}, "A search of the encyclopedia found no entry under the bare name, and these with an addition.")]
@@ -153,7 +153,7 @@ const BODIES: { [Id in CheckId]: (facts: FactsOf[Id], weights: Weights) => Node[
     ? [el("p", { class: "article", "data-url": entry.url }, entry.near ? "Similar spelling, not this name: " : entry.kind === "word" || entry.kind === "common" ? "As a word: " : "", link(entry.title, entry.url), entry.kind === "common" ? entry.description && `: ${entry.description}` : articleSaid(entry.description, kindNow)), ...(entry.kind === "common" ? [quiet("A common word with several meanings.")] : [])]
     : [el("p", {}, "No entry with this title.")],
   companies: (facts, weights) => [
-    ...(facts.companies.length ? list(byWeight(facts.companies, (c) => c.url, weights), (c) => (c.url ? item(`${c.name}, `, link(c.domain, c.url)) : item(`${c.name}, no website of its own given`))) : [el("p", {}, noCompany(facts))]), ...nearNames(facts.nearNames),
+    ...(facts.companies.length ? list(byWeight(facts.companies, (c) => c.url, weights), (c) => (c.url ? item(`${c.name}, `, link(c.domain, c.url)) : item(`${c.name}, we picked out no website of its own`))) : [el("p", {}, noCompany(facts))]), ...nearNames(facts.nearNames),
     ...(facts.similar?.length ? [quiet(`Similar spelling, not this name: ${facts.similar.join(", ")}`)] : []),
   ],
   code: (facts, weights) => [
@@ -354,9 +354,9 @@ let everyday = false;
 function showMeanings(result: MeaningsFollowUp): void {
   const body = tile("encyclopedia").querySelector(".body")!;
   if (result.state === "failed") return void body.append(el("p", {}, word("Could not check", "unknown"), `: the list of meanings could not be read. Reason: ${result.why}.`));
-  if (result.cut) body.append(el("p", { class: "listed-cut" }, word("Incomplete", "unknown"), ": the list ", link(result.page!.title, result.page!.url), ` arrived only in part. ${result.shown.length > 0 ? "It may name more than this:" : "The part that arrived names no company or product, which does not prove that there is none."}`));
+  if (result.cut) body.append(el("p", { class: "listed-cut" }, word("Incomplete", "unknown"), ": the list ", link(result.page!.title, result.page!.url), ` arrived only in part. ${result.shown.length > 0 ? "It may name more than this:" : "We picked out no company or product from the part that arrived, which does not prove that there is none."}`));
   if (result.shown.length === 0 && (result.cut || !result.page)) return;
-  if (result.shown.length === 0) return everyday ? body.append(quiet("No company or product is listed there.")) : undefined;
+  if (result.shown.length === 0) return everyday ? body.append(el("p", { class: "quiet" }, "We picked out no company or product from ", link(result.page!.title, result.page!.url), ". That does not prove that there is none.")) : undefined;
   body.append(
     el("h4", {}, "Who is listed with this name"),
     el("ul", { class: "listed" }, ...result.shown.map((m) => el("li", { "data-url": m.url ?? "" },
@@ -388,7 +388,7 @@ function showAgain(id: CheckId, result: AskedAgain): void {
   const { question } = result;
   tile(id).querySelector(".body")!.append(el("p", {}, `${newQuestion(result)}${result.notAsked ? ":" : ","} ${question}${result.notAsked ? "" : ". "}`, ...(result.state === "failed" ? result.notAsked ? [`, because ${result.why}.`] : [`It has no answer: ${result.why}.`]
     : result.page ? [`${result.service} found `, link(result.page.title, result.page.url), ". It does not replace this check."]
-    : [`${result.service} found no such page. That does not prove that there is none.`])));
+    : [`We picked out no such page from the answer of ${result.service}. That does not prove that there is none.`])));
 }
 
 function showRepo(repo: RepoFollowUp): void {
@@ -1011,11 +1011,15 @@ async function readLines<Line extends { type: string }>(address: string, show: (
       finished ||= parsed.type === "done";
     }
   }
-  if (!finished) throw new Error("The connection closed before the check was done. Check again.");
+  if (!finished) throw new Closed("The connection closed before the check was done. Check again.");
 }
+/** The server ended its answer too early. */
+class Closed extends Error {}
+const isKnown = (error: unknown): error is Error => error instanceof Error && !(error instanceof TypeError) && !(error instanceof SyntaxError);
+/** The server is not there, or went away. So it refused nothing, and nothing more can be asked of it. */
+const isAway = (error: unknown): boolean => !isKnown(error) || error instanceof Closed;
 function problemText(error: unknown): string {
-  const known = error instanceof Error && !(error instanceof TypeError) && !(error instanceof SyntaxError);
-  return known ? error.message : "The server could not be reached. Check your connection and try again.";
+  return isKnown(error) ? error.message : "The server could not be reached. Check your connection and try again.";
 }
 
 function cell(name: string, [text, state]: [string, State], detail: string, source: string | null): HTMLElement {
@@ -1163,6 +1167,7 @@ async function refuse(error: unknown): Promise<void> {
   if (error instanceof CannotCheck) return showUnchecked(error.unchecked);
   clear();
   get("notice").textContent = problemText(error);
+  if (isAway(error)) return showFirstAgain();
   if (error instanceof Refusal) {
     hintResting();
     await showRest(error.startsAgain);
@@ -1171,13 +1176,27 @@ async function refuse(error: unknown): Promise<void> {
 }
 const dated = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
+/** The saved comparison, once the page has it. */
+let heldComparison: ShownComparison | null = null;
+/** What the first screen showed, each with its own label and date, from what the page holds: the server is away. */
+function showFirstAgain(): void {
+  get("notice").after(get("hero"), get("samples"));
+  for (const id of ["hero", "samples"]) get(id).hidden = false;
+  fit(get("hero-found"));
+  if (heldComparison) drawSavedComparison(heldComparison);
+  setFolds(false, "compared", "side-fold");
+}
 /** What the first screen shows before anybody has checked a name. */
 async function showSavedComparison(): Promise<void> {
   const mine = turn;
   const response = await fetch("/saved-comparison.json");
   if (!response.ok) return;
   const run = (await response.json()) as ShownComparison;
+  heldComparison = run;
   if (turn !== mine) return; // a check was started meanwhile
+  drawSavedComparison(run);
+}
+function drawSavedComparison(run: ShownComparison): void {
   showShortlist(run.shortlist, { places: [], kind: "" }, true);
   get("saved").hidden = false;
   get("saved").replaceChildren(el("strong", {}, "Saved comparison, not live."), ` ${dated(run.recordedAt)}: ${run.shortlist.names.length} names, ${run.services.length} services answered in ${run.seconds} s. `,
@@ -1468,7 +1487,8 @@ async function check(name: string, wish: Wish): Promise<void> {
       if (held) holdKinds();
     }, own);
   } catch (error) {
-    if (lines.length === 0) {
+    // What was asked and what ran is no finding. Without any, it is the same as a server that was never there.
+    if (lines.length === 0 || (isAway(error) && lines.every((l) => ["asking", "over", "ran"].includes(l.type)))) {
       button.disabled = false;
       const pressed = held !== null;
       if (error instanceof CannotCheck) return letGo(() => showUnchecked(error.unchecked));

@@ -259,7 +259,7 @@ export const noProject = ({ noneOf }: FactsOf["code"]): string =>
 export const noPage = ({ nearNames: n }: FactsOf["web"], late = false): string => `${n >= MOST_ASKED ? `None of the first ${n} pages` : "No page"} found${late ? " by this search" : ""} has exactly this name in its title.`;
 /** What became of the usual company service, when its spare was asked. One that was left alone has not failed. */
 export const usualSaid = (waits: boolean): string => (waits ? "the usual service had asked us to wait, so it was not asked" : "the usual service failed");
-export const noCompany = ({ nearNames: n, spare, usualWaits }: FactsOf["companies"]): string => (spare ? `No company with exactly this name found here. T${usualSaid(usualWaits === true).slice(1)}, and this one searches by meaning and may miss companies.` : n >= MOST_ASKED ? `None of the first ${n} companies found has exactly this name.` : "No company with exactly this name.");
+export const noCompany = ({ nearNames: n, spare, usualWaits }: FactsOf["companies"]): string => (spare ? `No company with exactly this name found here. T${usualSaid(usualWaits === true).slice(1)}, and this one searches by meaning and may miss companies.` : n >= MOST_ASKED ? `None of the first ${n} companies found has exactly this name.` : "We found no company with exactly this name.");
 
 export const newQuestion = ({ beside, notAsked: unasked }: AskedAgain): string => (unasked ? "A new question was to be asked, but it was not" : beside ? "As little time was left, we asked a new question at the same time" : "So we asked a new question");
 /** A list that came back full, without the name in the part we read, is read only in part. It may stand further down. */
@@ -292,7 +292,7 @@ export function knownSaid(name: string, { known, also, level, starts, why }: Nex
 }
 /** What was asked to find websites, when none came up. */
 const noSites = ({ kind, words, of }: Extract<SitesResult, { state: "answered" }>): string =>
-  `We searched the web for ${spoken(words.map((word) => `“${kind} called ${word}”`))} and found no website that lists such things.${of < words.length ? ` Only ${of} of the ${words.length} searches got an answer.` : ""}`;
+  `We searched the web for ${spoken(words.map((word) => `“${kind} called ${word}”`))} and picked out no website that lists such things.${of < words.length ? ` Only ${of} of the ${words.length} searches got an answer.` : ""}`;
 const STAYS = "The advice stays as it is.";
 /** The same line without that sentence, for when something after the step has changed the advice. */
 export const withoutStays = (said: string): string => (said.endsWith(` ${STAYS}`) ? said.slice(0, -STAYS.length - 1) : said);

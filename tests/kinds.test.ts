@@ -94,7 +94,7 @@ test("E3 an entry of unknown kind is named with its description, and never as an
   assert.equal(reason.text, "Zuvaqen is in the encyclopedia: Shape-shifting quux");
   assert.equal(verdict.label, FEW_USES);
   assert.doesNotMatch(JSON.stringify(verdict), /already a word|no company or product/i);
-  assert.match(readFileSync(new URL("../web/app.ts", import.meta.url), "utf8"), /everyday[^\n]*No company or product is listed there/, "the page says it only for ordinary words");
+  assert.match(readFileSync(new URL("../web/app.ts", import.meta.url), "utf8"), /everyday[^\n]*We picked out no company or product from /, "the page says it only for ordinary words");
 });
 
 test("E3 a name that leads to a page which never mentions it is told as that, when we know the route", async () => {

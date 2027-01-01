@@ -124,7 +124,7 @@ test("Z7 a full list without the name says how far it was read, and a shorter on
   assert.equal(noPage({ site: null, entry: null, mentions: [], nearNames: 10 }), "None of the first 10 pages found has exactly this name in its title.");
   assert.equal(noPage({ site: null, entry: null, mentions: [], nearNames: 9 }), "No page found has exactly this name in its title.");
   assert.equal(noCompany({ companies: [], nearNames: 10 }), "None of the first 10 companies found has exactly this name.");
-  assert.equal(noCompany({ companies: [], nearNames: 0 }), "No company with exactly this name.");
+  assert.equal(noCompany({ companies: [], nearNames: 0 }), "We found no company with exactly this name.");
   const items = Array.from({ length: 10 }, (_, i) => ({ name: `other-${i}`, full_name: `someone/other-${i}`, html_url: `https://github.com/someone/other-${i}`, url: "https://api.github.com/x", stargazers_count: 1, pushed_at: "2026-12-01T00:00:00Z", archived: false }));
   const { checker } = setup({ override: (s) => (s.route_id === "github:get:/search/repositories" ? reply(200, { total_count: 300, items }) : undefined) });
   const answer = await checker.check(parseName("Zuvaqen"));

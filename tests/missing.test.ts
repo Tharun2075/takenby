@@ -38,7 +38,7 @@ test("J31 what it finds narrows the gap and never closes it: the advice stays ca
   assert.equal(nothing.line, "No exact page found, but the company register could not be checked.");
   const [gap] = nothing.missing;
   assert.equal(gap!.check, "legal");
-  assert.match(gap!.then!, /^So we asked a new question, "Zuvaqen" registered company: \w+ found no such page, which does not prove that there is none$/);
+  assert.match(gap!.then!, /^So we asked a new question, "Zuvaqen" registered company: we picked out no such page from the answer of \w+, which does not prove that there is none$/);
   assert.equal(nothing.restsOn, 5);
 
   const found = judge(await without("gleif", [{ title: "Zuvaqen Labs", url: "https://a.example/labs" }, { title: "Zuvaqen | Firms", url: "https://firms.example/zuvaqen" }]).checker.check(NAME));

@@ -152,6 +152,14 @@ Each has an id used in the test names. A step is done when its checks pass.
 - O16 A name typed in small letters asks for its list by the real title.
 - O17 A cut summary is asked for once more too. A cut paid answer is not paid for twice.
 
+## What we did not recognise (`tests/picked-out.test.ts`)
+- PO1 A list of meanings of an ordinary word, of whose items we recognise none: the page says that we picked out no company or product,
+  with a link to the list, and never that none is listed.
+- PO2 The same for a list that arrived only in part. PO3 A company that we recognise is shown, without that sentence. PO4 It stands nowhere else.
+- PO5 and PO6 The other sentences about an answer that we read say what we did, wherever our reading can miss something.
+- PO7 to PO9 What we never look for is told as that, and not as something that the source does not say: who runs a page, whether an entry, a company
+  and a domain have one owner, and the trade of a company from the spare service. The usual service gives no trade, so there the old sentence stays.
+
 ## The page "Name (kind)" (`tests/name-and-kind.test.ts`)
 - O20 A page under the name and the visitor's kind, whose own words say that it is one, is a strong holder with its link.
 - O21 No such page adds nothing, takes nothing away, and never reads as free.
@@ -656,6 +664,9 @@ Recorded on 31 December 2026: `tests/fixtures/company-search.json`.
   seen without a press. What a word means stands apart from the holders. When no line comes for 60 seconds the page says so and keeps what was found.
 - FS9 (`tests/first-screen.test.ts`) Check, Enter and the live button do nothing before the script runs, held back for 3 seconds; then Check opens the saved run without a call.
   FS10 They also work when what the page loads later fails.
+- SA1 to SA4 (`tests/server-away.test.ts`) In a real browser. When the server cannot be reached, or the connection breaks before anything was found, the
+  message stands first and under it all that the first screen showed, each with its label and date, from what the page holds and without a request.
+  A finding that came before the break stands alone. When the server is back the next check works as before. A refusal of the server looks as it did.
 - NL1 to NL4 (`tests/not-loaded.test.ts`) In a real browser. When `/app.js` or a module it imports fails or never comes, the page says after 8 seconds under Check that it did not
   load fully, with a link that reloads it; until then the line is not read out, takes no focus and no click. It goes when the script comes late. On a normal
   load it is never shown and nothing moves. Without JavaScript another line stands there at once.

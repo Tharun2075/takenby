@@ -27,6 +27,7 @@ code { font: 0.8125rem/1.5 var(--mono); }
 /* The one press that asks the services now. The saved results beside it ask nobody. */
 .live { display: inline-block; height: auto; min-height: 44px; padding: 8px 16px; font: inherit; font-weight: 600; text-decoration: none; color: var(--accent); background: transparent; border: 2px solid var(--accent); border-radius: 999px; cursor: pointer; }
 .live::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--accent); }
+.hero + #samples { margin-top: 16px; }
 .samples { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 8px; margin-top: 8px; }
 .sample { display: block; padding: 8px 12px; font-weight: 600; text-decoration: none; background: var(--tint); border-radius: var(--radius); }
 .sample .quiet { display: block; font-weight: 400; }

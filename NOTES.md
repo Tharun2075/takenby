@@ -462,7 +462,7 @@ Every place that rests on such words, and what a wrong hit makes the page say:
 | Place | A wrong hit | Done |
 | --- | --- | --- |
 | the page of a firm's own website in `src/verdict.ts` (was `TECH_WORDS`, `SOFTWARE_PATH`) | "its own page … points to software" about a shop, and "Avoid" because of it | repaired |
-| `TECH_TITLE` in `src/verdict.ts`: an encyclopedia entry found by the web search, "Name (online magazine)" | The entry is strong, and "The title of the entry does not say its trade." is left out. The sentence only names the entry with its title, so it stays true | left |
+| `TECH_TITLE` in `src/verdict.ts`: an encyclopedia entry found by the web search, "Name (online magazine)" | The entry is strong, and "We picked out no trade from the title of the entry." is left out. The sentence only names the entry with its title, so it stays true | left |
 | `kindOf` in `src/meanings.ts`: "an online furniture retailer" is read as technology | An item of the list with exactly this name is strong instead of a clash. The sentence quotes the encyclopedia's words | left |
 | `readItem` in `src/meanings.ts`: a vague noun with such a word in its bracket, "Name (digital system)" | The item counts as a holder and is strong. Its title and words are quoted | left |
 | `tech` of an item, in `byWeight` and for longer names | It stands earlier, or in the tile instead of in the number of further ones | left, it only sorts |

@@ -37,9 +37,9 @@ const NOT_READ: [what: string, page: unknown, why: string][] = [
 /** Pages that we saw, and one that is gone. Nothing changes for them. */
 const SEEN: [unknown, string][] = [
   [loaded({ statusCode: 404, title: "Not found" }), "the link answers 404"], [loaded({ statusCode: 410 }), "the link answers 410"],
-  [loaded({ title: "Mirabel | Lampsite" }, "# Mirabel"), "the page itself does not carry exactly this name"],
-  [loaded({ title: "Mirabel | Lampsitea" }, "# We value your privacy"), "the page itself does not carry exactly this name"],
-  [loaded({ title: "Cookies for dogs | Lampsitea" }, "# Cookies for dogs"), "the page itself does not carry exactly this name"],
+  [loaded({ title: "Mirabel | Lampsite" }, "# Mirabel"), "we did not find exactly this name in the page's title or first heading"],
+  [loaded({ title: "Mirabel | Lampsitea" }, "# We value your privacy"), "we did not find exactly this name in the page's title or first heading"],
+  [loaded({ title: "Cookies for dogs | Lampsitea" }, "# Cookies for dogs"), "we did not find exactly this name in the page's title or first heading"],
   [loaded({ title: "Zuvaqen", url: "https://elsewhere.example/zuvaqen" }, "# Zuvaqen"), "the link now leads to another site"],
 ];
 /** The page is on a site that the visitor chose, or on one that was found for the kind. */
@@ -100,7 +100,7 @@ test("NR3 a name that is itself such a word is no refusal, and a longer title wi
   const read = (name: string, title: string, over: object = {}) => judgeReadBack({ status: 200, url: AT, title, heading: "", ...over }, parseName(name), SITE, false, undefined, AT);
   for (const [name, title] of [["Forbidden", "Forbidden | Lampsite"], ["Captcha", "captcha · Lampsite"], ["Login", "Login"], ["Zuvaqen", "Zuvaqen - Log in"]] as const) assert.equal(read(name, title).works, true, title);
   assert.equal(read("Login", "Login", { url: `https://${SITE}/login` }).works, true);
-  for (const title of ["Captcha Solver | Lampsite", "Forbidden Island - Lampsite", "Security Checklist", "The Sign In The Window", "Error 500 Miles"]) assert.deepEqual(read("Zuvaqen", title), { works: false, why: "the page itself does not carry exactly this name" }, title);
+  for (const title of ["Captcha Solver | Lampsite", "Forbidden Island - Lampsite", "Security Checklist", "The Sign In The Window", "Error 500 Miles"]) assert.deepEqual(read("Zuvaqen", title), { works: false, why: "we did not find exactly this name in the page's title or first heading" }, title);
   assert.equal(read("Just a Moment", "Just a moment...").works, false, "nobody can tell it from the robot check");
 });
 
@@ -155,7 +155,7 @@ test("NR7 a page on the name's own site, where the site's address is the name, i
   const read = (name: string, place: string, title: string, heading = "") => judgeReadBack({ status: 200, url: `https://${place}/`, title, heading }, parseName(name), place, false);
   assert.equal(read("Etsy", "etsy.com", "Etsy").works, true);
   assert.equal(read("Etsy.com", "etsy.com", "etsy.com").works, true);
-  assert.deepEqual(read("Etsy", "etsy.com", "etsy.com"), { works: false, why: "the page itself does not carry exactly this name" });
+  assert.deepEqual(read("Etsy", "etsy.com", "etsy.com"), { works: false, why: "we did not find exactly this name in the page's title or first heading" });
   assert.equal(read("Zuvaqen", "etsy.com", "etsy.com", "Zuvaqen").works, true);
   assert.equal(read("Zuvaqen", "etsy.com", "etsy.com", "Zuvaqen: a lamp").works, true);
   assert.equal(read("Cookie Consent", "etsy.com", "Cookie consent").works, true);

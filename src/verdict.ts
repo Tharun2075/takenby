@@ -312,7 +312,7 @@ function weigh(given: Answer, { compared = false }: JudgeOptions = {}): { verdic
    */
   const together = activeFirm && heldCom && {
     text: `${activeFirm.name} is a registered company, and ${heldText([heldCom], taken)}`,
-    aside: "The sources do not say whether the entry, the company and the domain belong to the same owner.",
+    aside: "We did not check whether the entry, the company and the domain belong to the same owner.",
   };
 
   const entry = facts("encyclopedia")?.entry;
@@ -362,7 +362,7 @@ function weigh(given: Answer, { compared = false }: JudgeOptions = {}): { verdic
     const { title, url, isList } = asKind.ledTo;
     add("note", "encyclopedia", isList ? `The title "${asKind.title}" leads to a list of meanings, so look there: it may name several of that kind` : `The title "${asKind.title}" leads to ${title}. That is another title, so it does not count as ${what} of this name`, url, { holder: false, tileOnly: !isList });
   }
-  const companies = facts("companies")?.companies ?? [];
+  const companies = facts("companies")?.companies ?? [], noTrade = facts("companies")?.spare ? "We picked out no trade from the answer." : "The source does not say a company's trade.";
   const onCom = companies.find((c) => c.domain.split(".").length === 2 && c.domain.endsWith(".com") && (sameName(domainLabel(c.domain), answer.name) || spellingsOf(answer.name).includes(domainLabel(c.domain))));
   /** A company on the name's own domain, whatever its ending. */
   const onOwnName = companies.some((c) => sameName(domainLabel(c.domain), answer.name));
@@ -451,9 +451,9 @@ function weigh(given: Answer, { compared = false }: JudgeOptions = {}): { verdic
       const titled = page && page.title !== untitled(new URL(page.url)) ? page.title : "";
       const trade = c === onCom && onComTrade ? `: ${onComTrade}` : "";
       const who = sameName(c.name, answer.name) ? `The company ${c.name}` : c.name;
-      if (!c.domain) return add("clash", "companies", `There is a company called ${c.name}. The source names no website of its own`, "", { lead: 2, aside: "The source does not say a company's trade." });
+      if (!c.domain) return add("clash", "companies", `There is a company called ${c.name}. We picked out no website of its own from the source`, "", { lead: 2, aside: noTrade });
       add(page && c === inSoftware ? "strong" : "clash", "companies", `${who} is on ${c.domain}${trade}${more}${titled ? `; a page of its own website is titled "${titled}"` : ""}`, c.url,
-        { lead: c === onCom ? 1 : 2, holds: { rung: c === onCom ? "company on .com" : "company with software", kind: null }, aside: page || trade ? undefined : "The source does not say a company's trade." });
+        { lead: c === onCom ? 1 : 2, holds: { rung: c === onCom ? "company on .com" : "company with software", kind: null }, aside: page || trade ? undefined : noTrade });
     });
   }
 
@@ -504,7 +504,7 @@ function weigh(given: Answer, { compared = false }: JudgeOptions = {}): { verdic
     const known = TECH_TITLE.test(title);
     const copy = !/(^|\.)wikipedia\.org$/.test(new URL(web.entry.url).hostname);
     // "Name (company)" does not say its trade, but with that company on the name's own .com it is one clear holder.
-    add(known || onCom ? "strong" : "clash", "web", `The web search found ${copy ? `an encyclopedia page titled "${title}"` : `the encyclopedia entry ${web.entry.title}`}`, web.entry.url, { aside: known ? undefined : "The title of the entry does not say its trade." });
+    add(known || onCom ? "strong" : "clash", "web", `The web search found ${copy ? `an encyclopedia page titled "${title}"` : `the encyclopedia entry ${web.entry.title}`}`, web.entry.url, { aside: known ? undefined : "We picked out no trade from the title of the entry." });
   }
   if (web?.site) {
     // One holder counts once: this domain may already be a clash above.
@@ -529,7 +529,7 @@ function weigh(given: Answer, { compared = false }: JudgeOptions = {}): { verdic
   if (firstList && onCom && lists.size >= DIRECTORIES_FOR_STRONG && [...lists.values()].some((l) => l.as === "product")) {
     add("strong", "web", `${lists.size} websites list a product or company with this name, for example "${firstList.title}"`, firstList.url);
   }
-  const unsigned = "The source does not say who runs these pages.";
+  const unsigned = "We did not look for who runs these pages.";
   // Pages about a common word say little about who holds it.
   // When the encyclopedia did not answer, the name may be such a word.
   const everyday = checks.encyclopedia.state === "failed" || entry?.kind === "word" || entry?.kind === "common";
@@ -606,7 +606,7 @@ function weigh(given: Answer, { compared = false }: JudgeOptions = {}): { verdic
   const missing = CHECK_IDS.flatMap((id) => {
     const result = checks[id];
     const again = followUps.again?.[id];
-    const then = again && `${newQuestion(again)}${again.notAsked ? ":" : ","} ${again.question}${again.notAsked ? ", because" : ":"} ${again.state === "failed" ? again.why : again.page ? `${again.service} found "${again.page.title}", which does not replace this check` : `${again.service} found no such page, which does not prove that there is none`}`;
+    const then = again && `${newQuestion(again)}${again.notAsked ? ":" : ","} ${again.question}${again.notAsked ? ", because" : ":"} ${again.state === "failed" ? again.why : again.page ? `${again.service} found "${again.page.title}", which does not replace this check` : `we picked out no such page from the answer of ${again.service}, which does not prove that there is none`}`;
     const why = result.state === "failed" ? result.why : partly[id];
     return why ? [{ check: id, why, ...(then && { then }), ...(result.state === "failed" && result.notRun && { notRun: true as const }), ...(result.state === "failed" && result.resting && { resting: true as const, startsAgain: result.startsAgain ?? null }) }] : [];
   });

@@ -213,7 +213,7 @@ export function judgeReadBack(page: { status: number; url: string; title: string
   const carries = (text: string) => titleIs(text, name.display) || (named && mentions(text, name.display));
   if (!carries(page.whole ?? page.title) && !carries(page.heading)) {
     const why = onlyOfSite(page, name.display, place);
-    return why ? { works: false, why, unread: true } : { works: false, why: "the page itself does not carry exactly this name" };
+    return why ? { works: false, why, unread: true } : { works: false, why: "we did not find exactly this name in the page's title or first heading" };
   }
   return { works: true, ...(kind !== undefined && { titles: [page.title, page.heading].filter(Boolean) }) };
 }
